@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:provider/provider.dart';
 
 import '../theme.dart';
@@ -52,7 +53,8 @@ class EmployeeManagementScreen extends StatefulWidget {
   const EmployeeManagementScreen({super.key});
 
   @override
-  State<EmployeeManagementScreen> createState() => _EmployeeManagementScreenState();
+  State<EmployeeManagementScreen> createState() =>
+      _EmployeeManagementScreenState();
 }
 
 class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
@@ -104,7 +106,10 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
     setState(() {
       _restaurants = _semuaMerchant
           ? semuaResto
-          : [for (final r in semuaResto) if (_restoSaya.contains(r.id)) r];
+          : [
+              for (final r in semuaResto)
+                if (_restoSaya.contains(r.id)) r
+            ];
       _employees = _semuaMerchant
           ? semuaKaryawan
           : [
@@ -160,69 +165,85 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return berdasarkanAkses(context, 'Kelola Karyawan', Scaffold(
-      appBar: AppBar(title: const Text('Kelola Karyawan')),
-      floatingActionButton: !bolehUbahDiSini(context)
-          ? null
-          : FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('Tambah Karyawan'),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _employees.isEmpty
-              ? const Center(child: Text('Belum ada karyawan.'))
-              : Column(
-                children: [
-                  KotakCari(
-                    controller: _cariCtrl,
-                    petunjuk: 'Cari nama, email, NIP, peran, atau merchant',
-                    onUbah: (v) => setState(() => _cari = v),
-                  ),
-                  if (_groupByResto().isEmpty)
-                    Expanded(
-                      child: Center(
-                        child: Text(
-                            'Tidak ada karyawan yang cocok dengan "$_cari".'),
-                      ),
-                    )
-                  else
-                  Expanded(
-                  child: RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(0, 8, 0, kFabSafeBottom),
-                    children: _groupByResto().entries.map((group) {
-                      // Dibuka sendiri saat sedang mencari: yang
-                      // mengetikkan sebuah nama ingin melihat orangnya,
-                      // bukan nama kelompok yang harus diketuk dulu.
-                      return Card(
-                        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        clipBehavior: Clip.antiAlias,
-                        child: ExpansionTile(
-                          key: PageStorageKey(
-                              '${group.key}|${_cari.isEmpty}'),
-                          initiallyExpanded: _cari.isNotEmpty,
-                          leading: const Icon(Icons.storefront_outlined),
-                          title: Text(group.key,
-                              style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text('${group.value.length} karyawan'),
-                          children: group.value.map((e) => _EmployeeRow(
-                                employee: e,
-                                restoName: _restoName(e.restoId),
-                                onEdit: () => _openForm(existing: e),
-                                onDelete: () => _delete(e),
-                              )).toList(),
+    return berdasarkanAkses(
+        context,
+        'Kelola Karyawan',
+        Scaffold(
+          appBar: AppBar(
+            leading: const TombolMenuCangkang(),
+            title: const Text('Kelola Karyawan'),
+          ),
+          floatingActionButton: !bolehUbahDiSini(context)
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: () => _openForm(),
+                  icon: const Icon(Icons.person_add_alt_1),
+                  label: const Text('Tambah Karyawan'),
+                ),
+          body: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _employees.isEmpty
+                  ? const Center(child: Text('Belum ada karyawan.'))
+                  : Column(
+                      children: [
+                        KotakCari(
+                          controller: _cariCtrl,
+                          petunjuk:
+                              'Cari nama, email, NIP, peran, atau merchant',
+                          onUbah: (v) => setState(() => _cari = v),
                         ),
-                      );
-                    }).toList(),
-                  ),
-                  ),
-                  ),
-                ],
-              ),
-    ));
+                        if (_groupByResto().isEmpty)
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                  'Tidak ada karyawan yang cocok dengan "$_cari".'),
+                            ),
+                          )
+                        else
+                          Expanded(
+                            child: RefreshIndicator(
+                              onRefresh: _load,
+                              child: ListView(
+                                padding: const EdgeInsets.fromLTRB(
+                                    0, 8, 0, kFabSafeBottom),
+                                children: _groupByResto().entries.map((group) {
+                                  // Dibuka sendiri saat sedang mencari: yang
+                                  // mengetikkan sebuah nama ingin melihat orangnya,
+                                  // bukan nama kelompok yang harus diketuk dulu.
+                                  return Card(
+                                    margin: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 6),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: ExpansionTile(
+                                      key: PageStorageKey(
+                                          '${group.key}|${_cari.isEmpty}'),
+                                      initiallyExpanded: _cari.isNotEmpty,
+                                      leading:
+                                          const Icon(Icons.storefront_outlined),
+                                      title: Text(group.key,
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.bold)),
+                                      subtitle: Text(
+                                          '${group.value.length} karyawan'),
+                                      children: group.value
+                                          .map((e) => _EmployeeRow(
+                                                employee: e,
+                                                restoName:
+                                                    _restoName(e.restoId),
+                                                onEdit: () =>
+                                                    _openForm(existing: e),
+                                                onDelete: () => _delete(e),
+                                              ))
+                                          .toList(),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+        ));
   }
 
   /// Groups employees by restaurant name (Super Admins — no resto — get
@@ -285,7 +306,8 @@ class _EmployeeRow extends StatelessWidget {
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: e.active ? color : KaataTheme.borderOf(context),
-        child: Icon(e.active ? Icons.person : Icons.person_off_outlined, color: Colors.white),
+        child: Icon(e.active ? Icons.person : Icons.person_off_outlined,
+            color: Colors.white),
       ),
       title: Text(
         e.name.isEmpty ? e.email : e.name,
@@ -296,9 +318,12 @@ class _EmployeeRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (e.name.isNotEmpty) Text(e.email, style: const TextStyle(fontSize: 12)),
+            if (e.name.isNotEmpty)
+              Text(e.email, style: const TextStyle(fontSize: 12)),
             if (e.nip != null && e.nip!.isNotEmpty)
-              Text('NIP: ${e.nip}', style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context))),
+              Text('NIP: ${e.nip}',
+                  style: TextStyle(
+                      fontSize: 12, color: KaataTheme.mutedOf(context))),
             const SizedBox(height: 4),
             Wrap(
               spacing: 6,
@@ -306,18 +331,24 @@ class _EmployeeRow extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: color.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     _roleLabels[e.role] ?? e.role,
-                    style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11),
+                    style: TextStyle(
+                        color: color,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11),
                   ),
                 ),
                 if (!e.active)
-                  Text('nonaktif', style: TextStyle(color: Colors.red.shade400, fontSize: 12)),
+                  Text('nonaktif',
+                      style:
+                          TextStyle(color: Colors.red.shade400, fontSize: 12)),
               ],
             ),
           ],
@@ -470,9 +501,10 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                 value: _role,
                 decoration: InputDecoration(label: requiredLabel('Role')),
                 items: _roleLabels.entries
-                    .where((e) =>
-                        widget.bolehSuperAdmin || e.key != 'super_admin')
-                    .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+                    .where(
+                        (e) => widget.bolehSuperAdmin || e.key != 'super_admin')
+                    .map((e) =>
+                        DropdownMenuItem(value: e.key, child: Text(e.value)))
                     .toList(),
                 onChanged: (v) => setState(() => _role = v!),
               ),
@@ -482,7 +514,8 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                   value: _restoId,
                   decoration: InputDecoration(label: requiredLabel('Merchant')),
                   items: widget.restaurants
-                      .map((r) => DropdownMenuItem(value: r.id, child: Text(r.name)))
+                      .map((r) =>
+                          DropdownMenuItem(value: r.id, child: Text(r.name)))
                       .toList(),
                   onChanged: (v) => setState(() => _restoId = v),
                 ),

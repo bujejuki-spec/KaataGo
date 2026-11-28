@@ -1,10 +1,9 @@
 import '../widgets/penilaian_tile.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/strings.dart';
 import '../theme.dart';
-import '../widgets/language_theme_toggle.dart';
 
 import '../providers/auth_provider.dart';
 import '../widgets/hub_menu_tile.dart';
@@ -45,7 +44,10 @@ class SettingsMenuScreen extends StatelessWidget {
       // HubHeader memang untuk BERANDA sebuah peran: di sana ia
       // menyebut siapa yang sedang masuk. Halaman yang didorong di atas
       // beranda tidak perlu memperkenalkan orangnya lagi.
-      appBar: AppBar(title: const Text('Pengaturan')),
+      appBar: AppBar(
+        leading: const TombolMenuCangkang(),
+        title: const Text('Pengaturan'),
+      ),
       body: Column(
         children: [
           Expanded(
@@ -53,8 +55,10 @@ class SettingsMenuScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               children: [
                 const Text('Menu',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.grey)),
+                    style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: Colors.grey)),
                 const SizedBox(height: 10),
                 HubMenuTile(
                   icon: Icons.storefront_outlined,
@@ -62,7 +66,8 @@ class SettingsMenuScreen extends StatelessWidget {
                   subtitle: 'Nama & alamat yang dilihat customer',
                   color: const Color(0xFF6366F1),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const RestaurantInfoScreen()),
+                    MaterialPageRoute(
+                        builder: (_) => const RestaurantInfoScreen()),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -74,7 +79,8 @@ class SettingsMenuScreen extends StatelessWidget {
                   subtitle: 'Pasang promo di halaman menu customer',
                   color: const Color(0xFFF59E0B),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PromoBannerScreen()),
+                    MaterialPageRoute(
+                        builder: (_) => const PromoBannerScreen()),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -84,7 +90,8 @@ class SettingsMenuScreen extends StatelessWidget {
                   subtitle: 'Generate & cetak QR code per nomor meja',
                   color: const Color(0xFF0EA5E9),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const TableQrGeneratorScreen()),
+                    MaterialPageRoute(
+                        builder: (_) => const TableQrGeneratorScreen()),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -115,27 +122,14 @@ class SettingsMenuScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 22),
-                // Bahasa dan tema ditaruh langsung di sini, bukan di
-                // balik satu menu lagi. Keduanya cuma dua ketukan
-                // sekali seumur pemakaian — menyembunyikannya di layar
-                // terpisah menambah langkah untuk sesuatu yang justru
-                // dicari orang saat pertama kali membuka Pengaturan.
-                Text(context.tr('Tampilan'),
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                        color: KaataTheme.mutedOf(context))),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: KaataTheme.surfaceOf(context),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: KaataTheme.borderOf(context)),
-                  ),
-                  child: const LanguageThemeSection(),
-                ),
+                // Bagian "Tampilan" dibuang dari sini.
+                //
+                // Isinya cuma tombol tema — pemilih bahasa dimatikan
+                // lewat kLanguageSwitcherEnabled — dan tombol tema itu
+                // sudah ada di bilah atas cangkang untuk owner, serta
+                // di header hub untuk peran lain yang bisa membuka
+                // layar ini. Dua tempat untuk satu setelan berarti
+                // orang mencarinya di tempat yang salah lebih dulu.
               ],
             ),
           ),

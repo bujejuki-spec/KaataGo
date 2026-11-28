@@ -644,16 +644,25 @@ void main() {
 
   group('pintunya', () {
     test('tombol mengambang ada di beranda pelanggan dan pegawai', () {
-      for (final f in [
-        'customer_home_screen',
-        'kasir_home_screen',
-        'admin_home_screen',
-        'owner_home_screen',
-        'finance_home_screen',
-      ]) {
+      // Pelanggan tidak dibungkus cangkang — tampilannya memang
+      // dibiarkan seperti semula — jadi tombolnya tetap di sana.
+      for (final f in ['customer_home_screen']) {
         final isi = File('lib/screens/$f.dart').readAsStringSync();
         expect(isi, contains('SupportFab()'), reason: f);
       }
+
+      // Peran yang dibungkus cangkang tidak lagi menaruhnya sendiri:
+      // pintunya dipasang cangkang menu — satu kali, untuk apa pun yang
+      // sedang terbuka di dalamnya.
+      //
+      // Dan bukan lagi tombol mengambang: di layar kasir yang penuh ia
+      // menutupi menu yang hendak diketuk. Ia kini satu baris di dalam
+      // panel menu, tempat orang mencarinya.
+      final akar = File('lib/screens/root_screen.dart').readAsStringSync();
+      expect(akar, contains('menuSupport: const SupportFab(sebagaiBaris: true)'));
+      final cangkang =
+          File('lib/widgets/cangkang_menu.dart').readAsStringSync();
+      expect(cangkang, contains('widget.menuSupport!'));
     });
 
     test('KaataGo Admin punya menu Customer Service', () {
@@ -680,9 +689,13 @@ void main() {
     test('daftar menunya menyisakan ruang untuk tombolnya', () {
       final layout = File('lib/widgets/responsive.dart').readAsStringSync();
       expect(layout, contains('EdgeInsets.fromLTRB(20, 20, 20, kFabSafeBottom)'));
-      final owner =
-          File('lib/screens/owner_home_screen.dart').readAsStringSync();
-      expect(owner, contains('kFabSafeBottom'));
+      // Di cangkang, KaataGo Support tidak lagi mengambang di atas isi
+      // sama sekali — ia satu baris di dalam sidebar, jadi tidak ada
+      // ruang bawah yang perlu disisakan untuknya. Yang masih perlu
+      // dijaga: ia memang ada di dalam menunya.
+      final cangkang =
+          File('lib/widgets/cangkang_menu.dart').readAsStringSync();
+      expect(cangkang, contains('widget.menuSupport!'));
     });
 
     // Chat yang melahirkan tiket baru tiap dibuka akan mengubur

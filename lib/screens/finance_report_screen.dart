@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -14,7 +15,10 @@ import '../models/expense.dart';
 import '../models/restaurant.dart';
 import '../providers/auth_provider.dart';
 import '../utils/id_time.dart';
+import '../utils/absensi_export.dart' show serahkanBerkas, mimeXlsx;
+import '../utils/xlsx.dart';
 import '../widgets/responsive.dart';
+import '../widgets/tombol_ekspor.dart';
 
 /// One line in the combined ledger — either a credit (income, from a
 /// paid order) or a debit (an expense), used to render both the
@@ -52,11 +56,15 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
   final _restaurantRepo = RestaurantRepository();
 
   DateTime _start = DateTime.now().subtract(const Duration(days: 29));
-  DateTime _end = DateTime.now();
+  // Berakhir KEMARIN, bukan hari ini: angka sebuah hari baru lengkap
+  // sesudah harinya lewat, dan jurnalnya masuk memakai tanggal sistem
+  // H-1. Lihat batasHariLaporan().
+  DateTime _end = batasHariLaporan();
   bool _loading = true;
   String _restoName = '';
   int _openingBalance = 0;
   List<_LedgerEntry> _entries = [];
+  bool _mengekspor = false;
 
   String get _restoId => context.read<AuthProvider>().restoId!;
 
@@ -67,7 +75,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
   }
 
   DateTime _startOfDay(DateTime d) => DateTime(d.year, d.month, d.day);
-  DateTime _endOfDay(DateTime d) => DateTime(d.year, d.month, d.day, 23, 59, 59);
+  DateTime _endOfDay(DateTime d) =>
+      DateTime(d.year, d.month, d.day, 23, 59, 59);
 
   Future<void> _load() async {
     setState(() => _loading = true);
@@ -138,7 +147,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
     });
   }
 
-  int get _closingBalance => _entries.isEmpty ? _openingBalance : _entries.last.runningBalance;
+  int get _closingBalance =>
+      _entries.isEmpty ? _openingBalance : _entries.last.runningBalance;
   int get _totalCredit => _entries.fold(0, (sum, e) => sum + e.credit);
   int get _totalDebit => _entries.fold(0, (sum, e) => sum + e.debit);
 
@@ -161,7 +171,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
   }
 
   Future<void> _exportPdf() async {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final dateFmt = DateFormat('dd/MM/yy HH:mm', 'id_ID');
     final periodFmt = DateFormat('dd MMM yyyy', 'id_ID');
     // The pdf package's default base-14 font (Helvetica) doesn't have
@@ -181,11 +192,14 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             pw.Text('KaataGo — Laporan Transaksi',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+                style:
+                    pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 2),
             pw.Text(_restoName, style: const pw.TextStyle(fontSize: 13)),
-            pw.Text('Periode: ${periodFmt.format(_start)} — ${periodFmt.format(_end)}',
-                style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey700)),
+            pw.Text(
+                'Periode: ${periodFmt.format(_start)} — ${periodFmt.format(_end)}',
+                style:
+                    const pw.TextStyle(fontSize: 11, color: PdfColors.grey700)),
             pw.SizedBox(height: 10),
             pw.Divider(),
           ],
@@ -200,14 +214,17 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
         build: (context) => [
           pw.Container(
             padding: const pw.EdgeInsets.all(10),
-            decoration: pw.BoxDecoration(color: PdfColors.grey200, borderRadius: pw.BorderRadius.circular(6)),
+            decoration: pw.BoxDecoration(
+                color: PdfColors.grey200,
+                borderRadius: pw.BorderRadius.circular(6)),
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text('Saldo Awal: ${currency.format(_openingBalance)}',
                     style: const pw.TextStyle(fontSize: 10)),
                 pw.Text('Saldo Akhir: ${currency.format(_closingBalance)}',
-                    style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                    style: pw.TextStyle(
+                        fontSize: 10, fontWeight: pw.FontWeight.bold)),
               ],
             ),
           ),
@@ -236,9 +253,12 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
                 pw.TableRow(children: [
                   _pdfCell(dateFmt.format(e.date)),
                   _pdfCell(e.description),
-                  _pdfCell(e.debit > 0 ? currency.format(e.debit) : '-', align: pw.TextAlign.right),
-                  _pdfCell(e.credit > 0 ? currency.format(e.credit) : '-', align: pw.TextAlign.right),
-                  _pdfCell(currency.format(e.runningBalance), align: pw.TextAlign.right),
+                  _pdfCell(e.debit > 0 ? currency.format(e.debit) : '-',
+                      align: pw.TextAlign.right),
+                  _pdfCell(e.credit > 0 ? currency.format(e.credit) : '-',
+                      align: pw.TextAlign.right),
+                  _pdfCell(currency.format(e.runningBalance),
+                      align: pw.TextAlign.right),
                 ]),
             ],
           ),
@@ -259,14 +279,81 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
     await Printing.layoutPdf(onLayout: (format) async => doc.save());
   }
 
+  /// Versi .xlsx dari laporan yang sama.
+  ///
+  /// Angkanya ditulis sebagai ANGKA, bukan teks ber-"Rp".
+  /// Yang meminta berkas Excel biasanya hendak menjumlahkan atau
+  /// menyaringnya sendiri — kolom berisi teks "Rp 23.310" tidak bisa
+  /// dijumlah, dan Excel menandainya dengan segitiga hijau yang
+  /// membuat orang mengira datanya rusak.
+  Future<void> _exportXlsx() async {
+    final periodFmt = DateFormat('dd MMM yyyy', 'id_ID');
+    final dateFmt = DateFormat('dd/MM/yyyy HH:mm', 'id_ID');
+
+    final baris = <List<SelXlsx>>[
+      const [
+        SelXlsx.teks('Tanggal'),
+        SelXlsx.teks('Keterangan'),
+        SelXlsx.teks('Debit'),
+        SelXlsx.teks('Kredit'),
+        SelXlsx.teks('Saldo'),
+      ],
+      [
+        SelXlsx.teks(periodFmt.format(_start)),
+        const SelXlsx.teks('Saldo awal'),
+        const SelXlsx.kosong(),
+        const SelXlsx.kosong(),
+        SelXlsx.angka(_openingBalance),
+      ],
+      for (final e in _entries)
+        [
+          SelXlsx.teks(dateFmt.format(e.date)),
+          SelXlsx.teks(e.description),
+          e.debit > 0 ? SelXlsx.angka(e.debit) : const SelXlsx.kosong(),
+          e.credit > 0 ? SelXlsx.angka(e.credit) : const SelXlsx.kosong(),
+          SelXlsx.angka(e.runningBalance),
+        ],
+      [
+        const SelXlsx.kosong(),
+        const SelXlsx.teks('TOTAL'),
+        SelXlsx.angka(_totalDebit),
+        SelXlsx.angka(_totalCredit),
+        SelXlsx.angka(_closingBalance),
+      ],
+    ];
+
+    final bytes = susunXlsx([
+      LembarXlsx(
+        nama: 'Laporan Transaksi',
+        baris: baris,
+        lebarKolom: const [18, 46, 14, 14, 16],
+      ),
+    ]);
+    final nama =
+        'laporan-transaksi-${DateFormat('yyyyMMdd').format(_start)}-${DateFormat('yyyyMMdd').format(_end)}';
+    await serahkanBerkas(bytes: bytes, nama: '$nama.xlsx', tipe: mimeXlsx);
+  }
+
+  Future<void> _ekspor({required bool pdf}) async {
+    if (_mengekspor) return;
+    setState(() => _mengekspor = true);
+    try {
+      pdf ? await _exportPdf() : await _exportXlsx();
+    } finally {
+      if (mounted) setState(() => _mengekspor = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final dateFmt = DateFormat('dd MMM, HH:mm', 'id_ID');
     final periodFmt = DateFormat('dd MMM yyyy', 'id_ID');
 
     return Scaffold(
       appBar: AppBar(
+        leading: const TombolMenuCangkang(),
         title: const Text('Laporan Transaksi'),
         actions: [
           IconButton(
@@ -274,10 +361,11 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
             tooltip: 'Pilih periode',
             onPressed: _pickRange,
           ),
+          TombolEkspor(onEkspor: _ekspor, sedangBekerja: _mengekspor),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _loading ? null : _exportPdf,
+        onPressed: _loading || _mengekspor ? null : () => _ekspor(pdf: true),
         icon: const Icon(Icons.print_outlined),
         label: const Text('Cetak / Export'),
       ),
@@ -287,7 +375,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
               children: [
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, kFabSafeBottom),
+                  padding:
+                      const EdgeInsets.fromLTRB(16, 16, 16, kFabSafeBottom),
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
@@ -298,14 +387,21 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${periodFmt.format(_start)} — ${periodFmt.format(_end)}',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                      Text(
+                          '${periodFmt.format(_start)} — ${periodFmt.format(_end)}',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600)),
                       const SizedBox(height: 10),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          _StatColumn(label: 'Saldo Awal', value: currency.format(_openingBalance)),
-                          _StatColumn(label: 'Saldo Akhir', value: currency.format(_closingBalance)),
+                          _StatColumn(
+                              label: 'Saldo Awal',
+                              value: currency.format(_openingBalance)),
+                          _StatColumn(
+                              label: 'Saldo Akhir',
+                              value: currency.format(_closingBalance)),
                         ],
                       ),
                     ],
@@ -313,7 +409,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
                 ),
                 Expanded(
                   child: _entries.isEmpty
-                      ? const Center(child: Text('Tidak ada transaksi di periode ini.'))
+                      ? const Center(
+                          child: Text('Tidak ada transaksi di periode ini.'))
                       : ListView.separated(
                           padding: const EdgeInsets.all(12),
                           itemCount: _entries.length,
@@ -324,10 +421,13 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
                             return ListTile(
                               dense: true,
                               leading: Icon(
-                                isCredit ? Icons.arrow_downward : Icons.arrow_upward,
+                                isCredit
+                                    ? Icons.arrow_downward
+                                    : Icons.arrow_upward,
                                 color: isCredit ? Colors.green : Colors.red,
                               ),
-                              title: Text(e.description, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              title: Text(e.description,
+                                  maxLines: 1, overflow: TextOverflow.ellipsis),
                               subtitle: Text(dateFmt.format(e.date)),
                               trailing: Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -339,11 +439,16 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
                                         : '- ${currency.format(e.debit)}',
                                     style: TextStyle(
                                       fontWeight: FontWeight.w600,
-                                      color: isCredit ? Colors.green.shade700 : Colors.red.shade700,
+                                      color: isCredit
+                                          ? Colors.green.shade700
+                                          : Colors.red.shade700,
                                     ),
                                   ),
-                                  Text('Saldo: ${currency.format(e.runningBalance)}',
-                                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                                  Text(
+                                      'Saldo: ${currency.format(e.runningBalance)}',
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.grey.shade600)),
                                 ],
                               ),
                             );
@@ -367,21 +472,30 @@ class _StatColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 12)),
+        Text(label,
+            style:
+                TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 12)),
         const SizedBox(height: 2),
-        Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(value,
+            style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 16)),
       ],
     );
   }
 }
 
-pw.Widget _pdfCell(String text, {bool bold = false, pw.TextAlign align = pw.TextAlign.left}) {
+pw.Widget _pdfCell(String text,
+    {bool bold = false, pw.TextAlign align = pw.TextAlign.left}) {
   return pw.Padding(
     padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
     child: pw.Text(
       text,
       textAlign: align,
-      style: pw.TextStyle(fontSize: 8.5, fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal),
+      style: pw.TextStyle(
+          fontSize: 8.5,
+          fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal),
     ),
   );
 }

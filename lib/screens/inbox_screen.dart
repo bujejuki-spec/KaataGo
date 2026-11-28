@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../widgets/tombol_menu_cangkang.dart';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -275,6 +276,7 @@ class _InboxScreenState extends State<InboxScreen> {
   Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: const TombolMenuCangkang(),
         title: Text(_selecting ? '${_selected.length} dipilih' : 'Kotak Masuk'),
         // Tabnya tetap ada saat sedang memilih pesan: pilihan yang
         // dibuat di satu tab tidak hilang saat berpindah, dan

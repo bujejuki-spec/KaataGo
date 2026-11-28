@@ -4,7 +4,12 @@ import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../providers/table_session_provider.dart';
+import '../utils/logout_confirm.dart';
 import '../utils/tautan_meja.dart';
+import '../widgets/resto_switcher.dart';
+import '../widgets/lencana_paket_aktif.dart';
+import '../widgets/language_theme_toggle.dart';
+import '../widgets/support_fab.dart';
 import '../widgets/cangkang_menu.dart';
 import 'admin_home_screen.dart';
 import 'chef_home_screen.dart';
@@ -126,6 +131,31 @@ class _RootScreenState extends State<RootScreen> {
     return const RoleChoiceScreen();
   }
 
+  /// Keluar dari akun, dipanggil cangkang dengan context-nya sendiri.
+  Future<void> _keluarAkun(BuildContext context) async {
+    if (!await confirmLogout(context)) return;
+    if (!context.mounted) return;
+    await context.read<AuthProvider>().signOut();
+    // Tidak ada popUntil di sini: RootScreen membangun ulang dirinya
+    // begitu AuthProvider berubah, dan cangkangnya ikut tercabut.
+  }
+
+  /// Cangkang untuk peran selain Owner.
+  CangkangMenu _cangkang(
+    AuthProvider auth,
+    String peran,
+    WidgetBuilder beranda,
+  ) =>
+      CangkangMenu(
+        namaOrang: auth.employeeName?.isNotEmpty == true
+            ? auth.employeeName!
+            : peran,
+        labelPeran: peran,
+        menuSupport: const SupportFab(sebagaiBaris: true),
+        keluar: _keluarAkun,
+        beranda: beranda,
+      );
+
   Widget? _homeForRole(AuthProvider auth) {
     // Keenam peran resto dibungkus satu gerbang langganan. Dipasang di
     // sini, bukan di dalam tiap layar: lima pemasangan berarti lima
@@ -144,13 +174,43 @@ class _RootScreenState extends State<RootScreen> {
       _ when auth.isOwner => CangkangMenu(
           namaOrang: auth.employeeName?.isNotEmpty == true ? auth.employeeName! : 'Owner',
           labelPeran: 'Owner',
+          // Tiga hal yang dulu tinggal di header beranda hub.
+          //
+          // Berandanya kini layar Kasir, yang tidak punya header itu.
+          // Tanpa dipindahkan ke sini, owner dua cabang kehilangan
+          // satu-satunya cara berpindah merchant.
+          aksiKepala: const [
+            RestoSwitcher(),
+            LencanaPaketAktif(),
+            ThemeToggle(),
+          ],
+          menuSupport: const SupportFab(sebagaiBaris: true),
+          // Keluar dipegang cangkang, bukan kartu beranda — kartunya
+          // menangkap context beranda, yang mati begitu satu menu
+          // dibuka.
+          keluar: _keluarAkun,
           beranda: (_) => const OwnerHomeScreen(),
         ),
-      _ when auth.isAdmin => const AdminHomeScreen(),
-      _ when auth.isKasir => const KasirHomeScreen(),
+      // Peran lain dibungkus cangkang yang sama.
+      //
+      // Berandanya tetap hub masing-masing, bukan diganti layar kasir:
+      // yang mereka buka pertama kali memang daftar menunya, dan
+      // menggantinya akan memindahkan tempat kerja orang tanpa diminta.
+      //
+      // aksiKepala kosong: header hub mereka sudah membawa pemindah
+      // merchant, lencana paket, dan tombol tema. Menaruhnya lagi di
+      // sidebar berarti dua tempat untuk satu setelan.
+      _ when auth.isAdmin => _cangkang(auth, 'Admin',
+          (_) => const AdminHomeScreen()),
+      _ when auth.isKasir => _cangkang(auth, 'Kasir',
+          (_) => const KasirHomeScreen()),
+      // Dapur tidak: layarnya satu antrean penuh yang dibaca dari
+      // seberang ruangan, dan tidak ada menu kedua untuk dituju.
       _ when auth.isChef => const ChefHomeScreen(),
-      _ when auth.isFinance => const FinanceHomeScreen(),
-      _ when auth.isHr => const HrHomeScreen(),
+      _ when auth.isFinance => _cangkang(auth, 'Finance',
+          (_) => const FinanceHomeScreen()),
+      _ when auth.isHr => _cangkang(auth, 'HR',
+          (_) => const HrHomeScreen()),
       _ => null,
     };
     return home == null ? null : BillingGate(child: home);

@@ -1,4 +1,5 @@
 import '../utils/pesan_galat.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import '../utils/akses_menu.dart';
 import '../utils/field_rules.dart';
 import '../models/bank_account.dart';
@@ -86,7 +87,8 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
 
   /// Masih mengendap di GL Suspense: sudah disetor, belum diakui masuk
   /// kas resto.
-  int get _pendingTotal => _deposits.where((d) => d.isPending).fold(0, (sum, d) => sum + d.amount);
+  int get _pendingTotal =>
+      _deposits.where((d) => d.isPending).fold(0, (sum, d) => sum + d.amount);
 
   /// Yang seharusnya masih ada di laci.
   ///
@@ -111,7 +113,6 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
   /// di layar dengan lembaran di tangannya.
   int get _selisihKurang => selisihBelumDibayar(_selisih);
   int get _selisihLebih => selisihLebihDiLaci(_selisih);
-
 
   @override
   void initState() {
@@ -144,8 +145,9 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
           .where((o) => o.paymentStatus == OrderPaymentStatus.paid);
       final pettyCash = results[2] as List<PettyCashEntry>;
       setState(() {
-        _cashIncome =
-            orders.where((o) => o.paymentMethod == 'cash').fold(0, (sum, o) => sum + o.total);
+        _cashIncome = orders
+            .where((o) => o.paymentMethod == 'cash')
+            .fold(0, (sum, o) => sum + o.total);
         _deposits = results[1] as List<CashDeposit>;
         _pettyCash = pettyCash;
         _selisih = results[3] as List<CashVariance>;
@@ -195,7 +197,8 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
     // Diambil sebelum dialog dibuka: sesudahnya context sudah melewati
     // await, dan pembacaan provider di titik itu tidak lagi terjamin.
     final reviewer = context.read<AuthProvider>().user?.email ?? 'Finance';
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final noteCtrl = TextEditingController();
 
     final confirm = await showDialog<bool>(
@@ -217,19 +220,22 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF59E0B).withOpacity(0.10),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.35)),
+                  border: Border.all(
+                      color: const Color(0xFFF59E0B).withOpacity(0.35)),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFB45309)),
+                    const Icon(Icons.warning_amber_rounded,
+                        size: 18, color: Color(0xFFB45309)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Pastikan nominal di Saldo Rekening kamu sudah sesuai '
                         'dengan nominal yang ditransfer: '
                         '${currency.format(d.amount)}.',
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E)),
+                        style: const TextStyle(
+                            fontSize: 12.5, color: Color(0xFF92400E)),
                       ),
                     ),
                   ],
@@ -250,7 +256,8 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
             TextField(
               controller: noteCtrl,
               decoration: InputDecoration(
-                labelText: approving ? 'Catatan (opsional)' : 'Alasan penolakan',
+                labelText:
+                    approving ? 'Catatan (opsional)' : 'Alasan penolakan',
                 isDense: true,
               ),
               maxLines: 2,
@@ -284,7 +291,8 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
   }
 
   Future<void> _deleteDeposit(CashDeposit d) async {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -316,108 +324,126 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final dateFmt = DateFormat('d MMM yyyy, HH:mm', 'id_ID');
 
-    return berdasarkanAkses(context, 'Setor Saldo Cash', Scaffold(
-      appBar: AppBar(title: const Text('Setor Saldo Cash')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _loadError != null
-              ? _ErrorState(message: _loadError!, onRetry: _load)
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ResponsiveCenter(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-                      children: [
-                        _CashOnHandCard(
-                          cashOnHand: _cashOnHand,
-                          cashIncome: _cashIncome,
-                          deposited: _deposited,
-                          toPettyCash: _pettyCashFromCash,
-                          selisihKurang: _selisihKurang,
-                          selisihLebih: _selisihLebih,
-                          pending: _pendingTotal,
-                          currency: currency,
-                        ),
-                        const SizedBox(height: 14),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            icon: const Icon(Icons.account_balance_outlined),
-                            label: const Text('Setor ke Rekening Merchant'),
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size.fromHeight(50),
-                            ),
-                            onPressed: _cashOnHand > 0 ? _addDeposit : null,
-                          ),
-                        ),
-                        const SizedBox(height: 9),
-                        // Uangnya dijemput, bukan disetor sendiri. Yang
-                        // terjadi pada lacinya sama — lembarannya keluar
-                        // — jadi ia lewat jalur yang sama dan Saldo Cash
-                        // ikut berkurang tanpa perlu diajari sumber baru.
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            icon: const Icon(Icons.local_shipping_outlined),
-                            label: const Text('Cash Pickup'),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(48),
-                            ),
-                            onPressed: _cashOnHand > 0 ? _addPickup : null,
-                          ),
-                        ),
-                        if (_cashOnHand <= 0) ...[
-                          const SizedBox(height: 7),
-                          Text(
-                            _cashIncome == 0
-                                ? 'Belum ada pembayaran tunai yang masuk.'
-                                : 'Semua uang tunai sudah disetor.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
-                          ),
-                        ],
-                        const SizedBox(height: 24),
-                        Row(
+    return berdasarkanAkses(
+        context,
+        'Setor Saldo Cash',
+        Scaffold(
+          appBar: AppBar(
+            leading: const TombolMenuCangkang(),
+            title: const Text('Setor Saldo Cash'),
+          ),
+          body: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _loadError != null
+                  ? _ErrorState(message: _loadError!, onRetry: _load)
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ResponsiveCenter(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                           children: [
-                            const Text('Riwayat Setoran',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                            const Spacer(),
-                            Text('${_deposits.length} setoran',
-                                style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context))),
+                            _CashOnHandCard(
+                              cashOnHand: _cashOnHand,
+                              cashIncome: _cashIncome,
+                              deposited: _deposited,
+                              toPettyCash: _pettyCashFromCash,
+                              selisihKurang: _selisihKurang,
+                              selisihLebih: _selisihLebih,
+                              pending: _pendingTotal,
+                              currency: currency,
+                            ),
+                            const SizedBox(height: 14),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                icon:
+                                    const Icon(Icons.account_balance_outlined),
+                                label: const Text('Setor ke Rekening Merchant'),
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(50),
+                                ),
+                                onPressed: _cashOnHand > 0 ? _addDeposit : null,
+                              ),
+                            ),
+                            const SizedBox(height: 9),
+                            // Uangnya dijemput, bukan disetor sendiri. Yang
+                            // terjadi pada lacinya sama — lembarannya keluar
+                            // — jadi ia lewat jalur yang sama dan Saldo Cash
+                            // ikut berkurang tanpa perlu diajari sumber baru.
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                icon: const Icon(Icons.local_shipping_outlined),
+                                label: const Text('Cash Pickup'),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(48),
+                                ),
+                                onPressed: _cashOnHand > 0 ? _addPickup : null,
+                              ),
+                            ),
+                            if (_cashOnHand <= 0) ...[
+                              const SizedBox(height: 7),
+                              Text(
+                                _cashIncome == 0
+                                    ? 'Belum ada pembayaran tunai yang masuk.'
+                                    : 'Semua uang tunai sudah disetor.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: KaataTheme.mutedOf(context)),
+                              ),
+                            ],
+                            const SizedBox(height: 24),
+                            Row(
+                              children: [
+                                const Text('Riwayat Setoran',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16)),
+                                const Spacer(),
+                                Text('${_deposits.length} setoran',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: KaataTheme.mutedOf(context))),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            if (_deposits.isEmpty)
+                              Container(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 30),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'Belum ada setoran dicatat.',
+                                  style: TextStyle(
+                                      color: KaataTheme.mutedOf(context)),
+                                ),
+                              )
+                            else
+                              for (final d in _deposits)
+                                _DepositTile(
+                                  deposit: d,
+                                  currency: currency,
+                                  dateFmt: dateFmt,
+                                  onDelete: _canDelete
+                                      ? () => _deleteDeposit(d)
+                                      : null,
+                                  onApprove: _canReview && d.isPending
+                                      ? () => _review(d, DepositStatus.approved)
+                                      : null,
+                                  onReject: _canReview && d.isPending
+                                      ? () => _review(d, DepositStatus.rejected)
+                                      : null,
+                                ),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                        if (_deposits.isEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(vertical: 30),
-                            alignment: Alignment.center,
-                            child: Text(
-                              'Belum ada setoran dicatat.',
-                              style: TextStyle(color: KaataTheme.mutedOf(context)),
-                            ),
-                          )
-                        else
-                          for (final d in _deposits)
-                            _DepositTile(
-                              deposit: d,
-                              currency: currency,
-                              dateFmt: dateFmt,
-                              onDelete: _canDelete ? () => _deleteDeposit(d) : null,
-                              onApprove: _canReview && d.isPending
-                                  ? () => _review(d, DepositStatus.approved)
-                                  : null,
-                              onReject: _canReview && d.isPending
-                                  ? () => _review(d, DepositStatus.rejected)
-                                  : null,
-                            ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-    ));
+        ));
   }
 }
 
@@ -466,20 +492,25 @@ class _CashOnHandCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.payments_outlined, size: 18, color: Colors.white.withOpacity(0.85)),
+              Icon(Icons.payments_outlined,
+                  size: 18, color: Colors.white.withOpacity(0.85)),
               const SizedBox(width: 6),
-              Text('Tunai di Laci', style: TextStyle(color: Colors.white.withOpacity(0.85))),
+              Text('Tunai di Laci',
+                  style: TextStyle(color: Colors.white.withOpacity(0.85))),
             ],
           ),
           const SizedBox(height: 6),
           Text(
             currency.format(cashOnHand),
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
+            style: const TextStyle(
+                fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
           ),
           Divider(height: 24, color: Colors.white.withOpacity(0.3)),
           _row('Pemasukan tunai', currency.format(cashIncome)),
-          if (deposited > 0) _row('Sudah disetor', '- ${currency.format(deposited)}'),
-          if (toPettyCash > 0) _row('Dipindah ke Petty Cash', '- ${currency.format(toPettyCash)}'),
+          if (deposited > 0)
+            _row('Sudah disetor', '- ${currency.format(deposited)}'),
+          if (toPettyCash > 0)
+            _row('Dipindah ke Petty Cash', '- ${currency.format(toPettyCash)}'),
           // Rinciannya harus berjumlah sama dengan angka besar di atas.
           // Rincian yang tidak bertemu totalnya lebih buruk daripada
           // total yang salah: yang membacanya tahu ada yang keliru, tapi
@@ -503,8 +534,9 @@ class _CashOnHandCard extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child:
-                Text(label, style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 12.5)),
+            child: Text(label,
+                style: TextStyle(
+                    color: Colors.white.withOpacity(0.8), fontSize: 12.5)),
           ),
           Text(value,
               style: TextStyle(
@@ -560,14 +592,18 @@ class _DepositTile extends StatelessWidget {
                 Row(
                   children: [
                     Text(currency.format(deposit.amount),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5)),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 15.5)),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
                         color: _statusColors[deposit.status]!.withOpacity(0.12),
                         borderRadius: BorderRadius.circular(7),
-                        border: Border.all(color: _statusColors[deposit.status]!.withOpacity(0.3)),
+                        border: Border.all(
+                            color: _statusColors[deposit.status]!
+                                .withOpacity(0.3)),
                       ),
                       child: Text(
                         kDepositStatusLabels[deposit.status]!,
@@ -600,7 +636,8 @@ class _DepositTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(dateFmt.format(deposit.createdAt.toWib()),
-                    style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context))),
+                    style: TextStyle(
+                        fontSize: 11.5, color: KaataTheme.mutedOf(context))),
                 if (deposit.isPickup && deposit.pickedUpBy != null)
                   Text(
                     'Dijemput ${deposit.pickedUpBy}'
@@ -609,26 +646,32 @@ class _DepositTile extends StatelessWidget {
                         fontSize: 12, color: KaataTheme.mutedOf(context)),
                   ),
                 Text('Oleh ${deposit.createdBy}',
-                    style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context))),
+                    style: TextStyle(
+                        fontSize: 11.5, color: KaataTheme.mutedOf(context))),
                 if (deposit.bankName != null)
                   Text(
                     '${deposit.bankName}'
                     '${deposit.accountNumber != null ? ' · ${deposit.accountNumber}' : ''}'
                     '${deposit.accountHolder != null ? ' · a.n. ${deposit.accountHolder}' : ''}',
-                    style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                    style: TextStyle(
+                        fontSize: 11.5, color: KaataTheme.mutedOf(context)),
                   ),
-                if (deposit.note != null && deposit.note!.trim().isNotEmpty) ...[
+                if (deposit.note != null &&
+                    deposit.note!.trim().isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(deposit.note!,
                       style: TextStyle(
-                          fontSize: 12, fontStyle: FontStyle.italic, color: KaataTheme.mutedOf(context))),
+                          fontSize: 12,
+                          fontStyle: FontStyle.italic,
+                          color: KaataTheme.mutedOf(context))),
                 ],
                 if (deposit.reviewedBy != null) ...[
                   const SizedBox(height: 3),
                   Text(
                     '${deposit.isApproved ? 'Dikonfirmasi' : 'Ditolak'} oleh ${deposit.reviewedBy}'
                     '${deposit.reviewNote != null ? ' · ${deposit.reviewNote}' : ''}',
-                    style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                    style: TextStyle(
+                        fontSize: 11.5, color: KaataTheme.mutedOf(context)),
                   ),
                 ],
                 // Cash pickup punya layarnya sendiri: Terima Cash
@@ -690,7 +733,8 @@ class _DepositTile extends StatelessWidget {
                             onPressed: onApprove,
                           ),
                         ),
-                      if (onApprove != null && onReject != null) const SizedBox(width: 8),
+                      if (onApprove != null && onReject != null)
+                        const SizedBox(width: 8),
                       if (onReject != null)
                         Expanded(
                           child: OutlinedButton.icon(
@@ -835,7 +879,8 @@ class _PickupDialogState extends State<_PickupDialog> {
                     color: KaataTheme.softFillOf(context),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text('Tunai di laci: ${currency.format(widget.cashOnHand)}',
+                  child: Text(
+                      'Tunai di laci: ${currency.format(widget.cashOnHand)}',
                       style: const TextStyle(
                           fontSize: 12.5, fontWeight: FontWeight.w600)),
                 ),
@@ -1062,7 +1107,8 @@ class _AddDepositDialogState extends State<_AddDepositDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -1083,7 +1129,8 @@ class _AddDepositDialogState extends State<_AddDepositDialog> {
                         color: const Color(0xFF0EA5E9).withOpacity(0.12),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.account_balance_outlined, color: Color(0xFF0EA5E9)),
+                      child: const Icon(Icons.account_balance_outlined,
+                          color: Color(0xFF0EA5E9)),
                     ),
                     const SizedBox(width: 12),
                     const Expanded(
@@ -1091,9 +1138,11 @@ class _AddDepositDialogState extends State<_AddDepositDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Setor Saldo Cash',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 17)),
                           Text('Tunai di laci ke rekening merchant',
-                              style: TextStyle(fontSize: 12, color: Colors.grey)),
+                              style:
+                                  TextStyle(fontSize: 12, color: Colors.grey)),
                         ],
                       ),
                     ),
@@ -1102,15 +1151,18 @@ class _AddDepositDialogState extends State<_AddDepositDialog> {
                 const SizedBox(height: 16),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
                     color: const Color(0xFF0EA5E9).withOpacity(0.08),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFF0EA5E9).withOpacity(0.2)),
+                    border: Border.all(
+                        color: const Color(0xFF0EA5E9).withOpacity(0.2)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.info_outline, size: 15, color: Color(0xFF0369A1)),
+                      const Icon(Icons.info_outline,
+                          size: 15, color: Color(0xFF0369A1)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -1128,7 +1180,9 @@ class _AddDepositDialogState extends State<_AddDepositDialog> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _amountCtrl,
-                  decoration: InputDecoration(label: requiredLabel('Jumlah Setoran'), prefixText: 'Rp '),
+                  decoration: InputDecoration(
+                      label: requiredLabel('Jumlah Setoran'),
+                      prefixText: 'Rp '),
                   keyboardType: TextInputType.number,
                   inputFormatters: [ThousandsInputFormatter()],
                   style: const TextStyle(fontWeight: FontWeight.bold),
@@ -1149,7 +1203,9 @@ class _AddDepositDialogState extends State<_AddDepositDialog> {
                 const SizedBox(height: 14),
                 Text('Rekening Tujuan',
                     style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w600, color: KaataTheme.mutedOf(context))),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: KaataTheme.mutedOf(context))),
                 const SizedBox(height: 8),
                 // Nomor rekening yang dipilih, bukan nama banknya.
                 // Yang dicocokkan orang dengan slip setoran di tangannya
@@ -1219,14 +1275,16 @@ class _AddDepositDialogState extends State<_AddDepositDialog> {
                   const Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.info_outline, size: 16, color: Colors.redAccent),
+                      Icon(Icons.info_outline,
+                          size: 16, color: Colors.redAccent),
                       SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           'Belum ada rekening perusahaan. Minta Owner atau '
                           'Finance menambahkannya di Rekening Perusahaan '
                           'sebelum menyetor.',
-                          style: TextStyle(fontSize: 11.5, color: Colors.redAccent),
+                          style: TextStyle(
+                              fontSize: 11.5, color: Colors.redAccent),
                         ),
                       ),
                     ],
@@ -1244,24 +1302,32 @@ class _AddDepositDialogState extends State<_AddDepositDialog> {
                 const SizedBox(height: 14),
                 Text('Bukti Setor / Transfer',
                     style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w600, color: KaataTheme.mutedOf(context))),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: KaataTheme.mutedOf(context))),
                 const SizedBox(height: 8),
                 if (_proof == null)
                   OutlinedButton.icon(
                     onPressed: () async {
                       final picked = await pickProofPhoto(context);
-                      if (picked != null && mounted) setState(() => _proof = picked);
+                      if (picked != null && mounted) {
+                        setState(() => _proof = picked);
+                      }
                     },
                     icon: const Icon(Icons.add_a_photo_outlined, size: 18),
                     label: const Text('Lampirkan Bukti'),
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46)),
                   )
                 else
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Stack(
                       children: [
-                        Image.memory(_proof!, width: double.infinity, height: 150, fit: BoxFit.cover),
+                        Image.memory(_proof!,
+                            width: double.infinity,
+                            height: 150,
+                            fit: BoxFit.cover),
                         Positioned(
                           top: 6,
                           right: 6,
@@ -1273,7 +1339,8 @@ class _AddDepositDialogState extends State<_AddDepositDialog> {
                               onTap: () => setState(() => _proof = null),
                               child: const Padding(
                                 padding: EdgeInsets.all(6),
-                                child: Icon(Icons.close, size: 16, color: Colors.white),
+                                child: Icon(Icons.close,
+                                    size: 16, color: Colors.white),
                               ),
                             ),
                           ),
@@ -1319,13 +1386,15 @@ class _ErrorState extends StatelessWidget {
             Icon(Icons.cloud_off, size: 40, color: KaataTheme.mutedOf(context)),
             const SizedBox(height: 12),
             Text('Gagal memuat data.\n$message',
-                textAlign: TextAlign.center, style: TextStyle(color: KaataTheme.mutedOf(context))),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: KaataTheme.mutedOf(context))),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
               label: const Text('Coba Lagi'),
-              style: OutlinedButton.styleFrom(foregroundColor: KaataTheme.brand),
+              style:
+                  OutlinedButton.styleFrom(foregroundColor: KaataTheme.brand),
             ),
           ],
         ),
@@ -1333,7 +1402,6 @@ class _ErrorState extends StatelessWidget {
     );
   }
 }
-
 
 /// Isian yang cuma menampilkan, tidak menerima ketikan.
 ///
@@ -1366,7 +1434,9 @@ class _ReadOnlyField extends StatelessWidget {
       ),
       style: TextStyle(
         fontWeight: FontWeight.w600,
-        color: text.isEmpty ? KaataTheme.mutedOf(context) : KaataTheme.textOf(context),
+        color: text.isEmpty
+            ? KaataTheme.mutedOf(context)
+            : KaataTheme.textOf(context),
       ),
     );
   }

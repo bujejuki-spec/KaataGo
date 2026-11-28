@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../screens/customer_inbox_screen.dart';
+import '../screens/inbox_screen.dart';
 import '../theme.dart';
 import 'badged_hub_tile.dart';
 import 'hub_group_tile.dart';
 import 'hub_menu_tile.dart';
+import 'inbox_tile.dart';
 import 'responsive.dart';
 import 'tampak_menu.dart';
 
@@ -44,7 +48,31 @@ class CangkangMenu extends StatefulWidget {
   final String namaOrang;
   final String labelPeran;
 
+  /// Dipanggil saat Keluar di kaki sidebar diketuk, dengan context
+  /// cangkang — yang hidup selama cangkangnya berdiri.
+  final void Function(BuildContext konteks)? keluar;
+
   /// Isi layarnya — beranda, atau layar mana pun yang sedang dibuka.
+  /// Hal-hal yang dulu tinggal di header beranda: pemindah merchant,
+  /// tombol tema, penanda paket.
+  ///
+  /// Pindah ke kepala sidebar karena berandanya kini layar Kasir, dan
+  /// layar Kasir tidak punya header hub. Yang paling penting di antara
+  /// ketiganya pemindah merchant: owner dua cabang kehilangan satu-
+  /// satunya cara berpindah kalau ia ikut hilang.
+  ///
+  /// Tampil di bilah atas, di sebelah nama merchant.
+  final List<Widget> aksiKepala;
+
+  /// Pintu KaataGo Support, sebagai BARIS MENU di panel — bukan tombol
+  /// mengambang.
+  ///
+  /// Tombol yang mengambang di atas isi menutupi sebagian yang sedang
+  /// dikerjakan orangnya, dan di layar kasir yang penuh itu berarti
+  /// menutupi menu yang hendak diketuk. Sebagai baris menu ia duduk
+  /// bersama menu lain, tempat orang mencarinya.
+  final Widget? menuSupport;
+
   /// Berandanya, dibangun DI DALAM navigator bersarang.
   ///
   /// Builder, bukan widget jadi. Kartu menu beranda menangkap context
@@ -58,8 +86,11 @@ class CangkangMenu extends StatefulWidget {
     super.key,
     this.tiles = const [],
     this.namaResto,
+    this.aksiKepala = const [],
+    this.menuSupport,
     required this.namaOrang,
     required this.labelPeran,
+    this.keluar,
     required this.beranda,
   });
 
@@ -91,24 +122,18 @@ class CangkangMenuState extends State<CangkangMenu> {
   /// satu-satunya petunjuk sedang di mana.
   String? _aktif;
 
-  /// Mengosongkan [_aktif] begitu navigator bersarang kembali ke akar.
-  ///
-  /// ⚠ BATASNYA, dan ini disengaja
-  ///
-  /// Yang dicatat hanya menu yang dibuka LEWAT SIDEBAR. Menu yang
-  /// dibuka dari kartu di berandanya tetap muncul tanpa penanda, karena
-  /// cangkang tidak punya cara tahu judul layar yang didorong kartu —
-  /// `onTap` kartu mendorong rutenya sendiri, tanpa nama.
-  ///
-  /// Menebaknya jauh lebih buruk daripada mengosongkannya: penanda yang
-  /// menyala di menu yang salah membuat orang mencari-cari kenapa
-  /// layarnya tidak cocok dengan yang disorot.
-  late final _pengamat = _PengamatAkar(() {
-    if (mounted) setState(() => _aktif = null);
-  });
-
   /// Kartu menu yang didaftarkan beranda dari dalam.
   List<Widget> _kartuDidaftarkan = const [];
+
+  /// ⚠ BATASNYA, dan ini disengaja
+  ///
+  /// Yang dicatat hanya menu yang dibuka LEWAT SIDEBAR. Cangkang tidak
+  /// punya cara tahu judul layar yang didorong sebuah layar dari dalam
+  /// dirinya sendiri.
+  ///
+  /// Menebaknya jauh lebih buruk daripada mengosongkannya: penanda yang
+  /// menyala di menu yang SALAH membuat orang mencari-cari kenapa
+  /// layarnya tidak cocok dengan yang disorot.
 
   /// Dipanggil beranda sesudah ia membangun kartunya.
   ///
@@ -155,17 +180,78 @@ class CangkangMenuState extends State<CangkangMenu> {
             'x',
       ].join('|');
 
-  List<Widget> get _kartu => _kartuDidaftarkan.isEmpty ? widget.tiles : _kartuDidaftarkan;
+  List<Widget> get _kartu =>
+      _kartuDidaftarkan.isEmpty ? widget.tiles : _kartuDidaftarkan;
 
   /// Area isi: navigator bersarang dengan berandanya sebagai akar.
   Widget _isi() => Navigator(
         key: _kunciNav,
         observers: [_pengamat],
-        onGenerateRoute: (setelan) => MaterialPageRoute(
-          settings: setelan,
+        onGenerateRoute: (_) => MaterialPageRoute(
+          // Diberi nama supaya pengamat bisa mengenalinya saat sebuah
+          // layar ditutup dan berandanya muncul lagi.
+          settings: const RouteSettings(name: _namaBeranda),
           builder: widget.beranda,
         ),
       );
+
+  static const _namaBeranda = 'beranda';
+
+  /// Memadamkan penanda saat berandanya muncul kembali.
+  ///
+  /// Kartu yang punya `destination` MENGGANTI isi, jadi berandanya
+  /// dicabut dan penandanya dipadamkan [_keBeranda]. Kartu yang tidak
+  /// punya — hanya `onTap` — masih menumpuk di atas beranda, dan
+  /// penandanya harus padam saat tumpukan itu ditutup.
+  ///
+  /// Dikenali dari NAMA rutenya, bukan dari kedalaman tumpukan:
+  /// sesudah penggantian, kedalamannya juga 1, dan penjaga yang
+  /// menghitung kedalaman akan memadamkan penanda yang baru saja
+  /// dinyalakan.
+  late final _pengamat = _PengamatBeranda(() {
+    if (mounted) setState(() => _aktif = null);
+  });
+
+  /// Mendorong layar ke navigator BERSARANG, bukan ke akar.
+  ///
+  /// Sidebar dan rel berdiri DI LUAR navigator bersarang, jadi
+  /// `Navigator.of(context)` dari sana menemukan navigator AKAR — dan
+  /// layarnya menimpa seluruh cangkang. Yang terlihat: menu yang dibuka
+  /// dari sidebar membuat sidebarnya hilang, sementara menu yang dibuka
+  /// dari kartu beranda tidak. Dua perilaku untuk satu ketukan.
+  void _dorongKeIsi(Widget Function() layar) {
+    // Panelnya ditutup dulu: ia menimpa isi, dan membiarkannya terbuka
+    // di atas layar yang baru berarti orangnya harus menutup sesuatu
+    // yang tidak dia buka.
+    _kunciScaffold.currentState?.closeDrawer();
+    // MENGGANTI isi, bukan menumpuk di atasnya.
+    //
+    // Sidebar sudah jadi jalan berpindah menu, jadi tombol kembali di
+    // tiap layar cuma mubazir — dan ia muncul semata karena ada rute
+    // lain di bawahnya. Tanpa rute di bawah, AppBar tiap layar tidak
+    // menggambar panah kembali sama sekali, tanpa satu pun layar perlu
+    // diubah.
+    //
+    // Sub-layar yang didorong layar itu sendiri tetap menumpuk di
+    // atasnya, lengkap dengan panah kembalinya — itu memang perlu.
+    _kunciNav.currentState?.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => layar()),
+      (_) => false,
+    );
+  }
+
+  /// Kembali ke berandanya — layar Kasir.
+  void _keBeranda() {
+    _kunciScaffold.currentState?.closeDrawer();
+    setState(() => _aktif = null);
+    _kunciNav.currentState?.pushAndRemoveUntil(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: _namaBeranda),
+        builder: widget.beranda,
+      ),
+      (_) => false,
+    );
+  }
 
   /// Tombol kembali menutup layar di dalam cangkang lebih dulu.
   ///
@@ -174,15 +260,24 @@ class CangkangMenuState extends State<CangkangMenu> {
   /// cuma satu layar di dalam cangkang yang belum ditutup.
   bool _kembali() {
     final nav = _kunciNav.currentState;
+
+    // Sub-layar di dalam menu ditutup dulu.
     if (nav != null && nav.canPop()) {
       nav.pop();
       return false;
     }
+
+    // Lalu dari menu mana pun, kembali ke beranda — BUKAN keluar
+    // aplikasi. Isi menu mengganti beranda, jadi tanpa baris ini
+    // menekan kembali di menu pertama langsung menutup aplikasinya,
+    // padahal yang terlihat orang cuma satu layar di dalam cangkang.
+    if (_aktif != null) {
+      _keBeranda();
+      return false;
+    }
+
     return true;
   }
-
-  /// Rel yang melebar jadi sidebar penuh. Hanya di layar lebar.
-  bool _melebar = false;
 
   /// Kelompok yang sedang terbuka. Satu saja.
   ///
@@ -190,6 +285,7 @@ class CangkangMenuState extends State<CangkangMenu> {
   /// yang justru jadi alasan kelompoknya dibuat.
   String? _grupTerbuka;
 
+  /// Membuka menunya.
   void buka() => _kunciScaffold.currentState?.openDrawer();
 
   @override
@@ -202,207 +298,223 @@ class CangkangMenuState extends State<CangkangMenu> {
         if (sudah) return;
         // Sengaja TIDAK async: menunggu apa pun di sini menyisipkan
         // celah, dan sesudah celah itu `context` boleh jadi sudah mati.
-        if (_kembali()) Navigator.of(context).pop();
+        if (!_kembali()) return;
+
+        // Sudah tidak ada yang bisa ditutup DI DALAM cangkang.
+        //
+        // `Navigator.pop` di sini salah: di beranda, cangkangnya satu-
+        // satunya rute navigator akar — mencabutnya menyisakan
+        // Navigator kosong, yang digambar HITAM. Yang terlihat orang:
+        // menekan kembali di layar kasir membuat aplikasinya jadi
+        // layar hitam yang tidak bisa diapa-apakan.
+        //
+        // Yang benar menyerahkannya ke sistem: Android menutup
+        // aplikasinya, persis seperti sebelum cangkang ini ada.
+        final nav = Navigator.of(context);
+        if (nav.canPop()) {
+          nav.pop();
+        } else {
+          SystemNavigator.pop();
+        }
       },
       child: _badan(context, lebar: lebar),
     );
   }
 
+  /// Cangkangnya tidak menggambar bilah atas sendiri.
+  ///
+  /// Tiap layar sudah punya AppBar-nya — nama orangnya, perannya, dan
+  /// emailnya. Bilah kedua di atasnya cuma mengulang hal yang sama dua
+  /// kali setinggi dua baris, pada layar yang isinya justru dibatasi
+  /// tinggi.
+  ///
+  /// Pembukanya pun tidak digambar di sini: ia duduk di slot `leading`
+  /// AppBar tiap layar, lewat [TombolMenuCangkang]. Tombol yang
+  /// ditumpuk di atas AppBar akan menutupi judulnya; yang ditaruh DI
+  /// DALAM-nya menggeser judul itu, persis seperti panah kembali yang
+  /// dulu ada di sana.
+  ///
+  /// Drawer, bukan panel yang digambar sendiri: usapan dari tepi,
+  /// tombol kembali yang menutupnya lebih dulu, dan jebakan fokus untuk
+  /// pembaca layar sudah dibawa Scaffold. Menuliskannya sendiri berarti
+  /// menulis ulang keempatnya, dan yang terlewat tidak terlihat sampai
+  /// ada yang memakainya dengan cara itu.
   Widget _badan(BuildContext context, {required bool lebar}) {
-    if (lebar) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _melebar ? _sidebar(context, lebar: 284) : _rel(context),
-          Expanded(child: _isi()),
-        ],
-      );
-    }
-
-    // Di ponsel drawer MENIMPA isi, bukan mendorongnya.
-    //
-    // Rel 76px di layar 390px menyisakan 314px untuk isi: grid dua
-    // kolom jatuh jadi satu kolom, dan kasir kehilangan separuh menu
-    // yang terlihat sekaligus.
     return Scaffold(
       key: _kunciScaffold,
+      backgroundColor: KaataTheme.backgroundOf(context),
       drawer: Drawer(
-        width: 310,
-        child: _sidebar(context, lebar: 310, dalamDrawer: true),
+        width: lebar ? 320 : 300,
+        child: _panelMenu(context),
       ),
       body: _isi(),
     );
   }
 
-  // ── Rel ikon ───────────────────────────────────────────────────────
-
-  Widget _rel(BuildContext context) {
-    final depan = _barisDepan(context);
-
-    return Container(
-      width: 76,
-      decoration: BoxDecoration(
-        color: KaataTheme.surfaceOf(context),
-        border: Border(
-          right: BorderSide(color: KaataTheme.borderOf(context)),
-        ),
-      ),
-      child: SafeArea(
-        right: false,
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-            Material(
-              color: KaataTheme.softFillOf(context),
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => setState(() => _melebar = true),
-                child: Tooltip(
-                  message: 'Buka menu',
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Icon(Icons.menu, size: 20, color: KaataTheme.brandOf(context)),
-                  ),
-                ),
-              ),
-            ),
-            Divider(
-              height: 20,
-              indent: 18,
-              endIndent: 18,
-              color: KaataTheme.borderOf(context),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                children: [
-                  for (final e in depan)
-                    _IkonRel(
-                      entri: e,
-                      aktif: e.judul == _aktif,
-                      key: ValueKey(e.judul),
-                    ),
-                ],
-              ),
-            ),
-            // Siapa yang sedang memakai, di kaki rel.
-            //
-            // Bukan tombol: belum ada layar profil karyawan untuk
-            // dituju, dan tombol yang tidak melakukan apa pun lebih
-            // buruk daripada tidak ada tombol.
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12, top: 4),
-              child: Tooltip(
-                message: '${widget.namaOrang} · ${widget.labelPeran}',
-                child: CircleAvatar(
-                  radius: 20,
-                  backgroundColor: KaataTheme.accent,
-                  child: Text(
-                    widget.namaOrang.isEmpty
-                        ? '?'
-                        : widget.namaOrang.characters.first.toUpperCase(),
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF3B2A06)),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── Sidebar penuh ──────────────────────────────────────────────────
-
-  Widget _sidebar(BuildContext context, {required double lebar, bool dalamDrawer = false}) {
+  /// Isi panel menu: kelompok, Support, lalu Keluar.
+  Widget _panelMenu(BuildContext context) {
     final depan = _barisDepan(context);
     final grup = _kelompok(context);
 
-    return Container(
-      width: lebar,
-      decoration: BoxDecoration(
-        color: KaataTheme.surfaceOf(context),
-        border: dalamDrawer ? null : Border(right: BorderSide(color: KaataTheme.borderOf(context))),
-      ),
-      child: SafeArea(
-        right: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _kepala(context, dalamDrawer: dalamDrawer),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                children: [
-                  for (final e in depan) _BarisMenu(entri: e, aktif: e.judul == _aktif),
-                  if (grup.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
-                      child: Text(
-                        'KELOMPOK',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.9,
-                          color: KaataTheme.mutedOf(context),
-                        ),
+    return Material(
+      color: KaataTheme.surfaceOf(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _kepalaMenu(context),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+              children: [
+                // Menu yang berdiri sendiri lebih dulu, baru
+                // kelompoknya. Urutannya sama dengan daftar kartu di
+                // beranda — orang yang hafal letaknya di satu tempat
+                // tidak perlu menghafalnya lagi di tempat lain.
+                for (final e in depan)
+                  _BarisMenu(entri: e, aktif: e.judul == _aktif),
+                if (grup.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+                    child: Text(
+                      'KELOMPOK',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.9,
+                        color: KaataTheme.mutedOf(context),
                       ),
                     ),
-                    for (final g in grup) _kartuGrup(context, g),
-                  ],
+                  ),
+                  for (final g in grup) _kartuGrup(context, g),
+                ],
+                if (widget.menuSupport != null) ...[
+                  const SizedBox(height: 4),
+                  widget.menuSupport!,
+                ],
+              ],
+            ),
+          ),
+          if (widget.keluar != null) _kakiKeluar(context),
+        ],
+      ),
+    );
+  }
+
+  /// Kepala sidebar: siapa yang sedang masuk, dan tombol-tombol yang
+  /// dulu tinggal di header beranda hub.
+  ///
+  /// Tiganya ikut ke sini — pemindah merchant, lencana paket, tombol
+  /// tema. Berandanya kini layar Kasir, yang tidak punya header itu;
+  /// tanpa dipindahkan, owner dua cabang kehilangan satu-satunya cara
+  /// berpindah merchant.
+  Widget _kepalaMenu(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: KaataTheme.borderOf(context)),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: KaataTheme.accent,
+                    child: Text(
+                      widget.namaOrang.isEmpty
+                          ? '?'
+                          : widget.namaOrang.characters.first.toUpperCase(),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF3B2A06),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.namaResto ?? widget.namaOrang,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.bold),
+                        ),
+                        Text(
+                          widget.namaResto == null
+                              ? widget.labelPeran
+                              : '${widget.namaOrang} · ${widget.labelPeran}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: KaataTheme.mutedOf(context)),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-            ),
-          ],
+              if (widget.aksiKepala.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: widget.aksiKepala,
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _kepala(BuildContext context, {required bool dalamDrawer}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
-      child: Row(
+  Widget _kakiKeluar(BuildContext context) {
+    return Material(
+      color: KaataTheme.surfaceOf(context),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!dalamDrawer)
-            IconButton(
-              tooltip: 'Tutup menu',
-              icon: const Icon(Icons.chevron_left),
-              onPressed: () => setState(() => _melebar = false),
-            )
-          else
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: KaataTheme.accent,
-              child: Text(
-                widget.namaOrang.isEmpty ? '?' : widget.namaOrang.characters.first.toUpperCase(),
-                style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF3B2A06)),
+          Divider(height: 1, color: KaataTheme.borderOf(context)),
+          InkWell(
+            onTap: () {
+              _kunciScaffold.currentState?.closeDrawer();
+              widget.keluar!(context);
+            },
+            child: const Padding(
+              padding: EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: SafeArea(
+                top: false,
+                child: Row(
+                  children: [
+                    Icon(Icons.logout, size: 18, color: Color(0xFFEF4444)),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Keluar',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFFEF4444),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  widget.namaResto ?? widget.namaOrang,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  widget.namaResto == null
-                      ? widget.labelPeran
-                      : '${widget.namaOrang} · ${widget.labelPeran}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
-                ),
-              ],
             ),
           ),
         ],
@@ -421,7 +533,8 @@ class CangkangMenuState extends State<CangkangMenu> {
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
-            onTap: () => setState(() => _grupTerbuka = terbuka ? null : g.judul),
+            onTap: () =>
+                setState(() => _grupTerbuka = terbuka ? null : g.judul),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
@@ -431,10 +544,12 @@ class CangkangMenuState extends State<CangkangMenu> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(g.judul,
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                        style: const TextStyle(
+                            fontSize: 13.5, fontWeight: FontWeight.w600)),
                   ),
                   Text('${g.isi.length}',
-                      style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context))),
+                      style: TextStyle(
+                          fontSize: 12, color: KaataTheme.mutedOf(context))),
                 ],
               ),
             ),
@@ -463,8 +578,13 @@ class CangkangMenuState extends State<CangkangMenu> {
           if (w is HubGroupTile)
             _Kelompok(
               judul: w.title,
+              // Urut A–Z, sama dengan halaman kelompoknya. Dua urutan
+              // berbeda untuk daftar yang sama membuat orang yang
+              // hafal letaknya di satu tempat harus menghafalnya lagi
+              // di tempat lain.
               isi: [
-                for (final anak in tileTampak(context, w.tiles()))
+                for (final anak
+                    in urutNamaMenu(tileTampak(context, w.tiles())))
                   if (_entriDari(anak) case final e?) e,
               ],
             ),
@@ -487,7 +607,32 @@ class CangkangMenuState extends State<CangkangMenu> {
         warna: w.color,
         buka: w.onTap,
         jumlah: w.badgeCount,
+        tujuan: w.destination,
         tandai: _tandai,
+        dorong: _dorongKeIsi,
+        tutupDrawer: () => _kunciScaffold.currentState?.closeDrawer(),
+      );
+    }
+    // Kartu yang bukan HubMenuTile, tapi MERENDER satu.
+    //
+    // Sidebar membaca TIPE widget di daftar, bukan apa yang dirender
+    // widget itu. InboxTile adalah widget tersendiri yang membangun
+    // HubMenuTile di dalam build-nya, jadi pemeriksaan tipe di atas
+    // meleset dan kartunya hilang dari sidebar tanpa bunyi apa pun —
+    // persis yang terjadi pada Kotak Masuk.
+    if (w is InboxTile) {
+      return _Entri(
+        judul: 'Kotak Masuk',
+        ikon: Icons.inbox_outlined,
+        warna: const Color(0xFF0EA5E9),
+        buka: () {},
+        muatJumlah: () =>
+            jumlahBelumDibaca(context, forCustomer: w.forCustomer),
+        tujuan: () =>
+            w.forCustomer ? const CustomerInboxScreen() : const InboxScreen(),
+        tandai: _tandai,
+        dorong: _dorongKeIsi,
+        tutupDrawer: () => _kunciScaffold.currentState?.closeDrawer(),
       );
     }
     if (w is BadgedHubTile) {
@@ -499,6 +644,8 @@ class CangkangMenuState extends State<CangkangMenu> {
         buka: () {},
         tujuan: w.destination,
         tandai: _tandai,
+        dorong: _dorongKeIsi,
+        tutupDrawer: () => _kunciScaffold.currentState?.closeDrawer(),
       );
     }
     return null;
@@ -518,6 +665,12 @@ class _Entri {
   /// mana yang sedang terbuka.
   final void Function(String judul)? tandai;
 
+  /// Mendorong layar ke navigator bersarang milik cangkang.
+  final void Function(Widget Function() layar)? dorong;
+
+  /// Menutup drawer di ponsel sesudah menunya diketuk.
+  final VoidCallback? tutupDrawer;
+
   const _Entri({
     required this.judul,
     required this.ikon,
@@ -527,44 +680,41 @@ class _Entri {
     this.muatJumlah,
     this.tujuan,
     this.tandai,
+    this.dorong,
+    this.tutupDrawer,
   });
 
   void jalankan(BuildContext context) {
     tandai?.call(judul);
     final t = tujuan;
     if (t != null) {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => t()));
+      // Lewat pendorong cangkang, BUKAN Navigator.of(context): context
+      // di sini milik sidebar, yang berdiri di luar navigator bersarang.
+      dorong?.call(t);
       return;
     }
+    tutupDrawer?.call();
     buka();
   }
 }
 
-/// Memberi tahu saat navigator bersarang kembali ke rute akarnya.
-///
-/// Menghitung sendiri, bukan membaca `navigator.canPop()`: saat
-/// `didPop` dipanggil, rutenya belum tentu sudah terlepas dari
-/// tumpukan, jadi `canPop()` di sana masih bisa berkata true untuk rute
-/// yang justru sedang ditutup.
-class _PengamatAkar extends NavigatorObserver {
-  final VoidCallback diAkar;
-  int _dalam = 0;
+/// Memberi tahu saat rute beranda muncul kembali di puncak tumpukan.
+class _PengamatBeranda extends NavigatorObserver {
+  final VoidCallback diBeranda;
 
-  _PengamatAkar(this.diAkar);
+  _PengamatBeranda(this.diBeranda);
 
-  void _ubah(int selisih) {
-    _dalam += selisih;
-    if (_dalam <= 1) diAkar();
+  void _periksa(Route<dynamic>? sebelum) {
+    if (sebelum?.settings.name == CangkangMenuState._namaBeranda) diBeranda();
   }
 
   @override
-  void didPush(Route<dynamic> rute, Route<dynamic>? sebelum) => _dalam += 1;
+  void didPop(Route<dynamic> rute, Route<dynamic>? sebelum) =>
+      _periksa(sebelum);
 
   @override
-  void didPop(Route<dynamic> rute, Route<dynamic>? sebelum) => _ubah(-1);
-
-  @override
-  void didRemove(Route<dynamic> rute, Route<dynamic>? sebelum) => _ubah(-1);
+  void didRemove(Route<dynamic> rute, Route<dynamic>? sebelum) =>
+      _periksa(sebelum);
 }
 
 class _Kelompok {
@@ -575,61 +725,6 @@ class _Kelompok {
 }
 
 // ── Potongan tampilan ────────────────────────────────────────────────
-
-class _IkonRel extends StatelessWidget {
-  final _Entri entri;
-  final bool aktif;
-
-  const _IkonRel({required this.entri, required this.aktif, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    // Yang sedang terbuka jadi pil bergradasi berikon putih.
-    //
-    // Warna saja tidak cukup membedakannya: ikon tiap menu sudah
-    // berwarna-warni, jadi "yang berwarna" bukan penanda apa pun. Yang
-    // membedakan BENTUKNYA — satu-satunya ikon yang berlatar pekat.
-    final hiasan = aktif
-        ? BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [KaataTheme.brandOf(context), KaataTheme.brandDark],
-            ),
-            borderRadius: BorderRadius.circular(14),
-          )
-        : const BoxDecoration();
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 14),
-      child: _Penanda(
-        entri: entri,
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () => entri.jalankan(context),
-            child: Tooltip(
-              message: entri.judul,
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: hiasan,
-                alignment: Alignment.center,
-                child: Icon(
-                  entri.ikon,
-                  size: 22,
-                  color: aktif ? Colors.white : entri.warna,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _BarisMenu extends StatelessWidget {
   final _Entri entri;
@@ -658,7 +753,8 @@ class _BarisMenu extends StatelessWidget {
                 Container(
                   width: 8,
                   height: 8,
-                  decoration: BoxDecoration(color: entri.warna, shape: BoxShape.circle),
+                  decoration:
+                      BoxDecoration(color: entri.warna, shape: BoxShape.circle),
                 ),
                 const SizedBox(width: 11),
               ],
@@ -669,8 +765,9 @@ class _BarisMenu extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: menjorok ? 13 : 13.5,
-                    fontWeight:
-                        aktif ? FontWeight.bold : (menjorok ? FontWeight.normal : FontWeight.w600),
+                    fontWeight: aktif
+                        ? FontWeight.bold
+                        : (menjorok ? FontWeight.normal : FontWeight.w600),
                     color: aktif ? KaataTheme.brandOf(context) : null,
                   ),
                 ),
@@ -760,4 +857,23 @@ class _PenandaState extends State<_Penanda> {
       ],
     );
   }
+}
+
+
+/// Mendaftarkan kartu beranda ke cangkang, lalu mengembalikannya apa
+/// adanya.
+///
+/// Dipakai langsung di tempat daftarnya ditulis:
+///
+///     HubMenuLayout(tiles: daftarkanKartu(context, [ ... ]))
+///
+/// Dipisah jadi variabel lebih dulu juga bisa, tapi daftar menu sebuah
+/// hub panjangnya ratusan baris — memindahkannya ke atas `return`
+/// adalah perubahan besar yang mudah salah, demi satu pemanggilan.
+///
+/// Di luar cangkang ia tidak melakukan apa-apa, jadi hub yang sama
+/// tetap bisa dibuka sendiri.
+List<Widget> daftarkanKartu(BuildContext context, List<Widget> kartu) {
+  CangkangMenu.of(context)?.pakaiKartu(kartu);
+  return kartu;
 }

@@ -28,6 +28,35 @@ class InboxTile extends StatefulWidget {
   State<InboxTile> createState() => _InboxTileState();
 }
 
+/// Jumlah pesan belum dibaca, terlepas dari kartunya.
+///
+/// Diangkat keluar dari State supaya sidebar cangkang bisa memakai
+/// angka yang sama. Tanpa ini, satu-satunya tempat angka itu hidup
+/// adalah di dalam [_InboxTileState] — dan sidebar, yang tidak merender
+/// kartunya, tidak punya cara apa pun mendapatkannya.
+Future<int> jumlahBelumDibaca(
+  BuildContext context, {
+  bool forCustomer = false,
+}) async {
+  final auth = context.read<AuthProvider>();
+  final email = auth.user?.email;
+  if (email == null && !forCustomer) return 0;
+  final restoIds =
+      forCustomer ? await customerRestoIds(context) : const <String>{};
+  try {
+    final items = forCustomer
+        ? await AnnouncementRepository()
+            .customerInbox(email: email, restoIds: restoIds)
+        : await AnnouncementRepository()
+            .inboxFor(email!, restoId: auth.restoId);
+    return items.where((i) => !i.read).length;
+  } catch (_) {
+    // Offline — jangan menampilkan galat untuk sesuatu sesepele
+    // penanda jumlah.
+    return 0;
+  }
+}
+
 class _InboxTileState extends State<InboxTile> {
   int _unread = 0;
 
@@ -38,26 +67,10 @@ class _InboxTileState extends State<InboxTile> {
   }
 
   Future<void> _loadUnread() async {
-    final auth = context.read<AuthProvider>();
-    final email = auth.user?.email;
-    if (email == null && !widget.forCustomer) return;
-    // Daftar restonya diambil sebelum menunggu apa pun: sesudah baris
-    // async pertama, context-nya mungkin sudah tidak terpasang lagi.
-    final restoIds =
-        widget.forCustomer ? await customerRestoIds(context) : const <String>{};
+    final jumlah =
+        await jumlahBelumDibaca(context, forCustomer: widget.forCustomer);
     if (!mounted) return;
-    try {
-      final items = widget.forCustomer
-          ? await AnnouncementRepository()
-              .customerInbox(email: email, restoIds: restoIds)
-          : await AnnouncementRepository()
-              .inboxFor(email!, restoId: auth.restoId);
-      if (!mounted) return;
-      setState(() => _unread = items.where((i) => !i.read).length);
-    } catch (_) {
-      // Offline — biarkan tanpa angka, jangan menampilkan galat untuk
-      // sesuatu sesepele penanda jumlah.
-    }
+    setState(() => _unread = jumlah);
   }
 
   @override

@@ -1,4 +1,4 @@
-import '../widgets/support_fab.dart';
+import '../widgets/cangkang_menu.dart';
 import '../widgets/penilaian_tile.dart';
 import 'customer_display_screen.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +11,6 @@ import '../db/petty_cash_repository.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
 import '../utils/shift_berjalan.dart';
-import '../utils/logout_confirm.dart';
 import '../widgets/badged_hub_tile.dart';
 import '../widgets/hub_group_tile.dart';
 import '../widgets/hub_menu_tile.dart';
@@ -26,7 +25,7 @@ import 'finance_balance_screen.dart';
 import 'pending_payment_screen.dart';
 import 'pos_home_screen.dart';
 import 'chef_home_screen.dart';
-import 'transaction_history_screen.dart';
+import 'riwayat_pesanan_screen.dart';
 
 /// Home screen for the 'kasir' role — styled the same as Admin/Finance/
 /// Super Admin's hub (gradient header + colorful menu cards) instead of
@@ -107,14 +106,6 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
     }
   }
 
-  Future<void> _logout(BuildContext context) async {
-    if (!await confirmLogout(context)) return;
-    if (!context.mounted) return;
-    await context.read<AuthProvider>().signOut();
-    if (!context.mounted) return;
-    Navigator.of(context).popUntil((r) => r.isFirst);
-  }
-
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -128,7 +119,6 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
       //
       // Yang mencarinya sedang kesulitan — dan orang yang sedang
       // kesulitan tidak menggulir daftar menu mencari jalan mengadu.
-      floatingActionButton: const SupportFab(),
       // Fixed header + scrolling menu, rather than a SliverAppBar: with
       // enough entries to scroll, a collapsing app bar took the logo,
       // name and email away with it. Only the menu should move.
@@ -145,7 +135,7 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
           ),
           Expanded(
             child: HubMenuLayout(
-              tiles: [
+              tiles: daftarkanKartu(context, [
                 // Dibuka dua kali sehari pada dua saat tersibuk: awal shift
                 // ketika antrean mulai, dan akhir shift ketika sudah ingin
                 // pulang. Menu yang harus dicari di dalam grup pada dua saat
@@ -165,6 +155,7 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
                     // berubah — shift baru dibuka, atau baru ditutup.
                     _periksaShift();
                   },
+                  destination: () => const CashierShiftScreen(),
                 ),
                 // Di luar gerbang shift, dan itu disengaja: absen masuk
                 // terjadi SEBELUM shift dibuka. Menaruhnya di dalam
@@ -178,6 +169,7 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const AbsensiScreen()),
                   ),
+                  destination: () => const AbsensiScreen(),
                 ),
                 // Keterangannya tidak lagi di sini melainkan di pil
                 // mengambang: keterangan yang ikut tergulir hilang
@@ -199,6 +191,7 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const PosHomeScreen()),
                       ),
+                      destination: () => const PosHomeScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.tv_outlined,
@@ -209,6 +202,7 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
                         MaterialPageRoute(
                             builder: (_) => const CustomerDisplayScreen()),
                       ),
+                      destination: () => const CustomerDisplayScreen(),
                     ),
                     BadgedHubTile(
                       icon: Icons.pending_actions_outlined,
@@ -248,12 +242,15 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
                     ),
                     HubMenuTile(
                       icon: Icons.receipt_long_outlined,
-                      title: 'Riwayat Kasir',
-                      subtitle: 'Transaksi yang diinput kasir — rekap per hari',
+                      title: 'Riwayat Pesanan',
+                      subtitle: 'Semua pesanan per tanggal — isi, meja, '
+                          'pelanggan, cetak ulang struk',
                       color: const Color(0xFF0EA5E9),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const TransactionHistoryScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const RiwayatPesananScreen()),
                       ),
+                      destination: () => const RiwayatPesananScreen(),
                     ),
                   ],
                 ),
@@ -300,20 +297,14 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const DiscountScreen()),
                       ),
+                      destination: () => const DiscountScreen(),
                     ),
                   ],
                 ),
                 const PenilaianTile(),
                 ],
                 const InboxTile(),
-                HubMenuTile(
-                    icon: Icons.logout,
-                    title: 'Keluar',
-                    subtitle: 'Logout dari akun ini',
-                    color: const Color(0xFFEF4444),
-                    onTap: () => _logout(context),
-                  ),
-              ],
+              ]),
             ),
           ),
         ],

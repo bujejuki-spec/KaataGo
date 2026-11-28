@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../widgets/tombol_menu_cangkang.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -75,16 +76,23 @@ class _ProductListScreenState extends State<ProductListScreen> {
     // orang tidak akan mencarinya karena sidebarnya sudah menyebut
     // keduanya di luar.
     if (kIsWeb) {
-      return berdasarkanAkses(context, 'Kelola Produk', Scaffold(
-        appBar: AppBar(title: const Text('Kelola Produk')),
-        body: const _ProductTab(),
-      ));
+      return berdasarkanAkses(
+          context,
+          'Kelola Produk',
+          Scaffold(
+            appBar: AppBar(
+              leading: const TombolMenuCangkang(),
+              title: const Text('Kelola Produk'),
+            ),
+            body: const _ProductTab(),
+          ));
     }
 
     return DefaultTabController(
       length: 3,
       child: Scaffold(
         appBar: AppBar(
+          leading: const TombolMenuCangkang(),
           title: const Text('Kelola Produk'),
           actions: [
             IconButton(
@@ -395,7 +403,8 @@ class _ProductTabState extends State<_ProductTab> {
         builder: (context, provider, _) {
           final products = provider.products;
           if (products.isEmpty) {
-            return const Center(child: Text('Belum ada produk. Tambah dulu yuk.'));
+            return const Center(
+                child: Text('Belum ada produk. Tambah dulu yuk.'));
           }
           final isi = _susun(products);
           // Kartu, sama seperti Level. Lihat catatan di
@@ -437,159 +446,172 @@ class _ProductTabState extends State<_ProductTab> {
                 else
                   Expanded(
                     child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, kFabSafeBottom),
-            itemCount: isi.length,
-            itemBuilder: (context, index) {
-              final baris = isi[index];
-              if (baris is String) {
-                final jumlah = provider.products
-                    .where((x) => x.category == baris)
-                    .length;
-                return Padding(
-                  padding: EdgeInsets.only(
-                      top: index == 0 ? 0 : 14, bottom: 6, left: 2),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 3,
-                        height: 15,
-                        decoration: BoxDecoration(
-                          color: KaataTheme.brand,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(baris,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 14)),
-                      const SizedBox(width: 6),
-                      Text('$jumlah',
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: KaataTheme.mutedOf(context))),
-                    ],
-                  ),
-                );
-              }
-              final p = baris as Product;
-              final stats = _meta.stats[p.id];
-              final badges = [
-                ...badgeDariKodeList(p.badges),
-                if (_meta.diskonProductIds.contains(p.id))
-                  ProductBadge.diskon,
-              ];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                isThreeLine: badges.isNotEmpty || stats != null,
-                title: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        p.name,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: p.outOfStock ? KaataTheme.mutedOf(context) : null,
-                        ),
-                      ),
-                    ),
-                    if (p.outOfStock) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: KaataTheme.tintOf(context, Colors.red),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text('HABIS',
-                            style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.bold,
-                                color: KaataTheme.onTintOf(context, Colors.red))),
-                      ),
-                    ],
-                  ],
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${p.category}'
-                      '${p.stock > 0 ? ' • Stok: ${p.stock}' : ''}'
-                      ' • ${currency.format(p.price)}',
-                    ),
-                    if (badges.isNotEmpty || stats != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Row(
-                          children: [
-                            for (final b in urutkanBadge(badges))
-                              Padding(
-                                padding: const EdgeInsets.only(right: 5),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 5, vertical: 1.5),
+                      padding:
+                          const EdgeInsets.fromLTRB(16, 12, 16, kFabSafeBottom),
+                      itemCount: isi.length,
+                      itemBuilder: (context, index) {
+                        final baris = isi[index];
+                        if (baris is String) {
+                          final jumlah = provider.products
+                              .where((x) => x.category == baris)
+                              .length;
+                          return Padding(
+                            padding: EdgeInsets.only(
+                                top: index == 0 ? 0 : 14, bottom: 6, left: 2),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 3,
+                                  height: 15,
                                   decoration: BoxDecoration(
-                                    color: kBadgeWarna[b],
-                                    borderRadius: BorderRadius.circular(4),
+                                    color: KaataTheme.brand,
+                                    borderRadius: BorderRadius.circular(2),
                                   ),
-                                  child: Text(
-                                    kBadgeLabel[b]!,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(baris,
                                     style: const TextStyle(
-                                      fontSize: 8,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                      letterSpacing: 0.3,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14)),
+                                const SizedBox(width: 6),
+                                Text('$jumlah',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: KaataTheme.mutedOf(context))),
+                              ],
+                            ),
+                          );
+                        }
+                        final p = baris as Product;
+                        final stats = _meta.stats[p.id];
+                        final badges = [
+                          ...badgeDariKodeList(p.badges),
+                          if (_meta.diskonProductIds.contains(p.id))
+                            ProductBadge.diskon,
+                        ];
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: ListTile(
+                            isThreeLine: badges.isNotEmpty || stats != null,
+                            title: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    p.name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: p.outOfStock
+                                          ? KaataTheme.mutedOf(context)
+                                          : null,
                                     ),
                                   ),
                                 ),
-                              ),
-                            Flexible(child: ProductStatsLine(stats: stats)),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-                // Ditandai habis dari daftar ini, tanpa membuka
-                // formulirnya. Yang menandai biasanya sedang berdiri di
-                // dapur sambil melayani, dan formulir produk berisi
-                // belasan kolom yang tidak ada hubungannya dengan
-                // "ayamnya habis".
-                trailing: Switch(
-                  value: !p.outOfStock,
-                  activeColor: const Color(0xFF10B981),
-                  onChanged: (tersedia) =>
-                      provider.setOutOfStock(p, !tersedia),
-                ),
-                onTap: () {
-                  Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => ProductFormScreen(existing: p),
-                  ));
-                },
-                onLongPress: () async {
-                  final confirm = await showDialog<bool>(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      title: const Text('Hapus produk?'),
-                      content: Text('Hapus "${p.name}"?'),
-                      actions: [
-                        DialogActions(
-                          confirmLabel: 'Hapus',
-                          destructive: true,
-                          onConfirm: () => Navigator.pop(context, true),
-                        ),
-                      ],
-                      actionsAlignment: MainAxisAlignment.center,
-                    ),
-                  );
-                  if (confirm == true) {
-                    await provider.deleteProduct(p.id);
-                  }
-                },
-              ),
-              );
-            },
+                                if (p.outOfStock) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: KaataTheme.tintOf(
+                                          context, Colors.red),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text('HABIS',
+                                        style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: KaataTheme.onTintOf(
+                                                context, Colors.red))),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${p.category}'
+                                  '${p.stock > 0 ? ' • Stok: ${p.stock}' : ''}'
+                                  ' • ${currency.format(p.price)}',
+                                ),
+                                if (badges.isNotEmpty || stats != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Row(
+                                      children: [
+                                        for (final b in urutkanBadge(badges))
+                                          Padding(
+                                            padding:
+                                                const EdgeInsets.only(right: 5),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 5,
+                                                      vertical: 1.5),
+                                              decoration: BoxDecoration(
+                                                color: kBadgeWarna[b],
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: Text(
+                                                kBadgeLabel[b]!,
+                                                style: const TextStyle(
+                                                  fontSize: 8,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.white,
+                                                  letterSpacing: 0.3,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        Flexible(
+                                            child:
+                                                ProductStatsLine(stats: stats)),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            // Ditandai habis dari daftar ini, tanpa membuka
+                            // formulirnya. Yang menandai biasanya sedang berdiri di
+                            // dapur sambil melayani, dan formulir produk berisi
+                            // belasan kolom yang tidak ada hubungannya dengan
+                            // "ayamnya habis".
+                            trailing: Switch(
+                              value: !p.outOfStock,
+                              activeColor: const Color(0xFF10B981),
+                              onChanged: (tersedia) =>
+                                  provider.setOutOfStock(p, !tersedia),
+                            ),
+                            onTap: () {
+                              Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => ProductFormScreen(existing: p),
+                              ));
+                            },
+                            onLongPress: () async {
+                              final confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (_) => AlertDialog(
+                                  title: const Text('Hapus produk?'),
+                                  content: Text('Hapus "${p.name}"?'),
+                                  actions: [
+                                    DialogActions(
+                                      confirmLabel: 'Hapus',
+                                      destructive: true,
+                                      onConfirm: () =>
+                                          Navigator.pop(context, true),
+                                    ),
+                                  ],
+                                  actionsAlignment: MainAxisAlignment.center,
+                                ),
+                              );
+                              if (confirm == true) {
+                                await provider.deleteProduct(p.id);
+                              }
+                            },
+                          ),
+                        );
+                      },
                     ),
                   ),
               ],
@@ -600,13 +622,13 @@ class _ProductTabState extends State<_ProductTab> {
       floatingActionButton: !bolehUbahDiSini(context)
           ? null
           : FloatingActionButton(
-        onPressed: () {
-          Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => const ProductFormScreen(),
-          ));
-        },
-        child: const Icon(Icons.add),
-      ),
+              onPressed: () {
+                Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const ProductFormScreen(),
+                ));
+              },
+              child: const Icon(Icons.add),
+            ),
     );
   }
 }

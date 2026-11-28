@@ -25,7 +25,8 @@ Future<void> bukaEmailKaataGo(BuildContext context, {String? subjek}) async {
   final url = Uri(
     scheme: 'mailto',
     path: kEmailKaataGo,
-    query: 'subject=${Uri.encodeComponent(subjek ?? 'Pertanyaan soal KaataGo')}',
+    query:
+        'subject=${Uri.encodeComponent(subjek ?? 'Pertanyaan soal KaataGo')}',
   );
   final ok = await launchUrl(url, mode: LaunchMode.externalApplication);
   if (!ok && context.mounted) {
@@ -120,39 +121,42 @@ class FaqScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(13),
                 border: Border.all(color: KaataTheme.borderOf(context)),
               ),
-              child: Theme(
-                data: Theme.of(context)
-                    .copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  // Terbuka sejak awal akan membuat halamannya jadi
-                  // dinding teks; yang mencari satu jawaban harus
-                  // menggulir melewati enam yang lain.
-                  initiallyExpanded: false,
-                  tilePadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                  title: Text(tanya,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 14)),
-                  childrenPadding:
-                      const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(jawab,
-                          style: TextStyle(
-                              fontSize: 13,
-                              height: 1.45,
-                              color: KaataTheme.mutedOf(context))),
-                    ),
-                  ],
-                ),
+              // Pemisahnya dibuang lewat `shape`, bukan Theme
+              // pembungkus. Theme yang dirakit dari tema induk akan
+              // memaku tema lama di seluruh anaknya begitu ia dibangun
+              // di dalam subtree yang tidak ikut dibangun ulang saat
+              // temanya berganti.
+              child: ExpansionTile(
+                shape: const Border(),
+                collapsedShape: const Border(),
+                // Terbuka sejak awal akan membuat halamannya jadi
+                // dinding teks; yang mencari satu jawaban harus
+                // menggulir melewati enam yang lain.
+                initiallyExpanded: false,
+                tilePadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                title: Text(tanya,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 14)),
+                childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(jawab,
+                        style: TextStyle(
+                            fontSize: 13,
+                            height: 1.45,
+                            color: KaataTheme.mutedOf(context))),
+                  ),
+                ],
               ),
             ),
           const SizedBox(height: 8),
           Text(
             'Masih ada yang belum terjawab? Tanya langsung ke KaataGo Admin.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context)),
+            style:
+                TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context)),
           ),
         ],
       ),

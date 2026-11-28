@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -26,8 +27,7 @@ class PeriksaPembukuanScreen extends StatefulWidget {
   const PeriksaPembukuanScreen({super.key});
 
   @override
-  State<PeriksaPembukuanScreen> createState() =>
-      _PeriksaPembukuanScreenState();
+  State<PeriksaPembukuanScreen> createState() => _PeriksaPembukuanScreenState();
 }
 
 class _PeriksaPembukuanScreenState extends State<PeriksaPembukuanScreen> {
@@ -79,6 +79,7 @@ class _PeriksaPembukuanScreenState extends State<PeriksaPembukuanScreen> {
       Scaffold(
         backgroundColor: KaataTheme.backgroundOf(context),
         appBar: AppBar(
+          leading: const TombolMenuCangkang(),
           title: const Text('Periksa Pembukuan'),
           actions: [
             IconButton(
@@ -217,9 +218,7 @@ class _YangDiperiksa extends StatelessWidget {
         children: [
           Text('Yang diperiksa',
               style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
-                  color: muted)),
+                  fontSize: 12.5, fontWeight: FontWeight.bold, color: muted)),
           const SizedBox(height: 10),
           for (final d in _daftar)
             Padding(
@@ -230,8 +229,8 @@ class _YangDiperiksa extends StatelessWidget {
                   const Icon(Icons.check, size: 15, color: Color(0xFF10B981)),
                   const SizedBox(width: 9),
                   Expanded(
-                    child: Text(d,
-                        style: TextStyle(fontSize: 12.5, color: muted)),
+                    child:
+                        Text(d, style: TextStyle(fontSize: 12.5, color: muted)),
                   ),
                 ],
               ),

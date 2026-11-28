@@ -1,4 +1,11 @@
 import 'package:flutter/material.dart';
+import '../utils/absensi_export.dart' show serahkanBerkas, mimeXlsx;
+import '../utils/pesan_galat.dart';
+import '../utils/xlsx.dart';
+import '../widgets/app_toast.dart';
+import '../widgets/saringan_periode.dart';
+import '../widgets/tombol_ekspor.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -53,7 +60,9 @@ class _DayIncome {
             lainLain.fold(0, (sum, e) => sum + e.amount),
         byMethod = {
           for (final m in ['cash', 'qris', 'transfer'])
-            m: orders.where((o) => _methodKey(o) == m).fold(0, (s, o) => s + o.total),
+            m: orders
+                .where((o) => _methodKey(o) == m)
+                .fold(0, (s, o) => s + o.total),
         };
 
   int get totalLainLain => lainLain.fold(0, (sum, e) => sum + e.amount);
@@ -92,6 +101,11 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
   List<GlJournalEntry> _lainLain = const [];
   bool _loading = true;
 
+  /// Periode yang sedang disaring. Null berarti seluruh data.
+  DateTimeRange? _periode;
+
+  bool _mengekspor = false;
+
   @override
   void initState() {
     super.initState();
@@ -110,7 +124,8 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
     try {
       final akun = await GlAccountRepository().getForResto(restoId);
       final kode = akun
-          .where((a) => a.paymentMethod == 'other_income' && a.glCode.isNotEmpty)
+          .where(
+              (a) => a.paymentMethod == 'other_income' && a.glCode.isNotEmpty)
           .firstOrNull
           ?.glCode;
       if (kode != null) {
@@ -128,15 +143,34 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
 
     if (!mounted) return;
     setState(() {
-      _orders = all.where((o) => o.paymentStatus == OrderPaymentStatus.paid).toList();
+      _orders =
+          all.where((o) => o.paymentStatus == OrderPaymentStatus.paid).toList();
       _lainLain = lain;
       _loading = false;
     });
   }
 
+  /// Pesanan yang lolos saringan periodenya.
+  List<CustomerOrder> get _pesananTerlihat => [
+        for (final o in _orders)
+          if (dalamPeriode(o.createdAt.toWib(), _periode)) o,
+      ];
+
+  /// Pendapatan lain-lain yang lolos saringannya.
+  ///
+  /// Dibandingkan dengan entryDate, bukan createdAt: itu tanggal saat
+  /// selisihnya DIAKUI sebagai pendapatan, dan itu yang dipakai
+  /// pengelompokan di bawah. Memakai dua tanggal berbeda untuk
+  /// menyaring dan mengelompokkan membuat baris muncul di hari yang
+  /// bukan hari ia disaring.
+  List<GlJournalEntry> get _lainTerlihat => [
+        for (final e in _lainLain)
+          if (dalamPeriode(e.entryDate, _periode)) e,
+      ];
+
   List<_DayIncome> _groupByDay() {
     final byDay = <DateTime, List<CustomerOrder>>{};
-    for (final o in _orders) {
+    for (final o in _pesananTerlihat) {
       final wib = o.createdAt.toWib();
       final day = DateTime(wib.year, wib.month, wib.day);
       byDay.putIfAbsent(day, () => []).add(o);
@@ -147,7 +181,7 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
     // melahirkannya. Itu tanggal keputusannya, dan itu yang dicari orang
     // saat menelusuri kenapa pemasukan hari itu naik.
     final lainByDay = <DateTime, List<GlJournalEntry>>{};
-    for (final e in _lainLain) {
+    for (final e in _lainTerlihat) {
       final d = DateTime(e.entryDate.year, e.entryDate.month, e.entryDate.day);
       lainByDay.putIfAbsent(d, () => []).add(e);
       byDay.putIfAbsent(d, () => []);
@@ -159,24 +193,130 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
         .toList();
   }
 
-  static const _methodLabels = {'cash': 'Tunai', 'qris': 'QRIS', 'transfer': 'Transfer'};
+  static const _methodLabels = {
+    'cash': 'Tunai',
+    'qris': 'QRIS',
+    'transfer': 'Transfer'
+  };
+
+  /// Mengekspor APA YANG TERLIHAT, bukan seluruh riwayat.
+  ///
+  /// Berkas yang isinya berbeda dari layarnya adalah jebakan: yang
+  /// menyaring satu bulan lalu menekan ekspor berharap mendapat bulan
+  /// itu, dan yang mendapat tiga tahun tidak akan memeriksanya baris
+  /// per baris sebelum mengirimkannya ke orang lain.
+  Future<void> _ekspor({required bool pdf}) async {
+    if (_mengekspor) return;
+    setState(() => _mengekspor = true);
+    try {
+      final tgl = DateFormat('dd/MM/yyyy HH:mm');
+      final pesanan = _pesananTerlihat;
+      final lain = _lainTerlihat;
+
+      final lembar = <LembarXlsx>[
+        LembarXlsx(
+          nama: 'Penjualan',
+          lebarKolom: const [18, 12, 28, 14, 16],
+          baris: [
+            const [
+              SelXlsx.teks('Tanggal'),
+              SelXlsx.teks('No'),
+              SelXlsx.teks('Pelanggan'),
+              SelXlsx.teks('Metode'),
+              SelXlsx.teks('Total'),
+            ],
+            for (final o in pesanan)
+              [
+                SelXlsx.teks(tgl.format(o.createdAt.toWib())),
+                SelXlsx.teks(o.punyaNomor ? o.nomorTampil : ''),
+                SelXlsx.teks(o.customerLabel),
+                SelXlsx.teks(_methodLabels[_methodKey(o)] ?? '-'),
+                SelXlsx.angka(o.total),
+              ],
+            [
+              const SelXlsx.kosong(),
+              const SelXlsx.kosong(),
+              const SelXlsx.kosong(),
+              const SelXlsx.teks('TOTAL'),
+              SelXlsx.angka(pesanan.fold(0, (s, o) => s + o.total)),
+            ],
+          ],
+        ),
+        // Lembar sendiri, bukan ditempel di bawah penjualan: pendapatan
+        // lain-lain tidak punya pelanggan maupun metode bayar, dan
+        // baris berkolom kosong di tengah tabel terbaca sebagai data
+        // yang rusak.
+        LembarXlsx(
+          nama: 'Pendapatan Lain',
+          lebarKolom: const [18, 14, 40, 16],
+          baris: [
+            const [
+              SelXlsx.teks('Tanggal'),
+              SelXlsx.teks('Kode GL'),
+              SelXlsx.teks('Keterangan'),
+              SelXlsx.teks('Nominal'),
+            ],
+            for (final e in lain)
+              [
+                SelXlsx.teks(DateFormat('dd/MM/yyyy').format(e.entryDate)),
+                SelXlsx.teks(e.glCode),
+                SelXlsx.teks(e.description ?? ''),
+                SelXlsx.angka(e.amount),
+              ],
+          ],
+        ),
+      ];
+
+      await serahkanBerkas(
+        bytes: susunXlsx(lembar),
+        nama: 'pemasukan-${namaPeriode(_periode)}.xlsx',
+        tipe: mimeXlsx,
+      );
+    } catch (e) {
+      if (mounted) showAppToast(context, pesanGalat(e), isError: true);
+    } finally {
+      if (mounted) setState(() => _mengekspor = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final dayFmt = DateFormat('EEEE, dd MMM yyyy', 'id_ID');
     final groups = _groupByDay();
-    final grandTotal = _orders.fold(0, (sum, o) => sum + o.total) +
-        _lainLain.fold(0, (sum, e) => sum + e.amount);
+    final grandTotal = _pesananTerlihat.fold(0, (sum, o) => sum + o.total) +
+        _lainTerlihat.fold(0, (sum, e) => sum + e.amount);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pemasukan')),
+      appBar: AppBar(
+        leading: const TombolMenuCangkang(),
+        title: const Text('Pemasukan'),
+        actions: [
+          if (!_loading)
+            TombolEkspor(
+              onEkspor: _ekspor,
+              sedangBekerja: _mengekspor,
+              adaPdf: false,
+            ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _orders.isEmpty && _lainLain.isEmpty
               ? const Center(child: Text('Belum ada pemasukan.'))
               : Column(
                   children: [
+                    // Saringannya di ATAS kartu total, bukan di bawah:
+                    // angka besar yang berubah tanpa terlihat apa yang
+                    // mengubahnya membuat orang mengira datanya hilang.
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: SaringanPeriode(
+                        periode: _periode,
+                        onGanti: (p) => setState(() => _periode = p),
+                      ),
+                    ),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
@@ -192,16 +332,21 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.trending_up, color: Colors.white.withOpacity(0.85), size: 18),
+                              Icon(Icons.trending_up,
+                                  color: Colors.white.withOpacity(0.85),
+                                  size: 18),
                               const SizedBox(width: 6),
                               Text('Total Pemasukan (semua waktu)',
-                                  style: TextStyle(color: Colors.white.withOpacity(0.85))),
+                                  style: TextStyle(
+                                      color: Colors.white.withOpacity(0.85))),
                             ],
                           ),
                           const SizedBox(height: 6),
                           Text(currency.format(grandTotal),
                               style: const TextStyle(
-                                  fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white)),
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white)),
                         ],
                       ),
                     ),
@@ -212,11 +357,13 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
                         itemBuilder: (context, i) {
                           final g = groups[i];
                           return Card(
-                            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            margin: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
                             child: ExpansionTile(
                               initiallyExpanded: false,
                               title: Text(dayFmt.format(g.day),
-                                  style: const TextStyle(fontWeight: FontWeight.bold)),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold)),
                               subtitle: Padding(
                                 padding: const EdgeInsets.only(top: 6),
                                 child: Column(
@@ -224,7 +371,8 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
                                   children: [
                                     Text('Total: ${currency.format(g.total)}',
                                         style: const TextStyle(
-                                            fontWeight: FontWeight.w600, fontSize: 14)),
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 14)),
                                     const SizedBox(height: 6),
                                     Wrap(
                                       spacing: 6,
@@ -237,19 +385,21 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
                                             label: Text(
                                               'Lain-lain: '
                                               '${currency.format(g.totalLainLain)}',
-                                              style: const TextStyle(
-                                                  fontSize: 12),
+                                              style:
+                                                  const TextStyle(fontSize: 12),
                                             ),
                                           ),
                                         ..._methodLabels.keys
-                                          .where((m) => g.byMethod[m]! > 0)
-                                          .map((m) => Chip(
-                                                visualDensity: VisualDensity.compact,
-                                                label: Text(
-                                                  '${_methodLabels[m]}: ${currency.format(g.byMethod[m])}',
-                                                  style: const TextStyle(fontSize: 12),
-                                                ),
-                                              )),
+                                            .where((m) => g.byMethod[m]! > 0)
+                                            .map((m) => Chip(
+                                                  visualDensity:
+                                                      VisualDensity.compact,
+                                                  label: Text(
+                                                    '${_methodLabels[m]}: ${currency.format(g.byMethod[m])}',
+                                                    style: const TextStyle(
+                                                        fontSize: 12),
+                                                  ),
+                                                )),
                                       ],
                                     ),
                                   ],
@@ -260,10 +410,8 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
                                 for (final e in g.lainLain)
                                   ListTile(
                                     dense: true,
-                                    leading: const Icon(
-                                        Icons.savings_outlined,
-                                        size: 20,
-                                        color: Color(0xFFF59E0B)),
+                                    leading: const Icon(Icons.savings_outlined,
+                                        size: 20, color: Color(0xFFF59E0B)),
                                     title: Text(currency.format(e.amount)),
                                     subtitle: Text(
                                       e.description?.isNotEmpty == true

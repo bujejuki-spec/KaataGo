@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -77,7 +78,8 @@ class _DiscountScreenState extends State<DiscountScreen> {
 
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => _DiscountFormScreen(existing: existing, restoId: restoId),
+        builder: (_) =>
+            _DiscountFormScreen(existing: existing, restoId: restoId),
       ),
     );
     if (saved == true) _load();
@@ -117,56 +119,63 @@ class _DiscountScreenState extends State<DiscountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return berdasarkanAkses(context, 'Diskon', Scaffold(
-      appBar: AppBar(title: const Text('Diskon')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('Gagal memuat: $_error',
-                            textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        OutlinedButton(
-                            onPressed: _load, child: const Text('Coba Lagi')),
-                      ],
-                    ),
-                  ),
-                )
-              : _discounts.isEmpty
-                  ? const _EmptyState()
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: ResponsiveCenter(
-                        child: ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(
-                              16, 14, 16, kFabSafeBottom),
-                          itemCount: _discounts.length,
-                          itemBuilder: (context, i) => _DiscountCard(
-                            discount: _discounts[i],
-                            currency: _currency,
-                            onEdit: () => _edit(existing: _discounts[i]),
-                            onDelete: () => _delete(_discounts[i]),
-                            onToggle: (v) async {
-                              await _repo.setActive(_discounts[i].id, v);
-                              _load();
-                            },
-                          ),
+    return berdasarkanAkses(
+        context,
+        'Diskon',
+        Scaffold(
+          appBar: AppBar(
+            leading: const TombolMenuCangkang(),
+            title: const Text('Diskon'),
+          ),
+          body: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('Gagal memuat: $_error',
+                                textAlign: TextAlign.center),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                                onPressed: _load,
+                                child: const Text('Coba Lagi')),
+                          ],
                         ),
                       ),
-                    ),
-      floatingActionButton: !bolehUbahDiSini(context)
-          ? null
-          : FloatingActionButton.extended(
-        onPressed: () => _edit(),
-        icon: const Icon(Icons.add),
-        label: const Text('Diskon Baru'),
-      ),
-    ));
+                    )
+                  : _discounts.isEmpty
+                      ? const _EmptyState()
+                      : RefreshIndicator(
+                          onRefresh: _load,
+                          child: ResponsiveCenter(
+                            child: ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(
+                                  16, 14, 16, kFabSafeBottom),
+                              itemCount: _discounts.length,
+                              itemBuilder: (context, i) => _DiscountCard(
+                                discount: _discounts[i],
+                                currency: _currency,
+                                onEdit: () => _edit(existing: _discounts[i]),
+                                onDelete: () => _delete(_discounts[i]),
+                                onToggle: (v) async {
+                                  await _repo.setActive(_discounts[i].id, v);
+                                  _load();
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+          floatingActionButton: !bolehUbahDiSini(context)
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: () => _edit(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Diskon Baru'),
+                ),
+        ));
   }
 }
 
@@ -210,8 +219,7 @@ class _DiscountCard extends StatelessWidget {
                         style: const TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 15)),
                   ),
-                  PeriodBadge(
-                      period: discount.period, active: discount.active),
+                  PeriodBadge(period: discount.period, active: discount.active),
                   Switch(
                     value: discount.active,
                     onChanged: onToggle,
@@ -298,8 +306,8 @@ class _EmptyState extends StatelessWidget {
               'bundling — atau untuk seluruh tagihan yang mencapai nilai '
               'minimum.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 12.5, color: KaataTheme.mutedOf(context)),
+              style:
+                  TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context)),
             ),
           ],
         ),
@@ -354,7 +362,8 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
   /// pada layar yang sebenarnya sedang bekerja.
   bool _memuatProduk = false;
 
-  late final _nameCtrl = TextEditingController(text: widget.existing?.name ?? '');
+  late final _nameCtrl =
+      TextEditingController(text: widget.existing?.name ?? '');
   late final _valueCtrl = TextEditingController(
     text: widget.existing == null
         ? ''
@@ -371,6 +380,7 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
   late DiscountBasis _basis = widget.existing?.basis ?? DiscountBasis.products;
   late DiscountKind _kind = widget.existing?.kind ?? DiscountKind.percent;
   late MinCompare _compare = widget.existing?.compare ?? MinCompare.atLeast;
+
   /// Menu yang ikut promo, berikut syarat jumlahnya masing-masing.
   /// Urutannya dipertahankan supaya barisnya tidak melompat-lompat
   /// setiap kali salah satu angkanya diubah.
@@ -479,6 +489,7 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const TombolMenuCangkang(),
         title: Text(widget.existing == null ? 'Diskon Baru' : 'Ubah Diskon'),
       ),
       body: Form(
@@ -501,7 +512,6 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-
               _Section(
                 icon: Icons.rule_outlined,
                 title: 'Berlaku Untuk',
@@ -539,7 +549,6 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-
               _Section(
                 icon: Icons.percent,
                 title: 'Potongan',
@@ -567,8 +576,9 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
                           ? [ThousandsInputFormatter()]
                           : null,
                       decoration: InputDecoration(
-                        label: requiredLabel(
-                            _kind == DiscountKind.percent ? 'Persen' : 'Nominal'),
+                        label: requiredLabel(_kind == DiscountKind.percent
+                            ? 'Persen'
+                            : 'Nominal'),
                         hintText:
                             _kind == DiscountKind.percent ? '10' : '5.000',
                         prefixText: _kind == DiscountKind.amount ? 'Rp ' : null,
@@ -599,7 +609,6 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-
               _Section(
                 icon: Icons.event_outlined,
                 child: PromoPeriodFields(
@@ -860,6 +869,7 @@ class _MenuPickerScreenState extends State<_MenuPickerScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const TombolMenuCangkang(),
         title: const Text('Pilih Menu'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(58),
@@ -972,7 +982,6 @@ class _AturanMenuSheetState extends State<_AturanMenuSheet> {
               style:
                   const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 18),
-
           Text('Berapa yang harus dibeli',
               style: TextStyle(fontSize: 12, color: muted)),
           const SizedBox(height: 8),
@@ -998,11 +1007,11 @@ class _AturanMenuSheetState extends State<_AturanMenuSheet> {
               const SizedBox(width: 12),
               _StepperJumlah(
                 qty: _item.qty,
-                onChanged: (n) => setState(() => _item = _item.copyWith(qty: n)),
+                onChanged: (n) =>
+                    setState(() => _item = _item.copyWith(qty: n)),
               ),
             ],
           ),
-
           const SizedBox(height: 18),
           Text('Bagian mana yang dipotong',
               style: TextStyle(fontSize: 12, color: muted)),
@@ -1029,8 +1038,10 @@ class _AturanMenuSheetState extends State<_AturanMenuSheet> {
                   value: _item.targets.isEmpty,
                   title: const Text('Seluruh harga menu',
                       style: TextStyle(fontSize: 13.5)),
-                  subtitle: Text('Termasuk topping dan tambahan yang dipilih '
-                      'pemesan', style: TextStyle(fontSize: 11, color: muted)),
+                  subtitle: Text(
+                      'Termasuk topping dan tambahan yang dipilih '
+                      'pemesan',
+                      style: TextStyle(fontSize: 11, color: muted)),
                   onChanged: (v) {
                     if (v != true) return;
                     setState(() => _item = _item.copyWith(targets: const []));
@@ -1067,7 +1078,6 @@ class _AturanMenuSheetState extends State<_AturanMenuSheet> {
               ],
             ),
           ),
-
           const SizedBox(height: 22),
           FilledButton(
             onPressed: () => Navigator.pop(context, _item),
@@ -1187,7 +1197,8 @@ class _MinPurchaseFields extends StatelessWidget {
         // tapi tetap ditampilkan: transaksi yang nilainya pas di batas
         // adalah yang paling sering jadi perselisihan di meja kasir, dan
         // menebaknya diam-diam berarti kasir yang menanggung jawabannya.
-        Text('Cara membandingkan', style: TextStyle(fontSize: 12, color: muted)),
+        Text('Cara membandingkan',
+            style: TextStyle(fontSize: 12, color: muted)),
         const SizedBox(height: 8),
         SegmentedButton<MinCompare>(
           segments: [

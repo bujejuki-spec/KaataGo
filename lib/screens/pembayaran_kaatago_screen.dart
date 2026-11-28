@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -39,7 +40,10 @@ class _PembayaranKaataGoScreenState extends State<PembayaranKaataGoScreen> {
   final _tanggal = DateFormat('dd MMM yyyy', 'id_ID');
 
   DateTime _mulai = DateTime.now().subtract(const Duration(days: 29));
-  DateTime _akhir = DateTime.now();
+  // Berakhir KEMARIN, bukan hari ini: angka sebuah hari baru lengkap
+  // sesudah harinya lewat, dan jurnalnya masuk memakai tanggal sistem
+  // H-1. Lihat batasHariLaporan().
+  DateTime _akhir = batasHariLaporan();
 
   List<VoucherPayout> _baris = const [];
   bool _memuat = true;
@@ -108,6 +112,7 @@ class _PembayaranKaataGoScreenState extends State<PembayaranKaataGoScreen> {
       Scaffold(
         backgroundColor: KaataTheme.backgroundOf(context),
         appBar: AppBar(
+          leading: const TombolMenuCangkang(),
           title: const Text('Pembayaran dari KaataGo'),
           actions: [
             IconButton(
@@ -220,8 +225,7 @@ class _PembayaranKaataGoScreenState extends State<PembayaranKaataGoScreen> {
                           const SizedBox(height: 8),
                           if (_baris.isEmpty)
                             Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 24),
+                              padding: const EdgeInsets.symmetric(vertical: 24),
                               child: Center(
                                 child: Text(
                                   'Belum ada voucher KaataGo yang ditebus di '
@@ -386,8 +390,8 @@ class _Baris extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 'Akan dicoba lagi. ${baris.lastError}',
-                style: const TextStyle(
-                    fontSize: 11.5, color: Color(0xFFDC2626)),
+                style:
+                    const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626)),
               ),
             ],
           ],

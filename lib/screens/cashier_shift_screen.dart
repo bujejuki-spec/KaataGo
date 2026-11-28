@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -129,8 +130,10 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
   }
 
   /// Tagihan kurang yang masih terbuka, terbaru lebih dulu.
-  List<CashVariance> get _belumLunas =>
-      [for (final v in _selisih) if (!v.lunas && !v.lebih) v];
+  List<CashVariance> get _belumLunas => [
+        for (final v in _selisih)
+          if (!v.lunas && !v.lebih) v
+      ];
 
   /// Selisih lebih yang belum ditelusuri.
   ///
@@ -139,8 +142,10 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
   /// seseorang mencari tahu uang siapa itu. Menaruh keduanya dalam satu
   /// daftar berjudul "Selisih Belum Dibayar" membuat separuhnya salah
   /// dibaca, dan tombol Bayar Selisih di sana pasti ditolak server.
-  List<CashVariance> get _lebihBelumSelesai =>
-      [for (final v in _selisih) if (!v.lunas && v.lebih) v];
+  List<CashVariance> get _lebihBelumSelesai => [
+        for (final v in _selisih)
+          if (!v.lunas && v.lebih) v
+      ];
 
   /// Kasir hanya melihat. Kalau ia boleh menutup tagihan atas namanya
   /// sendiri, angka yang menilai seseorang bisa dihapus oleh orang itu
@@ -179,9 +184,7 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
     if (email == null) return 0;
     return _selisih
         .where((v) =>
-            !v.lebih &&
-            !v.lunas &&
-            v.employeeEmail.toLowerCase() == email)
+            !v.lebih && !v.lunas && v.employeeEmail.toLowerCase() == email)
         .fold(0, (jumlah, v) => jumlah + v.amount);
   }
 
@@ -525,9 +528,8 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
             _BarisAngka(label: labelDihitung, nilai: dihitung),
             const Divider(height: 20),
             _BarisAngka(
-              label: selisih < 0
-                  ? 'Kurang'
-                  : (selisih > 0 ? 'Lebih' : 'Selisih'),
+              label:
+                  selisih < 0 ? 'Kurang' : (selisih > 0 ? 'Lebih' : 'Selisih'),
               nilai: selisih.abs(),
               tebal: true,
               warna: warna,
@@ -573,7 +575,8 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
             _BarisAngka(label: 'Dihitung', nilai: s.countedCash ?? 0),
             const Divider(height: 20),
             _BarisAngka(
-              label: selisih < 0 ? 'Kurang' : (selisih > 0 ? 'Lebih' : 'Selisih'),
+              label:
+                  selisih < 0 ? 'Kurang' : (selisih > 0 ? 'Lebih' : 'Selisih'),
               nilai: selisih.abs(),
               tebal: true,
               warna: selisih == 0
@@ -720,109 +723,117 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return berdasarkanAkses(context, 'Shift Kasir', Scaffold(
-      backgroundColor: KaataTheme.backgroundOf(context),
-      appBar: AppBar(title: const Text('Shift Kasir')),
-      body: _memuat
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _muat,
-              child: ResponsiveCenter(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-                  children: [
-                    _kartuShift(),
-                    if (_belumLunas.isNotEmpty) ...[
-                      const SizedBox(height: 20),
-                      const Text('Selisih Kurang — Belum Dibayar',
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 14)),
-                      const SizedBox(height: 8),
-                      for (final v in _belumLunas)
-                        _KartuSelisih(
-                          selisih: v,
-                          bolehBayar: _bolehBayar,
-                          onBayar: () => _bayarSelisih(v),
-                        ),
-                    ],
-                    if (_lebihBelumSelesai.isNotEmpty) ...[
-                      const SizedBox(height: 20),
-                      const Text('Selisih Lebih — Belum Ditelusuri',
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 14)),
-                      const SizedBox(height: 8),
-                      for (final v in _lebihBelumSelesai)
-                        _KartuSelisih(
-                          selisih: v,
-                          bolehBayar: _bolehTelusuri,
-                          onBayar: () => _telusuriLebih(v),
-                        ),
-                    ],
-                    const SizedBox(height: 20),
-                    // Judulnya sekaligus pemilih tanggalnya: tombol
-                    // terpisah di tempat lain membuat orang mencarinya,
-                    // dan yang dicari di sini cuma satu hal — hari mana.
-                    Row(
+    return berdasarkanAkses(
+        context,
+        'Shift Kasir',
+        Scaffold(
+          backgroundColor: KaataTheme.backgroundOf(context),
+          appBar: AppBar(
+            leading: const TombolMenuCangkang(),
+            title: const Text('Shift Kasir'),
+          ),
+          body: _memuat
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _muat,
+                  child: ResponsiveCenter(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                       children: [
-                        const Expanded(
-                          child: Text('Riwayat Shift',
+                        _kartuShift(),
+                        if (_belumLunas.isNotEmpty) ...[
+                          const SizedBox(height: 20),
+                          const Text('Selisih Kurang — Belum Dibayar',
                               style: TextStyle(
                                   fontWeight: FontWeight.bold, fontSize: 14)),
+                          const SizedBox(height: 8),
+                          for (final v in _belumLunas)
+                            _KartuSelisih(
+                              selisih: v,
+                              bolehBayar: _bolehBayar,
+                              onBayar: () => _bayarSelisih(v),
+                            ),
+                        ],
+                        if (_lebihBelumSelesai.isNotEmpty) ...[
+                          const SizedBox(height: 20),
+                          const Text('Selisih Lebih — Belum Ditelusuri',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 14)),
+                          const SizedBox(height: 8),
+                          for (final v in _lebihBelumSelesai)
+                            _KartuSelisih(
+                              selisih: v,
+                              bolehBayar: _bolehTelusuri,
+                              onBayar: () => _telusuriLebih(v),
+                            ),
+                        ],
+                        const SizedBox(height: 20),
+                        // Judulnya sekaligus pemilih tanggalnya: tombol
+                        // terpisah di tempat lain membuat orang mencarinya,
+                        // dan yang dicari di sini cuma satu hal — hari mana.
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text('Riwayat Shift',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14)),
+                            ),
+                            TextButton.icon(
+                              onPressed: _pilihTanggal,
+                              icon: const Icon(Icons.calendar_today_outlined,
+                                  size: 16),
+                              label: Text(
+                                _riwayatHariIni
+                                    ? 'Hari ini'
+                                    : _tanggalPendek.format(_tanggalRiwayat),
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                            // Jalan pulang ke hari ini, supaya yang terlanjur
+                            // menengok ke belakang tidak perlu membuka
+                            // kalender lagi untuk kembali.
+                            if (!_riwayatHariIni)
+                              IconButton(
+                                tooltip: 'Kembali ke hari ini',
+                                visualDensity: VisualDensity.compact,
+                                icon:
+                                    const Icon(Icons.today_outlined, size: 18),
+                                onPressed: () {
+                                  setState(
+                                      () => _tanggalRiwayat = DateTime.now());
+                                  _muat();
+                                },
+                              ),
+                          ],
                         ),
-                        TextButton.icon(
-                          onPressed: _pilihTanggal,
-                          icon: const Icon(Icons.calendar_today_outlined,
-                              size: 16),
-                          label: Text(
-                            _riwayatHariIni
-                                ? 'Hari ini'
-                                : _tanggalPendek.format(_tanggalRiwayat),
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        ),
-                        // Jalan pulang ke hari ini, supaya yang terlanjur
-                        // menengok ke belakang tidak perlu membuka
-                        // kalender lagi untuk kembali.
-                        if (!_riwayatHariIni)
-                          IconButton(
-                            tooltip: 'Kembali ke hari ini',
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.today_outlined, size: 18),
-                            onPressed: () {
-                              setState(
-                                  () => _tanggalRiwayat = DateTime.now());
-                              _muat();
-                            },
-                          ),
+                        const SizedBox(height: 8),
+                        if (_riwayat.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 24),
+                            child: Center(
+                              child: Text(
+                                  _riwayatHariIni
+                                      ? 'Belum ada shift yang ditutup hari ini.'
+                                      : 'Tidak ada shift yang ditutup pada '
+                                          '${_tanggalPendek.format(_tanggalRiwayat)}.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                      color: KaataTheme.mutedOf(context))),
+                            ),
+                          )
+                        else
+                          for (final s in _riwayat)
+                            _BarisRiwayat(
+                                shift: s, tagihan: _tagihanShift(s.id)),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    if (_riwayat.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
-                        child: Center(
-                          child: Text(
-                              _riwayatHariIni
-                                  ? 'Belum ada shift yang ditutup hari ini.'
-                                  : 'Tidak ada shift yang ditutup pada '
-                                      '${_tanggalPendek.format(_tanggalRiwayat)}.',
-                              textAlign: TextAlign.center,
-                              style:
-                                  TextStyle(color: KaataTheme.mutedOf(context))),
-                        ),
-                      )
-                    else
-                      for (final s in _riwayat)
-                        _BarisRiwayat(
-                            shift: s, tagihan: _tagihanShift(s.id)),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-    ));
+        ));
   }
 
   Widget _kartuShift() {
@@ -934,23 +945,23 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
           if ((s == null && !boleh) || (s != null && !_shiftMilikSaya))
             const SizedBox.shrink()
           else ...[
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: s == null
-                ? FilledButton.icon(
-                    onPressed: _sibuk || utang > 0 || terkunci ? null : _buka,
-                    icon: const Icon(Icons.play_arrow, size: 18),
-                    label: const Text('Buka Shift'),
-                  )
-                : FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFDC2626)),
-                    onPressed: _sibuk ? null : _tutup,
-                    icon: const Icon(Icons.stop_circle_outlined, size: 18),
-                    label: const Text('Tutup Shift'),
-                  ),
-          ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: s == null
+                  ? FilledButton.icon(
+                      onPressed: _sibuk || utang > 0 || terkunci ? null : _buka,
+                      icon: const Icon(Icons.play_arrow, size: 18),
+                      label: const Text('Buka Shift'),
+                    )
+                  : FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFDC2626)),
+                      onPressed: _sibuk ? null : _tutup,
+                      icon: const Icon(Icons.stop_circle_outlined, size: 18),
+                      label: const Text('Tutup Shift'),
+                    ),
+            ),
           ],
         ],
       ),
@@ -1046,8 +1057,7 @@ class _BarisRiwayat extends StatelessWidget {
                         fontWeight: FontWeight.bold, fontSize: 13.5)),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: (beres
                           ? const Color(0xFF10B981)
@@ -1148,12 +1158,8 @@ class _KartuSelisih extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                  lebih
-                      ? Icons.help_outline
-                      : Icons.warning_amber_rounded,
-                  size: 17,
-                  color: warna),
+              Icon(lebih ? Icons.help_outline : Icons.warning_amber_rounded,
+                  size: 17, color: warna),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(selisih.namaTampil,
@@ -1185,10 +1191,7 @@ class _KartuSelisih extends StatelessWidget {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: onBayar,
-                icon: Icon(
-                    lebih
-                        ? Icons.search
-                        : Icons.payments_outlined,
+                icon: Icon(lebih ? Icons.search : Icons.payments_outlined,
                     size: 17),
                 label: Text(lebih ? 'Telusuri Selisih' : 'Bayar Selisih'),
               ),
@@ -1248,17 +1251,14 @@ class _RincianPelunasan extends StatelessWidget {
                       ? 'Selisih lebih sudah ditelusuri'
                       : 'Selisih sudah dibayar',
                   style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: hijau)),
+                      fontSize: 12, fontWeight: FontWeight.bold, color: hijau)),
             ],
           ),
           const SizedBox(height: 7),
           _Rincian(
               label: 'Modal awal laci', nilai: rp.format(shift.openingCash)),
           _Rincian(
-              label: 'Diinput kasir',
-              nilai: rp.format(shift.countedCash ?? 0)),
+              label: 'Diinput kasir', nilai: rp.format(shift.countedCash ?? 0)),
           _Rincian(
               label: 'Seharusnya', nilai: rp.format(shift.expectedCash ?? 0)),
           _Rincian(
@@ -1297,7 +1297,8 @@ class _Rincian extends StatelessWidget {
   final String nilai;
   final bool tebal;
 
-  const _Rincian({required this.label, required this.nilai, this.tebal = false});
+  const _Rincian(
+      {required this.label, required this.nilai, this.tebal = false});
 
   @override
   Widget build(BuildContext context) {

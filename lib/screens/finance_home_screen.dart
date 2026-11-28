@@ -1,9 +1,9 @@
 import 'rekonsiliasi_screen.dart';
+import '../widgets/cangkang_menu.dart';
 import 'absensi_screen.dart';
 import 'absensi_report_screen.dart';
 import 'payroll_screen.dart';
 import 'tutup_buku_screen.dart';
-import '../widgets/support_fab.dart';
 import '../widgets/penilaian_tile.dart';
 import 'billing_screen.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +13,6 @@ import '../db/cash_deposit_repository.dart';
 import '../db/petty_cash_repository.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
-import '../utils/logout_confirm.dart';
 import '../widgets/badged_hub_tile.dart';
 import '../widgets/hub_group_tile.dart';
 import '../widgets/hub_menu_tile.dart';
@@ -42,14 +41,6 @@ import 'settings_screen.dart';
 class FinanceHomeScreen extends StatelessWidget {
   const FinanceHomeScreen({super.key});
 
-  Future<void> _logout(BuildContext context) async {
-    if (!await confirmLogout(context)) return;
-    if (!context.mounted) return;
-    await context.read<AuthProvider>().signOut();
-    if (!context.mounted) return;
-    Navigator.of(context).popUntil((r) => r.isFirst);
-  }
-
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -63,7 +54,6 @@ class FinanceHomeScreen extends StatelessWidget {
       //
       // Yang mencarinya sedang kesulitan — dan orang yang sedang
       // kesulitan tidak menggulir daftar menu mencari jalan mengadu.
-      floatingActionButton: const SupportFab(),
       // Fixed header + scrolling menu, rather than a SliverAppBar: with
       // enough entries to scroll, a collapsing app bar took the logo,
       // name and email away with it. Only the menu should move.
@@ -81,7 +71,7 @@ class FinanceHomeScreen extends StatelessWidget {
           ),
           Expanded(
             child: HubMenuLayout(
-              tiles: [
+              tiles: daftarkanKartu(context, [
                 // Dibuka dua kali sehari pada dua saat tersibuk: awal shift
                 // ketika antrean mulai, dan akhir shift ketika sudah ingin
                 // pulang. Menu yang harus dicari di dalam grup pada dua saat
@@ -95,6 +85,7 @@ class FinanceHomeScreen extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const CashierShiftScreen()),
                   ),
+                  destination: () => const CashierShiftScreen(),
                 ),
                 HubGroupTile(
                   icon: Icons.trending_up,
@@ -111,6 +102,7 @@ class FinanceHomeScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const FinanceIncomeScreen()),
                       ),
+                      destination: () => const FinanceIncomeScreen(),
                     ),
                     // Penandanya menghitung pengajuan yang menunggu, bukan
                     // sekadar "ada yang baru": yang membuat Finance harus
@@ -160,6 +152,7 @@ class FinanceHomeScreen extends StatelessWidget {
                         MaterialPageRoute(
                             builder: (_) => const PembayaranKaataGoScreen()),
                       ),
+                      destination: () => const PembayaranKaataGoScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.account_balance_wallet_outlined,
@@ -170,6 +163,7 @@ class FinanceHomeScreen extends StatelessWidget {
                         MaterialPageRoute(
                             builder: (_) => const SaldoPerusahaanScreen()),
                       ),
+                      destination: () => const SaldoPerusahaanScreen(),
                     ),
                   ],
                 ),
@@ -188,6 +182,7 @@ class FinanceHomeScreen extends StatelessWidget {
                         MaterialPageRoute(
                             builder: (_) => const PeriksaPembukuanScreen()),
                       ),
+                      destination: () => const PeriksaPembukuanScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.numbers,
@@ -197,6 +192,7 @@ class FinanceHomeScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const FinanceGlMappingScreen()),
                       ),
+                      destination: () => const FinanceGlMappingScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.menu_book_outlined,
@@ -206,6 +202,7 @@ class FinanceHomeScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const FinanceJournalScreen()),
                       ),
+                      destination: () => const FinanceJournalScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.credit_card_outlined,
@@ -216,6 +213,7 @@ class FinanceHomeScreen extends StatelessWidget {
                         MaterialPageRoute(
                             builder: (_) => const FinanceGatewaySettlementScreen()),
                       ),
+                      destination: () => const FinanceGatewaySettlementScreen(),
                     ),
                   ],
                 ),
@@ -233,6 +231,7 @@ class FinanceHomeScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const FinanceReportScreen()),
                       ),
+                      destination: () => const FinanceReportScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.event_available_outlined,
@@ -243,6 +242,7 @@ class FinanceHomeScreen extends StatelessWidget {
                         MaterialPageRoute(
                             builder: (_) => const TutupBukuScreen()),
                       ),
+                      destination: () => const TutupBukuScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.compare_arrows,
@@ -253,6 +253,7 @@ class FinanceHomeScreen extends StatelessWidget {
                         MaterialPageRoute(
                             builder: (_) => const RekonsiliasiScreen()),
                       ),
+                      destination: () => const RekonsiliasiScreen(),
                     ),
                   ],
                 ),
@@ -280,6 +281,7 @@ class FinanceHomeScreen extends StatelessWidget {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const SettingsScreen()),
                     ),
+                    destination: () => const SettingsScreen(),
                   ),
                 const PenilaianTile(),
                 HubMenuTile(
@@ -290,6 +292,7 @@ class FinanceHomeScreen extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const AbsensiScreen()),
                   ),
+                  destination: () => const AbsensiScreen(),
                 ),
                 HubMenuTile(
                   icon: Icons.badge_outlined,
@@ -300,6 +303,7 @@ class FinanceHomeScreen extends StatelessWidget {
                     MaterialPageRoute(
                         builder: (_) => const AbsensiReportScreen()),
                   ),
+                  destination: () => const AbsensiReportScreen(),
                 ),
                 HubMenuTile(
                   icon: Icons.payments_outlined,
@@ -309,16 +313,10 @@ class FinanceHomeScreen extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const PayrollScreen()),
                   ),
+                  destination: () => const PayrollScreen(),
                 ),
                 const InboxTile(),
-                HubMenuTile(
-                    icon: Icons.logout,
-                    title: 'Keluar',
-                    subtitle: 'Logout dari akun ini',
-                    color: const Color(0xFFEF4444),
-                    onTap: () => _logout(context),
-                  ),
-              ],
+              ]),
             ),
           ),
         ],

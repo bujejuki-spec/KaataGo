@@ -1,4 +1,5 @@
 import '../utils/akses_menu.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import '../models/billing.dart';
 import '../models/gl_journal_entry.dart';
 import '../db/gl_account_repository.dart';
@@ -100,6 +101,7 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
   List<Expense> _expenses = [];
   List<ExpenseGlAccount> _expenseGlAccounts = [];
   List<PettyCashEntry> _pettyCashEntries = [];
+
   /// Rekening perusahaan resto ini, dibaca dari `bank_accounts`.
   ///
   /// Sebelumnya kartu di bawah membaca kolom lama di `settings` — salinan
@@ -128,7 +130,6 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
   String? _kodeTotalSaldo;
 
   /// Setoran modal — uang masuk yang bukan hasil penjualan.
-
 
   /// Kasir gets this screen too, but only to see the balances and write
   /// down what they spent out of the float. Topping Petty Cash up moves
@@ -179,7 +180,6 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
     _load();
   }
 
-
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -227,8 +227,9 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
         _depositRepo.getForResto(restoId),
         // Selisih kasir yang belum dilunasi. Uangnya tidak ada di laci,
         // jadi Saldo Cash tidak boleh menghitungnya sebagai ada.
-        CashierShiftRepository().selisih(restoId).catchError(
-            (_) => <CashVariance>[]),
+        CashierShiftRepository()
+            .selisih(restoId)
+            .catchError((_) => <CashVariance>[]),
       ]);
       if (!mounted) return;
       final orders = (results[0] as List<CustomerOrder>)
@@ -246,7 +247,6 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
         final w = t.toWib();
         return !DateTime(w.year, w.month, w.day).isBefore(hariIni);
       }
-
 
       // Rekeningnya pelengkap: gagal memuatnya tidak boleh
       // menggagalkan seluruh layar.
@@ -417,8 +417,9 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
       .where((e) => e.isApproved)
       .fold(0, (sum, e) => sum + e.amount);
 
-  int get _pettyCashPending =>
-      _pettyCashEntries.where((e) => e.isPending).fold(0, (sum, e) => sum + e.amount);
+  int get _pettyCashPending => _pettyCashEntries
+      .where((e) => e.isPending)
+      .fold(0, (sum, e) => sum + e.amount);
 
   /// Penghasilan yang belum berpindah ke mana-mana: tunai yang masih di
   /// laci ditambah non-tunai yang masih utuh.
@@ -478,7 +479,10 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
       byDay.putIfAbsent(day, () => []).add(e);
     }
     final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
-    return days.map((d) => _DayGroup(d, byDay[d]!, byDay[d]!.fold(0, (s, e) => s + e.amount))).toList();
+    return days
+        .map((d) =>
+            _DayGroup(d, byDay[d]!, byDay[d]!.fold(0, (s, e) => s + e.amount)))
+        .toList();
   }
 
   List<_DayGroup<PettyCashEntry>> _groupPettyCashByDay() {
@@ -489,7 +493,10 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
       byDay.putIfAbsent(day, () => []).add(e);
     }
     final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
-    return days.map((d) => _DayGroup(d, byDay[d]!, byDay[d]!.fold(0, (s, e) => s + e.amount))).toList();
+    return days
+        .map((d) =>
+            _DayGroup(d, byDay[d]!, byDay[d]!.fold(0, (s, e) => s + e.amount)))
+        .toList();
   }
 
   Future<void> _addExpense() async {
@@ -529,9 +536,11 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
   }
 
   /// Menyetujui atau menolak pengajuan top up dari kasir.
-  Future<void> _reviewPettyCash(PettyCashEntry e, PettyCashStatus status) async {
+  Future<void> _reviewPettyCash(
+      PettyCashEntry e, PettyCashStatus status) async {
     final approving = status == PettyCashStatus.approved;
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final reviewer = context.read<AuthProvider>().user?.email ?? 'Finance';
     final noteCtrl = TextEditingController();
 
@@ -551,18 +560,21 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF59E0B).withOpacity(0.10),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.35)),
+                  border: Border.all(
+                      color: const Color(0xFFF59E0B).withOpacity(0.35)),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFB45309)),
+                    const Icon(Icons.warning_amber_rounded,
+                        size: 18, color: Color(0xFFB45309)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Pastikan uang tunainya benar-benar sudah diterima kas kecil '
                         'sebesar ${currency.format(e.amount)}.',
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E)),
+                        style: const TextStyle(
+                            fontSize: 12.5, color: Color(0xFF92400E)),
                       ),
                     ),
                   ],
@@ -584,7 +596,8 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
             TextField(
               controller: noteCtrl,
               decoration: InputDecoration(
-                labelText: approving ? 'Catatan (opsional)' : 'Alasan penolakan',
+                labelText:
+                    approving ? 'Catatan (opsional)' : 'Alasan penolakan',
                 isDense: true,
               ),
               maxLines: 2,
@@ -653,416 +666,521 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
-    return berdasarkanAkses(context, 'Saldo & Pengeluaran', Scaffold(
-      appBar: AppBar(title: const Text('Saldo & Pengeluaran')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _loadError != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                        const SizedBox(height: 12),
-                        Text('Gagal memuat data:\n$_loadError', textAlign: TextAlign.center),
-                        const SizedBox(height: 16),
-                        FilledButton(onPressed: _load, child: const Text('Coba Lagi')),
-                      ],
-                    ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: _totalBalance >= 0
-                                ? [const Color(0xFF10B981), const Color(0xFF0F766E)]
-                                : [const Color(0xFFEF4444), const Color(0xFFB91C1C)],
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: (_totalBalance >= 0
-                                      ? const Color(0xFF10B981)
-                                      : const Color(0xFFEF4444))
-                                  .withOpacity(0.25),
-                              blurRadius: 18,
-                              offset: const Offset(0, 8),
-                            ),
+    return berdasarkanAkses(
+        context,
+        'Saldo & Pengeluaran',
+        Scaffold(
+          appBar: AppBar(
+            leading: const TombolMenuCangkang(),
+            title: const Text('Saldo & Pengeluaran'),
+          ),
+          body: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _loadError != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.error_outline,
+                                size: 48, color: Colors.red),
+                            const SizedBox(height: 12),
+                            Text('Gagal memuat data:\n$_loadError',
+                                textAlign: TextAlign.center),
+                            const SizedBox(height: 16),
+                            FilledButton(
+                                onPressed: _load,
+                                child: const Text('Coba Lagi')),
                           ],
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: _totalBalance >= 0
+                                    ? [
+                                        const Color(0xFF10B981),
+                                        const Color(0xFF0F766E)
+                                      ]
+                                    : [
+                                        const Color(0xFFEF4444),
+                                        const Color(0xFFB91C1C)
+                                      ],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: (_totalBalance >= 0
+                                          ? const Color(0xFF10B981)
+                                          : const Color(0xFFEF4444))
+                                      .withOpacity(0.25),
+                                  blurRadius: 18,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(Icons.account_balance_wallet_outlined,
-                                      color: Colors.white.withOpacity(0.85), size: 18),
-                                  const SizedBox(width: 6),
-                                  Text(_harianSaja ? 'Saldo Hari Ini' : 'Saldo Total',
-                                      style: TextStyle(color: Colors.white.withOpacity(0.85))),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                          Icons.account_balance_wallet_outlined,
+                                          color: Colors.white.withOpacity(0.85),
+                                          size: 18),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                          _harianSaja
+                                              ? 'Saldo Hari Ini'
+                                              : 'Saldo Total',
+                                          style: TextStyle(
+                                              color: Colors.white
+                                                  .withOpacity(0.85))),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    currency.format(_totalBalance),
+                                    style: const TextStyle(
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white),
+                                  ),
+                                  Divider(
+                                      height: 24,
+                                      color: Colors.white.withOpacity(0.3)),
+                                  Text(
+                                    _untukPlatform
+                                        ? 'Pergerakan GL Total Saldo — langganan '
+                                            'masuk, diskon & voucher keluar '
+                                            '(pengeluaran sudah dikurangi)'
+                                        : _harianSaja
+                                            ? 'Penghasilan & pengeluaran hari ini. '
+                                                'Uang yang dipegang — isi laci dan '
+                                                'petty cash — dihitung utuh.'
+                                            : 'Penghasilan + Petty Cash + Setoran '
+                                                '(pengeluaran sudah dikurangi)',
+                                    style: TextStyle(
+                                        color: Colors.white.withOpacity(0.75),
+                                        fontSize: 12),
+                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                currency.format(_totalBalance),
-                                style: const TextStyle(
-                                    fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          // KaataGo tidak punya laci kasir. Memecah
+                          // penghasilannya jadi tunai dan non-tunai berarti
+                          // dua angka nol yang menyuruh orang mencari uang
+                          // yang tidak pernah ada bentuk fisiknya.
+                          if (!_untukPlatform) ...[
+                            // Penghasilan dipecah dulu ke Cash/Non Cash sebelum
+                            // kartu ringkasnya: angka tunai adalah yang paling
+                            // sering dicari — itulah yang harus cocok dengan isi
+                            // laci saat tutup toko.
+                            _IncomeSplitCard(
+                              perkiraan: _saldoLaciServer == null,
+                              cashBalance: _cashBalance,
+                              nonCashBalance: _nonCashBalance,
+                              deposited: _setoranKeRekening,
+                              pending: _pendingDeposits,
+                              currency: currency,
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                          Row(
+                            children: [
+                              // Kartu Penghasilan dilepas untuk merchant.
+                              //
+                              // Ia menjumlahkan Saldo Cash dan Saldo Non
+                              // Cash yang sudah berdiri sendiri tepat di
+                              // atasnya — angka ketiga yang tidak menjawab
+                              // pertanyaan baru, dan tiap kali salah satu
+                              // komponennya berubah, ia jadi tempat pertama
+                              // orang mencurigai ada yang salah.
+                              //
+                              // Pembukuan KaataGo tetap memakainya: di sana
+                              // tidak ada pecahan Cash/Non Cash, jadi ini
+                              // satu-satunya angka uang masuknya.
+                              if (_untukPlatform) ...[
+                                Expanded(
+                                  child: _BalanceMiniCard(
+                                    icon: Icons.trending_up,
+                                    label: 'Uang Masuk',
+                                    value: currency.format(_pemasukanPlatform),
+                                    color: const Color(0xFF10B981),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              Expanded(
+                                child: _BalanceMiniCard(
+                                  icon: Icons.savings_outlined,
+                                  label: _pettyCashPending > 0
+                                      ? 'Petty Cash (${currency.format(_pettyCashPending)} pending)'
+                                      : 'Petty Cash',
+                                  value: currency.format(_pettyCashBalance),
+                                  color: const Color(0xFF6366F1),
+                                ),
                               ),
-                              Divider(height: 24, color: Colors.white.withOpacity(0.3)),
-                              Text(
-                                _untukPlatform
-                                    ? 'Pergerakan GL Total Saldo — langganan '
-                                        'masuk, diskon & voucher keluar '
-                                        '(pengeluaran sudah dikurangi)'
-                                    : _harianSaja
-                                        ? 'Penghasilan & pengeluaran hari ini. '
-                                            'Uang yang dipegang — isi laci dan '
-                                            'petty cash — dihitung utuh.'
-                                        : 'Penghasilan + Petty Cash + Setoran '
-                                            '(pengeluaran sudah dikurangi)',
-                                style: TextStyle(color: Colors.white.withOpacity(0.75), fontSize: 12),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _BalanceMiniCard(
+                                  icon: Icons.trending_down,
+                                  // Untuk KaataGo yang dihitung bukan cuma
+                                  // pengeluaran operasional: diskon langganan
+                                  // dan dana yang dialokasikan ke voucher juga
+                                  // keluar dari saldo bebasnya.
+                                  label: _untukPlatform
+                                      ? 'Uang Keluar'
+                                      : 'Pengeluaran',
+                                  value:
+                                      '- ${currency.format(_untukPlatform ? _keluarPlatform + _expenseBalance : _expenseBalance)}',
+                                  color: const Color(0xFFEF4444),
+                                ),
                               ),
                             ],
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      // KaataGo tidak punya laci kasir. Memecah
-                      // penghasilannya jadi tunai dan non-tunai berarti
-                      // dua angka nol yang menyuruh orang mencari uang
-                      // yang tidak pernah ada bentuk fisiknya.
-                      if (!_untukPlatform) ...[
-                        // Penghasilan dipecah dulu ke Cash/Non Cash sebelum
-                        // kartu ringkasnya: angka tunai adalah yang paling
-                        // sering dicari — itulah yang harus cocok dengan isi
-                        // laci saat tutup toko.
-                        _IncomeSplitCard(
-                          perkiraan: _saldoLaciServer == null,
-                          cashBalance: _cashBalance,
-                          nonCashBalance: _nonCashBalance,
-                          deposited: _setoranKeRekening,
-                          pending: _pendingDeposits,
-                          currency: currency,
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                      Row(
-                        children: [
-                          // Kartu Penghasilan dilepas untuk merchant.
-                          //
-                          // Ia menjumlahkan Saldo Cash dan Saldo Non
-                          // Cash yang sudah berdiri sendiri tepat di
-                          // atasnya — angka ketiga yang tidak menjawab
-                          // pertanyaan baru, dan tiap kali salah satu
-                          // komponennya berubah, ia jadi tempat pertama
-                          // orang mencurigai ada yang salah.
-                          //
-                          // Pembukuan KaataGo tetap memakainya: di sana
-                          // tidak ada pecahan Cash/Non Cash, jadi ini
-                          // satu-satunya angka uang masuknya.
-                          if (_untukPlatform) ...[
-                            Expanded(
-                              child: _BalanceMiniCard(
-                                icon: Icons.trending_up,
-                                label: 'Uang Masuk',
-                                value: currency.format(_pemasukanPlatform),
-                                color: const Color(0xFF10B981),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
+                          if (_rekening.isNotEmpty) ...[
+                            const SizedBox(height: 20),
+                            const Text('Rekening Bank',
+                                style: TextStyle(fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 8),
+                            // Semuanya, bukan satu yang kebetulan tersimpan
+                            // duluan: merchant yang punya dua rekening
+                            // sebelumnya cuma melihat satu, tanpa tanda
+                            // bahwa ada yang lain.
+                            // Satu kartu utuh per rekening, bukan ListTile
+                            // yang saling menempel. Nomor rekening adalah
+                            // deretan angka panjang yang dibaca digit per
+                            // digit — ia butuh ruang sendiri dan jarak yang
+                            // jelas dari nomor di bawahnya, kalau tidak yang
+                            // membacanya kehilangan barisnya di tengah.
+                            for (var i = 0; i < _rekening.length; i++) ...[
+                              if (i > 0) const SizedBox(height: 10),
+                              _KartuRekening(rekening: _rekening[i]),
+                            ],
                           ],
-                          Expanded(
-                            child: _BalanceMiniCard(
-                              icon: Icons.savings_outlined,
-                              label: _pettyCashPending > 0
-                                  ? 'Petty Cash (${currency.format(_pettyCashPending)} pending)'
-                                  : 'Petty Cash',
-                              value: currency.format(_pettyCashBalance),
+                          const SizedBox(height: 24),
+                          JudulBagian(
+                            title: 'Petty Cash',
+                            open: _pettyCashOpen,
+                            count: _pettyCashEntries.length,
+                            onToggle: () => setState(
+                                () => _pettyCashOpen = !_pettyCashOpen),
+                            action: TombolPil(
+                              icon: Icons.add_circle_outline,
+                              // Kasir mengajukan, Finance menambahkan
+                              // langsung — labelnya menyebutkan bedanya
+                              // supaya kasir tidak mengira saldonya sudah
+                              // bertambah.
+                              label:
+                                  _needsApproval ? 'Ajukan Top Up' : 'Top Up',
                               color: const Color(0xFF6366F1),
+                              onTap: _addPettyCash,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _BalanceMiniCard(
-                              icon: Icons.trending_down,
-                              // Untuk KaataGo yang dihitung bukan cuma
-                              // pengeluaran operasional: diskon langganan
-                              // dan dana yang dialokasikan ke voucher juga
-                              // keluar dari saldo bebasnya.
-                              label: _untukPlatform ? 'Uang Keluar' : 'Pengeluaran',
-                              value: '- ${currency.format(_untukPlatform
-                                  ? _keluarPlatform + _expenseBalance
-                                  : _expenseBalance)}',
-                              color: const Color(0xFFEF4444),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (_rekening.isNotEmpty) ...[
-                        const SizedBox(height: 20),
-                        const Text('Rekening Bank', style: TextStyle(fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 8),
-                        // Semuanya, bukan satu yang kebetulan tersimpan
-                        // duluan: merchant yang punya dua rekening
-                        // sebelumnya cuma melihat satu, tanpa tanda
-                        // bahwa ada yang lain.
-                        // Satu kartu utuh per rekening, bukan ListTile
-                        // yang saling menempel. Nomor rekening adalah
-                        // deretan angka panjang yang dibaca digit per
-                        // digit — ia butuh ruang sendiri dan jarak yang
-                        // jelas dari nomor di bawahnya, kalau tidak yang
-                        // membacanya kehilangan barisnya di tengah.
-                        for (var i = 0; i < _rekening.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 10),
-                          _KartuRekening(rekening: _rekening[i]),
-                        ],
-                      ],
-                      const SizedBox(height: 24),
-                      JudulBagian(
-                        title: 'Petty Cash',
-                        open: _pettyCashOpen,
-                        count: _pettyCashEntries.length,
-                        onToggle: () =>
-                            setState(() => _pettyCashOpen = !_pettyCashOpen),
-                        action: TombolPil(
-                            icon: Icons.add_circle_outline,
-                            // Kasir mengajukan, Finance menambahkan
-                            // langsung — labelnya menyebutkan bedanya
-                            // supaya kasir tidak mengira saldonya sudah
-                            // bertambah.
-                            label: _needsApproval ? 'Ajukan Top Up' : 'Top Up',
-                            color: const Color(0xFF6366F1),
-                            onTap: _addPettyCash,
-                          ),
-                      ),
-                      const SizedBox(height: 8),
-                      if (!_pettyCashOpen)
-                        const SizedBox.shrink()
-                      else if (_pettyCashEntries.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Text('Belum ada Petty Cash tercatat.', style: TextStyle(color: Colors.grey)),
-                        )
-                      else
-                        ..._groupPettyCashByDay().map((group) {
-                          final pendingInDay =
-                              group.items.where((e) => e.isPending).length;
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            clipBehavior: Clip.antiAlias,
-                            child: ExpansionTile(
-                              // Hari yang menyimpan pengajuan terbuka
-                              // sendiri. Aturan "semua tertutup" ada
-                              // supaya daftar panjang tidak jadi dinding
-                              // teks; hari yang menunggu keputusan bukan
-                              // daftar yang sedang dibaca, tapi pekerjaan
-                              // yang sedang dicari.
-                              initiallyExpanded: pendingInDay > 0,
-                              title: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                        DateFormat('EEEE, dd MMM yyyy', 'id_ID')
-                                            .format(group.day),
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold, fontSize: 14)),
-                                  ),
-                                  if (pendingInDay > 0) ...[
-                                    const SizedBox(width: 8),
-                                    CountBadge(count: pendingInDay),
-                                  ],
-                                ],
-                              ),
-                              subtitle: Text(
-                                  pendingInDay > 0
-                                      ? '+ ${currency.format(group.total)} · $pendingInDay menunggu persetujuan'
-                                      : '+ ${currency.format(group.total)}',
-                                  style: const TextStyle(color: Color(0xFF6366F1), fontWeight: FontWeight.w600)),
-                              childrenPadding: const EdgeInsets.only(bottom: 4),
-                              children: group.items
-                                  .map((e) => Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          ListTile(
-                                        dense: true,
-                                        leading: const Icon(Icons.savings_outlined),
-                                        title: Row(
-                                          children: [
-                                            Flexible(
-                                              child: Text(kPettyCashSourceLabels[e.source]!,
-                                                  overflow: TextOverflow.ellipsis),
-                                            ),
-                                            if (!e.isApproved) ...[
-                                              const SizedBox(width: 6),
-                                              _StatusChip(status: e.status),
-                                            ],
-                                          ],
-                                        ),
-                                        subtitle: Text(
-                                          '${DateFormat('HH:mm').format(e.createdAt.toWib())} • ${e.createdBy}'
-                                          '${e.description != null && e.description!.isNotEmpty ? ' • ${e.description}' : ''}',
-                                        ),
-                                        trailing: Text('+ ${currency.format(e.amount)}',
+                          const SizedBox(height: 8),
+                          if (!_pettyCashOpen)
+                            const SizedBox.shrink()
+                          else if (_pettyCashEntries.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16),
+                              child: Text('Belum ada Petty Cash tercatat.',
+                                  style: TextStyle(color: Colors.grey)),
+                            )
+                          else
+                            ..._groupPettyCashByDay().map((group) {
+                              final pendingInDay =
+                                  group.items.where((e) => e.isPending).length;
+                              return Card(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                clipBehavior: Clip.antiAlias,
+                                child: ExpansionTile(
+                                  // Hari yang menyimpan pengajuan terbuka
+                                  // sendiri. Aturan "semua tertutup" ada
+                                  // supaya daftar panjang tidak jadi dinding
+                                  // teks; hari yang menunggu keputusan bukan
+                                  // daftar yang sedang dibaca, tapi pekerjaan
+                                  // yang sedang dicari.
+                                  initiallyExpanded: pendingInDay > 0,
+                                  title: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                            DateFormat('EEEE, dd MMM yyyy',
+                                                    'id_ID')
+                                                .format(group.day),
                                             style: const TextStyle(
-                                                color: Color(0xFF6366F1), fontWeight: FontWeight.w600)),
-                                        // Ketuk membuka pembukuan di balik
-                                        // baris ini. "Petty cash bertambah"
-                                        // saja tidak bisa dijawab kalau ada
-                                        // yang bertanya dari akun mana.
-                                        onTap: () => showJournalDetail(
-                                          context,
-                                          restoId: _restoId,
-                                          referenceId: e.id,
-                                          title: kPettyCashSourceLabels[e.source]!,
-                                          subtitle: currency.format(e.amount),
-                                        ),
-                                        onLongPress:
-                                            _canManageFunds ? () => _deletePettyCashEntry(e) : null,
-                                          ),
-                                          if (e.isPending && _canManageFunds)
-                                            Padding(
-                                              padding:
-                                                  const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                                              child: Row(
-                                                children: [
-                                                  Expanded(
-                                                    child: FilledButton.icon(
-                                                      icon: const Icon(Icons.check, size: 16),
-                                                      label: const Text('Setuju'),
-                                                      style: FilledButton.styleFrom(
-                                                        backgroundColor: const Color(0xFF10B981),
-                                                        minimumSize: const Size.fromHeight(36),
-                                                      ),
-                                                      onPressed: () => _reviewPettyCash(
-                                                          e, PettyCashStatus.approved),
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 14)),
+                                      ),
+                                      if (pendingInDay > 0) ...[
+                                        const SizedBox(width: 8),
+                                        CountBadge(count: pendingInDay),
+                                      ],
+                                    ],
+                                  ),
+                                  subtitle: Text(
+                                      pendingInDay > 0
+                                          ? '+ ${currency.format(group.total)} · $pendingInDay menunggu persetujuan'
+                                          : '+ ${currency.format(group.total)}',
+                                      style: const TextStyle(
+                                          color: Color(0xFF6366F1),
+                                          fontWeight: FontWeight.w600)),
+                                  childrenPadding:
+                                      const EdgeInsets.only(bottom: 4),
+                                  children: group.items
+                                      .map((e) => Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              ListTile(
+                                                dense: true,
+                                                leading: const Icon(
+                                                    Icons.savings_outlined),
+                                                title: Row(
+                                                  children: [
+                                                    Flexible(
+                                                      child: Text(
+                                                          kPettyCashSourceLabels[
+                                                              e.source]!,
+                                                          overflow: TextOverflow
+                                                              .ellipsis),
                                                     ),
-                                                  ),
-                                                  const SizedBox(width: 8),
-                                                  Expanded(
-                                                    child: OutlinedButton.icon(
-                                                      icon: const Icon(Icons.close, size: 16),
-                                                      label: const Text('Tolak'),
-                                                      style: OutlinedButton.styleFrom(
-                                                        foregroundColor: Colors.red,
-                                                        side: const BorderSide(color: Colors.red),
-                                                        minimumSize: const Size.fromHeight(36),
-                                                      ),
-                                                      onPressed: () => _reviewPettyCash(
-                                                          e, PettyCashStatus.rejected),
-                                                    ),
-                                                  ),
-                                                ],
+                                                    if (!e.isApproved) ...[
+                                                      const SizedBox(width: 6),
+                                                      _StatusChip(
+                                                          status: e.status),
+                                                    ],
+                                                  ],
+                                                ),
+                                                subtitle: Text(
+                                                  '${DateFormat('HH:mm').format(e.createdAt.toWib())} • ${e.createdBy}'
+                                                  '${e.description != null && e.description!.isNotEmpty ? ' • ${e.description}' : ''}',
+                                                ),
+                                                trailing: Text(
+                                                    '+ ${currency.format(e.amount)}',
+                                                    style: const TextStyle(
+                                                        color:
+                                                            Color(0xFF6366F1),
+                                                        fontWeight:
+                                                            FontWeight.w600)),
+                                                // Ketuk membuka pembukuan di balik
+                                                // baris ini. "Petty cash bertambah"
+                                                // saja tidak bisa dijawab kalau ada
+                                                // yang bertanya dari akun mana.
+                                                onTap: () => showJournalDetail(
+                                                  context,
+                                                  restoId: _restoId,
+                                                  referenceId: e.id,
+                                                  title: kPettyCashSourceLabels[
+                                                      e.source]!,
+                                                  subtitle:
+                                                      currency.format(e.amount),
+                                                ),
+                                                onLongPress: _canManageFunds
+                                                    ? () =>
+                                                        _deletePettyCashEntry(e)
+                                                    : null,
                                               ),
-                                            ),
-                                        ],
-                                      ))
-                                  .toList(),
-                            ),
-                          );
-                        }),
-                      const SizedBox(height: 20),
-                      JudulBagian(
-                        title: 'Riwayat Pengeluaran',
-                        open: _expensesOpen,
-                        count: _expenses.length,
-                        onToggle: () =>
-                            setState(() => _expensesOpen = !_expensesOpen),
-                        action: TombolPil(
-                          icon: Icons.remove_circle_outline,
-                          label: 'Catat',
-                          color: const Color(0xFFEF4444),
-                          onTap: _addExpense,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      if (!_expensesOpen)
-                        const SizedBox.shrink()
-                      else if (_expenses.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Text('Belum ada pengeluaran tercatat.', style: TextStyle(color: Colors.grey)),
-                        )
-                      else
-                        ..._groupByDay(_expenses).map((group) {
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            clipBehavior: Clip.antiAlias,
-                            child: ExpansionTile(
-                              initiallyExpanded: false,
-                              title: Text(DateFormat('EEEE, dd MMM yyyy', 'id_ID').format(group.day),
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                              subtitle: Text('- ${currency.format(group.total)}',
-                                  style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
-                              childrenPadding: const EdgeInsets.only(bottom: 4),
-                              children: group.items
-                                  .map((e) => ListTile(
-                                        dense: true,
-                                        leading: e.receiptBase64 != null
-                                            ? GestureDetector(
-                                                onTap: () => Navigator.of(context).push(
-                                                  MaterialPageRoute(
-                                                    builder: (_) => _ReceiptViewer(
-                                                      base64Image: e.receiptBase64!,
-                                                      description: e.description,
-                                                    ),
+                                              if (e.isPending &&
+                                                  _canManageFunds)
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsets.fromLTRB(
+                                                          16, 0, 16, 10),
+                                                  child: Row(
+                                                    children: [
+                                                      Expanded(
+                                                        child:
+                                                            FilledButton.icon(
+                                                          icon: const Icon(
+                                                              Icons.check,
+                                                              size: 16),
+                                                          label: const Text(
+                                                              'Setuju'),
+                                                          style: FilledButton
+                                                              .styleFrom(
+                                                            backgroundColor:
+                                                                const Color(
+                                                                    0xFF10B981),
+                                                            minimumSize:
+                                                                const Size
+                                                                    .fromHeight(
+                                                                    36),
+                                                          ),
+                                                          onPressed: () =>
+                                                              _reviewPettyCash(
+                                                                  e,
+                                                                  PettyCashStatus
+                                                                      .approved),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Expanded(
+                                                        child:
+                                                            OutlinedButton.icon(
+                                                          icon: const Icon(
+                                                              Icons.close,
+                                                              size: 16),
+                                                          label: const Text(
+                                                              'Tolak'),
+                                                          style: OutlinedButton
+                                                              .styleFrom(
+                                                            foregroundColor:
+                                                                Colors.red,
+                                                            side:
+                                                                const BorderSide(
+                                                                    color: Colors
+                                                                        .red),
+                                                            minimumSize:
+                                                                const Size
+                                                                    .fromHeight(
+                                                                    36),
+                                                          ),
+                                                          onPressed: () =>
+                                                              _reviewPettyCash(
+                                                                  e,
+                                                                  PettyCashStatus
+                                                                      .rejected),
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ),
                                                 ),
-                                                child: _ReceiptThumb(base64Image: e.receiptBase64!),
-                                              )
-                                            : const Icon(Icons.receipt_long_outlined),
-                                        title: Text(e.description),
-                                        subtitle: Text(
-                                          '${DateFormat('HH:mm').format(e.createdAt.toWib())} • ${e.createdBy}'
-                                          // Kantong yang dipotong ikut
-                                          // disebut. Tanpa itu, dua
-                                          // pengeluaran yang terlihat
-                                          // sama persis bisa berasal
-                                          // dari uang yang berbeda, dan
-                                          // yang mencarinya nanti tidak
-                                          // punya cara tahu yang mana.
-                                          '${e.fundSource != 'petty' ? ' • ${e.labelSumberDana}' : ''}'
-                                          '${e.glCode != null ? ' • GL ${e.glCode}' : ''}'
-                                          '${e.receiptBase64 != null ? ' • ada bukti' : ''}',
-                                        ),
-                                        trailing: Text('- ${currency.format(e.amount)}',
-                                            style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
-                                        // Ketuk membuka jurnal GL-nya; foto
-                                        // notanya dibuka lewat thumbnail di
-                                        // kiri. Sebelumnya ketukan hanya
-                                        // berfungsi kalau kebetulan ada foto,
-                                        // yang membuat separuh baris terasa
-                                        // mati.
-                                        onTap: () => showJournalDetail(
-                                          context,
-                                          restoId: _restoId,
-                                          referenceId: e.id,
-                                          title: e.description,
-                                          subtitle: currency.format(e.amount),
-                                        ),
-                                        onLongPress:
-                                            _canManageFunds ? () => _deleteExpense(e) : null,
-                                      ))
-                                  .toList(),
+                                            ],
+                                          ))
+                                      .toList(),
+                                ),
+                              );
+                            }),
+                          const SizedBox(height: 20),
+                          JudulBagian(
+                            title: 'Riwayat Pengeluaran',
+                            open: _expensesOpen,
+                            count: _expenses.length,
+                            onToggle: () =>
+                                setState(() => _expensesOpen = !_expensesOpen),
+                            action: TombolPil(
+                              icon: Icons.remove_circle_outline,
+                              label: 'Catat',
+                              color: const Color(0xFFEF4444),
+                              onTap: _addExpense,
                             ),
-                          );
-                        }),
-                    ],
-                  ),
-                ),
-    ));
+                          ),
+                          const SizedBox(height: 8),
+                          if (!_expensesOpen)
+                            const SizedBox.shrink()
+                          else if (_expenses.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16),
+                              child: Text('Belum ada pengeluaran tercatat.',
+                                  style: TextStyle(color: Colors.grey)),
+                            )
+                          else
+                            ..._groupByDay(_expenses).map((group) {
+                              return Card(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                clipBehavior: Clip.antiAlias,
+                                child: ExpansionTile(
+                                  initiallyExpanded: false,
+                                  title: Text(
+                                      DateFormat('EEEE, dd MMM yyyy', 'id_ID')
+                                          .format(group.day),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14)),
+                                  subtitle: Text(
+                                      '- ${currency.format(group.total)}',
+                                      style: const TextStyle(
+                                          color: Colors.red,
+                                          fontWeight: FontWeight.w600)),
+                                  childrenPadding:
+                                      const EdgeInsets.only(bottom: 4),
+                                  children: group.items
+                                      .map((e) => ListTile(
+                                            dense: true,
+                                            leading: e.receiptBase64 != null
+                                                ? GestureDetector(
+                                                    onTap: () =>
+                                                        Navigator.of(context)
+                                                            .push(
+                                                      MaterialPageRoute(
+                                                        builder: (_) =>
+                                                            _ReceiptViewer(
+                                                          base64Image:
+                                                              e.receiptBase64!,
+                                                          description:
+                                                              e.description,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    child: _ReceiptThumb(
+                                                        base64Image:
+                                                            e.receiptBase64!),
+                                                  )
+                                                : const Icon(Icons
+                                                    .receipt_long_outlined),
+                                            title: Text(e.description),
+                                            subtitle: Text(
+                                              '${DateFormat('HH:mm').format(e.createdAt.toWib())} • ${e.createdBy}'
+                                              // Kantong yang dipotong ikut
+                                              // disebut. Tanpa itu, dua
+                                              // pengeluaran yang terlihat
+                                              // sama persis bisa berasal
+                                              // dari uang yang berbeda, dan
+                                              // yang mencarinya nanti tidak
+                                              // punya cara tahu yang mana.
+                                              '${e.fundSource != 'petty' ? ' • ${e.labelSumberDana}' : ''}'
+                                              '${e.glCode != null ? ' • GL ${e.glCode}' : ''}'
+                                              '${e.receiptBase64 != null ? ' • ada bukti' : ''}',
+                                            ),
+                                            trailing: Text(
+                                                '- ${currency.format(e.amount)}',
+                                                style: const TextStyle(
+                                                    color: Colors.red,
+                                                    fontWeight:
+                                                        FontWeight.w600)),
+                                            // Ketuk membuka jurnal GL-nya; foto
+                                            // notanya dibuka lewat thumbnail di
+                                            // kiri. Sebelumnya ketukan hanya
+                                            // berfungsi kalau kebetulan ada foto,
+                                            // yang membuat separuh baris terasa
+                                            // mati.
+                                            onTap: () => showJournalDetail(
+                                              context,
+                                              restoId: _restoId,
+                                              referenceId: e.id,
+                                              title: e.description,
+                                              subtitle:
+                                                  currency.format(e.amount),
+                                            ),
+                                            onLongPress: _canManageFunds
+                                                ? () => _deleteExpense(e)
+                                                : null,
+                                          ))
+                                      .toList(),
+                                ),
+                              );
+                            }),
+                        ],
+                      ),
+                    ),
+        ));
   }
 }
 
@@ -1195,11 +1313,13 @@ class _BalanceMiniCard extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: color),
           const SizedBox(height: 6),
-          Text(label, style: TextStyle(fontSize: 11, color: color.withOpacity(0.85))),
+          Text(label,
+              style: TextStyle(fontSize: 11, color: color.withOpacity(0.85))),
           const SizedBox(height: 2),
           Text(
             value,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color),
+            style: TextStyle(
+                fontSize: 13, fontWeight: FontWeight.bold, color: color),
             overflow: TextOverflow.ellipsis,
           ),
         ],
@@ -1237,7 +1357,8 @@ class _ReceiptAction extends StatelessWidget {
   final String tooltip;
   final VoidCallback onTap;
 
-  const _ReceiptAction({required this.icon, required this.tooltip, required this.onTap});
+  const _ReceiptAction(
+      {required this.icon, required this.tooltip, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -1271,6 +1392,7 @@ class _ReceiptViewer extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
+        leading: const TombolMenuCangkang(),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         title: Text(description, style: const TextStyle(fontSize: 15)),
@@ -1370,8 +1492,10 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-    const accentColor = Color(0xFF6366F1); // Petty Cash's colour throughout the app
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    const accentColor =
+        Color(0xFF6366F1); // Petty Cash's colour throughout the app
     // Layar ini membelanjakan petty cash, titik.
     //
     // Sempat menawarkan Saldo Cash dan Saldo Bank Perusahaan juga, dan
@@ -1403,7 +1527,8 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
                         color: const Color(0xFFEF4444).withOpacity(0.12),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.remove_circle_outline, color: Color(0xFFEF4444)),
+                      child: const Icon(Icons.remove_circle_outline,
+                          color: Color(0xFFEF4444)),
                     ),
                     const SizedBox(width: 12),
                     const Expanded(
@@ -1411,9 +1536,11 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Catat Pengeluaran',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 17)),
                           Text('Uang keluar dari saldo merchant',
-                              style: TextStyle(fontSize: 12, color: Colors.grey)),
+                              style:
+                                  TextStyle(fontSize: 12, color: Colors.grey)),
                         ],
                       ),
                     ),
@@ -1422,7 +1549,8 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
                 const SizedBox(height: 20),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
                     color: noFunds
                         ? Colors.orange.withOpacity(0.08)
@@ -1435,8 +1563,13 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
                   ),
                   child: Row(
                     children: [
-                      Icon(noFunds ? Icons.warning_amber_outlined : Icons.savings_outlined,
-                          size: 15, color: noFunds ? Colors.orange.shade800 : accentColor),
+                      Icon(
+                          noFunds
+                              ? Icons.warning_amber_outlined
+                              : Icons.savings_outlined,
+                          size: 15,
+                          color:
+                              noFunds ? Colors.orange.shade800 : accentColor),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -1445,7 +1578,8 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
                               : 'Dipotong dari $namaSumber • tersedia ${currency.format(tersedia)}',
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: noFunds ? Colors.orange.shade800 : accentColor,
+                            color:
+                                noFunds ? Colors.orange.shade800 : accentColor,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1456,7 +1590,8 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _amountCtrl,
-                  decoration: InputDecoration(label: requiredLabel('Jumlah'), prefixText: 'Rp '),
+                  decoration: InputDecoration(
+                      label: requiredLabel('Jumlah'), prefixText: 'Rp '),
                   keyboardType: TextInputType.number,
                   inputFormatters: [ThousandsInputFormatter()],
                   style: const TextStyle(fontWeight: FontWeight.bold),
@@ -1473,16 +1608,19 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _descCtrl,
-                  decoration: InputDecoration(label: requiredLabel('Deskripsi')),
+                  decoration:
+                      InputDecoration(label: requiredLabel('Deskripsi')),
                   maxLines: 2,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
                 ),
                 if (widget.glAccounts.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: _glCode,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'GL Account (opsional)'),
+                    decoration: const InputDecoration(
+                        labelText: 'GL Account (opsional)'),
                     items: widget.glAccounts
                         .map((g) => DropdownMenuItem(
                               value: g.glCode,
@@ -1496,14 +1634,17 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
                 const SizedBox(height: 14),
                 Text('Bukti Pengeluaran (opsional)',
                     style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w600, color: KaataTheme.mutedOf(context))),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: KaataTheme.mutedOf(context))),
                 const SizedBox(height: 8),
                 if (_receipt == null)
                   OutlinedButton.icon(
                     onPressed: _attachReceipt,
                     icon: const Icon(Icons.add_a_photo_outlined, size: 18),
                     label: const Text('Lampirkan Foto Nota'),
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46)),
                   )
                 else
                   ClipRRect(
@@ -1587,6 +1728,7 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
 /// (needed on day one, before any income exists to withdraw from).
 class _AddPettyCashDialog extends StatefulWidget {
   final String restoId;
+
   /// Dipisah karena keduanya benar-benar dompet yang berbeda: menarik
   /// dari tunai mengurangi uang di laci, menarik dari non-tunai
   /// mengurangi saldo rekening. Satu angka gabungan akan membolehkan
@@ -1634,10 +1776,13 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
         restoId: widget.restoId,
         amount: parseRupiah(_amountCtrl.text)!,
         source: _source,
-        description: _descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim(),
+        description:
+            _descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim(),
         createdBy: auth.user?.email ?? 'Finance',
         createdAt: DateTime.now(),
-        status: widget.needsApproval ? PettyCashStatus.pending : PettyCashStatus.approved,
+        status: widget.needsApproval
+            ? PettyCashStatus.pending
+            : PettyCashStatus.approved,
       ));
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -1650,12 +1795,14 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final isWithdrawal = _source != PettyCashSource.manual;
     final available = _source == PettyCashSource.cashWithdrawal
         ? widget.availableCash
         : widget.availableNonCash;
-    final accentColor = isWithdrawal ? const Color(0xFF10B981) : const Color(0xFF6366F1);
+    final accentColor =
+        isWithdrawal ? const Color(0xFF10B981) : const Color(0xFF6366F1);
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -1677,7 +1824,8 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
                         color: const Color(0xFF6366F1).withOpacity(0.12),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.savings_outlined, color: Color(0xFF6366F1)),
+                      child: const Icon(Icons.savings_outlined,
+                          color: Color(0xFF6366F1)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1685,12 +1833,14 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text('Top Up Petty Cash',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 17)),
                           Text(
                               widget.needsApproval
                                   ? 'Diajukan dulu, menunggu approval Finance'
                                   : 'Tambah saldo kas kecil',
-                              style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                              style: const TextStyle(
+                                  fontSize: 12, color: Colors.grey)),
                         ],
                       ),
                     ),
@@ -1711,8 +1861,8 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
                           label: 'Cash',
                           selected: _source == PettyCashSource.cashWithdrawal,
                           color: const Color(0xFF0EA5E9),
-                          onTap: () =>
-                              setState(() => _source = PettyCashSource.cashWithdrawal),
+                          onTap: () => setState(
+                              () => _source = PettyCashSource.cashWithdrawal),
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -1722,8 +1872,8 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
                           label: 'Non Cash',
                           selected: _source == PettyCashSource.incomeWithdrawal,
                           color: const Color(0xFF8B5CF6),
-                          onTap: () =>
-                              setState(() => _source = PettyCashSource.incomeWithdrawal),
+                          onTap: () => setState(
+                              () => _source = PettyCashSource.incomeWithdrawal),
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -1733,7 +1883,8 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
                           label: 'Manual',
                           selected: _source == PettyCashSource.manual,
                           color: const Color(0xFF6366F1),
-                          onTap: () => setState(() => _source = PettyCashSource.manual),
+                          onTap: () =>
+                              setState(() => _source = PettyCashSource.manual),
                         ),
                       ),
                     ],
@@ -1743,7 +1894,8 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
                   const SizedBox(height: 12),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
                       color: accentColor.withOpacity(0.08),
                       borderRadius: BorderRadius.circular(10),
@@ -1758,7 +1910,9 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
                             '${kPettyCashSourceLabels[_source]!.replaceFirst('Withdraw dari ', '')} '
                             'tersedia: ${currency.format(available)}',
                             style: TextStyle(
-                                fontSize: 12.5, color: accentColor, fontWeight: FontWeight.w600),
+                                fontSize: 12.5,
+                                color: accentColor,
+                                fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
@@ -1794,7 +1948,8 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _descCtrl,
-                  decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Catatan (opsional)'),
                   maxLines: 2,
                 ),
                 const SizedBox(height: 20),
@@ -1825,7 +1980,8 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white))
                             : const Text('Simpan'),
                       ),
                     ),
@@ -1868,7 +2024,9 @@ class _SourceTab extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 18, color: selected ? Colors.white : KaataTheme.mutedOf(context)),
+              Icon(icon,
+                  size: 18,
+                  color: selected ? Colors.white : KaataTheme.mutedOf(context)),
               const SizedBox(height: 3),
               Text(
                 label,
@@ -1948,7 +2106,8 @@ class _IncomeSplitCard extends StatelessWidget {
                   value: cashBalance,
                 ),
               ),
-              Container(width: 1, height: 46, color: KaataTheme.softFillOf(context)),
+              Container(
+                  width: 1, height: 46, color: KaataTheme.softFillOf(context)),
               Expanded(
                 child: _half(
                   context,
@@ -1965,7 +2124,8 @@ class _IncomeSplitCard extends StatelessWidget {
             const Divider(height: 18),
             Row(
               children: [
-                Icon(Icons.account_balance_outlined, size: 15, color: KaataTheme.mutedOf(context)),
+                Icon(Icons.account_balance_outlined,
+                    size: 15, color: KaataTheme.mutedOf(context)),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
@@ -1974,12 +2134,14 @@ class _IncomeSplitCard extends StatelessWidget {
                     // Tanpa baris ini, uang yang keluar laci hari ini
                     // lenyap dari layar tanpa penjelasan.
                     'Disetor ke rekening — masuk Saldo Perusahaan',
-                    style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+                    style: TextStyle(
+                        fontSize: 12, color: KaataTheme.mutedOf(context)),
                   ),
                 ),
                 Text(
                   currency.format(deposited),
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -1987,7 +2149,8 @@ class _IncomeSplitCard extends StatelessWidget {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Icon(Icons.pending_actions, size: 15, color: Color(0xFFB45309)),
+                  const Icon(Icons.pending_actions,
+                      size: 15, color: Color(0xFFB45309)),
                   const SizedBox(width: 7),
                   const Expanded(
                     child: Text(
@@ -1998,7 +2161,9 @@ class _IncomeSplitCard extends StatelessWidget {
                   Text(
                     currency.format(pending),
                     style: const TextStyle(
-                        fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFB45309)),
                   ),
                 ],
               ),
@@ -2029,7 +2194,10 @@ class _IncomeSplitCard extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color),
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: color),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -2040,7 +2208,9 @@ class _IncomeSplitCard extends StatelessWidget {
             currency.format(value),
             style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
           ),
-          Text(hint, style: TextStyle(fontSize: 10.5, color: KaataTheme.mutedOf(context))),
+          Text(hint,
+              style: TextStyle(
+                  fontSize: 10.5, color: KaataTheme.mutedOf(context))),
         ],
       ),
     );
@@ -2071,7 +2241,8 @@ class _StatusChip extends StatelessWidget {
       ),
       child: Text(
         kPettyCashStatusLabels[status]!,
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
+        style:
+            TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
       ),
     );
   }

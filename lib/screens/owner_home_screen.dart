@@ -11,9 +11,6 @@ import '../db/cash_deposit_repository.dart';
 import '../db/order_repository.dart';
 import '../db/petty_cash_repository.dart';
 import '../providers/auth_provider.dart';
-import '../theme.dart';
-import '../utils/logout_confirm.dart';
-import '../widgets/support_fab.dart';
 import '../widgets/badged_hub_tile.dart';
 import '../widgets/cangkang_menu.dart';
 import '../widgets/hub_group_tile.dart';
@@ -21,10 +18,6 @@ import '../widgets/hub_menu_tile.dart';
 import 'billing_screen.dart';
 import 'discount_screen.dart';
 import '../widgets/inbox_tile.dart';
-import '../widgets/responsive.dart';
-import '../widgets/tampak_menu.dart';
-import '../widgets/kaata_logo.dart';
-import '../widgets/resto_switcher.dart';
 import 'cash_deposit_screen.dart';
 import 'pembayaran_kaatago_screen.dart';
 import 'periksa_pembukuan_screen.dart';
@@ -32,7 +25,6 @@ import 'saldo_perusahaan_screen.dart';
 import 'terima_pickup_screen.dart';
 import 'cashier_shift_screen.dart';
 import 'chef_home_screen.dart';
-import 'employee_orders_screen.dart';
 import 'finance_balance_screen.dart';
 import 'finance_gateway_settlement_screen.dart';
 import 'finance_gl_mapping_screen.dart';
@@ -40,13 +32,16 @@ import 'finance_income_screen.dart';
 import 'finance_journal_screen.dart';
 import 'finance_report_screen.dart';
 import 'pending_payment_screen.dart';
+import 'pengeluaran_screen.dart';
+import 'riwayat_pesanan_screen.dart';
+import 'total_saldo_screen.dart';
+import 'transfer_saldo_cash_screen.dart';
 import 'pos_home_screen.dart';
 import 'publish_announcement_screen.dart';
 import 'employee_management_screen.dart';
 import 'product_list_screen.dart';
 import 'settings_menu_screen.dart';
 import 'merchant_report_screen.dart';
-import 'transaction_history_screen.dart';
 
 /// Layar utama peran Owner: seluruh menu Kasir, Admin, Chef, dan Finance
 /// dalam satu tempat.
@@ -59,14 +54,6 @@ import 'transaction_history_screen.dart';
 class OwnerHomeScreen extends StatelessWidget {
   const OwnerHomeScreen({super.key});
 
-  Future<void> _logout(BuildContext context) async {
-    if (!await confirmLogout(context)) return;
-    if (!context.mounted) return;
-    await context.read<AuthProvider>().signOut();
-    if (!context.mounted) return;
-    Navigator.of(context).popUntil((r) => r.isFirst);
-  }
-
   void _open(BuildContext context, Widget screen) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
@@ -74,8 +61,6 @@ class OwnerHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final name = auth.employeeName?.isNotEmpty == true ? auth.employeeName! : 'Owner';
-    final email = auth.user?.email;
     final restoId = auth.restoId;
 
     // Daftar kartu diangkat jadi satu variabel.
@@ -104,6 +89,7 @@ class OwnerHomeScreen extends StatelessWidget {
         subtitle: 'Pilih produk, checkout, terima pembayaran',
         color: const Color(0xFF10B981),
         onTap: () => _open(context, const PosHomeScreen()),
+        destination: () => const PosHomeScreen(),
       ),
       BadgedHubTile(
         icon: Icons.pending_actions_outlined,
@@ -140,6 +126,7 @@ class OwnerHomeScreen extends StatelessWidget {
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const CashierShiftScreen()),
         ),
+        destination: () => const CashierShiftScreen(),
       ),
       HubGroupTile(
         icon: Icons.point_of_sale_outlined,
@@ -162,20 +149,22 @@ class OwnerHomeScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const CustomerDisplayScreen()),
             ),
+            destination: () => const CustomerDisplayScreen(),
           ),
+          // Dulu dua kartu: "Pesanan Masuk" (yang masih berjalan) dan
+          // "Riwayat Kasir" (yang uangnya lewat laci). Keduanya
+          // menjawab pertanyaan yang sama — "pesanan nomor sekian itu
+          // apa isinya?" — tapi masing-masing cuma menyimpan separuh
+          // jawabannya, dan yang bertanya harus menebak lebih dulu di
+          // menu mana ia mencari.
           HubMenuTile(
             icon: Icons.receipt_long_outlined,
-            title: 'Pesanan Masuk',
-            subtitle: 'Pantau pesanan kasir & customer, status dapur',
-            color: const Color(0xFFF59E0B),
-            onTap: () => _open(context, const EmployeeOrdersScreen()),
-          ),
-          HubMenuTile(
-            icon: Icons.history,
-            title: 'Riwayat Kasir',
-            subtitle: 'Transaksi yang diinput kasir — rekap per hari',
-            color: const Color(0xFF6366F1),
-            onTap: () => _open(context, const TransactionHistoryScreen()),
+            title: 'Riwayat Pesanan',
+            subtitle: 'Semua pesanan per tanggal — isi, meja, pelanggan, '
+                'cetak ulang struk',
+            color: const Color(0xFF4F46E5),
+            onTap: () => _open(context, const RiwayatPesananScreen()),
+            destination: () => const RiwayatPesananScreen(),
           ),
         ],
       ),
@@ -192,6 +181,7 @@ class OwnerHomeScreen extends StatelessWidget {
             subtitle: 'Rekap harian, breakdown Tunai/QRIS/Transfer',
             color: const Color(0xFF10B981),
             onTap: () => _open(context, const FinanceIncomeScreen()),
+            destination: () => const FinanceIncomeScreen(),
           ),
           BadgedHubTile(
             icon: Icons.account_balance_wallet_outlined,
@@ -239,6 +229,7 @@ class OwnerHomeScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const PembayaranKaataGoScreen()),
             ),
+            destination: () => const PembayaranKaataGoScreen(),
           ),
           HubMenuTile(
             icon: Icons.account_balance_wallet_outlined,
@@ -248,6 +239,7 @@ class OwnerHomeScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const SaldoPerusahaanScreen()),
             ),
+            destination: () => const SaldoPerusahaanScreen(),
           ),
           HubMenuTile(
             icon: Icons.rule_folder_outlined,
@@ -257,6 +249,7 @@ class OwnerHomeScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const PeriksaPembukuanScreen()),
             ),
+            destination: () => const PeriksaPembukuanScreen(),
           ),
           HubMenuTile(
             icon: Icons.numbers,
@@ -264,6 +257,33 @@ class OwnerHomeScreen extends StatelessWidget {
             subtitle: 'Nomor akun untuk pemasukan & pengeluaran',
             color: const Color(0xFF8B5CF6),
             onTap: () => _open(context, const FinanceGlMappingScreen()),
+            destination: () => const FinanceGlMappingScreen(),
+          ),
+          HubMenuTile(
+            icon: Icons.account_balance_wallet_outlined,
+            title: 'Total Saldo',
+            subtitle: 'Saldo cash & non-cash, transaksi harian, dan '
+                'pengeluarannya',
+            color: const Color(0xFF14B8A6),
+            onTap: () => _open(context, const TotalSaldoScreen()),
+            destination: () => const TotalSaldoScreen(),
+          ),
+          HubMenuTile(
+            icon: Icons.swap_horiz,
+            title: 'Transfer Saldo Cash',
+            subtitle: 'Pindahkan uang tunai ke rekening — totalnya tetap',
+            color: const Color(0xFF0EA5E9),
+            onTap: () => _open(context, const TransferSaldoCashScreen()),
+            destination: () => const TransferSaldoCashScreen(),
+          ),
+          HubMenuTile(
+            icon: Icons.remove_circle_outline,
+            title: 'Pengeluaran',
+            subtitle: 'Belanja uang perusahaan — cash atau non-cash, '
+                'langsung tanpa persetujuan',
+            color: const Color(0xFFEF4444),
+            onTap: () => _open(context, const PengeluaranScreen()),
+            destination: () => const PengeluaranScreen(),
           ),
           HubMenuTile(
             icon: Icons.credit_card_outlined,
@@ -271,6 +291,7 @@ class OwnerHomeScreen extends StatelessWidget {
             subtitle: 'Catat dana QRIS yang masuk rekening & potongannya',
             color: const Color(0xFFEC4899),
             onTap: () => _open(context, const FinanceGatewaySettlementScreen()),
+            destination: () => const FinanceGatewaySettlementScreen(),
           ),
           HubMenuTile(
             icon: Icons.menu_book_outlined,
@@ -278,6 +299,7 @@ class OwnerHomeScreen extends StatelessWidget {
             subtitle: 'Pergerakan uang per akun GL, pilih periodenya',
             color: const Color(0xFF14B8A6),
             onTap: () => _open(context, const FinanceJournalScreen()),
+            destination: () => const FinanceJournalScreen(),
           ),
         ],
       ),
@@ -293,6 +315,7 @@ class OwnerHomeScreen extends StatelessWidget {
             subtitle: 'Menu terlaris, menu tidak laku, dan jam ramai',
             color: const Color(0xFF8B5CF6),
             onTap: () => _open(context, const MerchantReportScreen()),
+            destination: () => const MerchantReportScreen(),
           ),
           HubMenuTile(
             icon: Icons.description_outlined,
@@ -300,6 +323,7 @@ class OwnerHomeScreen extends StatelessWidget {
             subtitle: 'Cetak laporan per periode, seperti rekening koran',
             color: const Color(0xFF0EA5E9),
             onTap: () => _open(context, const FinanceReportScreen()),
+            destination: () => const FinanceReportScreen(),
           ),
           HubMenuTile(
             icon: Icons.event_available_outlined,
@@ -309,6 +333,7 @@ class OwnerHomeScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const TutupBukuScreen()),
             ),
+            destination: () => const TutupBukuScreen(),
           ),
           HubMenuTile(
             icon: Icons.compare_arrows,
@@ -318,6 +343,7 @@ class OwnerHomeScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const RekonsiliasiScreen()),
             ),
+            destination: () => const RekonsiliasiScreen(),
           ),
         ],
       ),
@@ -333,6 +359,7 @@ class OwnerHomeScreen extends StatelessWidget {
             subtitle: 'Produk, kategori, level/varian, dan topping',
             color: const Color(0xFF8B5CF6),
             onTap: () => _open(context, const ProductListScreen()),
+            destination: () => const ProductListScreen(),
           ),
           HubMenuTile(
             icon: Icons.badge_outlined,
@@ -342,6 +369,7 @@ class OwnerHomeScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const EmployeeManagementScreen()),
             ),
+            destination: () => const EmployeeManagementScreen(),
           ),
           HubMenuTile(
             icon: Icons.local_offer_outlined,
@@ -351,6 +379,7 @@ class OwnerHomeScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const DiscountScreen()),
             ),
+            destination: () => const DiscountScreen(),
           ),
           HubMenuTile(
             icon: Icons.campaign_outlined,
@@ -358,6 +387,7 @@ class OwnerHomeScreen extends StatelessWidget {
             subtitle: 'Blast info & promo ke kotak masuk merchant ini',
             color: const Color(0xFF8B5CF6),
             onTap: () => _open(context, const PublishAnnouncementScreen()),
+            destination: () => const PublishAnnouncementScreen(),
           ),
           // Tagihan langganan KaataGo — bukan keuangan resto.
           // Ditaruh di kelompok pengelolaan, bukan di KEUANGAN,
@@ -370,12 +400,22 @@ class OwnerHomeScreen extends StatelessWidget {
             subtitle: 'Tagihan langganan, bayar VA atau transfer',
             color: const Color(0xFF6366F1),
             onTap: () {
-              final restoId = context.read<AuthProvider>().restoId;
               if (restoId == null) return;
               Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => BillingScreen(restoId: restoId),
               ));
             },
+            // restoId ditangkap SAAT kartunya dibangun, bukan dibaca
+            // saat diketuk.
+            //
+            // Closure ini dipanggil dari sidebar, dan sidebar memanggil
+            // closure milik daftar kartu yang beranda-nya mungkin sudah
+            // tercabut. `context.read` di sana membaca context mati —
+            // lalu `?? ''` menelannya jadi BillingScreen tanpa resto,
+            // yang terbuka sebagai layar putih kosong tanpa satu pun
+            // pesan galat.
+            destination:
+                restoId == null ? null : () => BillingScreen(restoId: restoId),
           ),
         ],
       ),
@@ -385,6 +425,7 @@ class OwnerHomeScreen extends StatelessWidget {
         subtitle: 'Info merchant, QR meja, rekening, metode bayar',
         color: const Color(0xFF64748B),
         onTap: () => _open(context, const SettingsMenuScreen()),
+        destination: () => const SettingsMenuScreen(),
       ),
       HubMenuTile(
         icon: Icons.fingerprint,
@@ -392,6 +433,7 @@ class OwnerHomeScreen extends StatelessWidget {
         subtitle: 'Absen masuk dan pulang, ajukan izin, slip gaji',
         color: const Color(0xFF8B5CF6),
         onTap: () => _open(context, const AbsensiScreen()),
+        destination: () => const AbsensiScreen(),
       ),
       HubMenuTile(
         icon: Icons.badge_outlined,
@@ -399,6 +441,7 @@ class OwnerHomeScreen extends StatelessWidget {
         subtitle: 'Rekap kehadiran per periode gaji, cetak PDF & XLSX',
         color: const Color(0xFF0EA5E9),
         onTap: () => _open(context, const AbsensiReportScreen()),
+        destination: () => const AbsensiReportScreen(),
       ),
       HubMenuTile(
         icon: Icons.payments_outlined,
@@ -406,15 +449,9 @@ class OwnerHomeScreen extends StatelessWidget {
         subtitle: 'Gaji karyawan, tanggal gajian, potongan & BPJS',
         color: const Color(0xFF10B981),
         onTap: () => _open(context, const PayrollScreen()),
+        destination: () => const PayrollScreen(),
       ),
       const InboxTile(),
-      HubMenuTile(
-        icon: Icons.logout,
-        title: 'Keluar',
-        subtitle: 'Logout dari akun ini',
-        color: const Color(0xFFEF4444),
-        onTap: () => _logout(context),
-      ),
       const SizedBox(height: 8),
     ];
 
@@ -425,46 +462,15 @@ class OwnerHomeScreen extends StatelessWidget {
     // dibukanya muncul DI DALAM cangkang, bukan menimpanya.
     CangkangMenu.of(context)?.pakaiKartu(kartu);
 
-    return Scaffold(
-      backgroundColor: KaataTheme.backgroundOf(context),
-      // Mengambang di beranda, bukan jadi satu tombol lagi di daftar.
-      //
-      // Yang mencarinya sedang kesulitan — dan orang yang sedang
-      // kesulitan tidak menggulir daftar menu mencari jalan mengadu.
-      floatingActionButton: const SupportFab(),
-      body: Column(
-        children: [
-          HubHeader(
-            logo: const KaataLogo(size: 64),
-            title: name,
-            subtitle: email == null ? 'Owner' : 'Owner • $email',
-            colorA: KaataTheme.brand,
-            colorB: KaataTheme.brandDark,
-            tampilkanTema: true,
-            tampilkanPaket: true,
-            trailing: const RestoSwitcher(),
-          ),
-          Expanded(
-            child: ResponsiveCenter(
-              maxWidth: 900,
-              child: ListView(
-                // Ruang di bawah untuk tombol mengambang KaataGo
-                // Support — beranda ini memakai ListView polos, bukan
-                // HubMenuLayout yang sudah menyediakannya sendiri.
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, kFabSafeBottom),
-                // Jaraknya disisipkan SESUDAH menu yang dicabut UAM
-                // dibuang. Menuliskannya sendiri di antara kartu
-                // meninggalkan dua SizedBox mengapit kartu yang hilang,
-                // dan lubang selebar dua kali jarak biasa terbaca
-                // sebagai kartu yang gagal dimuat.
-                children: tileBerjarak(context, kartu),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    // Beranda owner = layar kasir, bukan daftar menu.
+    //
+    // Menunya sudah ada di sidebar, jadi satu halaman penuh kartu yang
+    // mengulang sidebar cuma satu ketukan tambahan sebelum pekerjaan
+    // sebenarnya. Kartunya tetap dibangun di atas — cangkang
+    // membacanya dari situ — hanya tidak dirender di sini.
+    return const PosHomeScreen();
   }
+
 }
 
 /// Jumlah pengajuan yang menunggu keputusan di kelompok Keuangan.

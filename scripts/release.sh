@@ -94,6 +94,10 @@ fi
 log "Build APK release"
 export PATH="$HOME/development/flutter/bin:$PATH"
 export JAVA_HOME="${JAVA_HOME:-$HOME/Library/Java/JavaVirtualMachines/jdk-17.0.13+11/Contents/Home}"
+# Arsitekturnya disaring di android/app/build.gradle (abiFilters),
+# bukan di sini: pustaka native pihak ketiga datang sebagai AAR dan
+# hanya abiFilters yang membuangnya. Disetel di dua tempat, yang satu
+# pasti ketinggalan.
 ( cd "$APP_DIR" && flutter build apk --release )
 
 BUILT="$APP_DIR/build/app/outputs/flutter-apk/app-release.apk"

@@ -1,4 +1,5 @@
 import '../widgets/side_cart_dialog.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import '../utils/akses_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -72,7 +73,9 @@ class _PosHomeScreenState extends State<PosHomeScreen> {
     try {
       final resto = await RestaurantRepository().getOnce(restoId);
       if (!mounted || resto == null) return;
-      context.read<CartProvider>().setRates(ppn: resto.ppnPercent, service: resto.servicePercent);
+      context
+          .read<CartProvider>()
+          .setRates(ppn: resto.ppnPercent, service: resto.servicePercent);
     } catch (_) {
       // Offline — prices fall back to the stored originals.
     }
@@ -168,7 +171,9 @@ class _PosHomeScreenState extends State<PosHomeScreen> {
           // panel kosong yang harus ditutup manual.
           if (lines.isEmpty) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (Navigator.of(sheetContext).canPop()) Navigator.of(sheetContext).pop();
+              if (Navigator.of(sheetContext).canPop()) {
+                Navigator.of(sheetContext).pop();
+              }
             });
             return const SizedBox.shrink();
           }
@@ -194,87 +199,97 @@ class _PosHomeScreenState extends State<PosHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final employeeName = auth.employeeName?.isNotEmpty == true ? auth.employeeName! : 'Kasir';
+    final employeeName =
+        auth.employeeName?.isNotEmpty == true ? auth.employeeName! : 'Kasir';
 
-    return berdasarkanAkses(context, 'Kasir / Input Pesanan', Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 60,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(employeeName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            Text(
-              '${auth.roleLabel ?? 'Kasir'} • ${auth.user?.email ?? ''}',
-              style: const TextStyle(fontSize: 11, color: Colors.white70),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-      body: Consumer2<ProductProvider, CartProvider>(
-        builder: (context, provider, cart, _) {
-          final products = provider.products;
-          if (products.isEmpty) {
-            return const Center(
-              child: Text('Belum ada produk.\nTambah dulu lewat menu Kelola Produk.',
-                  textAlign: TextAlign.center),
-            );
-          }
-
-          final grid = ProductCategoryList(
-            showStock: true,
-            products: products,
-            quantityOf: cart.quantityOf,
-            ppnPercent: cart.ppnPercent,
-            diskonProductIds: _meta.diskonProductIds,
-            stats: _meta.stats,
-            onTapProduct: (p) => _onTapProduct(context, p),
-          );
-
-          // Di monitor kasir, keranjang jadi panel tetap di kanan. Bar
-          // bawah memaksa kasir membuka layar terpisah untuk memeriksa
-          // pesanan yang sedang dibacakan pelanggan — padahal ruangnya
-          // ada. Di HP tata letaknya tidak berubah sama sekali.
-          if (!Breakpoints.isWide(context)) return grid;
-
-          return Row(
-            children: [
-              Expanded(child: grid),
-              const VerticalDivider(width: 1),
-              SizedBox(
-                width: kSideCartWidth,
-                child: _CartPanel(
-                  onEditLine: (line) => _editLine(context, line),
-                  onCheckout: cart.items.isEmpty
-                      ? null
-                      : () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const CheckoutScreen()),
-                          ),
+    return berdasarkanAkses(
+        context,
+        'Kasir / Input Pesanan',
+        Scaffold(
+          appBar: AppBar(
+            leading: const TombolMenuCangkang(),
+            toolbarHeight: 60,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(employeeName,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(
+                  '${auth.roleLabel ?? 'Kasir'} • ${auth.user?.email ?? ''}',
+                  style: const TextStyle(fontSize: 11, color: Colors.white70),
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
-          );
-        },
-      ),
-      bottomNavigationBar: Breakpoints.isWide(context)
-          ? null
-          : Consumer<CartProvider>(
-              builder: (context, cart, _) {
-                return CartBottomBar(
-                  itemCount: cart.itemCount,
-                  total: cart.total,
-                  actionLabel: 'Bayar',
-                  actionIcon: Icons.point_of_sale_outlined,
-                  onPressed: cart.items.isEmpty
-                      ? null
-                      : () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const CheckoutScreen()),
-                          ),
-                );
-              },
+              ],
             ),
-    ));
+          ),
+          body: Consumer2<ProductProvider, CartProvider>(
+            builder: (context, provider, cart, _) {
+              final products = provider.products;
+              if (products.isEmpty) {
+                return const Center(
+                  child: Text(
+                      'Belum ada produk.\nTambah dulu lewat menu Kelola Produk.',
+                      textAlign: TextAlign.center),
+                );
+              }
+
+              final grid = ProductCategoryList(
+                showStock: true,
+                products: products,
+                quantityOf: cart.quantityOf,
+                ppnPercent: cart.ppnPercent,
+                diskonProductIds: _meta.diskonProductIds,
+                stats: _meta.stats,
+                onTapProduct: (p) => _onTapProduct(context, p),
+              );
+
+              // Di monitor kasir, keranjang jadi panel tetap di kanan. Bar
+              // bawah memaksa kasir membuka layar terpisah untuk memeriksa
+              // pesanan yang sedang dibacakan pelanggan — padahal ruangnya
+              // ada. Di HP tata letaknya tidak berubah sama sekali.
+              if (!Breakpoints.isWide(context)) return grid;
+
+              return Row(
+                children: [
+                  Expanded(child: grid),
+                  const VerticalDivider(width: 1),
+                  SizedBox(
+                    width: kSideCartWidth,
+                    child: _CartPanel(
+                      onEditLine: (line) => _editLine(context, line),
+                      onCheckout: cart.items.isEmpty
+                          ? null
+                          : () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                    builder: (_) => const CheckoutScreen()),
+                              ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          bottomNavigationBar: Breakpoints.isWide(context)
+              ? null
+              : Consumer<CartProvider>(
+                  builder: (context, cart, _) {
+                    return CartBottomBar(
+                      itemCount: cart.itemCount,
+                      total: cart.total,
+                      actionLabel: 'Bayar',
+                      actionIcon: Icons.point_of_sale_outlined,
+                      onPressed: cart.items.isEmpty
+                          ? null
+                          : () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                    builder: (_) => const CheckoutScreen()),
+                              ),
+                    );
+                  },
+                ),
+        ));
   }
 }
 
@@ -291,7 +306,8 @@ class _CartPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
     return Consumer<CartProvider>(
       builder: (context, cart, _) {
@@ -303,10 +319,12 @@ class _CartPanel extends StatelessWidget {
               color: KaataTheme.backgroundOf(context),
               child: Row(
                 children: [
-                  const Icon(Icons.shopping_cart_outlined, size: 18, color: KaataTheme.brandDark),
+                  const Icon(Icons.shopping_cart_outlined,
+                      size: 18, color: KaataTheme.brandDark),
                   const SizedBox(width: 8),
                   const Text('Keranjang',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   const Spacer(),
                   if (cart.items.isNotEmpty)
                     TextButton(
@@ -355,10 +373,12 @@ class _CartPanel extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('${cart.itemCount} item', style: TextStyle(color: KaataTheme.mutedOf(context))),
+                      Text('${cart.itemCount} item',
+                          style: TextStyle(color: KaataTheme.mutedOf(context))),
                       Text(
                         currency.format(cart.total),
-                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            fontSize: 19, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -368,7 +388,8 @@ class _CartPanel extends StatelessWidget {
                     child: FilledButton.icon(
                       icon: const Icon(Icons.point_of_sale_outlined),
                       label: const Text('Bayar'),
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                      style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(50)),
                       onPressed: onCheckout,
                     ),
                   ),

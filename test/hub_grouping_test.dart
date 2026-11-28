@@ -31,11 +31,22 @@ void main() {
   // sebuah pesanan mulai disiapkan, jadi dia juga yang paling sering
   // ditanya pelanggan sudah sampai mana.
   const jumlahMenu = {
-    'kasir': 12,
-    'admin': 19,
-    'finance': 21,
+    // Satu kartu lebih sedikit di tiap peran: "Keluar" tidak lagi jadi
+    // kartu beranda. Ia pindah ke kaki sidebar cangkang, karena sebagai
+    // kartu ia menangkap context beranda — yang mati begitu satu menu
+    // dibuka, dan membuat tombol keluarnya diam saja.
+    'kasir': 11,
+    // 18, bukan 19: "Pesanan Masuk" dan "Riwayat Kasir" jadi satu
+    // menu "Riwayat Pesanan".
+    'admin': 17,
+    'finance': 20,
     'super_admin': 13,
-    'owner': 32,
+    // Keluar tidak lagi jadi kartu: ia pindah ke kaki sidebar
+    // cangkang, karena sebagai kartu ia menangkap context beranda —
+    // yang mati begitu satu menu dibuka, dan membuat tombol keluarnya
+    // diam saja. Lalu "Pesanan Masuk" + "Riwayat Kasir" jadi satu
+    // "Riwayat Pesanan", dan "Pengeluaran" masuk sebagai menu baru.
+    'owner': 33,
   };
 
   String isi(String peran) =>
@@ -138,6 +149,11 @@ void main() {
 
     test('Keluar selalu berdiri sendiri', () {
       for (final peran in jumlahMenu.keys) {
+        // Peran yang dibungkus cangkang tidak punya kartu Keluar lagi —
+        // cangkangnya yang memegangnya, di kaki sidebar. Diperiksa di
+        // tempat barunya, bukan dituntut kembali ke tempat yang
+        // membuatnya rusak.
+        if (peran != 'super_admin') continue;
         final teks = isi(peran);
         final posisi = teks.indexOf("title: 'Keluar'");
         expect(posisi, greaterThan(0), reason: peran);
@@ -145,6 +161,14 @@ void main() {
             teks.lastIndexOf('HubGroupTile(') < posisi;
         expect(sesudahKelompokTerakhir, isTrue, reason: peran);
       }
+
+      // Dan untuk owner: ada, di cangkangnya, berdiri sendiri di kaki
+      // sidebar — bukan satu baris di antara menu lain.
+      final cangkang =
+          File('lib/widgets/cangkang_menu.dart').readAsStringSync();
+      expect(cangkang, contains('_kakiKeluar'));
+      final akar = File('lib/screens/root_screen.dart').readAsStringSync();
+      expect(akar, contains('keluar: _keluarAkun'));
     });
 
     test('Pengaturan tidak ditumpuk', () {

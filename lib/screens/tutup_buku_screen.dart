@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -83,12 +84,11 @@ class _TutupBukuScreenState extends State<TutupBukuScreen> {
     }
   }
 
-  bool get _kemarinSudahDitutup =>
-      _riwayat.any((s) =>
-          s.ditutup &&
-          s.settledOn.year == _tanggalKemarin.year &&
-          s.settledOn.month == _tanggalKemarin.month &&
-          s.settledOn.day == _tanggalKemarin.day);
+  bool get _kemarinSudahDitutup => _riwayat.any((s) =>
+      s.ditutup &&
+      s.settledOn.year == _tanggalKemarin.year &&
+      s.settledOn.month == _tanggalKemarin.month &&
+      s.settledOn.day == _tanggalKemarin.day);
 
   Future<void> _tutup() async {
     final hitungan = _kemarin;
@@ -110,8 +110,7 @@ class _TutupBukuScreenState extends State<TutupBukuScreen> {
                 'Angkanya dibekukan apa adanya saat ini. Koreksi pesanan '
                 'sesudah ini tidak mengubah angka bekunya — ia akan '
                 'terlihat sebagai selisih, dan itu memang yang diinginkan.',
-                style: TextStyle(
-                    fontSize: 12.5, color: KaataTheme.mutedOf(d)),
+                style: TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(d)),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -195,62 +194,68 @@ class _TutupBukuScreenState extends State<TutupBukuScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return berdasarkanAkses(context, 'Tutup Buku', Scaffold(
-      appBar: AppBar(title: const Text('Tutup Buku')),
-      body: _memuat
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _muat,
-              child: ResponsiveCenter(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-                  children: [
-                    if (_kemarin != null && !_kemarinSudahDitutup)
-                      _kartuKemarin(_kemarin!),
-                    if (_kemarinSudahDitutup)
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: KaataTheme.tintOf(context, Colors.green),
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.check_circle_outline,
-                                color: Color(0xFF10B981)),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Buku ${_tgl.format(_tanggalKemarin)} sudah '
-                                'ditutup.',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13.5),
-                              ),
+    return berdasarkanAkses(
+        context,
+        'Tutup Buku',
+        Scaffold(
+          appBar: AppBar(
+            leading: const TombolMenuCangkang(),
+            title: const Text('Tutup Buku'),
+          ),
+          body: _memuat
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _muat,
+                  child: ResponsiveCenter(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                      children: [
+                        if (_kemarin != null && !_kemarinSudahDitutup)
+                          _kartuKemarin(_kemarin!),
+                        if (_kemarinSudahDitutup)
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: KaataTheme.tintOf(context, Colors.green),
+                              borderRadius: BorderRadius.circular(13),
                             ),
-                          ],
-                        ),
-                      ),
-                    const SizedBox(height: 22),
-                    const Text('Riwayat Tutup Buku',
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 14)),
-                    const SizedBox(height: 8),
-                    if (_riwayat.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
-                        child: Center(
-                          child: Text('Belum ada hari yang ditutup.',
-                              style: TextStyle(
-                                  color: KaataTheme.mutedOf(context))),
-                        ),
-                      ),
-                    for (final s in _riwayat) _kartuRiwayat(s),
-                  ],
+                            child: Row(
+                              children: [
+                                const Icon(Icons.check_circle_outline,
+                                    color: Color(0xFF10B981)),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Buku ${_tgl.format(_tanggalKemarin)} sudah '
+                                    'ditutup.',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13.5),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 22),
+                        const Text('Riwayat Tutup Buku',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 14)),
+                        const SizedBox(height: 8),
+                        if (_riwayat.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 24),
+                            child: Center(
+                              child: Text('Belum ada hari yang ditutup.',
+                                  style: TextStyle(
+                                      color: KaataTheme.mutedOf(context))),
+                            ),
+                          ),
+                        for (final s in _riwayat) _kartuRiwayat(s),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-    ));
+        ));
   }
 
   Widget _kartuKemarin(DailySettlement s) {
@@ -271,8 +276,8 @@ class _TutupBukuScreenState extends State<TutupBukuScreen> {
                   color: KaataTheme.brand)),
           const SizedBox(height: 2),
           Text(_tgl.format(s.settledOn),
-              style: const TextStyle(
-                  fontWeight: FontWeight.bold, fontSize: 15.5)),
+              style:
+                  const TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5)),
           const SizedBox(height: 12),
           _baris('Tunai', s.cashExpected, s.cashCounted),
           _baris('QRIS Dinamis', s.qrisExpected, s.qrisSettled + s.gatewayFee),
@@ -285,8 +290,8 @@ class _TutupBukuScreenState extends State<TutupBukuScreen> {
             Text(
               'Termasuk biaya gateway ${_rp.format(s.gatewayFee)} — '
               'terpotong di jalan, bukan hilang.',
-              style: TextStyle(
-                  fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+              style:
+                  TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
             ),
           ],
           const SizedBox(height: 14),
@@ -388,8 +393,7 @@ class _TutupBukuScreenState extends State<TutupBukuScreen> {
           Text(
             'Seharusnya ${_rp.format(s.totalSeharusnya)} · '
             'Terbukti ${_rp.format(s.totalTerbukti)}',
-            style:
-                TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+            style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
           ),
           if (s.note != null && s.note!.isNotEmpty)
             Padding(

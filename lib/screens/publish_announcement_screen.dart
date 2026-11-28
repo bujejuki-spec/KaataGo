@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../widgets/tombol_menu_cangkang.dart';
 
 import 'package:flutter/material.dart';
 
@@ -37,16 +38,24 @@ class PublishAnnouncementScreen extends StatelessWidget {
     final canPublishUpdate = auth.isSuperAdmin;
 
     if (!canPublishUpdate) {
-      return berdasarkanAkses(context, 'Kirim Pengumuman', Scaffold(
-        appBar: AppBar(title: const Text('Kirim Pengumuman')),
-        body: const _AnnouncementForm(category: AnnouncementCategory.general),
-      ));
+      return berdasarkanAkses(
+          context,
+          'Kirim Pengumuman',
+          Scaffold(
+            appBar: AppBar(
+              leading: const TombolMenuCangkang(),
+              title: const Text('Kirim Pengumuman'),
+            ),
+            body:
+                const _AnnouncementForm(category: AnnouncementCategory.general),
+          ));
     }
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
+          leading: const TombolMenuCangkang(),
           title: const Text('Kirim Pengumuman'),
           bottom: const TabBar(
             tabs: [
@@ -179,8 +188,9 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
         version: _isUpdate && _versionCtrl.text.trim().isNotEmpty
             ? _versionCtrl.text.trim()
             : null,
-        downloadUrl:
-            _isUpdate && _urlCtrl.text.trim().isNotEmpty ? _urlCtrl.text.trim() : null,
+        downloadUrl: _isUpdate && _urlCtrl.text.trim().isNotEmpty
+            ? _urlCtrl.text.trim()
+            : null,
         restoId: _isUpdate ? null : restoId,
         imageBase64: _isUpdate ? null : _imageBase64,
         audience: restoId == null ? AnnouncementAudience.all : _audience,
@@ -248,14 +258,16 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
               controller: _titleCtrl,
               decoration: InputDecoration(label: requiredLabel('Judul')),
               maxLength: 80,
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
             ),
             const SizedBox(height: 6),
             TextFormField(
               controller: _bodyCtrl,
               decoration: InputDecoration(label: requiredLabel('Isi Pesan')),
               maxLines: 4,
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
             ),
             const SizedBox(height: 14),
             // Sasarannya dipilih tegas, tanpa bawaan yang tersembunyi.
@@ -297,7 +309,8 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
                 controller: _versionCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Versi (mis. 1.32.0)',
-                  helperText: 'Dipakai untuk tahu apakah aplikasi pengguna sudah tertinggal',
+                  helperText:
+                      'Dipakai untuk tahu apakah aplikasi pengguna sudah tertinggal',
                 ),
               ),
               const SizedBox(height: 14),
@@ -312,9 +325,11 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
               if (_imageBase64 == null)
                 OutlinedButton.icon(
                   onPressed: _pickImage,
-                  icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+                  icon:
+                      const Icon(Icons.add_photo_alternate_outlined, size: 18),
                   label: const Text('Pilih Gambar'),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48)),
                 )
               else
                 Stack(
@@ -338,7 +353,8 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
                           onTap: () => setState(() => _imageBase64 = null),
                           child: const Padding(
                             padding: EdgeInsets.all(6),
-                            child: Icon(Icons.close, color: Colors.white, size: 18),
+                            child: Icon(Icons.close,
+                                color: Colors.white, size: 18),
                           ),
                         ),
                       ),
@@ -354,10 +370,12 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
                     : const Icon(Icons.campaign_outlined),
                 label: const Text('Kirim Pengumuman'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52)),
                 onPressed:
                     _saving || !bolehUbahDiSini(context) ? null : _publish,
               ),

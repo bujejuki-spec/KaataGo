@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -38,7 +39,8 @@ class FinanceGatewaySettlementScreen extends StatefulWidget {
 class _FinanceGatewaySettlementScreenState
     extends State<FinanceGatewaySettlementScreen> {
   final _repo = GatewaySettlementRepository();
-  final _currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+  final _currency =
+      NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
   List<GatewaySettlement> _items = [];
   bool _loading = true;
@@ -90,79 +92,91 @@ class _FinanceGatewaySettlementScreenState
 
   @override
   Widget build(BuildContext context) {
-    return berdasarkanAkses(context, 'Pencairan Gateway', Scaffold(
-      backgroundColor: KaataTheme.backgroundOf(context),
-      appBar: AppBar(title: const Text('Pencairan Gateway')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.cloud_off, size: 40, color: KaataTheme.mutedOf(context)),
-                        const SizedBox(height: 12),
-                        Text('Gagal memuat.\n$_error', textAlign: TextAlign.center),
-                        const SizedBox(height: 14),
-                        OutlinedButton.icon(
-                          onPressed: _load,
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Coba Lagi'),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ResponsiveCenter(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                      children: [
-                        _SummaryCard(
-                          net: _totalNet,
-                          fee: _totalFee,
-                          count: _items.length,
-                          currency: _currency,
-                        ),
-                        const SizedBox(height: 18),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return berdasarkanAkses(
+        context,
+        'Pencairan Gateway',
+        Scaffold(
+          backgroundColor: KaataTheme.backgroundOf(context),
+          appBar: AppBar(
+            leading: const TombolMenuCangkang(),
+            title: const Text('Pencairan Gateway'),
+          ),
+          body: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text('Riwayat Pencairan',
-                                style: TextStyle(fontWeight: FontWeight.bold)),
-                            FilledButton.icon(
-                              onPressed:
-                                  bolehUbahDiSini(context) ? _add : null,
-                              icon: const Icon(Icons.add, size: 18),
-                              label: const Text('Catat Pencairan'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFFEC4899),
-                                visualDensity: VisualDensity.compact,
-                              ),
+                            Icon(Icons.cloud_off,
+                                size: 40, color: KaataTheme.mutedOf(context)),
+                            const SizedBox(height: 12),
+                            Text('Gagal memuat.\n$_error',
+                                textAlign: TextAlign.center),
+                            const SizedBox(height: 14),
+                            OutlinedButton.icon(
+                              onPressed: _load,
+                              icon: const Icon(Icons.refresh),
+                              label: const Text('Coba Lagi'),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                        if (_items.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 28),
-                            child: Text(
-                              'Belum ada pencairan tercatat.\n'
-                              'Catat setiap kali dana dari penyedia masuk ke rekening.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: KaataTheme.mutedOf(context), fontSize: 13),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ResponsiveCenter(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                          children: [
+                            _SummaryCard(
+                              net: _totalNet,
+                              fee: _totalFee,
+                              count: _items.length,
+                              currency: _currency,
                             ),
-                          )
-                        else
-                          for (final item in _items) _tile(item),
-                      ],
+                            const SizedBox(height: 18),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Riwayat Pencairan',
+                                    style:
+                                        TextStyle(fontWeight: FontWeight.bold)),
+                                FilledButton.icon(
+                                  onPressed:
+                                      bolehUbahDiSini(context) ? _add : null,
+                                  icon: const Icon(Icons.add, size: 18),
+                                  label: const Text('Catat Pencairan'),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFFEC4899),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            if (_items.isEmpty)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 28),
+                                child: Text(
+                                  'Belum ada pencairan tercatat.\n'
+                                  'Catat setiap kali dana dari penyedia masuk ke rekening.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                      color: KaataTheme.mutedOf(context),
+                                      fontSize: 13),
+                                ),
+                              )
+                            else
+                              for (final item in _items) _tile(item),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-    ));
+        ));
   }
 
   Widget _tile(GatewaySettlement item) {
@@ -173,7 +187,8 @@ class _FinanceGatewaySettlementScreenState
         contentPadding: const EdgeInsets.fromLTRB(14, 6, 12, 6),
         leading: CircleAvatar(
           backgroundColor: const Color(0xFFEC4899).withOpacity(0.12),
-          child: const Icon(Icons.credit_card_outlined, color: Color(0xFFEC4899)),
+          child:
+              const Icon(Icons.credit_card_outlined, color: Color(0xFFEC4899)),
         ),
         title: Text(
           DateFormat('EEEE, dd MMM yyyy', 'id_ID').format(item.settledOn),
@@ -241,15 +256,19 @@ class _SummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Total Cair ke Rekening',
-              style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12.5)),
+              style: TextStyle(
+                  color: Colors.white.withOpacity(0.85), fontSize: 12.5)),
           const SizedBox(height: 4),
           Text(currency.format(net),
               style: const TextStyle(
-                  fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white)),
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white)),
           Divider(height: 22, color: Colors.white.withOpacity(0.3)),
           Text(
             '$count pencairan · potongan MDR ${currency.format(fee)}',
-            style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12),
+            style:
+                TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12),
           ),
         ],
       ),
@@ -345,13 +364,15 @@ class _AddSettlementDialogState extends State<_AddSettlementDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('Catat Pencairan',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
                 const SizedBox(height: 2),
                 Text(
                   'Salin dari laporan penyedia dan mutasi bank. Jangan '
                   'menghitungnya sendiri — angka yang berbeda justru yang '
                   'perlu ketahuan.',
-                  style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                  style: TextStyle(
+                      fontSize: 11.5, color: KaataTheme.mutedOf(context)),
                 ),
                 const SizedBox(height: 16),
                 InkWell(
@@ -371,7 +392,8 @@ class _AddSettlementDialogState extends State<_AddSettlementDialog> {
                       prefixIcon: Icon(Icons.event_outlined),
                     ),
                     child: Text(
-                      DateFormat('EEEE, dd MMM yyyy', 'id_ID').format(_settledOn),
+                      DateFormat('EEEE, dd MMM yyyy', 'id_ID')
+                          .format(_settledOn),
                     ),
                   ),
                 ),
@@ -426,7 +448,8 @@ class _AddSettlementDialogState extends State<_AddSettlementDialog> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.info_outline, size: 16, color: Colors.orange),
+                        const Icon(Icons.info_outline,
+                            size: 16, color: Colors.orange),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(

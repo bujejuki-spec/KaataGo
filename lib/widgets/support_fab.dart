@@ -24,7 +24,18 @@ import '../utils/id_time.dart';
 /// tempat untuk dibalas — dan pengadu yang tidak pernah menerima
 /// jawabannya akan mengira KaataGo mendiamkannya.
 class SupportFab extends StatefulWidget {
-  const SupportFab({super.key});
+  /// Tampil sebagai satu baris menu, bukan tombol mengambang.
+  ///
+  /// Di dalam cangkang menu, pintu bantuan duduk bersama menu lain —
+  /// tombol yang mengambang di atas isi layar menutupi sebagian yang
+  /// sedang dikerjakan orangnya, dan di layar kasir yang penuh itu
+  /// berarti menutupi menu yang hendak diketuk.
+  ///
+  /// Perilakunya sama persis: ketukannya membuka lembar yang sama,
+  /// penanda belum dibacanya dihitung dengan cara yang sama.
+  final bool sebagaiBaris;
+
+  const SupportFab({super.key, this.sebagaiBaris = false});
 
   @override
   State<SupportFab> createState() => _SupportFabState();
@@ -265,11 +276,58 @@ class _SupportFabState extends State<SupportFab> {
     await _muat();
   }
 
+  /// Satu baris menu: ikon, nama, dan penanda belum dibaca.
+  Widget _baris(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: _buka,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+          child: Row(
+            children: [
+              const Icon(Icons.support_agent,
+                  size: 18, color: KaataTheme.brand),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text('KaataGo Support',
+                    style: TextStyle(
+                        fontSize: 13.5, fontWeight: FontWeight.w600)),
+              ),
+              if (_belumDibaca > 0)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  constraints: const BoxConstraints(minWidth: 20),
+                  decoration: BoxDecoration(
+                    color: Colors.red,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Text(
+                    '$_belumDibaca',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!context.watch<AuthProvider>().isLoggedIn) {
       return const SizedBox.shrink();
     }
+
+    if (widget.sebagaiBaris) return _baris(context);
 
     return Stack(
       clipBehavior: Clip.none,

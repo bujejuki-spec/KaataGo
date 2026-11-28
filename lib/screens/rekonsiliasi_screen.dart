@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -111,8 +112,10 @@ class _RekonsiliasiScreenState extends State<RekonsiliasiScreen> {
     }
   }
 
-  List<BankMutation> get _belumCocok =>
-      [for (final m in _mutasi) if (!m.sudahCocok) m];
+  List<BankMutation> get _belumCocok => [
+        for (final m in _mutasi)
+          if (!m.sudahCocok) m
+      ];
 
   Future<void> _tambahMutasi() async {
     final rek = _dipilih;
@@ -181,70 +184,84 @@ class _RekonsiliasiScreenState extends State<RekonsiliasiScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return berdasarkanAkses(context, 'Rekonsiliasi Bank', Scaffold(
-      appBar: AppBar(title: const Text('Rekonsiliasi Bank')),
-      floatingActionButton: _dipilih == null
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _sibuk ? null : _tambahMutasi,
-              icon: const Icon(Icons.add),
-              label: const Text('Catat Mutasi'),
-            ),
-      body: _memuat
-          ? const Center(child: CircularProgressIndicator())
-          : _rekening.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'Belum ada rekening perusahaan.\nTambahkan satu di '
-                      'Rekening Perusahaan sebelum mencocokkan mutasi.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: KaataTheme.mutedOf(context)),
-                    ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _muat,
-                  child: ResponsiveCenter(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
-                      children: [
-                        if (_rekening.length > 1) _pilihRekening(),
-                        _ringkasan(),
-                        const SizedBox(height: 18),
-                        _judul('Mutasi Belum Dicocokkan', _belumCocok.length,
-                            'Uang yang masuk rekening tapi belum ada '
-                            'catatannya di aplikasi.'),
-                        if (_belumCocok.isEmpty) _kosong('Semua mutasi sudah dicocokkan.'),
-                        for (final m in _belumCocok) _kartuMutasi(m),
-                        const SizedBox(height: 18),
-                        _judul('Setoran Belum Terbukti Sampai', _setoran.length,
-                            'Uang yang keluar laci dan belum terlihat di '
-                            'mutasi rekening. Inilah yang paling mahal '
-                            'kalau dibiarkan.'),
-                        if (_setoran.isEmpty)
-                          _kosong('Semua setoran sudah terbukti sampai.'),
-                        for (final s in _setoran) _kartuBelum(s, setoran: true),
-                        const SizedBox(height: 18),
-                        _judul('Pembayaran Belum Terbukti Sampai',
-                            _pembayaran.length,
-                            'QRIS Statis dan transfer yang diakui lunas tapi '
-                            'belum terlihat di rekening. 30 hari terakhir.'),
-                        if (_pembayaran.isEmpty)
-                          _kosong('Semua pembayaran sudah terbukti sampai.'),
-                        for (final s in _pembayaran)
-                          _kartuBelum(s, setoran: false),
-                        const SizedBox(height: 18),
-                        _judul('Mutasi Sudah Dicocokkan',
-                            _mutasi.length - _belumCocok.length, null),
-                        for (final m in _mutasi)
-                          if (m.sudahCocok) _kartuMutasi(m),
-                      ],
-                    ),
-                  ),
+    return berdasarkanAkses(
+        context,
+        'Rekonsiliasi Bank',
+        Scaffold(
+          appBar: AppBar(
+            leading: const TombolMenuCangkang(),
+            title: const Text('Rekonsiliasi Bank'),
+          ),
+          floatingActionButton: _dipilih == null
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: _sibuk ? null : _tambahMutasi,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Catat Mutasi'),
                 ),
-    ));
+          body: _memuat
+              ? const Center(child: CircularProgressIndicator())
+              : _rekening.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          'Belum ada rekening perusahaan.\nTambahkan satu di '
+                          'Rekening Perusahaan sebelum mencocokkan mutasi.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: KaataTheme.mutedOf(context)),
+                        ),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _muat,
+                      child: ResponsiveCenter(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+                          children: [
+                            if (_rekening.length > 1) _pilihRekening(),
+                            _ringkasan(),
+                            const SizedBox(height: 18),
+                            _judul(
+                                'Mutasi Belum Dicocokkan',
+                                _belumCocok.length,
+                                'Uang yang masuk rekening tapi belum ada '
+                                    'catatannya di aplikasi.'),
+                            if (_belumCocok.isEmpty)
+                              _kosong('Semua mutasi sudah dicocokkan.'),
+                            for (final m in _belumCocok) _kartuMutasi(m),
+                            const SizedBox(height: 18),
+                            _judul(
+                                'Setoran Belum Terbukti Sampai',
+                                _setoran.length,
+                                'Uang yang keluar laci dan belum terlihat di '
+                                    'mutasi rekening. Inilah yang paling mahal '
+                                    'kalau dibiarkan.'),
+                            if (_setoran.isEmpty)
+                              _kosong('Semua setoran sudah terbukti sampai.'),
+                            for (final s in _setoran)
+                              _kartuBelum(s, setoran: true),
+                            const SizedBox(height: 18),
+                            _judul(
+                                'Pembayaran Belum Terbukti Sampai',
+                                _pembayaran.length,
+                                'QRIS Statis dan transfer yang diakui lunas tapi '
+                                    'belum terlihat di rekening. 30 hari terakhir.'),
+                            if (_pembayaran.isEmpty)
+                              _kosong(
+                                  'Semua pembayaran sudah terbukti sampai.'),
+                            for (final s in _pembayaran)
+                              _kartuBelum(s, setoran: false),
+                            const SizedBox(height: 18),
+                            _judul('Mutasi Sudah Dicocokkan',
+                                _mutasi.length - _belumCocok.length, null),
+                            for (final m in _mutasi)
+                              if (m.sudahCocok) _kartuMutasi(m),
+                          ],
+                        ),
+                      ),
+                    ),
+        ));
   }
 
   Widget _pilihRekening() => Padding(
@@ -274,9 +291,8 @@ class _RekonsiliasiScreenState extends State<RekonsiliasiScreen> {
       );
 
   Widget _ringkasan() {
-    final masuk = _mutasi
-        .where((m) => m.masuk)
-        .fold<int>(0, (sum, m) => sum + m.amount);
+    final masuk =
+        _mutasi.where((m) => m.masuk).fold<int>(0, (sum, m) => sum + m.amount);
     final belum = _belumCocok.fold<int>(0, (sum, m) => sum + m.amount);
     return Container(
       padding: const EdgeInsets.all(14),
@@ -353,8 +369,8 @@ class _RekonsiliasiScreenState extends State<RekonsiliasiScreen> {
   Widget _kosong(String teks) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Text(teks,
-            style: TextStyle(
-                fontSize: 12.5, color: KaataTheme.mutedOf(context))),
+            style:
+                TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context))),
       );
 
   Widget _kartuMutasi(BankMutation m) => Container(
@@ -490,8 +506,14 @@ class _SheetCocokkan extends StatelessWidget {
     // angka itu di daftar panjang adalah pekerjaan yang bisa dikerjakan
     // layarnya sendiri.
     List<BelumCocok> urut(List<BelumCocok> sumber) {
-      final sama = [for (final s in sumber) if (s.amount == mutasi.amount) s];
-      final beda = [for (final s in sumber) if (s.amount != mutasi.amount) s];
+      final sama = [
+        for (final s in sumber)
+          if (s.amount == mutasi.amount) s
+      ];
+      final beda = [
+        for (final s in sumber)
+          if (s.amount != mutasi.amount) s
+      ];
       return [...sama, ...beda];
     }
 
@@ -511,9 +533,9 @@ class _SheetCocokkan extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.help_outline),
               title: const Text('Bukan dari penjualan'),
-              subtitle: const Text('Modal, pinjaman, atau uang dari luar usaha'),
-              onTap: () =>
-                  Navigator.pop(context, (jenis: 'other', id: null)),
+              subtitle:
+                  const Text('Modal, pinjaman, atau uang dari luar usaha'),
+              onTap: () => Navigator.pop(context, (jenis: 'other', id: null)),
             ),
             const Divider(),
             if (setoran.isNotEmpty) ...[
@@ -555,7 +577,8 @@ class _SheetCocokkan extends StatelessWidget {
           color: pas ? const Color(0xFF10B981) : KaataTheme.mutedOf(context)),
       title: Text(rp.format(s.amount),
           style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text('$label · ${DateFormat('d MMM yyyy', 'id_ID').format(s.waktu.toWib())}'),
+      subtitle: Text(
+          '$label · ${DateFormat('d MMM yyyy', 'id_ID').format(s.waktu.toWib())}'),
       trailing: pas
           ? const Text('nominal pas',
               style: TextStyle(fontSize: 11, color: Color(0xFF10B981)))
@@ -620,7 +643,9 @@ class _DialogMutasiState extends State<_DialogMutasi> {
                 autofocus: true,
                 validator: (v) {
                   final n = parseRupiah(v ?? '');
-                  return (n == null || n <= 0) ? 'Wajib diisi, angka > 0' : null;
+                  return (n == null || n <= 0)
+                      ? 'Wajib diisi, angka > 0'
+                      : null;
                 },
               ),
               const SizedBox(height: 12),
@@ -635,9 +660,10 @@ class _DialogMutasiState extends State<_DialogMutasi> {
                   if (pilih != null) setState(() => _tanggal = pilih);
                 },
                 child: InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Tanggal Mutasi'),
-                  child: Text(
-                      DateFormat('d MMM yyyy', 'id_ID').format(_tanggal)),
+                  decoration:
+                      const InputDecoration(labelText: 'Tanggal Mutasi'),
+                  child:
+                      Text(DateFormat('d MMM yyyy', 'id_ID').format(_tanggal)),
                 ),
               ),
               const SizedBox(height: 12),

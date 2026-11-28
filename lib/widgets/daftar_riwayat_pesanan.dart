@@ -1,0 +1,183 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../models/customer_order.dart';
+import '../theme.dart';
+import '../utils/id_time.dart';
+
+/// Nama metode bayar yang sama di mana pun ia ditampilkan.
+///
+/// Baris lama menyimpan label tampilan ('QRIS'), yang baru menyimpan
+/// kuncinya ('qris'). Dibaca mentah, satu hari bisa menampilkan dua
+/// baris "QRIS" dan "qris" sebagai dua metode berbeda.
+String labelMetodeBayar(CustomerOrder o) => labelMetodeDari(o.paymentMethod);
+
+/// Sama, tapi dari nilai mentahnya — dipakai hasil agregat server yang
+/// mengembalikan `payment_method` apa adanya.
+String labelMetodeDari(String? metode) {
+  switch (metode) {
+    case 'QRIS':
+    case 'qris':
+      return 'QRIS';
+    case 'Transfer':
+    case 'transfer':
+      return 'Transfer';
+    case null:
+      return 'Belum dibayar';
+    default:
+      return 'Tunai';
+  }
+}
+
+/// Satu daftar riwayat pesanan — dipakai Riwayat Pesanan maupun Total
+/// Saldo.
+///
+/// Ditulis sekali, bukan dua kali. Dua daftar yang menampilkan hal yang
+/// sama akan berbeda suatu saat: satu mendapat kolom meja, satunya
+/// tidak — dan yang membacanya di layar yang salah menyimpulkan datanya
+/// memang tidak ada.
+class DaftarRiwayatPesanan extends StatelessWidget {
+  final List<CustomerOrder> pesanan;
+
+  /// Kalimat saat daftarnya kosong.
+  ///
+  /// Dioper, bukan ditetapkan di sini: di Riwayat Pesanan yang kosong
+  /// berarti "tidak ada pada tanggal ini", di Total Saldo yang tidak
+  /// punya tanggal berarti "belum ada sama sekali". Satu kalimat untuk
+  /// keduanya pasti salah di salah satunya.
+  final String kosong;
+
+  /// Dipanggil saat sebuah pesanan diketuk — biasanya membuka struknya.
+  final void Function(CustomerOrder)? onKetuk;
+
+  const DaftarRiwayatPesanan({
+    super.key,
+    required this.pesanan,
+    this.onKetuk,
+    this.kosong = 'Belum ada pesanan.',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (pesanan.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 40),
+        child: Center(
+          child: Text(kosong,
+              style: TextStyle(color: KaataTheme.mutedOf(context))),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (final o in pesanan) _KartuPesanan(pesanan: o, onKetuk: onKetuk),
+      ],
+    );
+  }
+}
+
+class _KartuPesanan extends StatelessWidget {
+  final CustomerOrder pesanan;
+  final void Function(CustomerOrder)? onKetuk;
+
+  const _KartuPesanan({required this.pesanan, this.onKetuk});
+
+  @override
+  Widget build(BuildContext context) {
+    final rp =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final muted = KaataTheme.mutedOf(context);
+    final jam = DateFormat('HH:mm').format(pesanan.createdAt.toWib());
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: KaataTheme.surfaceOf(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: KaataTheme.borderOf(context)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        // Pemisahnya dibuang lewat `shape`, bukan Theme pembungkus:
+        // Theme yang dirakit dari tema induk memaku tema lama di
+        // seluruh anaknya begitu ia dibangun di subtree yang tidak ikut
+        // dibangun ulang saat temanya berganti.
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                // Nomor antreannya kalau ada; kalau tidak — baris
+                // lama sebelum penomoran dipasang — potongan id-nya,
+                // supaya tiap kartu tetap punya penyebut.
+                pesanan.punyaNomor
+                    ? pesanan.nomorTampil
+                    : '#${pesanan.id.substring(0, 8).toUpperCase()}',
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, fontSize: 15),
+              ),
+            ),
+            Text(rp.format(pesanan.total),
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Text(
+            // Empat hal yang membuat sebuah baris riwayat bisa dicari
+            // orang: jam, siapa, meja mana, dibayar pakai apa. Tanpa
+            // salah satunya, mencocokkan satu pesanan dengan keluhan
+            // pelanggan jadi menebak.
+            '$jam · ${pesanan.customerLabel}'
+            '${pesanan.tableNumber != null ? ' · Meja ${pesanan.tableNumber}' : ''}'
+            ' · ${labelMetodeBayar(pesanan)}',
+            style: TextStyle(fontSize: 12, color: muted),
+          ),
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        children: [
+          for (final i in pesanan.items)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 34,
+                    child: Text('${i.quantity}×',
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(i.productName),
+                        if (i.notes != null && i.notes!.isNotEmpty)
+                          Text(i.notes!,
+                              style: TextStyle(fontSize: 11.5, color: muted)),
+                      ],
+                    ),
+                  ),
+                  Text(rp.format(i.subtotal),
+                      style: TextStyle(fontSize: 12.5, color: muted)),
+                ],
+              ),
+            ),
+          if (onKetuk != null) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: () => onKetuk!(pesanan),
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                label: const Text('Cetak ulang struk'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

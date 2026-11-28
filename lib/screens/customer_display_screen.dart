@@ -8,6 +8,8 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../db/customer_display_repository.dart';
+import '../db/metode_bayar_repository.dart';
+import '../widgets/gambar_tersimpan.dart';
 import '../utils/tax_calculator.dart' show formatPercent, menuPriceNote;
 import '../db/restaurant_repository.dart';
 import '../providers/auth_provider.dart';
@@ -48,6 +50,15 @@ class _CustomerDisplayScreenState extends State<CustomerDisplayScreen> {
   /// justru paling dilihat orang luar.
   Restaurant? _merchant;
 
+  /// QR statis milik merchant, dibaca sekali dari setelannya.
+  ///
+  /// Tidak ikut dikirim lewat baris tampilan tiap transaksi: QR-nya
+  /// sama untuk seluruh transaksi merchant ini, dan sebagai base64 ia
+  /// ratusan kilobita — mengirimkannya ulang setiap kali kasir menekan
+  /// bayar berarti membayar harga itu berkali-kali sehari untuk gambar
+  /// yang tidak pernah berubah.
+  RefGambar? _qrStatis;
+
   String? get _namaMerchant => _merchant?.name;
 
   String? _restoId;
@@ -67,6 +78,18 @@ class _CustomerDisplayScreenState extends State<CustomerDisplayScreen> {
     super.dispose();
   }
 
+  Future<void> _muatQrStatis(String restoId) async {
+    try {
+      final m = await MetodeBayarRepository().baca(restoId);
+      if (!mounted || !m.adaQrStatis) return;
+      setState(() =>
+          _qrStatis = (base64: m.qrisStatisBase64, jalurLama: m.qrisStatisUrl));
+    } catch (_) {
+      // Gagal dibaca: blok QR-nya tetap menampilkan pesan mintanya ke
+      // kasir, bukan kotak kosong.
+    }
+  }
+
   Future<void> _muatNama(String restoId) async {
     try {
       final m = await _merchantRepo.getOnce(restoId);
@@ -83,13 +106,15 @@ class _CustomerDisplayScreenState extends State<CustomerDisplayScreen> {
     final restoId = context.watch<AuthProvider>().restoId;
     if (restoId == null) {
       return const Scaffold(
-        body: Center(child: Text('Pilih merchant dulu sebelum membuka layar ini.')),
+        body: Center(
+            child: Text('Pilih merchant dulu sebelum membuka layar ini.')),
       );
     }
     if (_restoId != restoId) {
       _restoId = restoId;
       _aliran = _repo.watch(restoId);
       _muatNama(restoId);
+      _muatQrStatis(restoId);
     }
 
     return Scaffold(
@@ -99,19 +124,22 @@ class _CustomerDisplayScreenState extends State<CustomerDisplayScreen> {
           children: [
             Expanded(
               child: StreamBuilder<TampilanLayar>(
-          stream: _aliran,
-          builder: (context, snapshot) {
-            final t = snapshot.data ?? const TampilanLayar();
-            return switch (t.status) {
-              StatusLayar.menunggu =>
-                _Menunggu(tampilan: t, nama: _namaMerchant),
-              StatusLayar.lunas => _Lunas(tampilan: t),
-              StatusLayar.menganggur => _Menganggur(
-                  restoId: restoId,
-                  merchant: _merchant,
-                ),
-            };
-          },
+                stream: _aliran,
+                builder: (context, snapshot) {
+                  final t = snapshot.data ?? const TampilanLayar();
+                  return switch (t.status) {
+                    StatusLayar.menunggu => _Menunggu(
+                        tampilan: t,
+                        nama: _namaMerchant,
+                        qrStatis: _qrStatis,
+                      ),
+                    StatusLayar.lunas => _Lunas(tampilan: t),
+                    StatusLayar.menganggur => _Menganggur(
+                        restoId: restoId,
+                        merchant: _merchant,
+                      ),
+                  };
+                },
               ),
             ),
             const Padding(
@@ -189,8 +217,7 @@ class _RincianPesanan extends StatelessWidget {
                             fontSize: 15, fontWeight: FontWeight.bold)),
                   ),
                   Expanded(
-                    child: Text(i.nama,
-                        style: const TextStyle(fontSize: 15)),
+                    child: Text(i.nama, style: const TextStyle(fontSize: 15)),
                   ),
                   const SizedBox(width: 10),
                   Text(_rupiah.format(i.total),
@@ -235,8 +262,11 @@ class _RincianBiaya extends StatelessWidget {
     final baris = <(String, int, bool)>[
       ('Subtotal', subtotal, false),
       if (service > 0)
-        ('Biaya Service ${formatPercent(rincian.servicePercent)}', service,
-            false),
+        (
+          'Biaya Service ${formatPercent(rincian.servicePercent)}',
+          service,
+          false
+        ),
       if (rincian.discount > 0)
         (
           rincian.discountName?.isNotEmpty == true
@@ -284,8 +314,8 @@ class _RincianBiaya extends StatelessWidget {
               children: [
                 const Expanded(
                   child: Text('Total',
-                      style: TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.bold)),
+                      style:
+                          TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                 ),
                 Text(_rupiah.format(total),
                     style: const TextStyle(
@@ -330,8 +360,7 @@ class _KartuRekening extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   color: KaataTheme.mutedOf(context))),
           const SizedBox(height: 10),
-          Text(tampilan.bankName ?? '-',
-              style: const TextStyle(fontSize: 17)),
+          Text(tampilan.bankName ?? '-', style: const TextStyle(fontSize: 17)),
           const SizedBox(height: 4),
           SelectableText(
             tampilan.accountNumber ?? '-',
@@ -340,8 +369,8 @@ class _KartuRekening extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text('a.n. ${tampilan.accountHolder ?? '-'}',
-              style: TextStyle(
-                  fontSize: 15, color: KaataTheme.mutedOf(context))),
+              style:
+                  TextStyle(fontSize: 15, color: KaataTheme.mutedOf(context))),
         ],
       ),
     );
@@ -395,8 +424,7 @@ class _PoweredBy extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text('powered by',
-            style:
-                TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context))),
+            style: TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context))),
         const SizedBox(width: 6),
         const KaataLogo(size: 18, showBadgeBackground: false),
         const SizedBox(width: 5),
@@ -415,7 +443,10 @@ class _Menunggu extends StatelessWidget {
   final TampilanLayar tampilan;
   final String? nama;
 
-  const _Menunggu({required this.tampilan, this.nama});
+  /// QR statis merchant, dibaca sekali oleh layar induknya.
+  final RefGambar? qrStatis;
+
+  const _Menunggu({required this.tampilan, this.nama, this.qrStatis});
 
   @override
   Widget build(BuildContext context) {
@@ -499,21 +530,35 @@ class _Menunggu extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 15, color: KaataTheme.mutedOf(context))),
             const SizedBox(height: 10),
+            // Image.network di sini SELALU gagal.
+            //
+            // qris_static_url bukan URL lagi: QR-nya disimpan sebagai
+            // base64 justru supaya CDN tidak terus menyajikan QR lama
+            // sesudah merchant menggantinya. Memberikan string base64
+            // ke Image.network berarti meminta peramban mengambil
+            // alamat yang tidak ada — dan yang terlihat pelanggan
+            // "QR-nya gagal dimuat" pada setiap transaksi QRIS statis.
+            //
+            // GambarTersimpan sudah menangani keduanya: base64 dulu,
+            // jalur Storage lama sebagai cadangan untuk merchant yang
+            // belum pernah mengganti QR-nya sejak perubahan itu.
             Center(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(14),
-                child: Image.network(
-                  tampilan.qrImageUrl!,
+                child: SizedBox(
                   width: 300,
-                  fit: BoxFit.contain,
-                  // QR yang gagal dimuat tidak boleh jadi kotak kosong
-                  // tanpa penjelasan: pelanggan akan berdiri menunggu
-                  // sesuatu yang tidak akan datang.
-                  errorBuilder: (_, __, ___) => Text(
-                    'QR-nya gagal dimuat. Minta QR ke kasir.',
-                    style: TextStyle(
-                        fontSize: 15, color: KaataTheme.mutedOf(context)),
-                  ),
+                  child: qrStatis == null
+                      ? Text(
+                          'QR-nya belum dimuat. Minta QR ke kasir.',
+                          style: TextStyle(
+                              fontSize: 15, color: KaataTheme.mutedOf(context)),
+                        )
+                      : GambarTersimpan.dariRef(
+                          qrStatis!,
+                          ember: MetodeBayarRepository.ember,
+                          fit: BoxFit.contain,
+                          kosong: 'QR-nya gagal dimuat. Minta QR ke kasir.',
+                        ),
                 ),
               ),
             ),
@@ -558,13 +603,12 @@ class _Lunas extends StatelessWidget {
         if (tampilan.amount != null) ...[
           const SizedBox(height: 6),
           Text(_rupiah.format(tampilan.amount),
-              style: TextStyle(
-                  fontSize: 20, color: KaataTheme.mutedOf(context))),
+              style:
+                  TextStyle(fontSize: 20, color: KaataTheme.mutedOf(context))),
         ],
         const SizedBox(height: 10),
         Text('Terima kasih',
-            style:
-                TextStyle(fontSize: 16, color: KaataTheme.mutedOf(context))),
+            style: TextStyle(fontSize: 16, color: KaataTheme.mutedOf(context))),
       ],
     );
   }

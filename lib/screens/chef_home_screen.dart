@@ -1,4 +1,5 @@
 import '../widgets/penilaian_tile.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -62,18 +63,22 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final restoId = auth.restoId!;
-    final employeeName = auth.employeeName?.isNotEmpty == true ? auth.employeeName! : 'Waiters';
+    final employeeName =
+        auth.employeeName?.isNotEmpty == true ? auth.employeeName! : 'Waiters';
 
     return DefaultTabController(
       length: _tabs.length,
       child: Scaffold(
         appBar: AppBar(
+          leading: const TombolMenuCangkang(),
           toolbarHeight: 60,
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(employeeName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              Text(employeeName,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.bold)),
               Text(
                 '${auth.roleLabel ?? 'Waiters'} • ${auth.user?.email ?? ''}',
                 style: const TextStyle(fontSize: 11, color: Colors.white70),
@@ -289,14 +294,16 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
           children: [
             if (partial) ...[
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF59E0B).withOpacity(0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.pending_actions, size: 14, color: Color(0xFF92400E)),
+                    const Icon(Icons.pending_actions,
+                        size: 14, color: Color(0xFF92400E)),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -315,7 +322,8 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
             ],
             FilledButton.icon(
               icon: const Icon(Icons.checklist_rtl, size: 18),
-              label: Text(partial ? 'Lanjutkan Cek Menu' : 'Cek Menu & Selesai'),
+              label:
+                  Text(partial ? 'Lanjutkan Cek Menu' : 'Cek Menu & Selesai'),
               onPressed: () => _openChecklist(order),
             ),
           ],
@@ -431,7 +439,8 @@ class _TabSelesaiState extends State<_TabSelesai> {
                       return Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
-                          child: Text('Gagal memuat pesanan.\n${snapshot.error}',
+                          child: Text(
+                              'Gagal memuat pesanan.\n${snapshot.error}',
                               textAlign: TextAlign.center),
                         ),
                       );
@@ -494,8 +503,7 @@ class _PemilihTanggal extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: KaataTheme.softFillOf(context),
-        border: Border(
-            bottom: BorderSide(color: KaataTheme.borderOf(context))),
+        border: Border(bottom: BorderSide(color: KaataTheme.borderOf(context))),
       ),
       child: Row(
         children: [

@@ -34,7 +34,7 @@ void main() {
   test('ikut dijumlahkan, bukan cuma dipajang', () {
     expect(layar, contains('lainLain.fold(0, (sum, e) => sum + e.amount)'));
     expect(layar,
-        contains('_lainLain.fold(0, (sum, e) => sum + e.amount)'));
+        contains('_lainTerlihat.fold(0, (sum, e) => sum + e.amount)'));
   });
 
   test('hari yang isinya cuma pendapatan lain-lain tetap muncul', () {

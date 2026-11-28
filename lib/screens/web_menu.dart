@@ -9,6 +9,7 @@ import '../db/support_repository.dart';
 import '../models/billing.dart';
 import '../providers/auth_provider.dart';
 import '../utils/akses_menu.dart';
+import '../utils/menu_dimatikan.dart';
 import 'billing_discount_screen.dart';
 import 'billing_screen.dart';
 import 'cash_deposit_screen.dart';
@@ -24,7 +25,6 @@ import 'terima_pickup_screen.dart';
 import 'rekonsiliasi_screen.dart';
 import 'tutup_buku_screen.dart';
 import 'employee_management_screen.dart';
-import 'employee_orders_screen.dart';
 import 'finance_balance_screen.dart';
 import 'finance_gateway_settlement_screen.dart';
 import 'finance_gl_mapping_screen.dart';
@@ -37,6 +37,10 @@ import 'level_management_screen.dart';
 import 'market_report_screen.dart';
 import 'merchant_report_screen.dart';
 import 'pending_payment_screen.dart';
+import 'pengeluaran_screen.dart';
+import 'riwayat_pesanan_screen.dart';
+import 'total_saldo_screen.dart';
+import 'transfer_saldo_cash_screen.dart';
 import 'product_list_screen.dart';
 import 'payment_info_screen.dart';
 import 'promo_banner_screen.dart';
@@ -48,7 +52,6 @@ import 'super_admin_billing_screen.dart';
 import 'super_admin_finance_screen.dart';
 import 'support_admin_screen.dart';
 import 'table_qr_generator_screen.dart';
-import 'transaction_history_screen.dart';
 import 'voucher_screen.dart';
 
 /// Satu tujuan di sidebar web.
@@ -160,11 +163,18 @@ Widget _level() => const KatalogSiap(
 /// depan antrean, dengan satu tangan memegang perangkat — dan tidak ada
 /// satu pun bagian pekerjaannya yang lebih mudah dengan tetikus.
 List<MenuWeb> menuWebUntuk(AuthProvider auth) {
+  // Pembukuan KaataGo tidak ikut disaring: namanya kebetulan sama
+  // ("Saldo & Pengeluaran") tapi uangnya milik platform, bukan
+  // merchant.
   if (auth.isSuperAdmin) return _superAdmin;
-  if (auth.isOwner) return _owner;
-  if (auth.isAdmin) return _admin;
-  if (auth.isFinance) return _finance;
-  if (auth.isHr) return _hr;
+
+  List<MenuWeb> merchant(List<MenuWeb> daftar) =>
+      [for (final m in daftar) if (menuMerchantAktif(m.judul)) m];
+
+  if (auth.isOwner) return merchant(_owner);
+  if (auth.isAdmin) return merchant(_admin);
+  if (auth.isFinance) return merchant(_finance);
+  if (auth.isHr) return merchant(_hr);
   return const [];
 }
 
@@ -345,19 +355,19 @@ const _owner = <MenuWeb>[
     layar: CashierShiftScreen.new,
   ),
   MenuWeb(
-    ikon: Icons.list_alt,
-    judul: 'Pesanan Masuk',
-    layar: EmployeeOrdersScreen.new,
-  ),
-  MenuWeb(
     ikon: Icons.hourglass_bottom,
     judul: 'Pending Payment',
     layar: PendingPaymentScreen.new,
   ),
+  // Satu menu, sama dengan di aplikasi. "Pesanan Masuk" dan "Riwayat
+  // Kasir" menjawab pertanyaan yang sama dengan separuh jawaban
+  // masing-masing — dan konsol web yang menyimpan dua menu lama
+  // membuat orang yang sama melihat dua susunan berbeda di dua
+  // perangkat.
   MenuWeb(
-    ikon: Icons.history,
-    judul: 'Riwayat Kasir',
-    layar: TransactionHistoryScreen.new,
+    ikon: Icons.receipt_long_outlined,
+    judul: 'Riwayat Pesanan',
+    layar: RiwayatPesananScreen.new,
   ),
   MenuWeb(
     ikon: Icons.insights_outlined,
@@ -379,6 +389,25 @@ const _owner = <MenuWeb>[
     ikon: Icons.account_balance_wallet_outlined,
     judul: 'Saldo & Pengeluaran',
     layar: FinanceBalanceScreen.new,
+  ),
+  // Dua menu yang lahir di aplikasi. Ditinggalkan di sana saja,
+  // konsol web akan jadi aplikasi yang lebih miskin untuk orang yang
+  // sama — dan yang memakainya di laptop tidak punya cara tahu menu
+  // itu ada.
+  MenuWeb(
+    ikon: Icons.account_balance_wallet_outlined,
+    judul: 'Total Saldo',
+    layar: TotalSaldoScreen.new,
+  ),
+  MenuWeb(
+    ikon: Icons.swap_horiz,
+    judul: 'Transfer Saldo Cash',
+    layar: TransferSaldoCashScreen.new,
+  ),
+  MenuWeb(
+    ikon: Icons.remove_circle_outline,
+    judul: 'Pengeluaran',
+    layar: PengeluaranScreen.new,
   ),
   MenuWeb(
     ikon: Icons.account_balance_outlined,
@@ -519,19 +548,19 @@ const _admin = <MenuWeb>[
     layar: CashierShiftScreen.new,
   ),
   MenuWeb(
-    ikon: Icons.list_alt,
-    judul: 'Pesanan Masuk',
-    layar: EmployeeOrdersScreen.new,
-  ),
-  MenuWeb(
     ikon: Icons.hourglass_bottom,
     judul: 'Pending Payment',
     layar: PendingPaymentScreen.new,
   ),
+  // Satu menu, sama dengan di aplikasi. "Pesanan Masuk" dan "Riwayat
+  // Kasir" menjawab pertanyaan yang sama dengan separuh jawaban
+  // masing-masing — dan konsol web yang menyimpan dua menu lama
+  // membuat orang yang sama melihat dua susunan berbeda di dua
+  // perangkat.
   MenuWeb(
-    ikon: Icons.history,
-    judul: 'Riwayat Kasir',
-    layar: TransactionHistoryScreen.new,
+    ikon: Icons.receipt_long_outlined,
+    judul: 'Riwayat Pesanan',
+    layar: RiwayatPesananScreen.new,
   ),
   MenuWeb(
     ikon: Icons.insights_outlined,

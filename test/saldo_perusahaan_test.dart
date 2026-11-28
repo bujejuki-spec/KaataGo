@@ -9,6 +9,15 @@ void main() {
   final layar =
       File('lib/screens/saldo_perusahaan_screen.dart').readAsStringSync();
 
+  /// Formulir pengeluarannya tidak lagi tinggal di dalam layar itu.
+  ///
+  /// Menu Pengeluaran yang berdiri sendiri memakai formulir yang sama
+  /// persis, dan menyalinnya berarti dua formulir yang akan berbeda
+  /// suatu saat. Jadi yang diperiksa di sini rumah barunya — bukan
+  /// menuntutnya kembali ke tempat yang membuatnya harus disalin.
+  final dialog =
+      File('lib/widgets/dialog_pengeluaran.dart').readAsStringSync();
+
   group('satu angka, satu sumber', () {
     // Perhitungan kedua yang berdiri sendiri di layar akan berpisah dari
     // jurnalnya pada perubahan berikutnya — dan dua angka yang sama-sama
@@ -137,23 +146,23 @@ void main() {
     });
 
     test('layar perusahaan memilih cash atau bank saja', () {
-      expect(layar, contains('class _DialogPengeluaran'));
-      expect(layar, contains("_sumber == 'cash' ? widget.saldoCash"));
+      expect(layar, contains('DialogPengeluaran('));
+      expect(dialog, contains('class DialogPengeluaran'));
+      expect(dialog, contains("_sumber == 'cash' ? widget.saldoCash"));
       // Tidak ada petty cash di sini: kas kecil kasir punya layarnya.
-      final blok = layar.substring(layar.indexOf('class _DialogPengeluaran'));
-      expect(blok, isNot(contains("value: 'petty'")));
-      expect(blok, isNot(contains("fundSource: 'petty'")));
+      expect(dialog, isNot(contains("value: 'petty'")));
+      expect(dialog, isNot(contains("fundSource: 'petty'")));
     });
 
     // Daftar yang sama dengan pengeluaran petty cash, supaya laporan per
     // akun tidak terbelah menurut dari kantong mana uangnya diambil.
     test('akun biayanya diambil dari daftar GL Pengeluaran', () {
       expect(layar, contains('ExpenseGlAccountRepository().getForResto'));
-      expect(layar, contains("label: requiredLabel('Akun Pengeluaran')"));
+      expect(dialog, contains("label: requiredLabel('Akun Pengeluaran')"));
     });
 
     test('tidak bisa membelanjakan lebih dari yang dipegang', () {
-      expect(layar, contains('if (n > _tersedia)'));
+      expect(dialog, contains('if (n > _tersedia)'));
     });
 
     // Menampilkan pengeluaran petty cash di sini membuat satu
@@ -195,7 +204,7 @@ void main() {
     });
 
     test('batas nominalnya ikut kantong yang dipilih', () {
-      expect(layar, contains('Melebihi \$_namaSumber'));
+      expect(dialog, contains('Melebihi \$_namaSumber'));
     });
   });
 

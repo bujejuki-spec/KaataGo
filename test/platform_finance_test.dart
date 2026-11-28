@@ -23,6 +23,13 @@ BillingDiscount _d({
       createdAt: DateTime(2026, 8, 1),
     );
 
+/// Teks kode tanpa pengaruh perapian baris.
+///
+/// dart format memecah ekspresi panjang ke beberapa baris, dan penjaga
+/// yang mengunci tata letaknya berhenti menjaga apa pun pada perapian
+/// berikutnya — tanpa bunyi, karena yang gagal cuma pencocokan teks.
+String rapat(String s) => s.replaceAll(RegExp(r'\s+'), ' ');
+
 void main() {
   group('diskon langganan', () {
     test('persen dibulatkan ke bawah', () {
@@ -280,12 +287,13 @@ void main() {
       // selamanya berbunyi "2 akun belum dipetakan" — peringatan yang
       // tidak bisa dihilangkan mengajari orang mengabaikan seluruh
       // penandanya.
-      expect(layar, contains('_metodeLayarIni.where'));
+      expect(rapat(layar), contains('_metodeLayarIni .where'));
       expect(layar, contains('total: _metodeLayarIni.length'));
     });
 
     test('menyimpan tidak membuat baris kosong', () {
-      expect(layar, contains('if (code.isEmpty && name.isEmpty) continue'));
+      expect(rapat(layar),
+          contains('if (code.isEmpty && name.isEmpty) { continue;'));
     });
   });
 

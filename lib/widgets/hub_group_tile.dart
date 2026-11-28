@@ -6,6 +6,7 @@ import 'badged_hub_tile.dart';
 import 'hub_menu_tile.dart';
 import 'responsive.dart';
 import 'tampak_menu.dart';
+import 'tombol_menu_cangkang.dart';
 
 /// Satu kelompok menu, dibuka sebagai halaman tersendiri.
 ///
@@ -160,8 +161,12 @@ class HubGroupScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: KaataTheme.backgroundOf(context),
-      appBar: AppBar(title: Text(title)),
-      body: HubMenuLayout(tiles: tiles),
+      appBar: AppBar(
+        leading: const TombolMenuCangkang(),
+        title: Text(title),
+      ),
+      // Urut A–Z, hanya di dalam kelompok. Lihat urutNamaMenu().
+      body: HubMenuLayout(tiles: urutNamaMenu(tiles)),
     );
   }
 }

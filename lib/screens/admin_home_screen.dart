@@ -1,4 +1,5 @@
 import 'customer_display_screen.dart';
+import '../widgets/cangkang_menu.dart';
 import 'absensi_screen.dart';
 import 'absensi_report_screen.dart';
 import 'package:flutter/material.dart';
@@ -9,8 +10,6 @@ import '../db/order_repository.dart';
 import '../db/petty_cash_repository.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
-import '../utils/logout_confirm.dart';
-import '../widgets/support_fab.dart';
 import '../widgets/badged_hub_tile.dart';
 import '../widgets/hub_group_tile.dart';
 import '../widgets/hub_menu_tile.dart';
@@ -19,7 +18,6 @@ import '../widgets/inbox_tile.dart';
 import '../widgets/responsive.dart';
 import '../widgets/resto_switcher.dart';
 import '../widgets/kaata_logo.dart';
-import 'employee_orders_screen.dart';
 import 'pending_payment_screen.dart';
 import 'pos_home_screen.dart';
 import 'publish_announcement_screen.dart';
@@ -27,7 +25,7 @@ import 'employee_management_screen.dart';
 import 'product_list_screen.dart';
 import 'settings_menu_screen.dart';
 import 'merchant_report_screen.dart';
-import 'transaction_history_screen.dart';
+import 'riwayat_pesanan_screen.dart';
 import 'cash_deposit_screen.dart';
 import 'tutup_buku_screen.dart';
 import 'cashier_shift_screen.dart';
@@ -40,14 +38,6 @@ import 'finance_balance_screen.dart';
 /// where the product grid + checkout flow ([PosHomeScreen]) lives now.
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
-
-  Future<void> _logout(BuildContext context) async {
-    if (!await confirmLogout(context)) return;
-    if (!context.mounted) return;
-    await context.read<AuthProvider>().signOut();
-    if (!context.mounted) return;
-    Navigator.of(context).popUntil((r) => r.isFirst);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +52,6 @@ class AdminHomeScreen extends StatelessWidget {
       //
       // Yang mencarinya sedang kesulitan — dan orang yang sedang
       // kesulitan tidak menggulir daftar menu mencari jalan mengadu.
-      floatingActionButton: const SupportFab(),
       // Fixed header + scrolling menu, rather than a SliverAppBar: with
       // enough entries to scroll, a collapsing app bar took the logo,
       // name and email away with it. Only the menu should move.
@@ -80,7 +69,7 @@ class AdminHomeScreen extends StatelessWidget {
           ),
           Expanded(
             child: HubMenuLayout(
-              tiles: [
+              tiles: daftarkanKartu(context, [
                 // Dibuka dua kali sehari pada dua saat tersibuk: awal shift
                 // ketika antrean mulai, dan akhir shift ketika sudah ingin
                 // pulang. Menu yang harus dicari di dalam grup pada dua saat
@@ -94,6 +83,7 @@ class AdminHomeScreen extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const CashierShiftScreen()),
                   ),
+                  destination: () => const CashierShiftScreen(),
                 ),
                 HubGroupTile(
                   icon: Icons.point_of_sale_outlined,
@@ -110,6 +100,7 @@ class AdminHomeScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const PosHomeScreen()),
                       ),
+                      destination: () => const PosHomeScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.tv_outlined,
@@ -120,15 +111,7 @@ class AdminHomeScreen extends StatelessWidget {
                         MaterialPageRoute(
                             builder: (_) => const CustomerDisplayScreen()),
                       ),
-                    ),
-                    HubMenuTile(
-                      icon: Icons.list_alt_outlined,
-                      title: 'Pesanan Masuk',
-                      subtitle: 'Pantau pesanan kasir & customer, status dapur',
-                      color: const Color(0xFFF59E0B),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const EmployeeOrdersScreen()),
-                      ),
+                      destination: () => const CustomerDisplayScreen(),
                     ),
                     BadgedHubTile(
                       icon: Icons.pending_actions_outlined,
@@ -140,14 +123,20 @@ class AdminHomeScreen extends StatelessWidget {
                           : OrderRepository().pendingCashPaymentCount(restoId),
                       destination: () => const PendingPaymentScreen(),
                     ),
+                    // Satu menu, bukan "Pesanan Masuk" + "Riwayat
+                    // Kasir". Keduanya menjawab pertanyaan yang sama
+                    // dengan separuh jawaban masing-masing.
                     HubMenuTile(
                       icon: Icons.receipt_long_outlined,
-                      title: 'Riwayat Kasir',
-                      subtitle: 'Transaksi yang diinput kasir — rekap per hari',
+                      title: 'Riwayat Pesanan',
+                      subtitle: 'Semua pesanan per tanggal — isi, meja, '
+                          'pelanggan, cetak ulang struk',
                       color: const Color(0xFF0EA5E9),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const TransactionHistoryScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const RiwayatPesananScreen()),
                       ),
+                      destination: () => const RiwayatPesananScreen(),
                     ),
                   ],
                 ),
@@ -201,6 +190,7 @@ class AdminHomeScreen extends StatelessWidget {
                         MaterialPageRoute(
                             builder: (_) => const MerchantReportScreen()),
                       ),
+                      destination: () => const MerchantReportScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.event_available_outlined,
@@ -211,6 +201,7 @@ class AdminHomeScreen extends StatelessWidget {
                         MaterialPageRoute(
                             builder: (_) => const TutupBukuScreen()),
                       ),
+                      destination: () => const TutupBukuScreen(),
                     ),
                   ],
                 ),
@@ -228,6 +219,7 @@ class AdminHomeScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const ProductListScreen()),
                       ),
+                      destination: () => const ProductListScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.badge_outlined,
@@ -238,6 +230,7 @@ class AdminHomeScreen extends StatelessWidget {
                         MaterialPageRoute(
                             builder: (_) => const EmployeeManagementScreen()),
                       ),
+                      destination: () => const EmployeeManagementScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.local_offer_outlined,
@@ -247,6 +240,7 @@ class AdminHomeScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const DiscountScreen()),
                       ),
+                      destination: () => const DiscountScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.campaign_outlined,
@@ -256,6 +250,7 @@ class AdminHomeScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const PublishAnnouncementScreen()),
                       ),
+                      destination: () => const PublishAnnouncementScreen(),
                     ),
                   ],
                 ),
@@ -267,6 +262,7 @@ class AdminHomeScreen extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const AbsensiScreen()),
                   ),
+                  destination: () => const AbsensiScreen(),
                 ),
                 HubMenuTile(
                   icon: Icons.badge_outlined,
@@ -277,6 +273,7 @@ class AdminHomeScreen extends StatelessWidget {
                     MaterialPageRoute(
                         builder: (_) => const AbsensiReportScreen()),
                   ),
+                  destination: () => const AbsensiReportScreen(),
                 ),
                 const InboxTile(),
                 HubMenuTile(
@@ -287,15 +284,9 @@ class AdminHomeScreen extends StatelessWidget {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const SettingsMenuScreen()),
                     ),
+                    destination: () => const SettingsMenuScreen(),
                   ),
-                HubMenuTile(
-                    icon: Icons.logout,
-                    title: 'Keluar',
-                    subtitle: 'Logout dari akun ini',
-                    color: const Color(0xFFEF4444),
-                    onTap: () => _logout(context),
-                  ),
-              ],
+              ]),
             ),
           ),
         ],

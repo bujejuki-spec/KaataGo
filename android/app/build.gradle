@@ -42,6 +42,31 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Dua arsitektur ARM saja.
+        //
+        // x86 dan x86_64 hanya dipakai emulator; tidak ada HP yang
+        // menjalankannya. Ikut terbawa, mereka menambah 71 MB ke setiap
+        // unduhan merchant — lebih dari sepertiga berkasnya adalah kode
+        // yang tidak akan pernah dijalankan di perangkat yang
+        // memasangnya.
+        //
+        // `--target-platform` di baris perintah TIDAK cukup: ia hanya
+        // menyaring libapp.so dan libflutter.so milik Flutter sendiri.
+        // Pustaka native pihak ketiga — TensorFlow Lite, pendeteksi
+        // wajah, pemindai barcode — datang sebagai AAR berisi keempat
+        // arsitektur, dan hanya abiFilters yang membuangnya.
+        //
+        // Keduanya dipertahankan, bukan arm64 saja: HP 32-bit lama
+        // masih ada di tangan orang, dan APK yang menolak dipasang di
+        // HP merchant adalah kegagalan yang jauh lebih mahal daripada
+        // selisih ukurannya.
+        //
+        // Akibatnya emulator x86 tidak bisa lagi memasang build rilis.
+        // Emulator arm64 dan perangkat sungguhan tetap bisa.
+        ndk {
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
     }
 
     signingConfigs {

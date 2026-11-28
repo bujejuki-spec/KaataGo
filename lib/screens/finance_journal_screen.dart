@@ -1,4 +1,5 @@
 import '../models/billing.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import '../utils/periode_laporan.dart';
 import '../utils/saldo_jurnal.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +18,10 @@ import '../models/gl_account.dart';
 import '../models/gl_journal_entry.dart';
 import '../models/restaurant.dart';
 import '../providers/auth_provider.dart';
+import '../utils/absensi_export.dart' show serahkanBerkas, mimeXlsx;
+import '../utils/xlsx.dart';
 import '../widgets/responsive.dart';
+import '../widgets/tombol_ekspor.dart';
 
 const _referenceTypeLabels = {
   'order': 'Pesanan',
@@ -52,6 +56,7 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
   final _glRepo = GlAccountRepository();
   final _restoRepo = RestaurantRepository();
   List<GlJournalEntry> _entries = [];
+  bool _mengekspor = false;
   GlAccount? _totalBalanceGl;
   String _restoName = '';
 
@@ -62,7 +67,10 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
   /// baris — berat di jaringan, berat di memori, dan tidak terbaca
   /// siapa pun.
   DateTime _mulai = DateTime.now().subtract(const Duration(days: 29));
-  DateTime _akhir = DateTime.now();
+  // Berakhir KEMARIN, bukan hari ini: angka sebuah hari baru lengkap
+  // sesudah harinya lewat, dan jurnalnya masuk memakai tanggal sistem
+  // H-1. Lihat batasHariLaporan().
+  DateTime _akhir = batasHariLaporan();
 
   bool _loading = true;
   String? _loadError;
@@ -91,7 +99,8 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
       setState(() {
         _entries = results[0] as List<GlJournalEntry>;
         _totalBalanceGl = glAccounts
-            .where((g) => g.paymentMethod == 'total_balance' && g.glCode.isNotEmpty)
+            .where((g) =>
+                g.paymentMethod == 'total_balance' && g.glCode.isNotEmpty)
             .firstOrNull;
         _restoName = resto?.name ?? restoId;
         _loading = false;
@@ -121,7 +130,8 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
 
   /// A reversal is written with the same (reference_type, reference_id,
   /// gl_code) as the row it undoes — that triple is what pairs the two up.
-  String _pairKey(GlJournalEntry e) => '${e.referenceType}|${e.referenceId}|${e.glCode}';
+  String _pairKey(GlJournalEntry e) =>
+      '${e.referenceType}|${e.referenceId}|${e.glCode}';
 
   Set<String> get _cancelledKeys =>
       _entries.where((e) => e.isReversal).map(_pairKey).toSet();
@@ -240,8 +250,79 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
   /// print/share-able PDF via the OS sheet. Each day gets its own header
   /// row and a per-day debit/credit subtotal, so the export reads like a
   /// proper ledger rather than one flat dump.
+  /// Versi .xlsx dari jurnal yang sama.
+  ///
+  /// Satu baris per entri, tanpa pengelompokan per tanggal: yang
+  /// membuka berkasnya hendak menyaring dan menjumlahkan sendiri, dan
+  /// baris judul kelompok di tengah data justru menghalanginya.
+  /// Tanggalnya ikut di tiap baris supaya tidak ada informasi yang cuma
+  /// hidup di judul kelompok.
+  Future<void> _exportXlsx() async {
+    final tanggalFmt = DateFormat('dd/MM/yyyy', 'id_ID');
+    final dibatalkan =
+        _entries.where((e) => e.isReversal).map(_pairKey).toSet();
+
+    final baris = <List<SelXlsx>>[
+      const [
+        SelXlsx.teks('Tanggal'),
+        SelXlsx.teks('Jam'),
+        SelXlsx.teks('Kode GL'),
+        SelXlsx.teks('Nama Akun'),
+        SelXlsx.teks('Referensi'),
+        SelXlsx.teks('Keterangan'),
+        SelXlsx.teks('Status'),
+        SelXlsx.teks('Debit'),
+        SelXlsx.teks('Kredit'),
+      ],
+      for (final e in _entries)
+        [
+          SelXlsx.teks(tanggalFmt.format(e.entryDate)),
+          SelXlsx.teks(e.entryTime),
+          SelXlsx.teks(e.glCode),
+          SelXlsx.teks(e.glName ?? ''),
+          SelXlsx.teks(
+              '${_referenceTypeLabels[e.referenceType] ?? e.referenceType} '
+              '#${e.referenceId.substring(0, 8).toUpperCase()}'),
+          SelXlsx.teks(e.description ?? ''),
+          SelXlsx.teks(e.isReversal
+              ? 'Pembatalan'
+              : dibatalkan.contains(_pairKey(e))
+                  ? 'Dibatalkan'
+                  : ''),
+          e.entryType == JournalEntryType.debit
+              ? SelXlsx.angka(e.amount)
+              : const SelXlsx.kosong(),
+          e.entryType == JournalEntryType.credit
+              ? SelXlsx.angka(e.amount)
+              : const SelXlsx.kosong(),
+        ],
+    ];
+
+    final bytes = susunXlsx([
+      LembarXlsx(
+        nama: 'Jurnal GL',
+        baris: baris,
+        lebarKolom: const [12, 10, 12, 26, 22, 36, 13, 14, 14],
+      ),
+    ]);
+    final nama =
+        'jurnal-gl-${DateFormat('yyyyMMdd').format(_mulai)}-${DateFormat('yyyyMMdd').format(_akhir)}';
+    await serahkanBerkas(bytes: bytes, nama: '$nama.xlsx', tipe: mimeXlsx);
+  }
+
+  Future<void> _ekspor({required bool pdf}) async {
+    if (_mengekspor) return;
+    setState(() => _mengekspor = true);
+    try {
+      pdf ? await _exportPdf() : await _exportXlsx();
+    } finally {
+      if (mounted) setState(() => _mengekspor = false);
+    }
+  }
+
   Future<void> _exportPdf() async {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final dayFmt = DateFormat('EEEE, dd MMMM yyyy', 'id_ID');
     // The pdf package's base-14 font has no glyphs for "—" or "•", which
     // show up in GL names and descriptions — load a full Unicode face.
@@ -260,7 +341,8 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             pw.Text('KaataGo — Jurnal GL',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+                style:
+                    pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 2),
             pw.Text(_restoName, style: const pw.TextStyle(fontSize: 13)),
             pw.Text(
@@ -268,8 +350,10 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
                 ' — ${DateFormat('dd MMM yyyy', 'id_ID').format(_akhir)}',
                 style: const pw.TextStyle(fontSize: 11)),
             if (_totalBalanceGl != null)
-              pw.Text('GL Total Saldo: ${_totalBalanceGl!.glCode} — ${_totalBalanceGl!.glName}',
-                  style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey700)),
+              pw.Text(
+                  'GL Total Saldo: ${_totalBalanceGl!.glCode} — ${_totalBalanceGl!.glName}',
+                  style: const pw.TextStyle(
+                      fontSize: 11, color: PdfColors.grey700)),
             pw.SizedBox(height: 10),
             pw.Divider(),
           ],
@@ -286,12 +370,14 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
           pw.Container(
             padding: const pw.EdgeInsets.all(10),
             decoration: pw.BoxDecoration(
-                color: PdfColors.grey200, borderRadius: pw.BorderRadius.circular(6)),
+                color: PdfColors.grey200,
+                borderRadius: pw.BorderRadius.circular(6)),
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text('Saldo Total: ${currency.format(_saldoTotal)}',
-                    style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                    style: pw.TextStyle(
+                        fontSize: 10, fontWeight: pw.FontWeight.bold)),
                 pw.Text('Debit: ${currency.format(_totalDebit)}',
                     style: const pw.TextStyle(fontSize: 10)),
                 pw.Text('Kredit: ${currency.format(_totalCredit)}',
@@ -300,22 +386,26 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
                     _cancelledCount > 0
                         ? '${_entries.length} baris ($_cancelledCount dibatalkan)'
                         : '${_entries.length} baris',
-                    style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                    style: pw.TextStyle(
+                        fontSize: 10, fontWeight: pw.FontWeight.bold)),
               ],
             ),
           ),
           pw.SizedBox(height: 12),
           if (groups.isEmpty)
             pw.Text('Belum ada pergerakan tercatat.',
-                style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700))
+                style:
+                    const pw.TextStyle(fontSize: 10, color: PdfColors.grey700))
           else
             for (final group in groups) ...[
               pw.SizedBox(height: 6),
               pw.Text(dayFmt.format(group.day),
-                  style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+                  style: pw.TextStyle(
+                      fontSize: 11, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 4),
               pw.Table(
-                border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+                border:
+                    pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
                 columnWidths: {
                   0: const pw.FlexColumnWidth(1.1),
                   1: const pw.FlexColumnWidth(3.2),
@@ -325,7 +415,8 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
                 },
                 children: [
                   pw.TableRow(
-                    decoration: const pw.BoxDecoration(color: PdfColors.grey300),
+                    decoration:
+                        const pw.BoxDecoration(color: PdfColors.grey300),
                     children: [
                       _pdfCell('Jam', bold: true),
                       _pdfCell('GL Account', bold: true),
@@ -348,18 +439,24 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
                         '${e.description != null && e.description!.isNotEmpty ? '\n${e.description}' : ''}',
                       ),
                       _pdfCell(
-                          e.entryType == JournalEntryType.debit ? currency.format(e.amount) : '-',
+                          e.entryType == JournalEntryType.debit
+                              ? currency.format(e.amount)
+                              : '-',
                           align: pw.TextAlign.right),
                       _pdfCell(
-                          e.entryType == JournalEntryType.credit ? currency.format(e.amount) : '-',
+                          e.entryType == JournalEntryType.credit
+                              ? currency.format(e.amount)
+                              : '-',
                           align: pw.TextAlign.right),
                     ]),
                   pw.TableRow(
-                    decoration: const pw.BoxDecoration(color: PdfColors.grey100),
+                    decoration:
+                        const pw.BoxDecoration(color: PdfColors.grey100),
                     children: [
                       _pdfCell(''),
                       _pdfCell(''),
-                      _pdfCell('Subtotal', bold: true, align: pw.TextAlign.right),
+                      _pdfCell('Subtotal',
+                          bold: true, align: pw.TextAlign.right),
                       _pdfCell(currency.format(group.totalDebit),
                           bold: true, align: pw.TextAlign.right),
                       _pdfCell(currency.format(group.totalCredit),
@@ -383,22 +480,26 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
 
     final byDay = <DateTime, List<GlJournalEntry>>{};
     for (final e in _entries) {
-      final day = DateTime(e.entryDate.year, e.entryDate.month, e.entryDate.day);
+      final day =
+          DateTime(e.entryDate.year, e.entryDate.month, e.entryDate.day);
       byDay.putIfAbsent(day, () => []).add(e);
     }
     final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
     return days
-        .map((d) => _DayGroup(d, byDay[d]!, byDay[d]!.where(stillCounts).toList()))
+        .map((d) =>
+            _DayGroup(d, byDay[d]!, byDay[d]!.where(stillCounts).toList()))
         .toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final cancelledKeys = _cancelledKeys;
 
     return Scaffold(
       appBar: AppBar(
+        leading: const TombolMenuCangkang(),
         title: const Text('Jurnal GL'),
         actions: [
           IconButton(
@@ -406,12 +507,14 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
             tooltip: 'Pilih periode',
             onPressed: _loading ? null : _pilihPeriode,
           ),
+          if (!_loading && _loadError == null && _entries.isNotEmpty)
+            TombolEkspor(onEkspor: _ekspor, sedangBekerja: _mengekspor),
         ],
       ),
       floatingActionButton: (_loading || _loadError != null || _entries.isEmpty)
           ? null
           : FloatingActionButton.extended(
-              onPressed: _exportPdf,
+              onPressed: _mengekspor ? null : () => _ekspor(pdf: true),
               icon: const Icon(Icons.picture_as_pdf_outlined),
               label: const Text('Cetak / Export'),
             ),
@@ -424,11 +527,14 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                        const Icon(Icons.error_outline,
+                            size: 48, color: Colors.red),
                         const SizedBox(height: 12),
-                        Text('Gagal memuat data:\n$_loadError', textAlign: TextAlign.center),
+                        Text('Gagal memuat data:\n$_loadError',
+                            textAlign: TextAlign.center),
                         const SizedBox(height: 16),
-                        FilledButton(onPressed: _load, child: const Text('Coba Lagi')),
+                        FilledButton(
+                            onPressed: _load, child: const Text('Coba Lagi')),
                       ],
                     ),
                   ),
@@ -438,7 +544,8 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
                   child: ListView(
                     // Extra bottom room so the export FAB doesn't sit on
                     // top of the last journal row.
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, kFabSafeBottom),
+                    padding:
+                        const EdgeInsets.fromLTRB(16, 16, 16, kFabSafeBottom),
                     children: [
                       // Periodenya disebut di layar, bukan cuma di
                       // pemilihnya. Angka ringkasan di bawah menjumlah
@@ -499,9 +606,11 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
                             child: ExpansionTile(
                               initiallyExpanded: false,
                               title: Text(
-                                  DateFormat('EEEE, dd MMM yyyy', 'id_ID').format(group.day),
-                                  style:
-                                      const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                                  DateFormat('EEEE, dd MMM yyyy', 'id_ID')
+                                      .format(group.day),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14)),
                               childrenPadding: const EdgeInsets.only(bottom: 4),
                               children: group.entries
                                   .map((e) => _JournalRow(
@@ -559,7 +668,8 @@ class _TotalBalanceCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.account_tree_outlined, color: Colors.white.withOpacity(0.85), size: 18),
+                Icon(Icons.account_tree_outlined,
+                    color: Colors.white.withOpacity(0.85), size: 18),
                 const SizedBox(width: 6),
                 Text('GL Total Saldo',
                     style: TextStyle(color: Colors.white.withOpacity(0.85))),
@@ -567,7 +677,9 @@ class _TotalBalanceCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              gl == null ? 'Belum diatur di Mapping GL Account' : '${gl.glCode} — ${gl.glName}',
+              gl == null
+                  ? 'Belum diatur di Mapping GL Account'
+                  : '${gl.glCode} — ${gl.glName}',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -579,32 +691,40 @@ class _TotalBalanceCard extends StatelessWidget {
             // totals — those read far higher and made this screen look
             // like it disagreed with Saldo & Pengeluaran.
             Text('Saldo Total',
-                style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12)),
+                style: TextStyle(
+                    color: Colors.white.withOpacity(0.85), fontSize: 12)),
             const SizedBox(height: 2),
             Text(
               currency.format(saldoTotal),
               style: const TextStyle(
-                  fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white),
             ),
             Divider(height: 24, color: Colors.white.withOpacity(0.3)),
             Text('Pergerakan (bukan saldo)',
-                style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 11)),
+                style: TextStyle(
+                    color: Colors.white.withOpacity(0.7), fontSize: 11)),
             const SizedBox(height: 6),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Total Debit', style: TextStyle(color: Colors.white.withOpacity(0.9))),
+                Text('Total Debit',
+                    style: TextStyle(color: Colors.white.withOpacity(0.9))),
                 Text(currency.format(totalDebit),
-                    style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white)),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, color: Colors.white)),
               ],
             ),
             const SizedBox(height: 4),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Total Kredit', style: TextStyle(color: Colors.white.withOpacity(0.9))),
+                Text('Total Kredit',
+                    style: TextStyle(color: Colors.white.withOpacity(0.9))),
                 Text(currency.format(totalCredit),
-                    style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white)),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, color: Colors.white)),
               ],
             ),
             const SizedBox(height: 8),
@@ -612,7 +732,8 @@ class _TotalBalanceCard extends StatelessWidget {
               cancelledCount > 0
                   ? '$entryCount baris jurnal • $cancelledCount pembatalan tidak dihitung'
                   : '$entryCount baris jurnal tercatat',
-              style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 11),
+              style:
+                  TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 11),
             ),
           ],
         ),
@@ -643,7 +764,8 @@ class _JournalRow extends StatelessWidget {
     final color = entry.isReversal || cancelled
         ? Colors.grey
         : (isDebit ? const Color(0xFFEF4444) : const Color(0xFF10B981));
-    final refLabel = _referenceTypeLabels[entry.referenceType] ?? entry.referenceType;
+    final refLabel =
+        _referenceTypeLabels[entry.referenceType] ?? entry.referenceType;
 
     return ListTile(
       dense: true,
@@ -674,7 +796,10 @@ class _JournalRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: const Text('Pembatalan',
-                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.grey)),
+                  style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.grey)),
             ),
           ],
         ],
@@ -719,13 +844,16 @@ class _DayGroup {
             .fold(0, (sum, e) => sum + e.amount);
 }
 
-pw.Widget _pdfCell(String text, {bool bold = false, pw.TextAlign align = pw.TextAlign.left}) {
+pw.Widget _pdfCell(String text,
+    {bool bold = false, pw.TextAlign align = pw.TextAlign.left}) {
   return pw.Padding(
     padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
     child: pw.Text(
       text,
       textAlign: align,
-      style: pw.TextStyle(fontSize: 8.5, fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal),
+      style: pw.TextStyle(
+          fontSize: 8.5,
+          fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal),
     ),
   );
 }

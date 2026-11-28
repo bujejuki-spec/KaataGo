@@ -1,4 +1,5 @@
 import 'payment_qris_statis_screen.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import '../db/metode_bayar_repository.dart';
 import '../utils/akses_menu.dart';
 import '../models/metode_bayar.dart';
@@ -39,7 +40,8 @@ class PendingPaymentScreen extends StatefulWidget {
 
 class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
   final _repo = OrderRepository();
-  final _currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+  final _currency =
+      NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
   /// Pesanan yang sedang dilunasi. Tombolnya dimatikan selama itu supaya
   /// satu pesanan tidak dilunasi dua kali oleh dua ketukan beruntun.
@@ -121,12 +123,10 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
         MaterialPageRoute(
           builder: (_) => switch (method) {
             'qris' => PaymentQrisScreen(amount: order.total),
-            'qris_static' => PaymentQrisStatisScreen(
-                amount: order.total,
-                qr: (
-                  base64: _metode.qrisStatisBase64,
-                  jalurLama: _metode.qrisStatisUrl
-                )),
+            'qris_static' => PaymentQrisStatisScreen(amount: order.total, qr: (
+                base64: _metode.qrisStatisBase64,
+                jalurLama: _metode.qrisStatisUrl
+              )),
             _ => PaymentTransferScreen(amount: order.total),
           },
         ),
@@ -188,15 +188,25 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
     final restoId = context.watch<AuthProvider>().restoId;
 
     if (restoId == null) {
-      return berdasarkanAkses(context, 'Pending Payment', Scaffold(
-        appBar: AppBar(title: const Text('Pending Payment')),
-        body: const Center(child: Text('Akun ini belum punya Merchant ID.')),
-      ));
+      return berdasarkanAkses(
+          context,
+          'Pending Payment',
+          Scaffold(
+            appBar: AppBar(
+              leading: const TombolMenuCangkang(),
+              title: const Text('Pending Payment'),
+            ),
+            body:
+                const Center(child: Text('Akun ini belum punya Merchant ID.')),
+          ));
     }
 
     return Scaffold(
       backgroundColor: KaataTheme.backgroundOf(context),
-      appBar: AppBar(title: const Text('Pending Payment')),
+      appBar: AppBar(
+        leading: const TombolMenuCangkang(),
+        title: const Text('Pending Payment'),
+      ),
       body: StreamBuilder<List<CustomerOrder>>(
         stream: _repo.watchPendingCashPayments(restoId),
         builder: (context, snapshot) {
@@ -204,7 +214,8 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text('Gagal memuat: ${snapshot.error}', textAlign: TextAlign.center),
+                child: Text('Gagal memuat: ${snapshot.error}',
+                    textAlign: TextAlign.center),
               ),
             );
           }
@@ -249,7 +260,8 @@ class _TotalHeader extends StatelessWidget {
   final int total;
   final NumberFormat currency;
 
-  const _TotalHeader({required this.count, required this.total, required this.currency});
+  const _TotalHeader(
+      {required this.count, required this.total, required this.currency});
 
   @override
   Widget build(BuildContext context) {
@@ -266,7 +278,8 @@ class _TotalHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.pending_actions_outlined, color: Colors.white, size: 30),
+          const Icon(Icons.pending_actions_outlined,
+              color: Colors.white, size: 30),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -274,10 +287,13 @@ class _TotalHeader extends StatelessWidget {
               children: [
                 Text('$count pesanan menunggu dibayar',
                     style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15)),
                 const SizedBox(height: 2),
                 Text('Total ${currency.format(total)}',
-                    style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 13)),
+                    style: TextStyle(
+                        color: Colors.white.withOpacity(0.9), fontSize: 13)),
               ],
             ),
           ),
@@ -322,7 +338,8 @@ class _PendingCard extends StatelessWidget {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: KaataTheme.brand.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(6),
@@ -337,12 +354,14 @@ class _PendingCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       '$where · $itemCount item',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 14.5),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Text(currency.format(order.total),
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 16)),
                 ],
               ),
               const SizedBox(height: 4),
@@ -350,7 +369,8 @@ class _PendingCard extends StatelessWidget {
                 '${DateFormat('dd MMM · HH:mm').format(order.createdAt.toWib())}'
                 '${order.customerName?.trim().isNotEmpty == true ? ' · ${order.customerName!.trim()}' : ''}'
                 ' · ${order.customerLabel}',
-                style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+                style:
+                    TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 6),
@@ -367,7 +387,8 @@ class _PendingCard extends StatelessWidget {
                       onPressed: onDetail,
                       icon: const Icon(Icons.receipt_long_outlined, size: 16),
                       label: const Text('Detail'),
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(38)),
+                      style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(38)),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -380,8 +401,8 @@ class _PendingCard extends StatelessWidget {
                           ? const SizedBox(
                               width: 14,
                               height: 14,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white))
                           : const Icon(Icons.payments_outlined, size: 16),
                       label: const Text('Terima Pembayaran'),
                       style: FilledButton.styleFrom(
@@ -430,11 +451,13 @@ class _MethodSheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Pesanan #${refOf(order.id)}',
-                    style: TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context))),
+                    style: TextStyle(
+                        fontSize: 12.5, color: KaataTheme.mutedOf(context))),
                 const SizedBox(height: 2),
                 Text(
                   'Terima ${currency.format(order.total)} lewat',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 16),
                 ),
               ],
             ),
@@ -546,8 +569,12 @@ class _CountdownState extends State<_Countdown> {
       text: menit < 1
           ? 'Kurang dari 1 menit lagi'
           : 'Sisa waktu bayar $menit menit',
-      color: urgent ? KaataTheme.onTintOf(context, Colors.amber) : KaataTheme.mutedOf(context),
-      background: urgent ? KaataTheme.tintOf(context, Colors.amber) : KaataTheme.softFillOf(context),
+      color: urgent
+          ? KaataTheme.onTintOf(context, Colors.amber)
+          : KaataTheme.mutedOf(context),
+      background: urgent
+          ? KaataTheme.tintOf(context, Colors.amber)
+          : KaataTheme.softFillOf(context),
     );
   }
 }
@@ -617,15 +644,18 @@ class _OrderDetailDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Pesanan #${refOf(order.id)}',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
             const SizedBox(height: 2),
             Text(
               '$where · ${DateFormat('dd MMM yyyy · HH:mm').format(order.createdAt.toWib())}',
-              style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+              style:
+                  TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
             ),
             if (order.customerName?.trim().isNotEmpty == true)
               Text('a.n. ${order.customerName!.trim()}',
-                  style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context))),
+                  style: TextStyle(
+                      fontSize: 12, color: KaataTheme.mutedOf(context))),
             const Divider(height: 20),
             Flexible(
               child: SingleChildScrollView(
@@ -641,19 +671,22 @@ class _OrderDetailDialog extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(item.productName,
-                                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w600)),
                                 Text(
                                   '${item.quantity} x ${currency.format(item.price)}'
                                   '${item.notes?.isNotEmpty == true ? ' · ${item.notes}' : ''}',
-                                  style:
-                                      TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: KaataTheme.mutedOf(context)),
                                 ),
                               ],
                             ),
                           ),
                           const SizedBox(width: 10),
                           Text(currency.format(item.subtotal),
-                              style: const TextStyle(fontWeight: FontWeight.w600)),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600)),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -664,9 +697,12 @@ class _OrderDetailDialog extends StatelessWidget {
             ),
             const Divider(height: 20),
             if ((order.serviceAmount ?? 0) > 0)
-              _row(context, 'Biaya Service', currency.format(order.serviceAmount!), soft: true),
+              _row(context, 'Biaya Service',
+                  currency.format(order.serviceAmount!),
+                  soft: true),
             if ((order.ppnAmount ?? 0) > 0)
-              _row(context, 'PPN', currency.format(order.ppnAmount!), soft: true),
+              _row(context, 'PPN', currency.format(order.ppnAmount!),
+                  soft: true),
             const SizedBox(height: 4),
             _row(context, 'TOTAL', currency.format(order.total), bold: true),
             const SizedBox(height: 10),
@@ -719,16 +755,19 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.check_circle_outline, size: 64, color: KaataTheme.borderOf(context)),
+            Icon(Icons.check_circle_outline,
+                size: 64, color: KaataTheme.borderOf(context)),
             const SizedBox(height: 14),
             Text('Tidak ada pesanan yang menunggu dibayar',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: KaataTheme.mutedOf(context), fontSize: 14)),
+                style: TextStyle(
+                    color: KaataTheme.mutedOf(context), fontSize: 14)),
             const SizedBox(height: 6),
             Text(
               'Pesanan dari HP pelanggan yang memilih bayar tunai akan muncul di sini.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: KaataTheme.mutedOf(context), fontSize: 12),
+              style:
+                  TextStyle(color: KaataTheme.mutedOf(context), fontSize: 12),
             ),
           ],
         ),
@@ -736,7 +775,6 @@ class _EmptyState extends StatelessWidget {
     );
   }
 }
-
 
 /// Bukti bayar QRIS Statis, ditunjukkan sebelum kasir menyatakan lunas.
 ///
@@ -766,8 +804,8 @@ class _DialogBuktiQris extends StatelessWidget {
           children: [
             Text('Tagihan', style: TextStyle(fontSize: 12, color: muted)),
             Text(currency.format(order.total),
-                style: const TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.bold)),
+                style:
+                    const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
             const SizedBox(height: 14),
             if (adaBukti)
               ClipRRect(

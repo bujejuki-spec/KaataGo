@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../widgets/tombol_menu_cangkang.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -184,9 +185,8 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
       if (!mounted) return;
 
       final wajah = await _pindaiWajah(
-          petunjuk: pulang
-              ? 'Foto untuk absen pulang.'
-              : 'Foto untuk absen masuk.');
+          petunjuk:
+              pulang ? 'Foto untuk absen pulang.' : 'Foto untuk absen masuk.');
       if (wajah == null) return;
 
       // Diperiksa SEBELUM fotonya diunggah.
@@ -276,7 +276,8 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
         buktiUrl: bukti,
       );
       if (!mounted) return;
-      showAppToast(context, 'Pengajuan ${hasil.status.label.toLowerCase()} tercatat.');
+      showAppToast(
+          context, 'Pengajuan ${hasil.status.label.toLowerCase()} tercatat.');
       await _muat();
     } catch (e) {
       if (mounted) showAppToast(context, pesanGalat(e), isError: true);
@@ -290,6 +291,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
     return Scaffold(
       backgroundColor: KaataTheme.backgroundOf(context),
       appBar: AppBar(
+        leading: const TombolMenuCangkang(),
         title: const Text('Absensi'),
         actions: [
           IconButton(
@@ -312,7 +314,8 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                     if (_galat != null) _Peringatan(pesan: _galat!),
                     if (kIsWeb)
                       const _Peringatan(
-                        pesan: 'Absen hanya bisa lewat aplikasi KaataGo di HP — '
+                        pesan:
+                            'Absen hanya bisa lewat aplikasi KaataGo di HP — '
                             'yang diperlukan kamera depan dan GPS yang kamu bawa.',
                       )
                     else if (!_modelSiap) ...[
@@ -393,7 +396,8 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                               fontSize: 12.5,
                               color: KaataTheme.mutedOf(context)))
                     else
-                      for (final a in _riwayat) _BarisRiwayat(baris: a, jam: _jam),
+                      for (final a in _riwayat)
+                        _BarisRiwayat(baris: a, jam: _jam),
                   ],
                 ),
               ),
@@ -461,7 +465,9 @@ class _KartuDaftarWajah extends StatelessWidget {
           const SizedBox(height: 12),
           const Text('Daftarkan wajahmu dulu',
               style: TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white)),
           const SizedBox(height: 6),
           Text(
             'Sekali saja. Setelah itu absenmu dicocokkan dengan wajah ini, '
@@ -580,7 +586,8 @@ class _KartuHariIni extends StatelessWidget {
           else if (sudahPulang)
             Row(
               children: [
-                const Icon(Icons.check_circle, size: 18, color: Color(0xFF10B981)),
+                const Icon(Icons.check_circle,
+                    size: 18, color: Color(0xFF10B981)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -744,7 +751,9 @@ class _BarisRiwayat extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          Container(width: 4, height: 34,
+          Container(
+              width: 4,
+              height: 34,
               decoration: BoxDecoration(
                   color: warna, borderRadius: BorderRadius.circular(2))),
           const SizedBox(width: 10),
@@ -1042,8 +1051,7 @@ class _DialogPersetujuanWajahState extends State<_DialogPersetujuanWajah> {
                         fontSize: 12.5, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 3),
                 Text(isi,
-                    style:
-                        TextStyle(fontSize: 12, height: 1.45, color: muted)),
+                    style: TextStyle(fontSize: 12, height: 1.45, color: muted)),
                 const SizedBox(height: 12),
               ],
               Text(
@@ -1067,10 +1075,8 @@ class _DialogPersetujuanWajahState extends State<_DialogPersetujuanWajah> {
                       Checkbox(
                         value: _setuju,
                         visualDensity: VisualDensity.compact,
-                        materialTapTargetSize:
-                            MaterialTapTargetSize.shrinkWrap,
-                        onChanged: (v) =>
-                            setState(() => _setuju = v ?? false),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        onChanged: (v) => setState(() => _setuju = v ?? false),
                       ),
                       const SizedBox(width: 6),
                       const Expanded(

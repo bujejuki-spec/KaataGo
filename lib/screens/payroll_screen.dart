@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -109,8 +110,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
     if (hasil == null || !mounted) return;
     final auth = context.read<AuthProvider>();
     try {
-      await _repo.simpanAturan(
-          auth.restoId!, hasil, auth.user?.email ?? '');
+      await _repo.simpanAturan(auth.restoId!, hasil, auth.user?.email ?? '');
       await _muat();
       if (mounted) showAppToast(context, 'Aturan gaji tersimpan.');
     } catch (e) {
@@ -212,6 +212,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
       Scaffold(
         backgroundColor: KaataTheme.backgroundOf(context),
         appBar: AppBar(
+          leading: const TombolMenuCangkang(),
           title: const Text('Payroll'),
           actions: [
             if (_mengekspor)
@@ -245,7 +246,8 @@ class _PayrollScreenState extends State<PayrollScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
                     children: [
                       OutlinedButton.icon(
-                        icon: const Icon(Icons.calendar_today_outlined, size: 16),
+                        icon:
+                            const Icon(Icons.calendar_today_outlined, size: 16),
                         label: Text('${_bulan.format(_periode)}  •  '
                             '${_tgl.format(p.mulai)} – ${_tgl.format(p.akhir)}'),
                         onPressed: _pilihPeriode,
@@ -259,8 +261,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                       const SizedBox(height: 12),
                       _KartuAturan(
                         aturan: _aturan,
-                        onUbah:
-                            bolehUbahDiSini(context) ? _ubahAturan : null,
+                        onUbah: bolehUbahDiSini(context) ? _ubahAturan : null,
                       ),
                       const SizedBox(height: 16),
                       if (_galat != null)
@@ -391,7 +392,8 @@ class _KartuAturan extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(label, style: TextStyle(fontSize: 12.5, color: muted)),
+              child:
+                  Text(label, style: TextStyle(fontSize: 12.5, color: muted)),
             ),
             Text(nilai,
                 style: const TextStyle(
@@ -436,7 +438,8 @@ class _BarisKaryawan extends StatelessWidget {
                           '${baris.hariPotong > 0 ? '  •  potong ${baris.hariPotong} hari' : ''}',
                   style: TextStyle(fontSize: 11.5, color: muted),
                 ),
-                if (!baris.belumDisetel && baris.accountNumber?.isNotEmpty == true)
+                if (!baris.belumDisetel &&
+                    baris.accountNumber?.isNotEmpty == true)
                   Text(
                     '${bankBerkode(baris.bankName)} · ${baris.accountNumber}',
                     maxLines: 1,
@@ -451,8 +454,8 @@ class _BarisKaryawan extends StatelessWidget {
             children: [
               Text(
                 baris.belumDisetel ? '—' : rp.format(baris.gajiBersih),
-                style: const TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
               if (!baris.belumDisetel && baris.totalPotongan > 0)
                 Text('− ${rp.format(baris.totalPotongan)}',
@@ -536,8 +539,7 @@ class _DialogAturanState extends State<_DialogAturan> {
             Navigator.pop(
               context,
               AturanGaji(
-                tanggalGajian:
-                    (int.tryParse(_gajian.text) ?? 25).clamp(1, 28),
+                tanggalGajian: (int.tryParse(_gajian.text) ?? 25).clamp(1, 28),
                 hariKerjaPeriode: hariKerja.clamp(1, 31),
                 bpjsKesehatanPersen:
                     (double.tryParse(_bpjsKes.text) ?? 0).clamp(0, 100),
@@ -587,8 +589,8 @@ class _DialogGajiState extends State<_DialogGaji> {
       TextEditingController(text: widget.awal.accountNumber ?? '');
   late final _atasNama = TextEditingController(
       text: widget.awal.accountHolder ?? widget.awal.nama);
-  late String? _bank = bankTerpilih(
-      widget.awal.bankName, daftarBankUntuk(widget.awal.bankName));
+  late String? _bank =
+      bankTerpilih(widget.awal.bankName, daftarBankUntuk(widget.awal.bankName));
 
   @override
   void dispose() {

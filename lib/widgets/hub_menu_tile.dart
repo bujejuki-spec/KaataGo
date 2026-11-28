@@ -19,6 +19,19 @@ class HubMenuTile extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
 
+  /// Layar tujuannya, kalau memang kartu ini membuka sebuah layar.
+  ///
+  /// `onTap` saja tidak cukup bagi cangkang menu: ia closure yang
+  /// mendorong rutenya sendiri, jadi cangkang tidak tahu layar apa yang
+  /// akan dibuka dan tidak bisa menggantinya dengan isi baru tanpa
+  /// menumpuk. Akibatnya kartu yang punya `destination` tampil tanpa
+  /// tombol kembali sementara yang tidak punya tetap bertombol — dua
+  /// perilaku untuk satu ketukan.
+  ///
+  /// Dibiarkan null untuk kartu yang memang BUKAN pembuka layar, mis.
+  /// Keluar.
+  final Widget Function()? destination;
+
   /// Jumlah hal yang menunggu di balik menu ini. Nol atau null berarti
   /// tidak ada penanda sama sekali — bulatan berisi "0" justru menarik
   /// perhatian ke tempat yang tidak perlu didatangi.
@@ -31,6 +44,7 @@ class HubMenuTile extends StatelessWidget {
     required this.subtitle,
     required this.color,
     required this.onTap,
+    this.destination,
     this.badgeCount = 0,
   });
 

@@ -31,7 +31,23 @@ void main() {
   for (final layar in hub) {
     test('$layar menyalakannya', () {
       final isi = File('lib/screens/$layar.dart').readAsStringSync();
-      expect(isi, contains('tampilkanTema: true'));
+
+      // Beranda yang masih memakai HubHeader menyalakannya di sana.
+      if (isi.contains('HubHeader(')) {
+        expect(isi, contains('tampilkanTema: true'));
+        return;
+      }
+
+      // Yang tidak lagi memakainya — owner kini menampilkan layar
+      // Kasir, yang tidak punya header hub — menyediakannya lewat
+      // kepala sidebar cangkang, dioper dari root_screen.
+      //
+      // Yang dijaga tetap sama: tiap peran punya tombol tema yang
+      // terjangkau. Yang berubah cuma dari mana ia datang.
+      final akar = File('lib/screens/root_screen.dart').readAsStringSync();
+      expect(akar, contains('ThemeToggle()'),
+          reason: '$layar tidak lagi memakai HubHeader, jadi tombol temanya '
+              'harus datang dari aksiKepala cangkang di root_screen');
     });
   }
 

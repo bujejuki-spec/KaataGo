@@ -170,113 +170,126 @@ class _ProductCategoryListState extends State<ProductCategoryList> {
             final category = categoryNames[index];
             final items = byCategory[category]!;
 
-            return Theme(
-              // Removes the default divider lines ExpansionTile draws
-              // above/below.
-              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                // Kuncinya wajib. ListView.builder membuang widget yang
-                // tergulir keluar layar lalu membangunnya lagi saat
-                // kembali terlihat — dan tanpa kunci, ExpansionTile
-                // kehilangan ingatannya, memakai `initiallyExpanded`
-                // lagi, lalu memainkan animasi bukanya dari awal. Yang
-                // terlihat: menu berkedip tiap kali digulir, dan
-                // kategori yang barusan dilipat membuka sendiri.
-                key: ValueKey<String>(category),
-                // Terbuka sejak awal. Menu yang bersembunyi di balik
-                // judul kategori adalah menu yang tidak ditemukan —
-                // kasir yang sedang melayani antrean tidak membuka satu
-                // per satu kategori untuk mencari satu item, dan
-                // pelanggan yang membuka halaman berisi tiga baris judul
-                // akan mengira restonya belum mengisi menunya.
-                //
-                // Melipatnya tetap bisa, dan itu yang berguna: yang
-                // sudah tahu isinya bisa merapikan layar sendiri.
-                // Saat mencari, semuanya dibuka: hasil pencarian yang
-                // bersembunyi di balik kategori terlipat sama saja
-                // dengan tidak ada hasil.
-                initiallyExpanded: mencari || !_terlipat.contains(category),
-                onExpansionChanged: (buka) => setState(() {
-                  if (buka) {
-                    _terlipat.remove(category);
-                  } else {
-                    _terlipat.add(category);
-                  }
-                }),
-                tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-                title: Row(
-                  children: [
-                    Container(
-                      width: 4,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: KaataTheme.brand,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        category,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                          color: KaataTheme.brandDark,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: KaataTheme.brand.withOpacity(0.10),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '${items.length}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: KaataTheme.brand,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+            // Garis pemisah ExpansionTile dibuang lewat `shape`, BUKAN
+            // lewat Theme yang membungkusnya.
+            //
+            // Pembungkus itu dulu `Theme(data: Theme.of(context)
+            // .copyWith(dividerColor: transparent))`. Ia dibangun di
+            // dalam itemBuilder, dan build milik daftar ini tidak
+            // bergantung pada tema — jadi saat orangnya menukar
+            // terang/gelap, state ini tidak dibangun ulang, itemBuilder
+            // tidak dijalankan lagi, dan Theme itu tetap memegang
+            // ThemeData LAMA. Seluruh kartu menu di bawahnya lalu
+            // membaca tema basi: layar sudah gelap, kartunya masih
+            // putih, sampai ada yang memaksa daftarnya dibangun ulang.
+            //
+            // `shape` tidak membawa tema apa pun, jadi tidak ada yang
+            // bisa dipaku.
+            return ExpansionTile(
+              shape: const Border(),
+              collapsedShape: const Border(),
+              // Kuncinya wajib. ListView.builder membuang widget yang
+              // tergulir keluar layar lalu membangunnya lagi saat
+              // kembali terlihat — dan tanpa kunci, ExpansionTile
+              // kehilangan ingatannya, memakai `initiallyExpanded`
+              // lagi, lalu memainkan animasi bukanya dari awal. Yang
+              // terlihat: menu berkedip tiap kali digulir, dan
+              // kategori yang barusan dilipat membuka sendiri.
+              key: ValueKey<String>(category),
+              // Terbuka sejak awal. Menu yang bersembunyi di balik
+              // judul kategori adalah menu yang tidak ditemukan —
+              // kasir yang sedang melayani antrean tidak membuka satu
+              // per satu kategori untuk mencari satu item, dan
+              // pelanggan yang membuka halaman berisi tiga baris judul
+              // akan mengira restonya belum mengisi menunya.
+              //
+              // Melipatnya tetap bisa, dan itu yang berguna: yang
+              // sudah tahu isinya bisa merapikan layar sendiri.
+              // Saat mencari, semuanya dibuka: hasil pencarian yang
+              // bersembunyi di balik kategori terlipat sama saja
+              // dengan tidak ada hasil.
+              initiallyExpanded: mencari || !_terlipat.contains(category),
+              onExpansionChanged: (buka) => setState(() {
+                if (buka) {
+                  _terlipat.remove(category);
+                } else {
+                  _terlipat.add(category);
+                }
+              }),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+              title: Row(
                 children: [
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      // Portrait: photo on top, name/price beneath. Wider
-                      // than this and the photo flattens into a strip.
-                      // Sedikit lebih jangkung sejak kartunya membawa
-                      // baris bintang dan angka terjual. Tanpa itu,
-                      // baris barunya diambil dari tinggi fotonya.
-                      childAspectRatio: 0.72,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
+                  Container(
+                    width: 4,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: KaataTheme.brand,
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                    itemCount: items.length,
-                    itemBuilder: (context, i) {
-                      final product = items[i];
-                      return ProductGridCard(
-                        product: product,
-                        quantityInCart: widget.quantityOf(product.id),
-                        ppnPercent: widget.ppnPercent,
-                        showStock: widget.showStock,
-                        sedangDiskon:
-                            widget.diskonProductIds.contains(product.id),
-                        stats: widget.stats[product.id],
-                        onTap: () => widget.onTapProduct(product),
-                      );
-                    },
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      category,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: KaataTheme.brandDark,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: KaataTheme.brand.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${items.length}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: KaataTheme.brand,
+                      ),
+                    ),
                   ),
                 ],
               ),
+              childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+              children: [
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    // Portrait: photo on top, name/price beneath. Wider
+                    // than this and the photo flattens into a strip.
+                    // Sedikit lebih jangkung sejak kartunya membawa
+                    // baris bintang dan angka terjual. Tanpa itu,
+                    // baris barunya diambil dari tinggi fotonya.
+                    childAspectRatio: 0.72,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: items.length,
+                  itemBuilder: (context, i) {
+                    final product = items[i];
+                    return ProductGridCard(
+                      product: product,
+                      quantityInCart: widget.quantityOf(product.id),
+                      ppnPercent: widget.ppnPercent,
+                      showStock: widget.showStock,
+                      sedangDiskon:
+                          widget.diskonProductIds.contains(product.id),
+                      stats: widget.stats[product.id],
+                      onTap: () => widget.onTapProduct(product),
+                    );
+                  },
+                ),
+              ],
             );
           },
         );

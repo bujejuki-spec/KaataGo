@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -7,7 +8,11 @@ import '../models/merchant_report.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
 import '../widgets/app_toast.dart';
+import '../utils/absensi_export.dart' show serahkanBerkas, mimeXlsx;
+import '../utils/pesan_galat.dart';
+import '../utils/xlsx.dart';
 import '../widgets/grafik_laporan.dart';
+import '../widgets/tombol_ekspor.dart';
 import '../widgets/responsive.dart';
 
 /// Laporan Penjualan — Owner dan Admin.
@@ -37,6 +42,7 @@ class _MerchantReportScreenState extends State<MerchantReportScreen> {
   List<TitikPenjualan> _deret = const [];
   List<PotongPenjualan> _potong = const [];
   bool _memuat = true;
+  bool _mengekspor = false;
 
   /// Yang digambar garis trennya.
   ///
@@ -158,11 +164,154 @@ class _MerchantReportScreenState extends State<MerchantReportScreen> {
     await _muat();
   }
 
+  /// Laporan ini bisa dibawa keluar, bukan cuma dilihat.
+  ///
+  /// Sampai sekarang satu-satunya cara memakai angkanya di luar
+  /// aplikasi adalah mengetik ulang dari layar. Yang membandingkan dua
+  /// cabang, atau menggabungkannya dengan data lain, mengetik ulang
+  /// ratusan baris — dan setiap pengetikan ulang menambah satu
+  /// kesempatan salah.
+  ///
+  /// Empat lembar, bukan satu: ringkasan, menu terlaris, jam ramai, dan
+  /// tren per periode. Menumpuknya jadi satu lembar memaksa pembacanya
+  /// memisahkan sendiri empat tabel yang kolomnya tidak sama.
+  Future<void> _eksporXlsx() async {
+    final lembar = <LembarXlsx>[
+      LembarXlsx(
+        nama: 'Ringkasan',
+        lebarKolom: const [28, 20],
+        baris: [
+          const [SelXlsx.teks('Keterangan'), SelXlsx.teks('Nilai')],
+          [
+            const SelXlsx.teks('Periode'),
+            SelXlsx.teks('${_tgl.format(_dari)} – ${_tgl.format(_sampai)}'),
+          ],
+          [const SelXlsx.teks('Omzet'), SelXlsx.angka(_ringkasan.omzet)],
+          [
+            const SelXlsx.teks('Jumlah pesanan'),
+            SelXlsx.angka(_ringkasan.jumlahPesanan),
+          ],
+          [
+            const SelXlsx.teks('Rata-rata transaksi'),
+            SelXlsx.angka(_ringkasan.rataTransaksi),
+          ],
+          [
+            const SelXlsx.teks('Porsi terjual'),
+            SelXlsx.angka(_ringkasan.menuTerjual),
+          ],
+        ],
+      ),
+      LembarXlsx(
+        nama: 'Menu Terlaris',
+        lebarKolom: const [34, 10, 16],
+        baris: [
+          const [
+            SelXlsx.teks('Menu'),
+            SelXlsx.teks('Qty'),
+            SelXlsx.teks('Omzet'),
+          ],
+          for (final m in _terlaris)
+            [
+              SelXlsx.teks(m.nama),
+              SelXlsx.angka(m.qty),
+              SelXlsx.angka(m.omzet),
+            ],
+        ],
+      ),
+      LembarXlsx(
+        nama: 'Menu Tidak Laku',
+        lebarKolom: const [34, 20, 14],
+        baris: [
+          const [
+            SelXlsx.teks('Menu'),
+            SelXlsx.teks('Kategori'),
+            SelXlsx.teks('Harga'),
+          ],
+          for (final m in _tidakLaku)
+            [
+              SelXlsx.teks(m.nama),
+              SelXlsx.teks(m.kategori),
+              SelXlsx.angka(m.harga),
+            ],
+        ],
+      ),
+      LembarXlsx(
+        nama: 'Jam Ramai',
+        lebarKolom: const [10, 16, 16],
+        baris: [
+          const [
+            SelXlsx.teks('Jam'),
+            SelXlsx.teks('Jumlah Pesanan'),
+            SelXlsx.teks('Omzet'),
+          ],
+          for (final j in _jamRamai)
+            [
+              SelXlsx.teks(j.label),
+              SelXlsx.angka(j.jumlahPesanan),
+              SelXlsx.angka(j.omzet),
+            ],
+        ],
+      ),
+      LembarXlsx(
+        nama: 'Tren',
+        lebarKolom: const [16, 16, 16, 12],
+        baris: [
+          const [
+            SelXlsx.teks('Periode'),
+            SelXlsx.teks('Omzet'),
+            SelXlsx.teks('Jumlah Pesanan'),
+            SelXlsx.teks('Porsi'),
+          ],
+          for (final d in _deret)
+            [
+              SelXlsx.teks(_tgl.format(d.periode)),
+              SelXlsx.angka(d.omzet),
+              SelXlsx.angka(d.jumlahPesanan),
+              SelXlsx.angka(d.porsi),
+            ],
+        ],
+      ),
+    ];
+
+    final bytes = susunXlsx(lembar);
+    final nama = 'laporan-penjualan-'
+        '${DateFormat('yyyyMMdd').format(_dari)}-'
+        '${DateFormat('yyyyMMdd').format(_sampai)}';
+    await serahkanBerkas(bytes: bytes, nama: '$nama.xlsx', tipe: mimeXlsx);
+  }
+
+  Future<void> _ekspor({required bool pdf}) async {
+    // `pdf` diabaikan di sini: laporan ini belum punya versi PDF-nya,
+    // dan tombolnya memang hanya menawarkan XLSX. Parameternya tetap
+    // ada supaya bentuk pemanggilannya sama dengan laporan lain —
+    // begitu versi PDF-nya dibuat, yang berubah cuma isi fungsi ini.
+    if (_mengekspor) return;
+    setState(() => _mengekspor = true);
+    try {
+      await _eksporXlsx();
+    } catch (e) {
+      if (mounted) showAppToast(context, pesanGalat(e), isError: true);
+    } finally {
+      if (mounted) setState(() => _mengekspor = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: KaataTheme.backgroundOf(context),
-      appBar: AppBar(title: const Text('Laporan Penjualan')),
+      appBar: AppBar(
+        leading: const TombolMenuCangkang(),
+        title: const Text('Laporan Penjualan'),
+        actions: [
+          if (!_memuat && !_ringkasan.kosong)
+            TombolEkspor(
+              onEkspor: _ekspor,
+              sedangBekerja: _mengekspor,
+              adaPdf: false,
+            ),
+        ],
+      ),
       body: _memuat
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -218,7 +367,8 @@ class _MerchantReportScreenState extends State<MerchantReportScreen> {
                       fontSize: 13.5, fontWeight: FontWeight.w600),
                 ),
               ),
-              Icon(Icons.expand_more, size: 18, color: KaataTheme.mutedOf(context)),
+              Icon(Icons.expand_more,
+                  size: 18, color: KaataTheme.mutedOf(context)),
             ],
           ),
         ),
@@ -234,8 +384,8 @@ class _MerchantReportScreenState extends State<MerchantReportScreen> {
         Row(
           children: [
             Expanded(
-              child: _Angka(
-                  label: 'Omzet', nilai: _rp.format(_ringkasan.omzet)),
+              child:
+                  _Angka(label: 'Omzet', nilai: _rp.format(_ringkasan.omzet)),
             ),
             Expanded(
               child: _Angka(
@@ -384,7 +534,9 @@ class _MerchantReportScreenState extends State<MerchantReportScreen> {
   /// ramai di ujung kanan jadi "sedang naik". Kalimat ini menyebut
   /// arahnya dengan angka.
   String _ringkasTren(List<double> nilai) {
-    if (nilai.length < 4) return 'Rentangnya terlalu pendek untuk dibandingkan.';
+    if (nilai.length < 4) {
+      return 'Rentangnya terlalu pendek untuk dibandingkan.';
+    }
     final tengah = nilai.length ~/ 2;
     final awal = nilai.take(tengah).fold<double>(0, (a, b) => a + b);
     final akhir = nilai.skip(tengah).fold<double>(0, (a, b) => a + b);
@@ -522,8 +674,8 @@ class _MerchantReportScreenState extends State<MerchantReportScreen> {
       );
     }
 
-    final teramai = _jamRamai
-        .reduce((a, b) => a.jumlahPesanan >= b.jumlahPesanan ? a : b);
+    final teramai =
+        _jamRamai.reduce((a, b) => a.jumlahPesanan >= b.jumlahPesanan ? a : b);
 
     // Dua puluh empat kotak, lalu diisi jam yang ada barisnya. Jam sepi
     // tidak punya barisnya sendiri di server, dan melompatinya membuat
@@ -547,8 +699,7 @@ class _MerchantReportScreenState extends State<MerchantReportScreen> {
           height: 160,
           child: GrafikJam(
             perJam: perJam,
-            tooltip: (jam, nilai) =>
-                '${jam.toString().padLeft(2, '0')}:00\n'
+            tooltip: (jam, nilai) => '${jam.toString().padLeft(2, '0')}:00\n'
                 '${_ringkas.format(nilai.round())} pesanan',
           ),
         ),

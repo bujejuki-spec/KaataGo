@@ -66,10 +66,9 @@ class GroupedOrderList extends StatelessWidget {
     // justru tersembunyi di bawah seluruh pesanan hari ini — padahal
     // dialah yang paling lama menunggu, dan satu-satunya alasan
     // mengurutkan begini.
-    final sorted = [...orders]..sort((a, b) =>
-        terlamaDulu
-            ? a.createdAt.compareTo(b.createdAt)
-            : b.createdAt.compareTo(a.createdAt));
+    final sorted = [...orders]..sort((a, b) => terlamaDulu
+        ? a.createdAt.compareTo(b.createdAt)
+        : b.createdAt.compareTo(a.createdAt));
     final byDate = <DateTime, List<CustomerOrder>>{};
     for (final o in sorted) {
       final wib = o.createdAt.toWib();
@@ -85,29 +84,36 @@ class GroupedOrderList extends StatelessWidget {
       itemBuilder: (context, index) {
         final day = dateKeys[index];
         final dayOrders = byDate[day]!;
-        final dineIn = dayOrders.where((o) => o.orderType == OrderType.dineIn).toList();
-        final takeAway = dayOrders.where((o) => o.orderType == OrderType.takeAway).toList();
+        final dineIn =
+            dayOrders.where((o) => o.orderType == OrderType.dineIn).toList();
+        final takeAway =
+            dayOrders.where((o) => o.orderType == OrderType.takeAway).toList();
 
         final sections = <Widget>[
-              if (dineIn.isNotEmpty) ...[
-                _TypeHeader(icon: Icons.restaurant_outlined, label: 'Dine In', count: dineIn.length),
-                ...dineIn.map((o) => OrderCard(
-                      order: o,
-                      actions: actionsFor?.call(o),
-                      initiallyExpanded: expandItems,
-                      nomorBesar: nomorBesar,
-                    )),
-              ],
-              if (takeAway.isNotEmpty) ...[
-                _TypeHeader(
-                    icon: Icons.shopping_bag_outlined, label: 'Take Away', count: takeAway.length),
-                ...takeAway.map((o) => OrderCard(
-                      order: o,
-                      actions: actionsFor?.call(o),
-                      initiallyExpanded: expandItems,
-                      nomorBesar: nomorBesar,
-                    )),
-              ],
+          if (dineIn.isNotEmpty) ...[
+            _TypeHeader(
+                icon: Icons.restaurant_outlined,
+                label: 'Dine In',
+                count: dineIn.length),
+            ...dineIn.map((o) => OrderCard(
+                  order: o,
+                  actions: actionsFor?.call(o),
+                  initiallyExpanded: expandItems,
+                  nomorBesar: nomorBesar,
+                )),
+          ],
+          if (takeAway.isNotEmpty) ...[
+            _TypeHeader(
+                icon: Icons.shopping_bag_outlined,
+                label: 'Take Away',
+                count: takeAway.length),
+            ...takeAway.map((o) => OrderCard(
+                  order: o,
+                  actions: actionsFor?.call(o),
+                  initiallyExpanded: expandItems,
+                  nomorBesar: nomorBesar,
+                )),
+          ],
         ];
 
         if (collapsibleDays) {
@@ -119,23 +125,27 @@ class GroupedOrderList extends StatelessWidget {
               border: Border.all(color: KaataTheme.borderOf(context)),
             ),
             clipBehavior: Clip.antiAlias,
-            child: Theme(
-              // Menghilangkan garis pemisah bawaan ExpansionTile, yang
-              // bertabrakan dengan garis tepi kartunya sendiri.
-              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                initiallyExpanded: false,
-                title: Text(
-                  dateFmt.format(day),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
-                ),
-                subtitle: Text(
-                  '${dayOrders.length} pesanan',
-                  style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
-                ),
-                childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                children: sections,
+            // Garis pemisah bawaan ExpansionTile bertabrakan dengan
+            // garis tepi kartunya sendiri. Dibuang lewat `shape`, bukan
+            // Theme pembungkus: Theme yang dirakit dari tema induk
+            // memaku tema lama di seluruh anaknya begitu ia dibangun di
+            // dalam subtree yang tidak ikut dibangun ulang.
+            child: ExpansionTile(
+              shape: const Border(),
+              collapsedShape: const Border(),
+              initiallyExpanded: false,
+              title: Text(
+                dateFmt.format(day),
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, fontSize: 14.5),
               ),
+              subtitle: Text(
+                '${dayOrders.length} pesanan',
+                style:
+                    TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+              ),
+              childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              children: sections,
             ),
           );
         }
@@ -149,7 +159,8 @@ class GroupedOrderList extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8, top: 4),
                 child: Text(
                   dateFmt.format(day),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 15),
                 ),
               ),
               ...sections,
@@ -166,7 +177,8 @@ class _TypeHeader extends StatelessWidget {
   final String label;
   final int count;
 
-  const _TypeHeader({required this.icon, required this.label, required this.count});
+  const _TypeHeader(
+      {required this.icon, required this.label, required this.count});
 
   @override
   Widget build(BuildContext context) {

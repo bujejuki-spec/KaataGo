@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -264,6 +265,7 @@ class _AbsensiReportScreenState extends State<AbsensiReportScreen> {
       Scaffold(
         backgroundColor: KaataTheme.backgroundOf(context),
         appBar: AppBar(
+          leading: const TombolMenuCangkang(),
           title: const Text('Absensi Karyawan'),
           actions: [
             if (_mengekspor)
@@ -298,7 +300,8 @@ class _AbsensiReportScreenState extends State<AbsensiReportScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
                     children: [
                       OutlinedButton.icon(
-                        icon: const Icon(Icons.calendar_today_outlined, size: 16),
+                        icon:
+                            const Icon(Icons.calendar_today_outlined, size: 16),
                         label: Text('${_bulan.format(_periode)}  •  '
                             '${_tgl.format(p.mulai)} – ${_tgl.format(p.akhir)}'),
                         onPressed: _pilihPeriode,
@@ -396,8 +399,8 @@ class _KartuOrang extends StatelessWidget {
         children: [
           ListTile(
             title: Text(nama,
-                style: const TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.bold)),
+                style:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
             subtitle: Text(
               '$hadir hari hadir'
               '${totalJam > 0 ? '  •  ${totalJam.toStringAsFixed(1)} jam kerja' : ''}'
@@ -419,76 +422,77 @@ class _KartuOrang extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Row(
-                      children: [
-                        // Tanggal di atas, rinciannya di baris kedua.
-                        //
-                        // Semuanya dalam satu baris memaksa jam, lama
-                        // kerja, dan jaraknya berbagi sisa ruang setelah
-                        // tombol foto dan sakelar — dan di layar 5 inci
-                        // yang tersisa cuma "09:26 → — (2 …". Angka yang
-                        // terpotong sama tidak bergunanya dengan angka
-                        // yang tidak ada.
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(_tgl.format(b.tanggal),
-                                  style: const TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 1),
-                              Text(
-                                b.status == StatusAbsen.hadir
-                                    ? '${b.masukAt == null ? '—' : jam.format(b.masukAt!.toWib())}'
-                                        ' → ${b.pulangAt == null ? 'belum pulang' : jam.format(b.pulangAt!.toWib())}'
-                                        '${b.lamaTeks == null ? '' : '  ·  ${b.lamaTeks}'}'
-                                        '${b.masukJarakM == null ? '' : '  ·  ${b.masukJarakM} m'}'
-                                    : '${b.status.label}${b.alasan == null ? '' : ' — ${b.alasan}'}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 11.5, color: muted),
-                              ),
-                            ],
-                          ),
-                        ),
-                        // Foto absennya disandingkan dengan foto acuan.
-                        //
-                        // Inilah yang benar-benar menangkap absen yang
-                        // dititipkan. Pencocokan otomatisnya cuma
-                        // membandingkan bentuk wajah, dan bentuk wajah
-                        // dua orang bisa mirip — yang tidak mirip
-                        // wajahnya sendiri, dan itu terlihat dalam dua
-                        // detik kalau kedua fotonya bersebelahan.
-                        if (b.masukFotoUrl != null)
-                          _TombolFoto(
-                            acuan: acuan,
-                            absen: (
-                              base64: b.masukFotoBase64,
-                              jalurLama: b.masukFotoUrl
+                        children: [
+                          // Tanggal di atas, rinciannya di baris kedua.
+                          //
+                          // Semuanya dalam satu baris memaksa jam, lama
+                          // kerja, dan jaraknya berbagi sisa ruang setelah
+                          // tombol foto dan sakelar — dan di layar 5 inci
+                          // yang tersisa cuma "09:26 → — (2 …". Angka yang
+                          // terpotong sama tidak bergunanya dengan angka
+                          // yang tidak ada.
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(_tgl.format(b.tanggal),
+                                    style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600)),
+                                const SizedBox(height: 1),
+                                Text(
+                                  b.status == StatusAbsen.hadir
+                                      ? '${b.masukAt == null ? '—' : jam.format(b.masukAt!.toWib())}'
+                                          ' → ${b.pulangAt == null ? 'belum pulang' : jam.format(b.pulangAt!.toWib())}'
+                                          '${b.lamaTeks == null ? '' : '  ·  ${b.lamaTeks}'}'
+                                          '${b.masukJarakM == null ? '' : '  ·  ${b.masukJarakM} m'}'
+                                      : '${b.status.label}${b.alasan == null ? '' : ' — ${b.alasan}'}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style:
+                                      TextStyle(fontSize: 11.5, color: muted),
+                                ),
+                              ],
                             ),
-                            nama: nama,
-                            ragu: b.masukRagu,
-                            onResetWajah: onResetWajah,
                           ),
-                        // Keputusan potong gaji ada di baris harinya,
-                        // bukan di layar payroll. Yang memutuskannya
-                        // butuh melihat alasan dan buktinya — dan
-                        // keduanya ada di sini, bukan di sana.
-                        Tooltip(
-                          message: b.potongGaji
-                              ? 'Hari ini memotong gaji'
-                              : 'Hari ini tidak memotong gaji',
-                          child: Switch(
-                            value: b.potongGaji,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            onChanged: bolehUbahDiSini(context)
-                                ? (v) => onPotong(b, v)
-                                : null,
+                          // Foto absennya disandingkan dengan foto acuan.
+                          //
+                          // Inilah yang benar-benar menangkap absen yang
+                          // dititipkan. Pencocokan otomatisnya cuma
+                          // membandingkan bentuk wajah, dan bentuk wajah
+                          // dua orang bisa mirip — yang tidak mirip
+                          // wajahnya sendiri, dan itu terlihat dalam dua
+                          // detik kalau kedua fotonya bersebelahan.
+                          if (b.masukFotoUrl != null)
+                            _TombolFoto(
+                              acuan: acuan,
+                              absen: (
+                                base64: b.masukFotoBase64,
+                                jalurLama: b.masukFotoUrl
+                              ),
+                              nama: nama,
+                              ragu: b.masukRagu,
+                              onResetWajah: onResetWajah,
+                            ),
+                          // Keputusan potong gaji ada di baris harinya,
+                          // bukan di layar payroll. Yang memutuskannya
+                          // butuh melihat alasan dan buktinya — dan
+                          // keduanya ada di sini, bukan di sana.
+                          Tooltip(
+                            message: b.potongGaji
+                                ? 'Hari ini memotong gaji'
+                                : 'Hari ini tidak memotong gaji',
+                            child: Switch(
+                              value: b.potongGaji,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              onChanged: bolehUbahDiSini(context)
+                                  ? (v) => onPotong(b, v)
+                                  : null,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
                     ),
                 ],
               ),
@@ -599,8 +603,7 @@ class _DialogBandingFoto extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: _Foto(
-                      judul: 'Acuan', ref: acuan, kosong: 'Belum ada'),
+                  child: _Foto(judul: 'Acuan', ref: acuan, kosong: 'Belum ada'),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -681,4 +684,3 @@ class _Foto extends StatelessWidget {
     );
   }
 }
-

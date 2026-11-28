@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import '../models/bank_account.dart';
 import '../models/company_deposit.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
+import '../widgets/dialog_pengeluaran.dart';
 import '../utils/akses_menu.dart';
 import '../utils/gambar_base64.dart';
 import '../utils/lebar_web.dart';
@@ -98,8 +100,7 @@ class _SaldoPerusahaanScreenState extends State<SaldoPerusahaanScreen> {
       final setoran = await _repo.setoran(restoId);
       final modal = await BalanceTopupRepository().getForResto(restoId);
       final biaya = await ExpenseRepository().getForResto(restoId);
-      final akunBiaya =
-          await ExpenseGlAccountRepository().getForResto(restoId);
+      final akunBiaya = await ExpenseGlAccountRepository().getForResto(restoId);
       // Rekeningnya pelengkap: setoran tetap bisa dicatat tanpa daftar
       // rekening, cuma tujuannya jadi tidak disebut.
       List<BankAccount> rekening = const [];
@@ -164,7 +165,7 @@ class _SaldoPerusahaanScreenState extends State<SaldoPerusahaanScreen> {
     if (restoId == null) return;
     final tersimpan = await showDialog<bool>(
       context: context,
-      builder: (_) => _DialogPengeluaran(
+      builder: (_) => DialogPengeluaran(
         restoId: restoId,
         akunBiaya: _akunBiaya,
         saldoCash: _cash,
@@ -204,6 +205,7 @@ class _SaldoPerusahaanScreenState extends State<SaldoPerusahaanScreen> {
       Scaffold(
         backgroundColor: KaataTheme.backgroundOf(context),
         appBar: AppBar(
+          leading: const TombolMenuCangkang(),
           title: const Text('Saldo Perusahaan'),
           actions: [
             // Di menu tiga titik, bukan tombol tetap: menyetel saldo awal
@@ -307,8 +309,7 @@ class _SaldoPerusahaanScreenState extends State<SaldoPerusahaanScreen> {
                             const SizedBox.shrink()
                           else if (_setoran.isEmpty)
                             Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 20),
+                              padding: const EdgeInsets.symmetric(vertical: 20),
                               child: Center(
                                 child: Text(
                                   'Belum ada setoran dari kas perusahaan.',
@@ -319,15 +320,14 @@ class _SaldoPerusahaanScreenState extends State<SaldoPerusahaanScreen> {
                             )
                           else
                             for (final s in _setoran)
-                              _BarisSetoran(
-                                  setoran: s, rp: _rp, waktu: _waktu),
+                              _BarisSetoran(setoran: s, rp: _rp, waktu: _waktu),
                           const SizedBox(height: 20),
                           JudulBagian(
                             title: 'Pengeluaran Perusahaan',
                             open: _biayaTerbuka,
                             count: _pengeluaran.length,
-                            onToggle: () => setState(
-                                () => _biayaTerbuka = !_biayaTerbuka),
+                            onToggle: () =>
+                                setState(() => _biayaTerbuka = !_biayaTerbuka),
                             action: bolehUbahDiSini(context)
                                 ? TombolPil(
                                     icon: Icons.remove_circle_outline,
@@ -342,8 +342,7 @@ class _SaldoPerusahaanScreenState extends State<SaldoPerusahaanScreen> {
                             const SizedBox.shrink()
                           else if (_pengeluaran.isEmpty)
                             Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 20),
+                              padding: const EdgeInsets.symmetric(vertical: 20),
                               child: Center(
                                 child: Text(
                                   'Belum ada pengeluaran dari uang perusahaan.',
@@ -404,8 +403,7 @@ class _SaldoPerusahaanScreenState extends State<SaldoPerusahaanScreen> {
                             const SizedBox.shrink()
                           else if (_modal.isEmpty)
                             Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 20),
+                              padding: const EdgeInsets.symmetric(vertical: 20),
                               child: Center(
                                 child: Text('Belum ada setoran modal.',
                                     style: TextStyle(
@@ -463,13 +461,15 @@ class _Keterangan extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Saldo Cash bertambah dari serah terima cash pickup dan dari '
+          Text(
+              'Saldo Cash bertambah dari serah terima cash pickup dan dari '
               'top up modal yang diserahkan tunai, dan berkurang saat '
               'disetor ke bank atau dipakai membayar pengeluaran bersumber '
               'tunai.',
               style: TextStyle(fontSize: 12.5, color: muted)),
           const SizedBox(height: 8),
-          Text('Saldo Bank bertambah dari penjualan QRIS Dinamis, QRIS '
+          Text(
+              'Saldo Bank bertambah dari penjualan QRIS Dinamis, QRIS '
               'Statis, dan Transfer, dari setoran kasir yang sudah '
               'disetujui, dari setoran di layar ini, dan dari top up Modal '
               'Non Cash merchant — semuanya dicatat setiap jam 5 pagi WIB. '
@@ -478,7 +478,8 @@ class _Keterangan extends StatelessWidget {
           const SizedBox(height: 8),
           // Kenapa bukan seketika. Tanpa kalimat ini, yang membuka layar
           // sore hari mengira penjualan siang tadi hilang.
-          Text('Penjualan non-tunai tidak langsung masuk: uangnya ditahan '
+          Text(
+              'Penjualan non-tunai tidak langsung masuk: uangnya ditahan '
               'penyedia pembayaran dan baru cair belakangan. Yang hari ini '
               'terlihat di Saldo Bank adalah yang sudah pada masuk.',
               style: TextStyle(fontSize: 12.5, color: muted)),
@@ -558,16 +559,16 @@ class _KartuSaldo extends StatelessWidget {
           Icon(ikon, size: 18, color: warna),
           const SizedBox(height: 8),
           Text(judul,
-              style: TextStyle(
-                  fontSize: 12, color: KaataTheme.mutedOf(context))),
+              style:
+                  TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context))),
           const SizedBox(height: 2),
           Text(nilai,
               style:
                   const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           Text(keterangan,
-              style: TextStyle(
-                  fontSize: 11, color: KaataTheme.mutedOf(context))),
+              style:
+                  TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context))),
         ],
       ),
     );
@@ -794,7 +795,8 @@ class _DialogSetorState extends State<_DialogSetor> {
                               setState(() => _bukti = dipilih);
                             }
                           },
-                          icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                          icon:
+                              const Icon(Icons.add_a_photo_outlined, size: 18),
                           label: const Text('Ambil Bukti'),
                         )
                       else
@@ -839,7 +841,6 @@ class _FormModal extends StatefulWidget {
   @override
   State<_FormModal> createState() => _FormModalState();
 }
-
 
 /// Formulir setoran modal.
 ///
@@ -911,8 +912,8 @@ class _FormModalState extends State<_FormModal> {
                 'Uang masuk dari luar penjualan — setoran investor atau '
                 'modal awal. Menambah Saldo Perusahaan di kantong yang '
                 'dipilih, terpisah dari pendapatan penjualan.',
-                style: TextStyle(
-                    fontSize: 12, color: KaataTheme.mutedOf(context)),
+                style:
+                    TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
               ),
               const SizedBox(height: 14),
               // Kantongnya disebut penyetornya. Uang yang ditransfer
@@ -976,7 +977,8 @@ class _FormModalState extends State<_FormModal> {
               else
                 Row(
                   children: [
-                    const Icon(Icons.check_circle, color: Colors.green, size: 18),
+                    const Icon(Icons.check_circle,
+                        color: Colors.green, size: 18),
                     const SizedBox(width: 6),
                     const Expanded(child: Text('Bukti terlampir')),
                     TextButton(
@@ -998,264 +1000,6 @@ class _FormModalState extends State<_FormModal> {
           onCancel: () => Navigator.pop(context, false),
         ),
       ],
-    );
-  }
-}
-
-/// Mencatat pengeluaran yang dibayar dari uang perusahaan.
-///
-/// Kantongnya dipilih lebih dulu, sebelum nominalnya: batas nominal
-/// mengikuti kantongnya, dan kotak yang berubah aturannya sesudah diisi
-/// memaksa orang mengetik ulang.
-///
-/// Akun biayanya diambil dari daftar GL Pengeluaran milik restonya —
-/// daftar yang sama dengan yang dipakai pengeluaran petty cash, supaya
-/// laporan per akun tidak terbelah menurut dari kantong mana uangnya
-/// diambil.
-class _DialogPengeluaran extends StatefulWidget {
-  final String restoId;
-  final List<ExpenseGlAccount> akunBiaya;
-  final int saldoCash;
-  final int saldoBank;
-
-  const _DialogPengeluaran({
-    required this.restoId,
-    required this.akunBiaya,
-    required this.saldoCash,
-    required this.saldoBank,
-  });
-
-  @override
-  State<_DialogPengeluaran> createState() => _DialogPengeluaranState();
-}
-
-class _DialogPengeluaranState extends State<_DialogPengeluaran> {
-  final _formKey = GlobalKey<FormState>();
-  final _nominal = TextEditingController();
-  final _keterangan = TextEditingController();
-  final _repo = ExpenseRepository();
-
-  /// 'cash' atau 'bank'. Tidak ada 'petty' di sini: kas kecil kasir
-  /// dibelanjakan dari layar Saldo & Pengeluaran.
-  String _sumber = 'bank';
-  String? _glCode;
-  Uint8List? _nota;
-  bool _menyimpan = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _glCode = widget.akunBiaya.isEmpty ? null : widget.akunBiaya.first.glCode;
-  }
-
-  @override
-  void dispose() {
-    _nominal.dispose();
-    _keterangan.dispose();
-    super.dispose();
-  }
-
-  int get _tersedia => _sumber == 'cash' ? widget.saldoCash : widget.saldoBank;
-
-  String get _namaSumber => _sumber == 'cash'
-      ? 'Saldo Cash Perusahaan'
-      : 'Saldo Bank Perusahaan';
-
-  Future<void> _simpan() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _menyimpan = true);
-    try {
-      await _repo.create(Expense(
-        id: '',
-        restoId: widget.restoId,
-        amount: parseRupiah(_nominal.text)!,
-        description: _keterangan.text.trim(),
-        glCode: _glCode,
-        receiptBase64: _nota == null ? null : base64Encode(_nota!),
-        fundSource: _sumber,
-        createdBy: context.read<AuthProvider>().user?.email ?? 'Finance',
-        createdAt: DateTime.now(),
-      ));
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
-    } catch (e) {
-      if (!mounted) return;
-      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
-      setState(() => _menyimpan = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final rp =
-        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-    final muted = KaataTheme.mutedOf(context);
-
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      insetPadding: insetDialogWeb(context),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Catat Pengeluaran Perusahaan',
-                          style: TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Dipotong dari kantong yang dipilih, dan tercatat di '
-                        'akun GL Pengeluaran yang disebut.',
-                        style: TextStyle(fontSize: 12.5, color: muted),
-                      ),
-                      const SizedBox(height: 14),
-                      DropdownButtonFormField<String>(
-                        value: _sumber,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Sumber Dana',
-                          isDense: true,
-                        ),
-                        items: [
-                          DropdownMenuItem(
-                            value: 'bank',
-                            child: Text('Saldo Bank Perusahaan — '
-                                '${rp.format(widget.saldoBank)}'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'cash',
-                            child: Text('Saldo Cash Perusahaan — '
-                                '${rp.format(widget.saldoCash)}'),
-                          ),
-                        ],
-                        onChanged: (v) => setState(() {
-                          _sumber = v ?? 'bank';
-                          // Nominalnya diperiksa ulang terhadap batas
-                          // yang baru, bukan dibiarkan lolos dari
-                          // pemeriksaan kantong sebelumnya.
-                          _formKey.currentState?.validate();
-                        }),
-                      ),
-                      const SizedBox(height: 12),
-                      if (widget.akunBiaya.isEmpty)
-                        const Text(
-                          'Belum ada akun GL Pengeluaran. Tambahkan dulu di '
-                          'Mapping GL Account.',
-                          style: TextStyle(
-                              fontSize: 12.5, color: Color(0xFFDC2626)),
-                        )
-                      else
-                        DropdownButtonFormField<String>(
-                          value: _glCode,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                            label: requiredLabel('Akun Pengeluaran'),
-                            isDense: true,
-                          ),
-                          items: [
-                            for (final a in widget.akunBiaya)
-                              DropdownMenuItem(
-                                value: a.glCode,
-                                child: Text('${a.glCode} — ${a.glName}',
-                                    overflow: TextOverflow.ellipsis),
-                              ),
-                          ],
-                          onChanged: (v) => setState(() => _glCode = v),
-                          validator: (v) =>
-                              v == null ? 'Pilih akun pengeluarannya' : null,
-                        ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _nominal,
-                        decoration: InputDecoration(
-                          label: requiredLabel('Jumlah'),
-                          prefixText: 'Rp ',
-                        ),
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [ThousandsInputFormatter()],
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                        validator: (v) {
-                          final n = parseRupiah(v ?? '');
-                          if (n == null || n <= 0) {
-                            return 'Wajib diisi, angka > 0';
-                          }
-                          // Membelanjakan lebih dari yang dipegang
-                          // membuat saldonya minus — angka yang tidak
-                          // berarti apa-apa.
-                          if (n > _tersedia) {
-                            return 'Melebihi $_namaSumber '
-                                '(maks ${rp.format(_tersedia)})';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _keterangan,
-                        decoration:
-                            InputDecoration(label: requiredLabel('Keterangan')),
-                        textCapitalization: TextCapitalization.sentences,
-                        validator: (v) => (v ?? '').trim().isEmpty
-                            ? 'Sebutkan pengeluarannya'
-                            : null,
-                      ),
-                      const SizedBox(height: 14),
-                      Text('Nota (opsional)',
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: muted)),
-                      const SizedBox(height: 8),
-                      if (_nota == null)
-                        OutlinedButton.icon(
-                          onPressed: () async {
-                            final dipilih = await pickProofPhoto(context);
-                            if (dipilih != null && mounted) {
-                              setState(() => _nota = dipilih);
-                            }
-                          },
-                          icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                          label: const Text('Ambil Foto Nota'),
-                        )
-                      else
-                        Row(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.memory(_nota!,
-                                  width: 58, height: 58, fit: BoxFit.cover),
-                            ),
-                            const SizedBox(width: 10),
-                            TextButton(
-                              onPressed: () => setState(() => _nota = null),
-                              child: const Text('Ganti'),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              DialogActions(
-                confirmLabel: 'Simpan',
-                busy: _menyimpan,
-                onConfirm: _simpan,
-                onCancel: () => Navigator.of(context).pop(false),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1384,7 +1128,8 @@ class _DialogSaldoAwalState extends State<_DialogSaldoAwal> {
                               value: 'cash',
                               child: Text('Saldo Cash Perusahaan')),
                         ],
-                        onChanged: (v) => setState(() => _kantong = v ?? 'bank'),
+                        onChanged: (v) =>
+                            setState(() => _kantong = v ?? 'bank'),
                       ),
                       const SizedBox(height: 12),
                       InkWell(

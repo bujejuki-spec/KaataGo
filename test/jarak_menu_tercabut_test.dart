@@ -88,18 +88,36 @@ void main() {
     expect(hasil.whereType<SizedBox>(), isEmpty);
   });
 
-  // Beranda Owner menyusun daftarnya sendiri, bukan lewat HubMenuLayout.
-  // Kalau suatu hari ada yang menuliskan jaraknya lagi di sana, lubang
-  // itu kembali.
-  test('beranda Owner tidak menuliskan jaraknya sendiri', () {
-    final s = File('lib/screens/owner_home_screen.dart').readAsStringSync();
-    // Argumennya boleh daftar harfiah maupun variabel: daftar
-    // kartunya sekarang diangkat jadi `kartu` supaya sidebar
-    // cangkang memakai yang sama persis. Yang dijaga di sini
-    // PENYERAHANNYA ke tileBerjarak, bukan bentuk argumennya.
-    expect(s, contains('tileBerjarak(context,'));
-    expect(s, isNot(contains('const SizedBox(height: 12),')),
-        reason: 'jaraknya harus disisipkan tileBerjarak, sesudah menu yang '
-            'dicabut UAM dibuang');
+  /// Beranda yang menyusun daftar kartunya SENDIRI tidak boleh menulis
+  /// jaraknya dengan tangan.
+  ///
+  /// Itu rapi selama semua menunya muncul. Begitu paket Basic mencabut
+  /// beberapa menu, kartunya hilang tapi dua SizedBox pengapitnya tetap
+  /// tinggal, dan yang terlihat lubang selebar dua kali jarak biasa.
+  ///
+  /// Dulu baris ini menyebut beranda Owner. Owner kini menampilkan
+  /// layar Kasir dan tidak merender daftar sama sekali — jadi menyebut
+  /// namanya berarti penjaga yang menjaga subjek yang sudah tidak ada.
+  /// Yang dijaga sekarang SIFATNYA: berkas mana pun yang menyusun
+  /// daftarnya sendiri, siapa pun namanya nanti.
+  test('beranda yang menyusun daftarnya sendiri menyerahkan jaraknya', () {
+    final sendiri = Directory('lib/screens')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('_home_screen.dart'))
+        .where((f) {
+          final s = f.readAsStringSync();
+          return s.contains('tileBerjarak(') || s.contains('pakaiKartu(');
+        })
+        .toList();
+
+    expect(sendiri, isNotEmpty, reason: 'tidak ada beranda yang diperiksa');
+
+    for (final f in sendiri) {
+      final s = f.readAsStringSync();
+      expect(s, isNot(contains('const SizedBox(height: 12),')),
+          reason: '${f.path}: jarak yang ditulis tangan tertinggal saat '
+              'menunya dicabut UAM, dan meninggalkan lubang');
+    }
   });
 }

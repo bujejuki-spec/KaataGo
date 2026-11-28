@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 
 import '../utils/akses_menu.dart';
+import '../utils/menu_dimatikan.dart';
 import 'badged_hub_tile.dart';
 import 'hub_group_tile.dart';
 import 'hub_menu_tile.dart';
+import 'inbox_tile.dart';
 
 /// Apakah sebuah kartu menu akan benar-benar tampil.
 ///
@@ -20,8 +22,14 @@ import 'hub_menu_tile.dart';
 /// Yang tidak dikenali dianggap tampil — sama seperti seluruh fitur
 /// akses menu, yang tidak jelas jatuh ke "boleh".
 bool tileTerlihat(BuildContext context, Widget tile) {
-  if (tile is HubMenuTile) return bolehLihatMenu(context, tile.title);
-  if (tile is BadgedHubTile) return bolehLihatMenu(context, tile.title);
+  if (tile is HubMenuTile) {
+    return menuMerchantAktif(tile.title) &&
+        bolehLihatMenu(context, tile.title);
+  }
+  if (tile is BadgedHubTile) {
+    return menuMerchantAktif(tile.title) &&
+        bolehLihatMenu(context, tile.title);
+  }
   if (tile is HubGroupTile) return tile.terlihat(context);
   return true;
 }
@@ -54,4 +62,40 @@ List<Widget> tileBerjarak(
       tampak[i],
     ],
   ];
+}
+
+/// Judul sebuah kartu menu, kalau ia memang kartu menu.
+String? judulTile(Widget tile) {
+  if (tile is HubMenuTile) return tile.title;
+  if (tile is BadgedHubTile) return tile.title;
+  if (tile is HubGroupTile) return tile.title;
+  // InboxTile membangun HubMenuTile di dalam build-nya, jadi tipenya
+  // tidak cocok — judulnya tetap sama di mana pun ia dirender.
+  if (tile is InboxTile) return 'Kotak Masuk';
+  return null;
+}
+
+/// Kartu di dalam sebuah KELOMPOK, urut menaik menurut namanya.
+///
+/// Hanya di dalam kelompok, bukan di halaman awal. Di halaman awal
+/// urutannya punya arti — yang paling sering dipakai ditaruh paling
+/// atas, dan mengurutkannya A–Z akan mendorong Kasir ke tengah daftar
+/// hanya karena namanya berawalan K.
+///
+/// Di dalam kelompok arti itu hilang: isinya sudah satu bidang, dan
+/// yang membukanya mencari satu nama tertentu. Daftar yang urutannya
+/// mengikuti urutan penulisan di kode memaksa dia membaca semuanya.
+///
+/// Yang bukan kartu menu dibiarkan di tempatnya — pemisah dan jarak
+/// tidak punya nama untuk diurutkan.
+List<Widget> urutNamaMenu(List<Widget> tiles) {
+  final berjudul = <Widget>[];
+  final lainnya = <Widget>[];
+  for (final t in tiles) {
+    (judulTile(t) == null ? lainnya : berjudul).add(t);
+  }
+  berjudul.sort((a, b) => judulTile(a)!
+      .toLowerCase()
+      .compareTo(judulTile(b)!.toLowerCase()));
+  return [...berjudul, ...lainnya];
 }

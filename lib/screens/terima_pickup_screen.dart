@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../widgets/tombol_menu_cangkang.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -115,7 +116,10 @@ class _TerimaPickupScreenState extends State<TerimaPickupScreen> {
         'Terima Cash Pickup',
         Scaffold(
           backgroundColor: KaataTheme.backgroundOf(context),
-          appBar: AppBar(title: const Text('Terima Cash Pickup')),
+          appBar: AppBar(
+            leading: const TombolMenuCangkang(),
+            title: const Text('Terima Cash Pickup'),
+          ),
           body: _memuat
               ? const Center(child: CircularProgressIndicator())
               : _galat != null
@@ -372,8 +376,8 @@ class _Bukti extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: Image.memory(gambar,
-                width: 72, height: 72, fit: BoxFit.cover),
+            child:
+                Image.memory(gambar, width: 72, height: 72, fit: BoxFit.cover),
           ),
         ),
       ],
@@ -467,108 +471,113 @@ class _DialogTerimaState extends State<_DialogTerima> {
             children: [
               Flexible(
                 child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Terima Cash Pickup',
-                    style:
-                        TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 4),
-                Text(
-                  'Uangnya keluar dari GL Cash Pickup dan masuk ke GL Saldo '
-                  'Cash Perusahaan begitu ini tersimpan.',
-                  style: TextStyle(fontSize: 12.5, color: muted),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: KaataTheme.softFillOf(context),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const Text('Terima Cash Pickup',
+                          style: TextStyle(
+                              fontSize: 17, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 4),
                       Text(
-                          'ID ${widget.pickup.id.substring(0, 8).toUpperCase()}',
-                          style: const TextStyle(
-                              fontSize: 12.5, fontWeight: FontWeight.w600)),
-                      Text('Dicatat ${rp.format(widget.pickup.amount)}',
-                          style: TextStyle(fontSize: 12.5, color: muted)),
+                        'Uangnya keluar dari GL Cash Pickup dan masuk ke GL Saldo '
+                        'Cash Perusahaan begitu ini tersimpan.',
+                        style: TextStyle(fontSize: 12.5, color: muted),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: KaataTheme.softFillOf(context),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                                'ID ${widget.pickup.id.substring(0, 8).toUpperCase()}',
+                                style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600)),
+                            Text('Dicatat ${rp.format(widget.pickup.amount)}',
+                                style: TextStyle(fontSize: 12.5, color: muted)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _jumlah,
+                        decoration: InputDecoration(
+                          label: requiredLabel('Jumlah Diterima'),
+                          helperText: 'Yang benar-benar dihitung saat menerima',
+                        ),
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [ThousandsInputFormatter()],
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        validator: (v) {
+                          final n = parseRupiah(v ?? '');
+                          if (n == null || n <= 0) {
+                            return 'Wajib diisi, angka > 0';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _petugas,
+                        decoration: InputDecoration(
+                            label: requiredLabel('Nama Petugas')),
+                        inputFormatters: nameFormatters,
+                        textCapitalization: TextCapitalization.words,
+                        validator: (v) =>
+                            validateName(v, label: 'Nama petugas penjemput'),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _segel,
+                        decoration: const InputDecoration(
+                          labelText: 'Nomor Segel (opsional)',
+                          helperText:
+                              'Yang terbaca di kantongnya saat diterima',
+                        ),
+                        textCapitalization: TextCapitalization.characters,
+                      ),
+                      const SizedBox(height: 14),
+                      Text('Bukti Terima',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: muted)),
+                      const SizedBox(height: 8),
+                      if (_bukti == null)
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final dipilih = await pickProofPhoto(context);
+                            if (dipilih != null && mounted) {
+                              setState(() => _bukti = dipilih);
+                            }
+                          },
+                          icon:
+                              const Icon(Icons.add_a_photo_outlined, size: 18),
+                          label: const Text('Ambil Bukti Terima'),
+                        )
+                      else
+                        Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.memory(_bukti!,
+                                  width: 58, height: 58, fit: BoxFit.cover),
+                            ),
+                            const SizedBox(width: 10),
+                            TextButton(
+                              onPressed: () => setState(() => _bukti = null),
+                              child: const Text('Ganti'),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _jumlah,
-                  decoration: InputDecoration(
-                    label: requiredLabel('Jumlah Diterima'),
-                    helperText: 'Yang benar-benar dihitung saat menerima',
-                  ),
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [ThousandsInputFormatter()],
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                  validator: (v) {
-                    final n = parseRupiah(v ?? '');
-                    if (n == null || n <= 0) return 'Wajib diisi, angka > 0';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _petugas,
-                  decoration:
-                      InputDecoration(label: requiredLabel('Nama Petugas')),
-                  inputFormatters: nameFormatters,
-                  textCapitalization: TextCapitalization.words,
-                  validator: (v) =>
-                      validateName(v, label: 'Nama petugas penjemput'),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _segel,
-                  decoration: const InputDecoration(
-                    labelText: 'Nomor Segel (opsional)',
-                    helperText: 'Yang terbaca di kantongnya saat diterima',
-                  ),
-                  textCapitalization: TextCapitalization.characters,
-                ),
-                const SizedBox(height: 14),
-                Text('Bukti Terima',
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: muted)),
-                const SizedBox(height: 8),
-                if (_bukti == null)
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final dipilih = await pickProofPhoto(context);
-                      if (dipilih != null && mounted) {
-                        setState(() => _bukti = dipilih);
-                      }
-                    },
-                    icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                    label: const Text('Ambil Bukti Terima'),
-                  )
-                else
-                  Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.memory(_bukti!,
-                            width: 58, height: 58, fit: BoxFit.cover),
-                      ),
-                      const SizedBox(width: 10),
-                      TextButton(
-                        onPressed: () => setState(() => _bukti = null),
-                        child: const Text('Ganti'),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
                 ),
               ),
               const SizedBox(height: 18),

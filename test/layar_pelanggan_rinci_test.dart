@@ -27,7 +27,7 @@ void main() {
                 tiles: () => [
                   const HubMenuTile(
                     icon: Icons.savings,
-                    title: 'Setor Saldo Cash',
+                    title: 'Kelola Produk',
                     subtitle: '',
                     color: Colors.blue,
                     onTap: _kosong,
@@ -49,23 +49,23 @@ void main() {
         (tester) async {
       await tester.pumpWidget(bungkus(const {}));
       expect(find.text('Keuangan'), findsNothing);
-      expect(find.text('Setor Saldo Cash'), findsOneWidget);
+      expect(find.text('Kelola Produk'), findsOneWidget);
     });
 
     testWidgets('satu-satunya isinya dicabut: tidak tersisa apa pun',
         (tester) async {
       await tester.pumpWidget(
-          bungkus(const {'Setor Saldo Cash': TingkatAkses.tidakAda}));
+          bungkus(const {'Kelola Produk': TingkatAkses.tidakAda}));
       expect(find.text('Keuangan'), findsNothing);
-      expect(find.text('Setor Saldo Cash'), findsNothing);
+      expect(find.text('Kelola Produk'), findsNothing);
     });
 
     testWidgets('yang cuma boleh dilihat tetap tampil', (tester) async {
       // "Lihat" bukan "Tidak Ada": menunya tetap terbuka, yang dimatikan
       // cuma tombol simpannya di dalamnya.
       await tester
-          .pumpWidget(bungkus(const {'Setor Saldo Cash': TingkatAkses.lihat}));
-      expect(find.text('Setor Saldo Cash'), findsOneWidget);
+          .pumpWidget(bungkus(const {'Kelola Produk': TingkatAkses.lihat}));
+      expect(find.text('Kelola Produk'), findsOneWidget);
     });
   });
 

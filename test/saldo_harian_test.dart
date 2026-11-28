@@ -18,6 +18,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// - Saldo Petty Cash yang dipotong per hari membuat batas "maksimal
 ///   sekian" pada pencatatan pengeluaran ikut salah — kasir bisa
 ///   mencatat pengeluaran lebih besar dari uang yang ada di tangannya.
+/// Teks kode tanpa pengaruh perapian baris.
+String rapat(String s) => s.replaceAll(RegExp(r'\s+'), ' ');
+
 void main() {
   final layar =
       File('lib/screens/finance_balance_screen.dart').readAsStringSync();
@@ -94,6 +97,7 @@ void main() {
   });
 
   test('layarnya mengatakan yang sedang ditampilkan', () {
-    expect(layar, contains("_harianSaja ? 'Saldo Hari Ini' : 'Saldo Total'"));
+    expect(rapat(layar),
+        contains("_harianSaja ? 'Saldo Hari Ini' : 'Saldo Total'"));
   });
 }

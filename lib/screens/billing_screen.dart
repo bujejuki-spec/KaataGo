@@ -1,4 +1,5 @@
 import '../models/bank_account.dart';
+import '../widgets/tombol_menu_cangkang.dart';
 import '../utils/akses_menu.dart';
 import '../db/bank_account_repository.dart';
 import '../db/restaurant_repository.dart';
@@ -226,7 +227,10 @@ class _BillingScreenState extends State<BillingScreen> {
 
     return berdasarkanAkses(context, 'Tagihan Langganan', Scaffold(
       backgroundColor: KaataTheme.backgroundOf(context),
-      appBar: AppBar(title: const Text('Tagihan Langganan')),
+      appBar: AppBar(
+        leading: const TombolMenuCangkang(),
+        title: const Text('Tagihan Langganan'),
+      ),
       body: _memuat
           ? const Center(child: CircularProgressIndicator())
           : _galat != null

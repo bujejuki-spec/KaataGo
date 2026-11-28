@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../widgets/tombol_menu_cangkang.dart';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -310,6 +311,7 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen> {
   Widget _buildScaffold(BuildContext context) {
     return Scaffold(
         appBar: AppBar(
+          leading: const TombolMenuCangkang(),
           title: Text(_selecting ? '${_selected.length} dipilih' : 'Kotak Masuk'),
           actions: [
             if (_bisaMenandai && _items.isNotEmpty && !_selecting)
