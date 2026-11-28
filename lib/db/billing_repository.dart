@@ -58,9 +58,7 @@ class BillingRepository {
 
   /// Tagihan lintas resto — hanya Super Admin yang bisa membacanya.
   Future<List<BillingInvoice>> allInvoices({bool onlyOpen = false}) async {
-    var q = _client
-        .from('billing_invoices')
-        .select('*, restaurants(name)');
+    var q = _client.from('billing_invoices').select('*, restaurants(name)');
     if (onlyOpen) {
       q = q.inFilter('status', ['unpaid', 'review']);
     }
@@ -116,7 +114,8 @@ class BillingRepository {
       // bersarang, reasonPhrase — dan orang resto yang membacanya tidak
       // punya cara menemukan kalimat yang sebenarnya menjelaskan apa
       // yang salah.
-      throw Exception(_pesanGalat(e.details) ?? 'Penyedia pembayaran menolak permintaan');
+      throw Exception(
+          _pesanGalat(e.details) ?? 'Penyedia pembayaran menolak permintaan');
     }
   }
 

@@ -58,8 +58,8 @@ class BankAccountRepository {
     // membuat baris kedua yang ditolak sebagai duplikat. Dan barisnya
     // sendiri belum boleh ditulis sebelum tautannya ada — sementara
     // tautannya baru bisa dibuat sesudah barisnya jadi.
-    final baris = Map<String, dynamic>.from(
-        await _client.rpc('simpan_rekening', params: {
+    final baris =
+        Map<String, dynamic>.from(await _client.rpc('simpan_rekening', params: {
       'p_resto_id': restoId,
       'p_bank_name': rekening.bankName.trim(),
       'p_account_number': rekening.accountNumber.trim(),
@@ -103,8 +103,7 @@ class BankAccountRepository {
       // terbaca sebagai "gagal menyimpan", bukan sebagai aturan.
       await _client
           .from('resto_bank_accounts')
-          .update({'is_primary': false})
-          .eq('resto_id', restoId);
+          .update({'is_primary': false}).eq('resto_id', restoId);
     }
     await _client.from('resto_bank_accounts').upsert({
       'resto_id': restoId,

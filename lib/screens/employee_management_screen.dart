@@ -110,15 +110,22 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
               for (final r in semuaResto)
                 if (_restoSaya.contains(r.id)) r
             ];
+      // Sisi merchant: karyawan resto yang SEDANG AKTIF saja.
+      //
+      // Bukan seluruh resto yang dimiliki orangnya. Owner dua cabang
+      // yang sedang membuka cabang satu lalu melihat karyawan cabang
+      // dua di daftar yang sama tidak punya cara tahu yang mana milik
+      // mana — dan menghapus orang dari cabang yang salah tidak bisa
+      // dibatalkan.
+      //
+      // KaataGo Admin (restoId null) tidak pernah tampil di sisi
+      // merchant: ia bukan karyawan resto mana pun.
+      final aktif = auth.restoId;
       _employees = _semuaMerchant
           ? semuaKaryawan
           : [
               for (final e in semuaKaryawan)
-                // KaataGo Admin (restoId null) tidak pernah tampil di
-                // sisi merchant: ia bukan karyawan resto mana pun, dan
-                // tidak ada satu pun tindakan di sini yang berlaku
-                // padanya.
-                if (e.restoId != null && _restoSaya.contains(e.restoId)) e
+                if (e.restoId != null && e.restoId == aktif) e
             ];
       _loading = false;
     });
@@ -133,6 +140,9 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
   Future<void> _openForm({Employee? existing}) async {
     final saved = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _EmployeeFormDialog(
         existing: existing,
         restaurants: _restaurants,
@@ -145,6 +155,9 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
   Future<void> _delete(Employee e) async {
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         title: const Text('Hapus karyawan?'),
         content: Text('${e.email} akan kehilangan akses staff sepenuhnya.'),
@@ -192,7 +205,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                               'Cari nama, email, NIP, peran, atau merchant',
                           onUbah: (v) => setState(() => _cari = v),
                         ),
-                        if (_groupByResto().isEmpty)
+                        if (_terlihat.isEmpty)
                           Expanded(
                             child: Center(
                               child: Text(
@@ -206,38 +219,15 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                               child: ListView(
                                 padding: const EdgeInsets.fromLTRB(
                                     0, 8, 0, kFabSafeBottom),
-                                children: _groupByResto().entries.map((group) {
-                                  // Dibuka sendiri saat sedang mencari: yang
-                                  // mengetikkan sebuah nama ingin melihat orangnya,
-                                  // bukan nama kelompok yang harus diketuk dulu.
-                                  return Card(
-                                    margin: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 6),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: ExpansionTile(
-                                      key: PageStorageKey(
-                                          '${group.key}|${_cari.isEmpty}'),
-                                      initiallyExpanded: _cari.isNotEmpty,
-                                      leading:
-                                          const Icon(Icons.storefront_outlined),
-                                      title: Text(group.key,
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.bold)),
-                                      subtitle: Text(
-                                          '${group.value.length} karyawan'),
-                                      children: group.value
-                                          .map((e) => _EmployeeRow(
-                                                employee: e,
-                                                restoName:
-                                                    _restoName(e.restoId),
-                                                onEdit: () =>
-                                                    _openForm(existing: e),
-                                                onDelete: () => _delete(e),
-                                              ))
-                                          .toList(),
+                                children: [
+                                  for (final e in _terlihat)
+                                    _EmployeeRow(
+                                      employee: e,
+                                      restoName: _restoName(e.restoId),
+                                      onEdit: () => _openForm(existing: e),
+                                      onDelete: () => _delete(e),
                                     ),
-                                  );
-                                }).toList(),
+                                ],
                               ),
                             ),
                           ),
@@ -258,31 +248,35 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
     super.dispose();
   }
 
-  Map<String, List<Employee>> _groupByResto() {
-    final byResto = <String, List<Employee>>{};
-    for (final e in _employees) {
-      // Nama, email, NIP, peran, dan nama restonya sekaligus. Yang
-      // mencari seorang karyawan kadang cuma ingat emailnya, kadang cuma
-      // ingat dia kasir di cabang mana.
-      if (!cocokCari(_cari, [
-        e.name,
-        e.email,
-        e.nip,
-        _roleLabels[e.role] ?? e.role,
-        _restoName(e.restoId),
-      ])) {
-        continue;
-      }
-      final key = e.restoId == null ? 'KaataGo Admin' : _restoName(e.restoId);
-      byResto.putIfAbsent(key, () => []).add(e);
-    }
-    final sortedKeys = byResto.keys.toList()
-      ..sort((a, b) {
-        if (a == 'KaataGo Admin') return -1;
-        if (b == 'KaataGo Admin') return 1;
-        return a.compareTo(b);
-      });
-    return {for (final k in sortedKeys) k: byResto[k]!};
+  /// Karyawan yang terlihat — satu daftar rata, urut nama.
+  ///
+  /// Dulu dikelompokkan per merchant di balik pintu yang harus diketuk.
+  /// Di sisi merchant kelompoknya selalu satu, jadi pintunya cuma satu
+  /// ketukan tambahan menuju satu-satunya isi. Di sisi KaataGo Admin
+  /// pengelompokannya justru menyembunyikan orang yang bekerja di dua
+  /// merchant: ia muncul dua kali di dua kelompok, dan yang
+  /// mengubahnya di salah satu mengira yang lain baris orang lain.
+  ///
+  /// Nama merchantnya tetap disebut di tiap baris, jadi tidak ada
+  /// keterangan yang hilang bersama kelompoknya.
+  List<Employee> get _terlihat {
+    final hasil = [
+      for (final e in _employees)
+        // Nama, email, NIP, peran, dan nama restonya sekaligus. Yang
+        // mencari seorang karyawan kadang cuma ingat emailnya, kadang
+        // cuma ingat dia kasir di cabang mana.
+        if (cocokCari(_cari, [
+          e.name,
+          e.email,
+          e.nip,
+          _roleLabels[e.role] ?? e.role,
+          _restoName(e.restoId),
+        ]))
+          e,
+    ];
+    hasil.sort(
+        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return hasil;
   }
 }
 

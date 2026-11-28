@@ -97,6 +97,9 @@ class _TutupBukuScreenState extends State<TutupBukuScreen> {
     final catatan = TextEditingController();
     final lanjut = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (d) => AlertDialog(
         title: const Text('Tutup Buku Kemarin?'),
         content: SingleChildScrollView(
@@ -158,6 +161,9 @@ class _TutupBukuScreenState extends State<TutupBukuScreen> {
   Future<void> _bukaLagi(DailySettlement s) async {
     final yakin = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (d) => AlertDialog(
         title: const Text('Buka Kembali?'),
         content: const Text(

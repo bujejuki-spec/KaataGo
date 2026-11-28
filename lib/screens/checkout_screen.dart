@@ -119,7 +119,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     } catch (_) {}
   }
 
-
   Future<void> _muatMetodeBayar() async {
     final restoId = context.read<AuthProvider>().restoId;
     if (restoId == null) return;
@@ -219,13 +218,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         MetodeBayar.transfer => PaymentMethod.transfer,
       };
 
-  bool get _canPay => _isDineIn ? _tableNumber != null : _customerName.isNotEmpty;
+  bool get _canPay =>
+      _isDineIn ? _tableNumber != null : _customerName.isNotEmpty;
 
   /// Reopens the options popup on an existing line, so a wrong spice
   /// level or a mistaken add can be fixed without clearing the cart.
-  Future<void> _editLine(BuildContext context, CartProvider cart, CartItem item) async {
+  Future<void> _editLine(
+      BuildContext context, CartProvider cart, CartItem item) async {
     final result = await showDialog<QuantityDialogResult>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => QuantityDialog(
         showStock: true,
         product: item.product,
@@ -260,7 +264,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       body: Consumer<CartProvider>(
         builder: (context, cart, _) {
           if (cart.items.isEmpty) {
-            return const Center(child: Text('Keranjang kosong. Pilih produk dulu.'));
+            return const Center(
+                child: Text('Keranjang kosong. Pilih produk dulu.'));
           }
           // Satu gulungan untuk daftar item dan rinciannya sekaligus,
           // bukan dua bagian yang berebut tinggi lewat Expanded.
@@ -307,7 +312,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                         ],
                         selected: {_orderType},
-                        onSelectionChanged: (v) => setState(() => _orderType = v.first),
+                        onSelectionChanged: (v) =>
+                            setState(() => _orderType = v.first),
                       )
                     else
                       // Satu-satunya pilihan tetap ditulis, bukan
@@ -374,7 +380,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           labelText: 'Nama Customer',
                           prefixIcon: Icon(Icons.person_outline),
                           border: OutlineInputBorder(),
-                          helperText: 'Wajib diisi — dipanggil saat pesanan siap diambil',
+                          helperText:
+                              'Wajib diisi — dipanggil saat pesanan siap diambil',
                           counterText: '',
                         ),
                         onChanged: (_) => setState(() {}),
@@ -445,7 +452,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// panggilan jaringan baru: kasir sering bekerja dengan koneksi
   /// seadanya, dan menahan pembayaran sambil menunggu jawaban server
   /// adalah antrean yang berhenti.
-  Future<bool> _pastikanMasihAda(BuildContext context, CartProvider cart) async {
+  Future<bool> _pastikanMasihAda(
+      BuildContext context, CartProvider cart) async {
     final terbaru = context.read<ProductProvider>().products;
     if (terbaru.isEmpty) return true;
 
@@ -468,6 +476,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     await showDialog<void>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: const Icon(Icons.remove_shopping_cart_outlined,
@@ -482,7 +493,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             Text(
               'Hapus dulu dari keranjang sebelum menerima pembayaran.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context)),
+              style:
+                  TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context)),
             ),
           ],
         ),
@@ -498,7 +510,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return false;
   }
 
-  Future<void> _handlePayment(BuildContext context, CartProvider cart, PaymentMethod method) async {
+  Future<void> _handlePayment(
+      BuildContext context, CartProvider cart, PaymentMethod method) async {
     if (!_canPay) return;
     if (!await _pastikanMasihAda(context, cart)) return;
     if (!context.mounted) return;
@@ -540,6 +553,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (method == PaymentMethod.cash) {
       cashReceived = await showDialog<int>(
         context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
         builder: (_) => CashPaymentDialog(total: amount),
       );
       if (cashReceived == null || !context.mounted) {
@@ -566,8 +582,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         MaterialPageRoute(
           builder: (_) => switch (method) {
             PaymentMethod.qris => PaymentQrisScreen(amount: amount),
-            PaymentMethod.qrisStatic =>
-              PaymentQrisStatisScreen(
+            PaymentMethod.qrisStatic => PaymentQrisStatisScreen(
                   amount: amount,
                   qr: (
                     base64: _metode.qrisStatisBase64,
@@ -591,8 +606,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final tx = await cart.checkout(
       method,
       cashierLabel: auth.user?.email,
-      cashierName:
-          auth.employeeName?.isNotEmpty == true ? auth.employeeName : (auth.roleLabel ?? 'Kasir'),
+      cashierName: auth.employeeName?.isNotEmpty == true
+          ? auth.employeeName
+          : (auth.roleLabel ?? 'Kasir'),
       tableNumber: tableNumber,
       restoId: auth.restoId!,
       orderType: _orderType,

@@ -104,7 +104,8 @@ class _PaymentQrisScreenState extends State<PaymentQrisScreen> {
     final restoId = context.read<AuthProvider>().restoId;
     final charge = restoId == null
         ? null
-        : await _gateway.createCounterQris(restoId: restoId, amount: widget.amount);
+        : await _gateway.createCounterQris(
+            restoId: restoId, amount: widget.amount);
     if (!mounted) return;
     setState(() {
       _charge = charge;
@@ -141,9 +142,7 @@ class _PaymentQrisScreenState extends State<PaymentQrisScreen> {
     // sedang dia lihat, bukan di layar kasir yang membelakanginya.
     final resto = _restoId;
     if (resto != null) {
-      unawaited(_layar
-          .lunas(resto, amount: widget.amount)
-          .catchError((_) {}));
+      unawaited(_layar.lunas(resto, amount: widget.amount).catchError((_) {}));
     }
     if (mounted) Navigator.of(context).pop(true);
   }
@@ -298,12 +297,14 @@ class _WaitingLine extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text('Menunggu pembayaran…',
-                style: TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context))),
+                style: TextStyle(
+                    fontSize: 12.5, color: KaataTheme.mutedOf(context))),
           ],
         ),
         const SizedBox(height: 4),
         Text('Berlaku $m:$s',
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+            style:
+                const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
       ],
     );
   }

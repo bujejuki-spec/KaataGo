@@ -52,9 +52,7 @@ class RestoLocationField extends StatelessWidget {
     final picked = await Navigator.of(context).push<LatLng>(
       MaterialPageRoute(
         builder: (_) => _MapPickerScreen(
-          initial: _hasPoint
-              ? LatLng(latitude!, longitude!)
-              : _defaultCenter,
+          initial: _hasPoint ? LatLng(latitude!, longitude!) : _defaultCenter,
           hasPoint: _hasPoint,
         ),
       ),
@@ -120,9 +118,7 @@ class RestoLocationField extends StatelessWidget {
                     // digulir hampir selalu sedang bermaksud menggulir
                     // halamannya.
                     interactive: false,
-                    marker: _hasPoint
-                        ? LatLng(latitude!, longitude!)
-                        : null,
+                    marker: _hasPoint ? LatLng(latitude!, longitude!) : null,
                   ),
                   if (!_hasPoint)
                     Container(
@@ -164,8 +160,8 @@ class RestoLocationField extends StatelessWidget {
                   child: FilledButton.icon(
                     icon: const Icon(Icons.push_pin_outlined, size: 16),
                     label: const Text('Pilih di Peta'),
-                    style:
-                        FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(40)),
                     onPressed: () => _openPicker(context),
                   ),
                 ),

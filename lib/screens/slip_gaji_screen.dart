@@ -74,9 +74,8 @@ class _SlipGajiScreenState extends State<SlipGajiScreen> {
         mulai: p.mulai,
         akhir: p.akhir,
         email: email,
-        nama: auth.employeeName?.isNotEmpty == true
-            ? auth.employeeName!
-            : email,
+        nama:
+            auth.employeeName?.isNotEmpty == true ? auth.employeeName! : email,
       );
       final resto = await RestaurantRepository().getOnce(restoId);
       if (!mounted) return;
@@ -257,7 +256,11 @@ class _Slip extends StatelessWidget {
             true
           ),
           if (slip.potonganBpjsKesehatan > 0)
-            ('BPJS Kesehatan', '− ${rp.format(slip.potonganBpjsKesehatan)}', true),
+            (
+              'BPJS Kesehatan',
+              '− ${rp.format(slip.potonganBpjsKesehatan)}',
+              true
+            ),
           if (slip.potonganBpjsTk > 0)
             (
               'BPJS Ketenagakerjaan',

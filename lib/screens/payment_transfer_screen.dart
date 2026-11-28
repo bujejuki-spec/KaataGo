@@ -134,7 +134,8 @@ class _PaymentTransferScreenState extends State<PaymentTransferScreen> {
             ],
             const SizedBox(height: 32),
             FilledButton(
-              onPressed: r == null ? null : () => Navigator.of(context).pop(true),
+              onPressed:
+                  r == null ? null : () => Navigator.of(context).pop(true),
               child: const Text('Sudah Transfer'),
             ),
             const SizedBox(height: 8),

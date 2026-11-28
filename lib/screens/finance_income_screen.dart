@@ -193,6 +193,8 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
         .toList();
   }
 
+  static final _tglSingkat = DateFormat('d MMM', 'id_ID');
+
   static const _methodLabels = {
     'cash': 'Tunai',
     'qris': 'QRIS',
@@ -307,19 +309,21 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
               ? const Center(child: Text('Belum ada pemasukan.'))
               : Column(
                   children: [
-                    // Saringannya di ATAS kartu total, bukan di bawah:
-                    // angka besar yang berubah tanpa terlihat apa yang
-                    // mengubahnya membuat orang mengira datanya hilang.
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: SaringanPeriode(
-                        periode: _periode,
-                        onGanti: (p) => setState(() => _periode = p),
-                      ),
-                    ),
+                    // Kartu total DI ATAS, saringannya di bawah.
+                    //
+                    // Saringan bergaris yang melayang di atas blok
+                    // gradasi penuh-lebar terlihat seperti dua halaman
+                    // yang kebetulan bertumpuk. Diletakkan di bawahnya,
+                    // ia jadi baris pertama daftarnya — pola yang sama
+                    // dengan Laporan Penjualan.
+                    //
+                    // Judulnya menyebutkan periodenya, bukan "semua
+                    // waktu" yang keliru begitu disaring: angka besar
+                    // yang berubah tanpa menyebutkan sebabnya membuat
+                    // orang mengira datanya hilang.
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
                       decoration: const BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
@@ -336,9 +340,20 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
                                   color: Colors.white.withOpacity(0.85),
                                   size: 18),
                               const SizedBox(width: 6),
-                              Text('Total Pemasukan (semua waktu)',
+                              Expanded(
+                                child: Text(
+                                  _periode == null
+                                      ? 'Total Pemasukan · semua waktu'
+                                      : 'Total Pemasukan · '
+                                          '${_tglSingkat.format(_periode!.start)}'
+                                          ' – '
+                                          '${_tglSingkat.format(_periode!.end)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                      color: Colors.white.withOpacity(0.85))),
+                                      color: Colors.white.withOpacity(0.85)),
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 6),
@@ -347,7 +362,22 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
                                   fontSize: 26,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white)),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${groups.length} hari · '
+                            '${_pesananTerlihat.length} transaksi',
+                            style: TextStyle(
+                                fontSize: 12.5,
+                                color: Colors.white.withOpacity(0.8)),
+                          ),
                         ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 2),
+                      child: SaringanPeriode(
+                        periode: _periode,
+                        onGanti: (p) => setState(() => _periode = p),
                       ),
                     ),
                     Expanded(

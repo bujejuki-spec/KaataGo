@@ -11,7 +11,8 @@ import 'kode_bank.dart';
 import 'simpan_bagikan.dart';
 import 'xlsx.dart';
 
-final _rp = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+final _rp =
+    NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 final _bulanTahun = DateFormat('MMMM yyyy', 'id_ID');
 final _tglPendek = DateFormat('dd/MM/yyyy', 'id_ID');
 final _jam = DateFormat('HH:mm', 'id_ID');
@@ -102,9 +103,9 @@ Uint8List xlsxAbsensiPayroll({
         SelXlsx.teks(r.payroll.accountHolder ?? '-'),
         SelXlsx.angka(r.payroll.hariKerja),
         SelXlsx.angka(r.payroll.hadir),
-        SelXlsx.angka(double.parse(
-            r.absensi.fold<double>(0, (a, b) => a + b.lamaJam)
-                .toStringAsFixed(2))),
+        SelXlsx.angka(double.parse(r.absensi
+            .fold<double>(0, (a, b) => a + b.lamaJam)
+            .toStringAsFixed(2))),
         SelXlsx.angka(r.payroll.izin),
         SelXlsx.angka(r.payroll.sakit),
         SelXlsx.angka(r.payroll.cuti),
@@ -158,7 +159,8 @@ Uint8List xlsxAbsensiPayroll({
           SelXlsx.teks(r.payroll.nama),
           SelXlsx.teks(_tglPendek.format(a.tanggal)),
           SelXlsx.teks(a.status.label),
-          SelXlsx.teks(a.masukAt == null ? '-' : _jam.format(a.masukAt!.toWib())),
+          SelXlsx.teks(
+              a.masukAt == null ? '-' : _jam.format(a.masukAt!.toWib())),
           SelXlsx.teks(
               a.pulangAt == null ? '-' : _jam.format(a.pulangAt!.toWib())),
           // Angka, bukan "7j 45m": lembar ini dipakai menjumlah, dan
@@ -188,8 +190,28 @@ Uint8List xlsxAbsensiPayroll({
     LembarXlsx(
       nama: 'Payroll',
       baris: rekap,
-      lebarKolom: const [22, 10, 14, 10, 18, 20, 11, 8, 11, 7, 8, 7, 7, 12,
-        14, 13, 15, 15, 20, 15],
+      lebarKolom: const [
+        22,
+        10,
+        14,
+        10,
+        18,
+        20,
+        11,
+        8,
+        11,
+        7,
+        8,
+        7,
+        7,
+        12,
+        14,
+        13,
+        15,
+        15,
+        20,
+        15
+      ],
     ),
     LembarXlsx(
       nama: 'Absensi Harian',
@@ -246,11 +268,13 @@ Future<Uint8List> pdfAbsensiPayroll({
           : pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 10),
               child: pw.Text('Absensi & Payroll - $namaMerchant',
-                  style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
+                  style: const pw.TextStyle(
+                      fontSize: 9, color: PdfColors.grey600)),
             ),
       footer: (context) => pw.Align(
         alignment: pw.Alignment.centerRight,
-        child: pw.Text('Halaman ${context.pageNumber} dari ${context.pagesCount}',
+        child: pw.Text(
+            'Halaman ${context.pageNumber} dari ${context.pagesCount}',
             style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey600)),
       ),
       build: (context) => [
@@ -275,7 +299,8 @@ Future<Uint8List> pdfAbsensiPayroll({
         pw.Align(
           alignment: pw.Alignment.centerRight,
           child: pw.Text('Total gaji bersih: ${_rp.format(total)}',
-              style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+              style:
+                  pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
         ),
         pw.SizedBox(height: 18),
         pw.Text('Absensi Harian',

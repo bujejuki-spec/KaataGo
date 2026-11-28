@@ -23,20 +23,20 @@ import 'inbox_tile.dart';
 /// akses menu, yang tidak jelas jatuh ke "boleh".
 bool tileTerlihat(BuildContext context, Widget tile) {
   if (tile is HubMenuTile) {
-    return menuMerchantAktif(tile.title) &&
-        bolehLihatMenu(context, tile.title);
+    return menuMerchantAktif(tile.title) && bolehLihatMenu(context, tile.title);
   }
   if (tile is BadgedHubTile) {
-    return menuMerchantAktif(tile.title) &&
-        bolehLihatMenu(context, tile.title);
+    return menuMerchantAktif(tile.title) && bolehLihatMenu(context, tile.title);
   }
   if (tile is HubGroupTile) return tile.terlihat(context);
   return true;
 }
 
 /// Kartu yang tersisa sesudah yang dicabut dibuang, berikut jaraknya.
-List<Widget> tileTampak(BuildContext context, List<Widget> tiles) =>
-    [for (final t in tiles) if (tileTerlihat(context, t)) t];
+List<Widget> tileTampak(BuildContext context, List<Widget> tiles) => [
+      for (final t in tiles)
+        if (tileTerlihat(context, t)) t
+    ];
 
 /// Kartu yang tersisa, berikut jaraknya disisipkan SESUDAH penyaringan.
 ///
@@ -94,8 +94,7 @@ List<Widget> urutNamaMenu(List<Widget> tiles) {
   for (final t in tiles) {
     (judulTile(t) == null ? lainnya : berjudul).add(t);
   }
-  berjudul.sort((a, b) => judulTile(a)!
-      .toLowerCase()
-      .compareTo(judulTile(b)!.toLowerCase()));
+  berjudul.sort((a, b) =>
+      judulTile(a)!.toLowerCase().compareTo(judulTile(b)!.toLowerCase()));
   return [...berjudul, ...lainnya];
 }

@@ -75,126 +75,136 @@ class CartLineTile extends StatelessWidget {
       child: Container(
         color: soldOut ? KaataTheme.tintOf(context, Colors.red) : null,
         child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.product.name,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14.5,
-                            color: soldOut ? KaataTheme.onTintOf(context, Colors.red) : null,
-                            decoration:
-                                soldOut ? TextDecoration.lineThrough : null,
-                          ),
-                        ),
-                      ),
-                      if (soldOut)
-                        Container(
-                          margin: const EdgeInsets.only(left: 6),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: KaataTheme.onTintOf(context, Colors.red),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text('HABIS',
-                              style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white)),
-                        ),
-                      if (onEdit != null)
-                        Icon(Icons.edit_outlined, size: 15, color: KaataTheme.mutedOf(context)),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${currency.format(unitPrice)} / item',
-                    style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
-                  ),
-                  if (options.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        for (final option in options)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: KaataTheme.softFillOf(context),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: KaataTheme.borderOf(context)),
-                            ),
-                            child: Text(option, style: const TextStyle(fontSize: 11)),
-                          ),
-                      ],
-                    ),
-                  ],
-                  if (note.isNotEmpty) ...[
-                    const SizedBox(height: 5),
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.sticky_note_2_outlined, size: 13, color: KaataTheme.mutedOf(context)),
-                        const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            note,
+                            item.product.name,
                             style: TextStyle(
-                              fontSize: 11.5,
-                              fontStyle: FontStyle.italic,
-                              color: KaataTheme.mutedOf(context),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14.5,
+                              color: soldOut
+                                  ? KaataTheme.onTintOf(context, Colors.red)
+                                  : null,
+                              decoration:
+                                  soldOut ? TextDecoration.lineThrough : null,
                             ),
                           ),
+                        ),
+                        if (soldOut)
+                          Container(
+                            margin: const EdgeInsets.only(left: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: KaataTheme.onTintOf(context, Colors.red),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text('HABIS',
+                                style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white)),
+                          ),
+                        if (onEdit != null)
+                          Icon(Icons.edit_outlined,
+                              size: 15, color: KaataTheme.mutedOf(context)),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${currency.format(unitPrice)} / item',
+                      style: TextStyle(
+                          fontSize: 12, color: KaataTheme.mutedOf(context)),
+                    ),
+                    if (options.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          for (final option in options)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: KaataTheme.softFillOf(context),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                    color: KaataTheme.borderOf(context)),
+                              ),
+                              child: Text(option,
+                                  style: const TextStyle(fontSize: 11)),
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (note.isNotEmpty) ...[
+                      const SizedBox(height: 5),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.sticky_note_2_outlined,
+                              size: 13, color: KaataTheme.mutedOf(context)),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              note,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontStyle: FontStyle.italic,
+                                color: KaataTheme.mutedOf(context),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        _StepButton(icon: Icons.remove, onPressed: onDecrement),
+                        Container(
+                          constraints: const BoxConstraints(minWidth: 34),
+                          alignment: Alignment.center,
+                          child: Text(
+                            '${item.quantity}',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 15),
+                          ),
+                        ),
+                        _StepButton(icon: Icons.add, onPressed: onIncrement),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline, size: 20),
+                          color: Colors.red.shade400,
+                          tooltip: 'Hapus',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: onDelete,
                         ),
                       ],
                     ),
                   ],
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      _StepButton(icon: Icons.remove, onPressed: onDecrement),
-                      Container(
-                        constraints: const BoxConstraints(minWidth: 34),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '${item.quantity}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                        ),
-                      ),
-                      _StepButton(icon: Icons.add, onPressed: onIncrement),
-                      const SizedBox(width: 4),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 20),
-                        color: Colors.red.shade400,
-                        tooltip: 'Hapus',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: onDelete,
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(top: 2, right: 8),
-              child: Text(
-                currency.format(lineTotal),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 2, right: 8),
+                child: Text(
+                  currency.format(lineTotal),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 14.5),
+                ),
               ),
-            ),
-          ],
+            ],
           ),
         ),
       ),

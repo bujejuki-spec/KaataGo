@@ -26,8 +26,10 @@ class ReportRow {
 class MarketReportRepository {
   final _client = Supabase.instance.client;
 
-  Future<List<ReportRow>> topCustomers({int limit = 5}) async =>
-      _rows('report_top_customers', limit, (r) => ReportRow(
+  Future<List<ReportRow>> topCustomers({int limit = 5}) async => _rows(
+      'report_top_customers',
+      limit,
+      (r) => ReportRow(
             id: r['customer_label'] as String? ?? '',
             label: r['customer_name'] as String? ?? '',
             sublabel: r['customer_label'] as String?,
@@ -35,23 +37,29 @@ class MarketReportRepository {
             amount: (r['total_amount'] as num?)?.toInt() ?? 0,
           ));
 
-  Future<List<ReportRow>> idleCustomers({int limit = 100}) async =>
-      _rows('report_idle_customers', limit, (r) => ReportRow(
+  Future<List<ReportRow>> idleCustomers({int limit = 100}) async => _rows(
+      'report_idle_customers',
+      limit,
+      (r) => ReportRow(
             id: r['email'] as String? ?? '',
             label: r['customer_name'] as String? ?? '',
             sublabel: r['email'] as String?,
           ));
 
-  Future<List<ReportRow>> topRestos({int limit = 5}) async =>
-      _rows('report_top_restos', limit, (r) => ReportRow(
+  Future<List<ReportRow>> topRestos({int limit = 5}) async => _rows(
+      'report_top_restos',
+      limit,
+      (r) => ReportRow(
             id: r['resto_id'] as String? ?? '',
             label: r['resto_name'] as String? ?? '',
             count: (r['orders_count'] as num?)?.toInt() ?? 0,
             amount: (r['total_amount'] as num?)?.toInt() ?? 0,
           ));
 
-  Future<List<ReportRow>> idleRestos({int limit = 200}) async =>
-      _rows('report_idle_restos', limit, (r) => ReportRow(
+  Future<List<ReportRow>> idleRestos({int limit = 200}) async => _rows(
+      'report_idle_restos',
+      limit,
+      (r) => ReportRow(
             id: r['resto_id'] as String? ?? '',
             label: r['resto_name'] as String? ?? '',
             count: (r['orders_count'] as num?)?.toInt() ?? 0,

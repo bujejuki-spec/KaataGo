@@ -68,7 +68,8 @@ class _UpdateDownloadButtonState extends State<UpdateDownloadButton> {
                 ? const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: Colors.white),
                   )
                 : const Icon(Icons.download_outlined),
             label: Text(
@@ -88,7 +89,8 @@ class _UpdateDownloadButtonState extends State<UpdateDownloadButton> {
           // menjawab "masih jalan atau menggantung".
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(value: _updater.progress, minHeight: 5),
+            child:
+                LinearProgressIndicator(value: _updater.progress, minHeight: 5),
           ),
           const SizedBox(height: 4),
           Text(
@@ -111,7 +113,8 @@ class _UpdateDownloadButtonState extends State<UpdateDownloadButton> {
             ),
             child: Text(
               'Unduh lewat browser',
-              style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+              style:
+                  TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
             ),
           ),
       ],

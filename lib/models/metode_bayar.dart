@@ -109,7 +109,6 @@ class MetodeBayarMerchant {
       (qrisStatisBase64?.isNotEmpty ?? false) ||
       (qrisStatisUrl?.isNotEmpty ?? false);
 
-
   bool aktif(MetodeBayar m) => switch (m) {
         MetodeBayar.tunai => tunai,
         MetodeBayar.qrisDinamis => qrisDinamis,
@@ -117,8 +116,10 @@ class MetodeBayarMerchant {
         MetodeBayar.transfer => transfer,
       };
 
-  List<MetodeBayar> get yangAktif =>
-      [for (final m in MetodeBayar.values) if (aktif(m)) m];
+  List<MetodeBayar> get yangAktif => [
+        for (final m in MetodeBayar.values)
+          if (aktif(m)) m
+      ];
 
   MetodeBayarMerchant copyWith({
     bool? tunai,

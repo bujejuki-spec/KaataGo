@@ -139,7 +139,8 @@ class PaymentGatewayService {
   /// uji memang mustahil karena kodenya bukan QRIS asli.
   ///
   /// Ditolak server kalau kuncinya bukan kunci uji.
-  Future<String?> simulatePayment({String? orderId, String? referenceId}) async {
+  Future<String?> simulatePayment(
+      {String? orderId, String? referenceId}) async {
     try {
       final res = await _client.functions.invoke(
         'create-qris',

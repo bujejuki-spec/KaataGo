@@ -12,7 +12,8 @@ class ThousandsInputFormatter extends TextInputFormatter {
   static final _fmt = NumberFormat.decimalPattern('id_ID');
 
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
     // Price deltas may be negative (a smaller size costing less), so a
     // leading minus survives; everything else is stripped.
     final negative = newValue.text.trimLeft().startsWith('-');

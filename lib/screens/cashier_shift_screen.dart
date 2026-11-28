@@ -211,6 +211,9 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
     final rp = _rp.format(v.amount);
     final cara = await showDialog<String>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Selisih Lebih'),
         content: Text(
@@ -286,6 +289,9 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
     final rp = _rp.format(v.amount);
     final cara = await showDialog<String>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Bayar Selisih'),
         content: Text(
@@ -519,6 +525,9 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
 
     return showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         title: Text(selisih == 0 ? 'Uangnya pas' : judul),
         content: Column(
@@ -566,6 +575,9 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
     final selisih = s.difference ?? 0;
     await showDialog<void>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         title: Text(s.pas ? 'Uangnya pas' : 'Ada selisih'),
         content: Column(
@@ -636,6 +648,9 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
 
     final hasil = await showDialog<({int jumlah, String? catatan})>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         title: Text(judul),
         content: SingleChildScrollView(

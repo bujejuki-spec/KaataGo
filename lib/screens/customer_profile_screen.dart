@@ -131,10 +131,12 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                   children: [
                     CircleAvatar(
                       radius: 48,
-                      backgroundColor: KaataTheme.tintOf(context, Colors.indigo),
+                      backgroundColor:
+                          KaataTheme.tintOf(context, Colors.indigo),
                       backgroundImage: avatarImage,
                       child: avatarImage == null
-                          ? const Icon(Icons.person, size: 48, color: Colors.indigo)
+                          ? const Icon(Icons.person,
+                              size: 48, color: Colors.indigo)
                           : null,
                     ),
                     Positioned(
@@ -146,7 +148,8 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                           color: Colors.indigo,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
+                        child: const Icon(Icons.camera_alt,
+                            size: 16, color: Colors.white),
                       ),
                     ),
                     if (avatarImage != null)
@@ -164,7 +167,8 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                               color: Colors.red,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.close, size: 14, color: Colors.white),
+                            child: const Icon(Icons.close,
+                                size: 14, color: Colors.white),
                           ),
                         ),
                       ),
@@ -174,7 +178,8 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             ),
             const SizedBox(height: 8),
             const Center(
-              child: Text('Ketuk untuk ubah foto', style: TextStyle(color: Colors.grey, fontSize: 12)),
+              child: Text('Ketuk untuk ubah foto',
+                  style: TextStyle(color: Colors.grey, fontSize: 12)),
             ),
             const SizedBox(height: 24),
             const Text(

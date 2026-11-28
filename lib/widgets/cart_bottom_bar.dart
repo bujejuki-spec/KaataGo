@@ -28,7 +28,8 @@ class CartBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final empty = itemCount == 0;
 
     return Container(
@@ -49,15 +50,18 @@ class CartBottomBar extends StatelessWidget {
           curve: Curves.easeOut,
           child: empty
               ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.shopping_cart_outlined, size: 17, color: KaataTheme.mutedOf(context)),
+                      Icon(Icons.shopping_cart_outlined,
+                          size: 17, color: KaataTheme.mutedOf(context)),
                       const SizedBox(width: 8),
                       Text(
                         'Keranjang masih kosong',
-                        style: TextStyle(color: KaataTheme.mutedOf(context), fontSize: 13.5),
+                        style: TextStyle(
+                            color: KaataTheme.mutedOf(context), fontSize: 13.5),
                       ),
                     ],
                   ),
@@ -73,7 +77,9 @@ class CartBottomBar extends StatelessWidget {
                           children: [
                             Text(
                               '$itemCount item',
-                              style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: KaataTheme.mutedOf(context)),
                             ),
                             const SizedBox(height: 1),
                             Text(

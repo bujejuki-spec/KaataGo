@@ -23,8 +23,17 @@ void main() {
       final blok = layar.substring(
           layar.indexOf('Future<void> _load()'), layar.indexOf('String _restoName'));
       expect(blok, contains('auth.isSuperAdmin'));
+      // Daftar restonya masih seluruh resto miliknya — itu yang
+      // dipakai formulir untuk memilih penempatan.
       expect(blok, contains('_restoSaya.contains(r.id)'));
-      expect(blok, contains('_restoSaya.contains(e.restoId)'));
+      // Tapi daftar KARYAWANNYA sebatas resto yang SEDANG AKTIF.
+      //
+      // Owner dua cabang yang sedang membuka cabang satu lalu melihat
+      // karyawan cabang dua di daftar yang sama tidak punya cara tahu
+      // yang mana milik mana — dan menghapus orang dari cabang yang
+      // salah tidak bisa dibatalkan.
+      expect(blok, contains('e.restoId == aktif'));
+      expect(blok, contains('final aktif = auth.restoId;'));
     });
 
     test('KaataGo Admin tidak tampil di sisi merchant', () {

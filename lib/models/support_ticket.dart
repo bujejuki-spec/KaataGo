@@ -156,8 +156,7 @@ class SupportTicket {
         adminReadAt: DateTime.tryParse(map['admin_read_at']?.toString() ?? ''),
         lastReporterAt:
             DateTime.tryParse(map['last_reporter_at']?.toString() ?? ''),
-        lastAdminAt:
-            DateTime.tryParse(map['last_admin_at']?.toString() ?? ''),
+        lastAdminAt: DateTime.tryParse(map['last_admin_at']?.toString() ?? ''),
         autoClosed: map['auto_closed'] == true,
       );
 }

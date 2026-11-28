@@ -8,6 +8,9 @@ import '../widgets/dialog_actions.dart';
 Future<bool> confirmLogout(BuildContext context) async {
   final confirmed = await showDialog<bool>(
     context: context,
+    // Dialognya dibuka di navigator yang SAMA dengan yang
+    // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+    useRootNavigator: false,
     builder: (_) => AlertDialog(
       icon: const Icon(Icons.logout, size: 40, color: Colors.red),
       title: const Text('Keluar?'),

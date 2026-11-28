@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -136,10 +135,9 @@ class _QuantityDialogState extends State<QuantityDialog> {
 
   /// Sisa stok hanya untuk yang berhak melihatnya, dan hanya kalau
   /// restonya memang menghitungnya.
-  String get _stockNote =>
-      widget.showStock && widget.product.stock > 0
-          ? ' • Stok: ${widget.product.stock}'
-          : '';
+  String get _stockNote => widget.showStock && widget.product.stock > 0
+      ? ' • Stok: ${widget.product.stock}'
+      : '';
 
   @override
   void dispose() {
@@ -153,15 +151,15 @@ class _QuantityDialogState extends State<QuantityDialog> {
   /// Angka stok cuma membatasi kalau restonya memang mengisinya. Yang
   /// membiarkannya 0 bukan berarti tidak punya barang — dia cuma tidak
   /// menghitungnya, dan dulu itu membuat semua jumlah terkunci di 1.
-  int get _maxQuantity =>
-      widget.product.stock > 0 ? widget.product.stock : 999;
+  int get _maxQuantity => widget.product.stock > 0 ? widget.product.stock : 999;
 
   void _setQuantity(int value) {
     final clamped = value.clamp(1, _maxQuantity);
     setState(() {
       _quantity = clamped;
       _qtyCtrl.text = '$_quantity';
-      _qtyCtrl.selection = TextSelection.collapsed(offset: _qtyCtrl.text.length);
+      _qtyCtrl.selection =
+          TextSelection.collapsed(offset: _qtyCtrl.text.length);
     });
   }
 
@@ -288,7 +286,8 @@ class _QuantityDialogState extends State<QuantityDialog> {
                 ),
               );
             }(),
-            if (widget.product.description != null && widget.product.description!.isNotEmpty) ...[
+            if (widget.product.description != null &&
+                widget.product.description!.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
                 widget.product.description!,
@@ -302,7 +301,8 @@ class _QuantityDialogState extends State<QuantityDialog> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(group,
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, fontSize: 13)),
                 ),
                 const SizedBox(height: 4),
                 DropdownButtonFormField<String>(
@@ -311,10 +311,12 @@ class _QuantityDialogState extends State<QuantityDialog> {
                   decoration: const InputDecoration(
                     isDense: true,
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
                   items: LevelGroupRegistry.optionsOf(group)
-                      .map((opt) => DropdownMenuItem(value: opt, child: Text(opt)))
+                      .map((opt) =>
+                          DropdownMenuItem(value: opt, child: Text(opt)))
                       .toList(),
                   onChanged: (value) {
                     if (value == null) return;
@@ -350,16 +352,16 @@ class _QuantityDialogState extends State<QuantityDialog> {
                       // Yang sudah dipilih tetap bisa dilepas walau
                       // batasnya tercapai — kalau ikut mati, satu-satunya
                       // jalan mengubah pilihan adalah menutup dialognya.
-                      onSelected: _batasTercapai &&
-                              !_selectedToppings.contains(t.name)
-                          ? null
-                          : (pilih) => setState(() {
-                                if (pilih) {
-                                  _selectedToppings.add(t.name);
-                                } else {
-                                  _selectedToppings.remove(t.name);
-                                }
-                              }),
+                      onSelected:
+                          _batasTercapai && !_selectedToppings.contains(t.name)
+                              ? null
+                              : (pilih) => setState(() {
+                                    if (pilih) {
+                                      _selectedToppings.add(t.name);
+                                    } else {
+                                      _selectedToppings.remove(t.name);
+                                    }
+                                  }),
                     ),
                 ],
               ),
@@ -418,7 +420,8 @@ class _QuantityDialogState extends State<QuantityDialog> {
                     controller: _qtyCtrl,
                     textAlign: TextAlign.center,
                     keyboardType: TextInputType.number,
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                        fontSize: 20, fontWeight: FontWeight.bold),
                     decoration: const InputDecoration(border: InputBorder.none),
                     onChanged: (v) {
                       final parsed = int.tryParse(v);
@@ -439,7 +442,8 @@ class _QuantityDialogState extends State<QuantityDialog> {
                 const Text('Subtotal', style: TextStyle(fontSize: 16)),
                 Text(
                   currency.format(subtotal),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -452,12 +456,15 @@ class _QuantityDialogState extends State<QuantityDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             DialogActions(
-              confirmLabel: widget.editing ? 'Simpan Perubahan' : 'Tambah ke Keranjang',
+              confirmLabel:
+                  widget.editing ? 'Simpan Perubahan' : 'Tambah ke Keranjang',
               onConfirm: () => Navigator.of(context).pop(QuantityDialogResult(
                 quantity: _quantity,
                 selectedLevels: _selectedLevels,
                 selectedToppings: _selectedToppings.toList(),
-                notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+                notes: _notesCtrl.text.trim().isEmpty
+                    ? null
+                    : _notesCtrl.text.trim(),
               )),
               onCancel: () => Navigator.of(context).pop(),
             ),
@@ -520,8 +527,8 @@ class _KartuPromo extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           Text(promo.potongan,
-              style: const TextStyle(
-                  fontSize: 14.5, fontWeight: FontWeight.bold)),
+              style:
+                  const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
           const SizedBox(height: 3),
           Text(promo.syarat,
               style: TextStyle(fontSize: 12, color: muted, height: 1.35)),
@@ -534,8 +541,7 @@ class _KartuPromo extends StatelessWidget {
           ],
           if (promo.sampai != null) ...[
             const SizedBox(height: 4),
-            Text(promo.sampai!,
-                style: TextStyle(fontSize: 11.5, color: muted)),
+            Text(promo.sampai!, style: TextStyle(fontSize: 11.5, color: muted)),
           ],
         ],
       ),

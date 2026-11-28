@@ -157,6 +157,9 @@ class _BillingScreenState extends State<BillingScreen> {
 
     final bank = await showDialog<String>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => const _DialogPilihBank(),
     );
     if (bank == null || !mounted) return;
@@ -178,6 +181,9 @@ class _BillingScreenState extends State<BillingScreen> {
   Future<void> _bayar(BillingInvoice inv) async {
     final hasil = await showDialog<_Bukti>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _DialogBayar(
         invoice: inv,
         rekeningKaataGo:
@@ -189,14 +195,11 @@ class _BillingScreenState extends State<BillingScreen> {
     try {
       await _repo.submitPayment(
         inv.id,
-        proofBase64: hasil.foto == null
-            ? null
-            : base64Encode(hasil.foto!),
+        proofBase64: hasil.foto == null ? null : base64Encode(hasil.foto!),
         note: hasil.catatan,
       );
       if (!mounted) return;
-      showAppToast(context,
-          'Bukti terkirim. Menunggu diverifikasi KaataGo.');
+      showAppToast(context, 'Bukti terkirim. Menunggu diverifikasi KaataGo.');
       _muat();
     } catch (e) {
       if (!mounted) return;
@@ -225,75 +228,81 @@ class _BillingScreenState extends State<BillingScreen> {
     final terbuka = _tagihan.where((t) => t.open).toList();
     final lunas = _tagihan.where((t) => !t.open).toList();
 
-    return berdasarkanAkses(context, 'Tagihan Langganan', Scaffold(
-      backgroundColor: KaataTheme.backgroundOf(context),
-      appBar: AppBar(
-        leading: const TombolMenuCangkang(),
-        title: const Text('Tagihan Langganan'),
-      ),
-      body: _memuat
-          ? const Center(child: CircularProgressIndicator())
-          : _galat != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text('Gagal memuat: $_galat',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: KaataTheme.mutedOf(context))),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _muat,
-                  child: ResponsiveCenter(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                      children: [
-                        _KartuPaket(
-                          setelan: _setelan,
-                          potongan: terbuka.isEmpty
-                              ? 0
-                              : terbuka.first.discountAmount,
-                          berikutnya: _keadaan?.nextDueDate,
-                          adaTunggakan: terbuka.isNotEmpty,
+    return berdasarkanAkses(
+        context,
+        'Tagihan Langganan',
+        Scaffold(
+          backgroundColor: KaataTheme.backgroundOf(context),
+          appBar: AppBar(
+            leading: const TombolMenuCangkang(),
+            title: const Text('Tagihan Langganan'),
+          ),
+          body: _memuat
+              ? const Center(child: CircularProgressIndicator())
+              : _galat != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text('Gagal memuat: $_galat',
+                            textAlign: TextAlign.center,
+                            style:
+                                TextStyle(color: KaataTheme.mutedOf(context))),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _muat,
+                      child: ResponsiveCenter(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                          children: [
+                            _KartuPaket(
+                              setelan: _setelan,
+                              potongan: terbuka.isEmpty
+                                  ? 0
+                                  : terbuka.first.discountAmount,
+                              berikutnya: _keadaan?.nextDueDate,
+                              adaTunggakan: terbuka.isNotEmpty,
+                            ),
+                            const SizedBox(height: 18),
+                            if (terbuka.isNotEmpty) ...[
+                              const _Judul('Perlu Dibayar'),
+                              for (final t in terbuka)
+                                _KartuTagihan(
+                                  invoice: t,
+                                  menerbitkanVa: _menerbitkanVa == t.id,
+                                  onMintaVa: () => _mintaVa(t),
+                                  onBayar: bolehUbahDiSini(context)
+                                      ? () => _bayar(t)
+                                      : null,
+                                  onSimulasi: _modeUji && t.vaHidup
+                                      ? () => _simulasi(t)
+                                      : null,
+                                ),
+                              const SizedBox(height: 18),
+                            ],
+                            const _Judul('Riwayat'),
+                            if (lunas.isEmpty)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 20),
+                                child: Text('Belum ada tagihan yang selesai.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                        color: KaataTheme.mutedOf(context))),
+                              )
+                            else
+                              for (final t in lunas)
+                                _KartuTagihan(
+                                  invoice: t,
+                                  onCetak: t.status == InvoiceStatus.paid
+                                      ? () => _cetak(t)
+                                      : null,
+                                ),
+                          ],
                         ),
-                        const SizedBox(height: 18),
-                        if (terbuka.isNotEmpty) ...[
-                          const _Judul('Perlu Dibayar'),
-                          for (final t in terbuka)
-                            _KartuTagihan(
-                              invoice: t,
-                              menerbitkanVa: _menerbitkanVa == t.id,
-                              onMintaVa: () => _mintaVa(t),
-                              onBayar: bolehUbahDiSini(context)
-                                  ? () => _bayar(t)
-                                  : null,
-                              onSimulasi:
-                                  _modeUji && t.vaHidup ? () => _simulasi(t) : null,
-                            ),
-                          const SizedBox(height: 18),
-                        ],
-                        const _Judul('Riwayat'),
-                        if (lunas.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 20),
-                            child: Text('Belum ada tagihan yang selesai.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                    color: KaataTheme.mutedOf(context))),
-                          )
-                        else
-                          for (final t in lunas)
-                            _KartuTagihan(
-                              invoice: t,
-                              onCetak: t.status == InvoiceStatus.paid
-                                  ? () => _cetak(t)
-                                  : null,
-                            ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-    ));
+        ));
   }
 }
 
@@ -352,7 +361,8 @@ class _KartuPaket extends StatelessWidget {
                   color: Colors.white70, size: 18),
               const SizedBox(width: 8),
               Text(gratis ? 'Langganan' : 'Langganan Bulanan',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+                  style:
+                      const TextStyle(color: Colors.white70, fontSize: 12.5)),
             ],
           ),
           const SizedBox(height: 8),
@@ -377,8 +387,7 @@ class _KartuPaket extends StatelessWidget {
           if (!gratis && berikutnya != null) ...[
             const SizedBox(height: 10),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
                 color: Colors.white.withOpacity(0.14),
                 borderRadius: BorderRadius.circular(8),
@@ -395,8 +404,8 @@ class _KartuPaket extends StatelessWidget {
                               '${_tanggal.format(berikutnya!)}.'
                           : 'Tagihan berikutnya '
                               '${_tanggal.format(berikutnya!)}.',
-                      style: const TextStyle(
-                          color: Colors.white, fontSize: 11.5),
+                      style:
+                          const TextStyle(color: Colors.white, fontSize: 11.5),
                     ),
                   ),
                 ],
@@ -455,9 +464,7 @@ class _KartuTagihan extends StatelessWidget {
               const SizedBox(width: 7),
               Text(kInvoiceStatusLabels[invoice.status]!,
                   style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: warna)),
+                      fontSize: 12, fontWeight: FontWeight.bold, color: warna)),
               const Spacer(),
               Text(invoice.id,
                   style: TextStyle(
@@ -482,13 +489,14 @@ class _KartuTagihan extends StatelessWidget {
             const Divider(height: 14),
           ],
           Text(_rupiah.format(invoice.amount),
-              style: const TextStyle(
-                  fontSize: 19, fontWeight: FontWeight.bold)),
+              style:
+                  const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
           const SizedBox(height: 3),
           Text(
             'Periode ${_tanggal.format(invoice.periodStart)} – '
             '${_tanggal.format(invoice.periodEnd)}',
-            style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+            style:
+                TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
           ),
           Text(
             'Jatuh tempo ${_tanggal.format(invoice.dueDate)}'
@@ -560,8 +568,8 @@ class _KartuTagihan extends StatelessWidget {
               child: Text(
                 'Mode uji — Xendit berlaku seolah uangnya sudah masuk. '
                 'Tombol ini hilang sendiri saat kunci produksi dipasang.',
-                style: TextStyle(
-                    fontSize: 11, color: KaataTheme.mutedOf(context)),
+                style:
+                    TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context)),
               ),
             ),
           ],
@@ -579,9 +587,8 @@ class _KartuTagihan extends StatelessWidget {
                         height: 15,
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.account_balance_outlined, size: 18),
-                label: Text(invoice.vaHidup
-                    ? 'Ganti Bank'
-                    : 'Buat Virtual Account'),
+                label: Text(
+                    invoice.vaHidup ? 'Ganti Bank' : 'Buat Virtual Account'),
               ),
             ),
           ],
@@ -668,7 +675,8 @@ class _KartuVa extends StatelessWidget {
           Text(
             'Transfer tepat ${_rupiah.format(invoice.amount)}. Nominal yang '
             'kurang tidak melunasi tagihan.',
-            style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+            style:
+                TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
           ),
           if (invoice.vaExpiresAt != null) ...[
             const SizedBox(height: 3),
@@ -814,8 +822,7 @@ class _KartuRekeningKaataGo extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Transfer tepat sejumlah di atas supaya mudah dicocokkan.',
-            style:
-                TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context)),
+            style: TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context)),
           ),
         ],
       ),
@@ -946,8 +953,8 @@ class _DialogBayarState extends State<_DialogBayar> {
           confirmLabel: 'Kirim',
           onConfirm: _foto == null
               ? null
-              : () => Navigator.pop(
-                  context, _Bukti(_foto, _catatan.text.trim())),
+              : () =>
+                  Navigator.pop(context, _Bukti(_foto, _catatan.text.trim())),
         ),
       ],
     );

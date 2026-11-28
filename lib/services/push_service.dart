@@ -90,7 +90,9 @@ class PushService {
         _token = token;
         _lastRegistration = null;
         final last = _lastOwner;
-        if (last != null) register(email: last.$1, restoId: last.$2, role: last.$3);
+        if (last != null) {
+          register(email: last.$1, restoId: last.$2, role: last.$3);
+        }
       });
 
       FirebaseMessaging.onMessage.listen(_onForeground);
@@ -113,8 +115,7 @@ class PushService {
         // Ditunda satu frame: saat ini navigator-nya belum terpasang,
         // dan mendorong halaman ke navigator yang belum ada tidak
         // melakukan apa-apa selain menghilangkan niat orangnya.
-        WidgetsBinding.instance
-            .addPostFrameCallback((_) => _onTap(awal));
+        WidgetsBinding.instance.addPostFrameCallback((_) => _onTap(awal));
       }
 
       _ready = true;
@@ -294,6 +295,8 @@ class PushService {
   String? get tokenPreview {
     final t = _token;
     if (t == null) return null;
-    return t.length <= 16 ? t : '${t.substring(0, 8)}…${t.substring(t.length - 6)}';
+    return t.length <= 16
+        ? t
+        : '${t.substring(0, 8)}…${t.substring(t.length - 6)}';
   }
 }

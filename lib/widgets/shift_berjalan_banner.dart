@@ -166,9 +166,7 @@ class _PilMenunggu extends StatelessWidget {
           child: Text(
             'Buka shift dulu',
             style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 13),
+                color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -255,16 +253,14 @@ class _PilBerjalanState extends State<_PilBerjalan> {
                 ? 'Shift berjalan ${jamLama}j ${menitLama}m'
                 : 'Shift berjalan ${menitLama}m',
             style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 13),
+                color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
             overflow: TextOverflow.ellipsis,
           ),
         ),
         const SizedBox(width: 6),
         Text('· dibuka ${widget.jam.format(dibuka.toLocal())}',
-            style: TextStyle(
-                color: Colors.white.withOpacity(0.82), fontSize: 12)),
+            style:
+                TextStyle(color: Colors.white.withOpacity(0.82), fontSize: 12)),
       ],
     );
   }

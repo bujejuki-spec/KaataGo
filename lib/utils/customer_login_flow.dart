@@ -14,7 +14,8 @@ import '../screens/customer_profile_screen.dart';
 /// that started the login is often torn down partway through it (a
 /// logged-in customer makes RootScreen swap to CustomerHomeScreen), and
 /// a NavigatorState stays valid where that context wouldn't.
-Future<void> ensureCustomerProfile(NavigatorState navigator, String email) async {
+Future<void> ensureCustomerProfile(
+    NavigatorState navigator, String email) async {
   final existing = await CustomerProfileRepository().getOnce(email);
   if (existing != null || !navigator.mounted) return;
   await navigator.push(

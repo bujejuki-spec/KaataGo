@@ -18,7 +18,15 @@ import '../providers/auth_provider.dart';
 /// Tidak menampilkan apa pun untuk akun satu resto, karena bagi mereka
 /// tidak ada yang bisa dipilih.
 class RestoSwitcher extends StatefulWidget {
-  const RestoSwitcher({super.key});
+  /// Dipasang di atas header bergradasi merek.
+  ///
+  /// Di sana latarnya pekat, jadi putih-di-atas-putih-16% terbaca jelas.
+  /// Di sidebar cangkang latarnya permukaan biasa — dan di tema terang
+  /// tombol itu jadi putih di atas putih, yakni tidak terlihat sama
+  /// sekali. Yang mencarinya menyimpulkan merchant keduanya hilang.
+  final bool diAtasGradien;
+
+  const RestoSwitcher({super.key, this.diAtasGradien = true});
 
   @override
   State<RestoSwitcher> createState() => _RestoSwitcherState();
@@ -72,7 +80,8 @@ class _RestoSwitcherState extends State<RestoSwitcher> {
             const SizedBox(height: 4),
             Text(
               'Semua data mengikuti merchant yang dipilih',
-              style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+              style:
+                  TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
             ),
             const SizedBox(height: 10),
             for (final id in auth.restoIds)
@@ -89,7 +98,8 @@ class _RestoSwitcherState extends State<RestoSwitcher> {
                 // terbaca, dan yang punya dua cabang tidak tahu sedang
                 // membuka yang mana.
                 return Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     color: aktif
                         ? KaataTheme.brandOf(context).withOpacity(0.14)
@@ -135,12 +145,20 @@ class _RestoSwitcherState extends State<RestoSwitcher> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    if (!auth.hasMultipleRestos || auth.restoId == null) return const SizedBox.shrink();
+    if (!auth.hasMultipleRestos || auth.restoId == null) {
+      return const SizedBox.shrink();
+    }
+
+    final diGradien = widget.diAtasGradien;
+    final warnaIsi =
+        diGradien ? Colors.white : KaataTheme.brandOf(context);
 
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: EdgeInsets.only(top: diGradien ? 12 : 0),
       child: Material(
-        color: Colors.white.withOpacity(0.16),
+        color: diGradien
+            ? Colors.white.withOpacity(0.16)
+            : KaataTheme.softFillOf(context),
         borderRadius: BorderRadius.circular(999),
         child: InkWell(
           borderRadius: BorderRadius.circular(999),
@@ -150,7 +168,7 @@ class _RestoSwitcherState extends State<RestoSwitcher> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.storefront_outlined, size: 15, color: Colors.white),
+                Icon(Icons.storefront_outlined, size: 15, color: warnaIsi),
                 const SizedBox(width: 7),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 190),
@@ -158,15 +176,15 @@ class _RestoSwitcherState extends State<RestoSwitcher> {
                     _loading ? 'Memuat merchant…' : _nameOf(auth.restoId!),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: warnaIsi,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
                 const SizedBox(width: 5),
-                const Icon(Icons.expand_more, size: 17, color: Colors.white),
+                Icon(Icons.expand_more, size: 17, color: warnaIsi),
               ],
             ),
           ),

@@ -175,7 +175,8 @@ class GrafikJam extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = KaataTheme.mutedOf(context);
-    final tertinggi = perJam.isEmpty ? 0.0 : perJam.reduce((a, b) => a > b ? a : b);
+    final tertinggi =
+        perJam.isEmpty ? 0.0 : perJam.reduce((a, b) => a > b ? a : b);
     final atap = tertinggi <= 0 ? 1.0 : tertinggi * 1.15;
     final warna = KaataTheme.brandOf(context);
 
@@ -236,8 +237,8 @@ class GrafikJam extends StatelessWidget {
                 BarChartRodData(
                   toY: perJam[jam],
                   width: 7,
-                  borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(3)),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(3)),
                   color: perJam[jam] >= tertinggi && tertinggi > 0
                       ? warna
                       : warna.withOpacity(0.45),

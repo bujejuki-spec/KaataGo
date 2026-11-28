@@ -43,6 +43,9 @@ class CustomerOrderStatusScreen extends StatelessWidget {
   Future<void> _confirmEndSession(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         title: const Text('Selesaikan Sesi?'),
         content: const Text(
@@ -129,177 +132,188 @@ class CustomerOrderStatusScreen extends StatelessWidget {
     final dateFmt = DateFormat('HH:mm', 'id_ID');
 
     return StreamBuilder<List<CustomerOrder>>(
-        stream: email != null
-            ? repo.watchByCustomerEmail(email)
-            // Sesinya, ditambah yang tercatat di penyimpanan peramban —
-            // supaya memuat ulang halaman tidak menghilangkan pesanan
-            // yang sedang ditunggu.
-            : repo.watchPesananTamu(session.sessionId),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Text('Gagal memuat pesanan.\n${snapshot.error}',
-                  textAlign: TextAlign.center),
-            );
-          }
-          var orders = snapshot.data ?? [];
-          // The email stream spans every resto they've ever ordered from;
-          // this screen is about the place they're sitting in right now.
-          // (Supabase streams only take one equality filter, so the resto
-          // narrowing has to happen here.)
-          if (email != null && restoId != null) {
-            orders = orders.where((o) => o.restoId == restoId).toList();
-          }
-          if (orders.isEmpty) {
-            return const Center(child: Text('Belum ada pesanan di sesi ini.'));
-          }
-          return ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: orders.length,
-            itemBuilder: (context, index) {
-              final order = orders[index];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          // Nomor antrean harian kalau ada; potongan
-                          // UUID hanya untuk pesanan lama yang terbit
-                          // sebelum penomoran ini dipasang.
-                          Text(
-                              order.punyaNomor
-                                  ? 'Pesanan ${order.nomorTampil}'
-                                  : 'Pesanan #${order.id.substring(0, 6).toUpperCase()}',
-                              style: const TextStyle(fontWeight: FontWeight.bold)),
-                          Row(
-                            children: [
-                              Text(dateFmt.format(order.createdAt.toWib()),
-                                  style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                              // Tombol yang membuka penjelasan "tidak ada
-                              // struk" tetap tombol yang mengecewakan.
-                              // Yang batal tidak ditawari sama sekali.
-                              if (!order.dibatalkan)
+      stream: email != null
+          ? repo.watchByCustomerEmail(email)
+          // Sesinya, ditambah yang tercatat di penyimpanan peramban —
+          // supaya memuat ulang halaman tidak menghilangkan pesanan
+          // yang sedang ditunggu.
+          : repo.watchPesananTamu(session.sessionId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return Center(
+            child: Text('Gagal memuat pesanan.\n${snapshot.error}',
+                textAlign: TextAlign.center),
+          );
+        }
+        var orders = snapshot.data ?? [];
+        // The email stream spans every resto they've ever ordered from;
+        // this screen is about the place they're sitting in right now.
+        // (Supabase streams only take one equality filter, so the resto
+        // narrowing has to happen here.)
+        if (email != null && restoId != null) {
+          orders = orders.where((o) => o.restoId == restoId).toList();
+        }
+        if (orders.isEmpty) {
+          return const Center(child: Text('Belum ada pesanan di sesi ini.'));
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.all(12),
+          itemCount: orders.length,
+          itemBuilder: (context, index) {
+            final order = orders[index];
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // Nomor antrean harian kalau ada; potongan
+                        // UUID hanya untuk pesanan lama yang terbit
+                        // sebelum penomoran ini dipasang.
+                        Text(
+                            order.punyaNomor
+                                ? 'Pesanan ${order.nomorTampil}'
+                                : 'Pesanan #${order.id.substring(0, 6).toUpperCase()}',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                        Row(
+                          children: [
+                            Text(dateFmt.format(order.createdAt.toWib()),
+                                style: const TextStyle(
+                                    color: Colors.grey, fontSize: 12)),
+                            // Tombol yang membuka penjelasan "tidak ada
+                            // struk" tetap tombol yang mengecewakan.
+                            // Yang batal tidak ditawari sama sekali.
+                            if (!order.dibatalkan)
                               IconButton(
-                                icon: const Icon(Icons.receipt_long_outlined, size: 20),
+                                icon: const Icon(Icons.receipt_long_outlined,
+                                    size: 20),
                                 tooltip: 'Struk Pembayaran',
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () => Navigator.of(context).push(
                                   MaterialPageRoute(
-                                    builder: (_) => CustomerReceiptScreen(order: order),
+                                    builder: (_) =>
+                                        CustomerReceiptScreen(order: order),
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      _OrderPlaceLine(order: order),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          // Pesanan yang batal berhenti punya status
-                          // dapur.
-                          //
-                          // Kolom kitchen_status-nya memang berhenti di
-                          // nilai terakhirnya — jurnal dan riwayat butuh
-                          // itu — tapi menampilkannya apa adanya berarti
-                          // layar menyebut "Sedang Dimasak" untuk
-                          // pesanan yang sudah dibatalkan, dan pelanggan
-                          // menunggu makanan yang tidak akan datang.
-                          Icon(Icons.circle,
-                              size: 10,
-                              color: order.dibatalkan
-                                  ? KaataTheme.mutedOf(context)
-                                  : _kitchenColors[order.kitchenStatus]),
-                          const SizedBox(width: 6),
-                          Text(
-                            order.dibatalkan
-                                ? 'Dibatalkan'
-                                : _kitchenLabels[order.kitchenStatus]!,
-                            style: TextStyle(
-                              color: order.dibatalkan
-                                  ? KaataTheme.mutedOf(context)
-                                  : _kitchenColors[order.kitchenStatus],
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            switch (order.paymentStatus) {
-                              OrderPaymentStatus.paid => 'Sudah Dibayar',
-                              // Sudah disebut di sebelah kiri; diulang
-                              // dua kali berdampingan malah terbaca
-                              // seperti dua hal berbeda.
-                              OrderPaymentStatus.cancelled => '',
-                              OrderPaymentStatus.expired => 'Hangus, tidak dibayar',
-                              OrderPaymentStatus.pending => 'Menunggu Pembayaran',
-                            },
-                            style: TextStyle(
-                              color: switch (order.paymentStatus) {
-                                OrderPaymentStatus.paid => Colors.green,
-                                OrderPaymentStatus.pending => Colors.orange,
-                                _ => KaataTheme.mutedOf(context),
-                              },
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Divider(height: 16),
-                      ...order.items.map(
-                        (item) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(child: Text('${item.productName} x${item.quantity}')),
-                                  Text(currency.format(item.subtotal)),
-                                ],
-                              ),
-                              if (item.notes != null && item.notes!.isNotEmpty)
-                                Text(
-                                  item.notes!,
-                                  style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
-                                ),
-                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    _OrderPlaceLine(order: order),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        // Pesanan yang batal berhenti punya status
+                        // dapur.
+                        //
+                        // Kolom kitchen_status-nya memang berhenti di
+                        // nilai terakhirnya — jurnal dan riwayat butuh
+                        // itu — tapi menampilkannya apa adanya berarti
+                        // layar menyebut "Sedang Dimasak" untuk
+                        // pesanan yang sudah dibatalkan, dan pelanggan
+                        // menunggu makanan yang tidak akan datang.
+                        Icon(Icons.circle,
+                            size: 10,
+                            color: order.dibatalkan
+                                ? KaataTheme.mutedOf(context)
+                                : _kitchenColors[order.kitchenStatus]),
+                        const SizedBox(width: 6),
+                        Text(
+                          order.dibatalkan
+                              ? 'Dibatalkan'
+                              : _kitchenLabels[order.kitchenStatus]!,
+                          style: TextStyle(
+                            color: order.dibatalkan
+                                ? KaataTheme.mutedOf(context)
+                                : _kitchenColors[order.kitchenStatus],
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                      ),
-                      const Divider(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Total', style: TextStyle(fontWeight: FontWeight.bold)),
-                          Text(currency.format(order.total),
-                              style: const TextStyle(fontWeight: FontWeight.bold)),
-                        ],
-                      ),
-                      // Di sinilah pelanggan berada saat berubah pikiran:
-                      // beberapa menit setelah memesan, masih duduk di
-                      // restonya. Riwayat baru dibuka jauh sesudahnya.
-                      if (order.canBeCancelledByCustomer) ...[
-                        const SizedBox(height: 10),
-                        CancelOrderButton(order: order),
+                        const SizedBox(width: 12),
+                        Text(
+                          switch (order.paymentStatus) {
+                            OrderPaymentStatus.paid => 'Sudah Dibayar',
+                            // Sudah disebut di sebelah kiri; diulang
+                            // dua kali berdampingan malah terbaca
+                            // seperti dua hal berbeda.
+                            OrderPaymentStatus.cancelled => '',
+                            OrderPaymentStatus.expired =>
+                              'Hangus, tidak dibayar',
+                            OrderPaymentStatus.pending => 'Menunggu Pembayaran',
+                          },
+                          style: TextStyle(
+                            color: switch (order.paymentStatus) {
+                              OrderPaymentStatus.paid => Colors.green,
+                              OrderPaymentStatus.pending => Colors.orange,
+                              _ => KaataTheme.mutedOf(context),
+                            },
+                            fontSize: 12,
+                          ),
+                        ),
                       ],
+                    ),
+                    const Divider(height: 16),
+                    ...order.items.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                    child: Text(
+                                        '${item.productName} x${item.quantity}')),
+                                Text(currency.format(item.subtotal)),
+                              ],
+                            ),
+                            if (item.notes != null && item.notes!.isNotEmpty)
+                              Text(
+                                item.notes!,
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: KaataTheme.mutedOf(context)),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Total',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text(currency.format(order.total),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    // Di sinilah pelanggan berada saat berubah pikiran:
+                    // beberapa menit setelah memesan, masih duduk di
+                    // restonya. Riwayat baru dibuka jauh sesudahnya.
+                    if (order.canBeCancelledByCustomer) ...[
+                      const SizedBox(height: 10),
+                      CancelOrderButton(order: order),
                     ],
-                  ),
+                  ],
                 ),
-              );
-            },
-          );
-        },
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -332,7 +346,9 @@ class _OrderPlaceLine extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         _chip(
-          icon: takeAway ? Icons.shopping_bag_outlined : Icons.table_restaurant_outlined,
+          icon: takeAway
+              ? Icons.shopping_bag_outlined
+              : Icons.table_restaurant_outlined,
           text: label,
           color: takeAway ? const Color(0xFFF59E0B) : KaataTheme.brand,
         ),
@@ -346,7 +362,8 @@ class _OrderPlaceLine extends StatelessWidget {
     );
   }
 
-  Widget _chip({required IconData icon, required String text, required Color color}) {
+  Widget _chip(
+      {required IconData icon, required String text, required Color color}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -361,14 +378,14 @@ class _OrderPlaceLine extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             text,
-            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color),
+            style: TextStyle(
+                fontSize: 11.5, fontWeight: FontWeight.w600, color: color),
           ),
         ],
       ),
     );
   }
 }
-
 
 /// Nomor antrean yang sedang disiapkan di merchant ini, hari ini.
 ///

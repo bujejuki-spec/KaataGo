@@ -9,6 +9,13 @@ import 'package:pos_app/utils/absensi_export.dart';
 import 'package:pos_app/utils/kode_bank.dart';
 
 /// Absensi wajah berlokasi, dan payroll yang menghitung darinya.
+/// Teks kode tanpa pengaruh perapian baris.
+///
+/// dart format memecah dan merapatkan ekspresi panjang, dan penjaga
+/// yang mengunci tata letaknya berhenti menjaga apa pun pada perapian
+/// berikutnya — tanpa bunyi, karena yang gagal cuma pencocokan teks.
+String rapat(String s) => s.replaceAll(RegExp(r'\s+'), ' ');
+
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
 
@@ -412,7 +419,7 @@ void main() {
       expect(mesin, contains('(piksel[j] - rata) / simpangan'));
       // Lantai bawahnya menjaga gambar satu warna — tutup lensa, ruangan
       // gelap gulita — dari membagi dengan nol.
-      expect(mesin, contains('math.max(math.sqrt('));
+      expect(rapat(mesin), contains('math.max( math.sqrt('));
     });
 
     test('ukuran masukan dan panjang sidiknya sesuai modelnya', () {

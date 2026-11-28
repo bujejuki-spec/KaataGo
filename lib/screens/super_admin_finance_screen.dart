@@ -190,8 +190,8 @@ class _BillingHistoryScreenState extends State<BillingHistoryScreen> {
     // tagihan satu per satu.
     final perBulan = <String, List<BillingInvoice>>{};
     for (final i in _items) {
-      final k = DateFormat('MMMM yyyy', 'id_ID')
-          .format(i.confirmedAt ?? i.dueDate);
+      final k =
+          DateFormat('MMMM yyyy', 'id_ID').format(i.confirmedAt ?? i.dueDate);
       perBulan.putIfAbsent(k, () => []).add(i);
     }
 
@@ -275,7 +275,8 @@ class _BillingHistoryScreenState extends State<BillingHistoryScreen> {
                               ],
                             ),
                           ),
-                          for (final i in entry.value) _BarisTagihan(invoice: i),
+                          for (final i in entry.value)
+                            _BarisTagihan(invoice: i),
                           const SizedBox(height: 12),
                         ],
                       ],
@@ -321,7 +322,8 @@ class _BarisTagihan extends StatelessWidget {
                   Text(
                     '${invoice.discountName ?? 'Diskon'} '
                     '−${_rupiah.format(invoice.discountAmount)}',
-                    style: const TextStyle(fontSize: 11.5, color: Colors.orange),
+                    style:
+                        const TextStyle(fontSize: 11.5, color: Colors.orange),
                   ),
               ],
             ),
@@ -342,9 +344,8 @@ class _BarisTagihan extends StatelessWidget {
                 lewatMesin ? 'Lunas via VA' : 'Dikonfirmasi manual',
                 style: TextStyle(
                   fontSize: 10.5,
-                  color: lewatMesin
-                      ? Colors.green
-                      : KaataTheme.mutedOf(context),
+                  color:
+                      lewatMesin ? Colors.green : KaataTheme.mutedOf(context),
                 ),
               ),
             ],
@@ -407,7 +408,8 @@ class _AllRestoJournalScreenState extends State<AllRestoJournalScreen> {
         _namaResto = {for (final r in resto) r.id: r.name};
         _dibuka
           ..clear()
-          ..addAll(entries.isEmpty ? const [] : [_hari(entries.first.entryDate)]);
+          ..addAll(
+              entries.isEmpty ? const [] : [_hari(entries.first.entryDate)]);
         _memuat = false;
       });
     } catch (e) {
@@ -437,10 +439,8 @@ class _AllRestoJournalScreenState extends State<AllRestoJournalScreen> {
   /// data sama akan menyebut angka berbeda, dan yang membacanya tidak
   /// punya cara tahu mana yang benar.
   List<GlJournalEntry> _berlaku(List<GlJournalEntry> dari) {
-    final dibatalkan = dari
-        .where((e) => e.isReversal)
-        .map(_kunciPasangan)
-        .toSet();
+    final dibatalkan =
+        dari.where((e) => e.isReversal).map(_kunciPasangan).toSet();
     return dari
         .where((e) => !e.isReversal && !dibatalkan.contains(_kunciPasangan(e)))
         .toList();
@@ -589,8 +589,9 @@ class _AllRestoJournalScreenState extends State<AllRestoJournalScreen> {
                                   : _namaResto[_saring] ?? _saring!,
                               menyaring: _saring != null,
                               onUbah: _pilihResto,
-                              onHapus:
-                                  _saring == null ? null : () => setState(() => _saring = null),
+                              onHapus: _saring == null
+                                  ? null
+                                  : () => setState(() => _saring = null),
                             ),
                             const SizedBox(height: 12),
                             Row(
@@ -659,24 +660,24 @@ class _AllRestoJournalScreenState extends State<AllRestoJournalScreen> {
                               // itulah yang membuat keduanya terbaca
                               // sebagai sepasang.
                               child: ListView.builder(
-                                  padding: const EdgeInsets.fromLTRB(
-                                      14, 12, 14, 28),
-                                  itemCount: tanggal.length,
-                                  itemBuilder: (_, i) {
-                                    final hari = tanggal[i];
-                                    return _KelompokTanggal(
-                                      tanggal: hari,
-                                      entries: perTanggal[hari]!,
-                                      namaResto: _namaResto,
-                                      terbuka: _dibuka.contains(hari),
-                                      onToggle: () => setState(() {
-                                        _dibuka.contains(hari)
-                                            ? _dibuka.remove(hari)
-                                            : _dibuka.add(hari);
-                                      }),
-                                    );
-                                  },
-                                ),
+                                padding:
+                                    const EdgeInsets.fromLTRB(14, 12, 14, 28),
+                                itemCount: tanggal.length,
+                                itemBuilder: (_, i) {
+                                  final hari = tanggal[i];
+                                  return _KelompokTanggal(
+                                    tanggal: hari,
+                                    entries: perTanggal[hari]!,
+                                    namaResto: _namaResto,
+                                    terbuka: _dibuka.contains(hari),
+                                    onToggle: () => setState(() {
+                                      _dibuka.contains(hari)
+                                          ? _dibuka.remove(hari)
+                                          : _dibuka.add(hari);
+                                    }),
+                                  );
+                                },
+                              ),
                             ),
                     ),
                   ],
@@ -700,9 +701,8 @@ class _PitaSaringan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final warna = menyaring
-        ? KaataTheme.brandOf(context)
-        : KaataTheme.mutedOf(context);
+    final warna =
+        menyaring ? KaataTheme.brandOf(context) : KaataTheme.mutedOf(context);
     return InkWell(
       onTap: onUbah,
       borderRadius: BorderRadius.circular(20),
@@ -783,8 +783,7 @@ class _KelompokTanggal extends StatelessWidget {
                   ),
                   Text('${entries.length} baris',
                       style: TextStyle(
-                          fontSize: 11.5,
-                          color: KaataTheme.mutedOf(context))),
+                          fontSize: 11.5, color: KaataTheme.mutedOf(context))),
                   const SizedBox(width: 6),
                   Icon(terbuka ? Icons.expand_less : Icons.expand_more,
                       size: 20, color: KaataTheme.brandOf(context)),
@@ -903,8 +902,7 @@ class _BarisJurnal extends StatelessWidget {
                 if (entry.description != null)
                   Text(entry.description!,
                       style: TextStyle(
-                          fontSize: 11,
-                          color: KaataTheme.mutedOf(context))),
+                          fontSize: 11, color: KaataTheme.mutedOf(context))),
               ],
             ),
           ),

@@ -95,6 +95,9 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
   Future<void> _tambahAtauUbah({BankAccount? ada}) async {
     final hasil = await showDialog<BankAccount>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _DialogRekening(ada: ada),
     );
     if (hasil == null || !mounted) return;
@@ -117,7 +120,8 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
       }
       await _muat();
       if (!mounted) return;
-      showAppToast(context, ada == null ? 'Rekening ditambahkan.' : 'Tersimpan.');
+      showAppToast(
+          context, ada == null ? 'Rekening ditambahkan.' : 'Tersimpan.');
     } catch (e) {
       if (!mounted) return;
       showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
@@ -154,6 +158,9 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
 
     final yakin = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (d) => AlertDialog(
         title: const Text('Lepas Rekening?'),
         content: Text(
@@ -190,50 +197,54 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return berdasarkanAkses(context, 'Rekening Perusahaan', Scaffold(
-      appBar: AppBar(title: Text(widget.judul)),
-      floatingActionButton: _bolehUbah && bolehUbahDiSini(context)
-          ? FloatingActionButton.extended(
-              onPressed: _sibuk ? null : () => _tambahAtauUbah(),
-              icon: const Icon(Icons.add),
-              label: const Text('Tambah Rekening'),
-            )
-          : null,
-      body: _memuat
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _muat,
-              child: ResponsiveCenter(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
-                  children: [
-                    Text(
-                      'Rekening utama dipakai sebagai tujuan setoran tunai '
-                      'dan ditampilkan ke pelanggan yang membayar lewat '
-                      'transfer.',
-                      style: TextStyle(
-                          fontSize: 12.5, color: KaataTheme.mutedOf(context)),
-                    ),
-                    const SizedBox(height: 14),
-                    if (_rekening.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 28),
-                        child: Center(
-                          child: Text(
-                            'Belum ada rekening.\nTambahkan satu supaya '
-                            'setoran tunai punya tujuan.',
-                            textAlign: TextAlign.center,
-                            style:
-                                TextStyle(color: KaataTheme.mutedOf(context)),
-                          ),
+    return berdasarkanAkses(
+        context,
+        'Rekening Perusahaan',
+        Scaffold(
+          appBar: AppBar(title: Text(widget.judul)),
+          floatingActionButton: _bolehUbah && bolehUbahDiSini(context)
+              ? FloatingActionButton.extended(
+                  onPressed: _sibuk ? null : () => _tambahAtauUbah(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Tambah Rekening'),
+                )
+              : null,
+          body: _memuat
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _muat,
+                  child: ResponsiveCenter(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+                      children: [
+                        Text(
+                          'Rekening utama dipakai sebagai tujuan setoran tunai '
+                          'dan ditampilkan ke pelanggan yang membayar lewat '
+                          'transfer.',
+                          style: TextStyle(
+                              fontSize: 12.5,
+                              color: KaataTheme.mutedOf(context)),
                         ),
-                      ),
-                    for (final r in _rekening) _kartu(r),
-                  ],
+                        const SizedBox(height: 14),
+                        if (_rekening.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 28),
+                            child: Center(
+                              child: Text(
+                                'Belum ada rekening.\nTambahkan satu supaya '
+                                'setoran tunai punya tujuan.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    color: KaataTheme.mutedOf(context)),
+                              ),
+                            ),
+                          ),
+                        for (final r in _rekening) _kartu(r),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-    ));
+        ));
   }
 
   Widget _kartu(BankAccount r) {
@@ -244,9 +255,7 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
         color: KaataTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(13),
         border: Border.all(
-          color: r.isPrimary
-              ? KaataTheme.brand
-              : KaataTheme.borderOf(context),
+          color: r.isPrimary ? KaataTheme.brand : KaataTheme.borderOf(context),
           width: r.isPrimary ? 1.4 : 1,
         ),
       ),
@@ -278,16 +287,16 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
           ),
           const SizedBox(height: 4),
           Text(r.bankName,
-              style:
-                  TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context))),
+              style: TextStyle(
+                  fontSize: 12.5, color: KaataTheme.mutedOf(context))),
           Text(
             r.accountNumber,
             style: const TextStyle(
                 fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1),
           ),
           Text('a.n. ${r.accountHolder}',
-              style:
-                  TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context))),
+              style: TextStyle(
+                  fontSize: 12.5, color: KaataTheme.mutedOf(context))),
           if (_bolehUbah) ...[
             const SizedBox(height: 8),
             Wrap(

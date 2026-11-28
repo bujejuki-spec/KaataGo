@@ -2,15 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../theme.dart';
+import '../db/setelan_platform_repository.dart';
 import '../widgets/app_toast.dart';
 
-/// Nomor WhatsApp KaataGo Admin.
+/// Nomor WhatsApp KaataGo Admin — CADANGAN.
 ///
-/// Sama dengan yang tertulis di landing page. Ditulis sekali di sini
-/// dan dipakai bersama — dua nomor terpisah akan berpisah suatu saat,
-/// dan yang menemukannya adalah orang yang mengirim pesan ke nomor yang
-/// sudah tidak dipakai.
-const kWhatsAppKaataGo = '6281316090867';
+/// Yang berlaku nilai di setelan_platform, yang bisa diganti KaataGo
+/// Admin dari layar Tautan & Kontak KaataGo. Nomor yang ditulis mati di
+/// kode hanya bisa diganti dengan merilis versi baru, dan pesan dari
+/// aplikasi lama akan terus mendarat di nomor yang sudah tidak dibaca
+/// siapa pun.
+///
+/// Ini dipakai saat setelannya belum terbaca: tombol chat yang mati
+/// karena gagal memuat nomornya lebih buruk daripada nomor yang
+/// barangkali sudah tua.
+const kWhatsAppKaataGo = SetelanPlatformRepository.nomorWhatsAppBawaan;
 
 /// Alamat surel KaataGo.
 ///
@@ -40,7 +46,8 @@ Future<void> bukaWhatsAppKaataGo(BuildContext context, {String? pesan}) async {
   final teks = Uri.encodeComponent(
     pesan ?? 'Halo KaataGo, saya mau bertanya soal aplikasinya.',
   );
-  final url = Uri.parse('https://wa.me/$kWhatsAppKaataGo?text=$teks');
+  final nomor = await SetelanPlatformRepository().nomorWhatsApp();
+  final url = Uri.parse('https://wa.me/$nomor?text=$teks');
   final ok = await launchUrl(url, mode: LaunchMode.externalApplication);
   if (!ok && context.mounted) {
     AppToast.show(context, 'Tidak bisa membuka WhatsApp.', isError: true);

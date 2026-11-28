@@ -140,6 +140,9 @@ class _CustomerQrisStatisScreenState extends State<CustomerQrisStatisScreen> {
   Future<void> _tanyaKeluar() async {
     final keluar = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (d) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         icon: const Icon(Icons.receipt_long_outlined,
@@ -174,8 +177,8 @@ class _CustomerQrisStatisScreenState extends State<CustomerQrisStatisScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rp = NumberFormat.currency(
-        locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final rp =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final ref = widget.orderId.length >= 8
         ? widget.orderId.substring(0, 8).toUpperCase()
         : widget.orderId.toUpperCase();
@@ -187,164 +190,164 @@ class _CustomerQrisStatisScreenState extends State<CustomerQrisStatisScreen> {
         if (!didPop) _tanyaKeluar();
       },
       child: Scaffold(
-      appBar: AppBar(
-        title: const Text('Bayar QRIS'),
-        automaticallyImplyLeading: false,
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Nominalnya di ATAS QR-nya, dan sengaja paling besar.
-              //
-              // QR statis tidak membawa nominal: yang mengetik jumlahnya
-              // adalah pelanggan sendiri, di aplikasi banknya. Yang
-              // paling mungkin keliru bukan QR-nya melainkan angka itu.
-              Text('Yang harus dibayar',
-                  style: TextStyle(fontSize: 12.5, color: muted)),
-              const SizedBox(height: 2),
-              Text(
-                rp.format(widget.amount),
-                style: const TextStyle(
-                    fontSize: 32, fontWeight: FontWeight.bold, height: 1.1),
-              ),
-              const SizedBox(height: 4),
-              Text('Pesanan #$ref',
-                  style: TextStyle(fontSize: 12.5, color: muted)),
-              const SizedBox(height: 18),
+        appBar: AppBar(
+          title: const Text('Bayar QRIS'),
+          automaticallyImplyLeading: false,
+        ),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Nominalnya di ATAS QR-nya, dan sengaja paling besar.
+                //
+                // QR statis tidak membawa nominal: yang mengetik jumlahnya
+                // adalah pelanggan sendiri, di aplikasi banknya. Yang
+                // paling mungkin keliru bukan QR-nya melainkan angka itu.
+                Text('Yang harus dibayar',
+                    style: TextStyle(fontSize: 12.5, color: muted)),
+                const SizedBox(height: 2),
+                Text(
+                  rp.format(widget.amount),
+                  style: const TextStyle(
+                      fontSize: 32, fontWeight: FontWeight.bold, height: 1.1),
+                ),
+                const SizedBox(height: 4),
+                Text('Pesanan #$ref',
+                    style: TextStyle(fontSize: 12.5, color: muted)),
+                const SizedBox(height: 18),
 
-              if (_memuat)
-                const Padding(
-                  padding: EdgeInsets.all(28),
-                  child: CircularProgressIndicator(),
-                )
-              else if (_qr == null)
-                _Kotak(
-                  warna: Colors.red,
-                  child: Text(
-                    'QR pembayaran merchant belum terpasang. Silakan '
-                    'selesaikan pembayaran di kasir dengan menyebutkan '
-                    'nomor pesanan di atas.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: muted),
-                  ),
-                )
-              else
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: KaataTheme.borderOf(context)),
-                  ),
-                  child: SizedBox(
-                    width: 240,
-                    height: 240,
-                    child: GambarTersimpan.dariRef(
-                      _qr,
-                      ember: 'qris-statis',
-                      fit: BoxFit.contain,
-                      kosong: 'QR gagal dimuat',
+                if (_memuat)
+                  const Padding(
+                    padding: EdgeInsets.all(28),
+                    child: CircularProgressIndicator(),
+                  )
+                else if (_qr == null)
+                  _Kotak(
+                    warna: Colors.red,
+                    child: Text(
+                      'QR pembayaran merchant belum terpasang. Silakan '
+                      'selesaikan pembayaran di kasir dengan menyebutkan '
+                      'nomor pesanan di atas.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: muted),
+                    ),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: KaataTheme.borderOf(context)),
+                    ),
+                    child: SizedBox(
+                      width: 240,
+                      height: 240,
+                      child: GambarTersimpan.dariRef(
+                        _qr,
+                        ember: 'qris-statis',
+                        fit: BoxFit.contain,
+                        kosong: 'QR gagal dimuat',
+                      ),
                     ),
                   ),
-                ),
 
-              const SizedBox(height: 16),
-              HitungMundurBayar(deadline: _tenggat),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
+                HitungMundurBayar(deadline: _tenggat),
+                const SizedBox(height: 16),
 
-              if (_terkirim)
-                _Kotak(
-                  warna: Colors.green,
-                  child: Column(
-                    children: [
-                      const Icon(Icons.check_circle,
-                          color: Color(0xFF10B981), size: 28),
-                      const SizedBox(height: 8),
-                      const Text('Bukti pembayaran terkirim',
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 15)),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Pesanan kamu sudah diteruskan ke dapur. Kasir '
-                        'memastikan pembayarannya, dan statusnya berubah '
-                        'sendiri begitu dipastikan.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13, color: muted),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                _Kotak(
-                  warna: Colors.amber,
-                  child: Column(
-                    children: [
-                      Text(
-                        'Pindai QR di atas, bayar sejumlah yang tertera, '
-                        'lalu unggah bukti pembayarannya di sini. Tanpa '
-                        'bukti, pesananmu belum akan disiapkan.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13, color: muted),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          icon: _mengirim
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Colors.white),
-                                )
-                              : const Icon(Icons.upload_file, size: 18),
-                          label: Text(_mengirim
-                              ? 'Mengirim…'
-                              : 'Unggah Bukti Pembayaran'),
-                          onPressed: _mengirim ? null : _unggahBukti,
+                if (_terkirim)
+                  _Kotak(
+                    warna: Colors.green,
+                    child: Column(
+                      children: [
+                        const Icon(Icons.check_circle,
+                            color: Color(0xFF10B981), size: 28),
+                        const SizedBox(height: 8),
+                        const Text('Bukti pembayaran terkirim',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 15)),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Pesanan kamu sudah diteruskan ke dapur. Kasir '
+                          'memastikan pembayarannya, dan statusnya berubah '
+                          'sendiri begitu dipastikan.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: muted),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                  )
+                else
+                  _Kotak(
+                    warna: Colors.amber,
+                    child: Column(
+                      children: [
+                        Text(
+                          'Pindai QR di atas, bayar sejumlah yang tertera, '
+                          'lalu unggah bukti pembayarannya di sini. Tanpa '
+                          'bukti, pesananmu belum akan disiapkan.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: muted),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            icon: _mengirim
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.upload_file, size: 18),
+                            label: Text(_mengirim
+                                ? 'Mengirim…'
+                                : 'Unggah Bukti Pembayaran'),
+                            onPressed: _mengirim ? null : _unggahBukti,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                const SizedBox(height: 10),
+                // Boleh diunggah ulang. Yang salah kirim tanpa jalan
+                // membetulkan akan menghubungi kasir — dan kasir tidak
+                // punya cara memperbaikinya dari sisinya.
+                if (_terkirim)
+                  TextButton.icon(
+                    icon: const Icon(Icons.refresh, size: 16),
+                    label: const Text('Ganti bukti'),
+                    onPressed: _mengirim ? null : _unggahBukti,
+                  ),
+
+                const SizedBox(height: 14),
+                // Selesai terkunci sampai buktinya terkirim.
+                //
+                // Inilah yang dulu membuat unggahannya opsional: tombol
+                // ini memulangkan orangnya ke awal tanpa peduli buktinya
+                // sudah ada atau belum. Yang sudah membayar lalu menekan
+                // Selesai merasa urusannya tuntas — padahal kasir tidak
+                // punya satu pun bukti untuk dicocokkan, dan pesanannya
+                // menggantung sampai tenggangnya habis.
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: _terkirim
+                        ? () => Navigator.of(context).popUntil((r) => r.isFirst)
+                        : null,
+                    child: Text(_terkirim ? 'Selesai' : 'Unggah bukti dulu'),
                   ),
                 ),
-
-              const SizedBox(height: 10),
-              // Boleh diunggah ulang. Yang salah kirim tanpa jalan
-              // membetulkan akan menghubungi kasir — dan kasir tidak
-              // punya cara memperbaikinya dari sisinya.
-              if (_terkirim)
-                TextButton.icon(
-                  icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('Ganti bukti'),
-                  onPressed: _mengirim ? null : _unggahBukti,
-                ),
-
-              const SizedBox(height: 14),
-              // Selesai terkunci sampai buktinya terkirim.
-              //
-              // Inilah yang dulu membuat unggahannya opsional: tombol
-              // ini memulangkan orangnya ke awal tanpa peduli buktinya
-              // sudah ada atau belum. Yang sudah membayar lalu menekan
-              // Selesai merasa urusannya tuntas — padahal kasir tidak
-              // punya satu pun bukti untuk dicocokkan, dan pesanannya
-              // menggantung sampai tenggangnya habis.
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: _terkirim
-                      ? () => Navigator.of(context).popUntil((r) => r.isFirst)
-                      : null,
-                  child: Text(_terkirim ? 'Selesai' : 'Unggah bukti dulu'),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ),
     );
   }
 }

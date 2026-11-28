@@ -23,6 +23,9 @@ Future<void> showJournalDetail(
 }) {
   return showDialog<void>(
     context: context,
+    // Dialognya dibuka di navigator yang SAMA dengan yang
+    // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+    useRootNavigator: false,
     builder: (_) => _JournalDetailDialog(
       restoId: restoId,
       referenceId: referenceId,
@@ -65,7 +68,9 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
       final all = await GlJournalRepository().getForResto(widget.restoId);
       if (!mounted) return;
       setState(() {
-        _entries = all.where((e) => e.referenceId == widget.referenceId).toList()
+        _entries = all
+            .where((e) => e.referenceId == widget.referenceId)
+            .toList()
           ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
         _loading = false;
       });
@@ -80,7 +85,8 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final dateFmt = DateFormat('d MMM yyyy, HH:mm', 'id_ID');
 
     final debit = _entries
@@ -105,7 +111,8 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
     // dikredit. Jumlah pasangannya itulah jumlah tahapnya.
     final tahap = _entries.length ~/ 2;
     final lewatSuspense = tahap > 1 &&
-        _entries.any((e) => (e.glName ?? '').toLowerCase().contains('suspense'));
+        _entries
+            .any((e) => (e.glName ?? '').toLowerCase().contains('suspense'));
     final nilai = tahap > 0 ? debit ~/ tahap : debit;
 
     return Dialog(
@@ -125,7 +132,8 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
                     color: KaataTheme.brand.withOpacity(0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.menu_book_outlined, color: KaataTheme.brand, size: 20),
+                  child: const Icon(Icons.menu_book_outlined,
+                      color: KaataTheme.brand, size: 20),
                 ),
                 const SizedBox(width: 11),
                 Expanded(
@@ -133,10 +141,12 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(widget.title,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5)),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 15.5)),
                       if (widget.subtitle != null)
                         Text(widget.subtitle!,
-                            style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.grey)),
                     ],
                   ),
                 ),
@@ -152,7 +162,8 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
                 child: Text('Gagal memuat jurnal.\n$_error',
-                    style: TextStyle(color: KaataTheme.mutedOf(context), fontSize: 13)),
+                    style: TextStyle(
+                        color: KaataTheme.mutedOf(context), fontSize: 13)),
               )
             else if (_entries.isEmpty)
               Padding(
@@ -160,23 +171,30 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
                 child: Text(
                   'Belum ada jurnal untuk catatan ini.\n'
                   'Biasanya karena akun GL-nya belum dipetakan di Mapping GL Account.',
-                  style: TextStyle(color: KaataTheme.mutedOf(context), fontSize: 13),
+                  style: TextStyle(
+                      color: KaataTheme.mutedOf(context), fontSize: 13),
                 ),
               )
             else ...[
               Flexible(
                 child: SingleChildScrollView(
                   child: Column(
-                    children: [for (final e in _entries) _row(e, currency, dateFmt)],
+                    children: [
+                      for (final e in _entries) _row(e, currency, dateFmt)
+                    ],
                   ),
                 ),
               ),
               const Divider(height: 20),
               Row(
                 children: [
-                  Expanded(child: _totalBox('Debit', debit, const Color(0xFF4F46E5), currency)),
+                  Expanded(
+                      child: _totalBox(
+                          'Debit', debit, const Color(0xFF4F46E5), currency)),
                   const SizedBox(width: 8),
-                  Expanded(child: _totalBox('Kredit', credit, const Color(0xFF10B981), currency)),
+                  Expanded(
+                      child: _totalBox(
+                          'Kredit', credit, const Color(0xFF10B981), currency)),
                 ],
               ),
               if (lewatSuspense) ...[
@@ -196,7 +214,8 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
                 Text(
                   'Debit dan kredit belum seimbang — biasanya ada akun GL yang '
                   'belum dipetakan.',
-                  style: TextStyle(fontSize: 11.5, color: Colors.orange.shade800),
+                  style:
+                      TextStyle(fontSize: 11.5, color: Colors.orange.shade800),
                 ),
               ],
             ],
@@ -239,7 +258,8 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
             alignment: Alignment.center,
             child: Text(
               isDebit ? 'D' : 'K',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
+              style: TextStyle(
+                  fontSize: 11, fontWeight: FontWeight.bold, color: color),
             ),
           ),
           const SizedBox(width: 10),
@@ -249,13 +269,16 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
               children: [
                 Text(
                   '${e.glCode}${e.glName != null && e.glName!.isNotEmpty ? ' — ${e.glName}' : ''}',
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
                 if (e.description != null && e.description!.isNotEmpty)
                   Text(e.description!,
-                      style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context))),
+                      style: TextStyle(
+                          fontSize: 11.5, color: KaataTheme.mutedOf(context))),
                 Text(dateFmt.format(e.createdAt.toWib()),
-                    style: TextStyle(fontSize: 10.5, color: KaataTheme.mutedOf(context))),
+                    style: TextStyle(
+                        fontSize: 10.5, color: KaataTheme.mutedOf(context))),
               ],
             ),
           ),
@@ -274,7 +297,8 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
     );
   }
 
-  Widget _totalBox(String label, int value, Color color, NumberFormat currency) {
+  Widget _totalBox(
+      String label, int value, Color color, NumberFormat currency) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
@@ -284,9 +308,12 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600)),
+          Text(label,
+              style: TextStyle(
+                  fontSize: 11, color: color, fontWeight: FontWeight.w600)),
           Text(currency.format(value),
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
+              style:
+                  const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
         ],
       ),
     );

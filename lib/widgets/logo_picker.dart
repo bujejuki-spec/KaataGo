@@ -64,7 +64,9 @@ class LogoPicker extends StatelessWidget {
       children: [
         Text('Logo Merchant',
             style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w600, color: KaataTheme.mutedOf(context))),
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: KaataTheme.mutedOf(context))),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -90,7 +92,9 @@ class LogoPicker extends StatelessWidget {
                               size: 28, color: KaataTheme.mutedOf(context)),
                           const SizedBox(height: 4),
                           Text('Belum ada',
-                              style: TextStyle(fontSize: 10, color: KaataTheme.mutedOf(context))),
+                              style: TextStyle(
+                                  fontSize: 10,
+                                  color: KaataTheme.mutedOf(context))),
                         ],
                       ),
               ),
@@ -103,7 +107,9 @@ class LogoPicker extends StatelessWidget {
                   if (enabled) ...[
                     OutlinedButton.icon(
                       onPressed: () => _pick(context),
-                      icon: Icon(hasLogo ? Icons.edit_outlined : Icons.upload_outlined, size: 17),
+                      icon: Icon(
+                          hasLogo ? Icons.edit_outlined : Icons.upload_outlined,
+                          size: 17),
                       label: Text(hasLogo ? 'Ganti Logo' : 'Upload Logo'),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(42),
@@ -126,7 +132,8 @@ class LogoPicker extends StatelessWidget {
                   ] else
                     Text(
                       hasLogo ? 'Logo terpasang' : 'Belum ada logo',
-                      style: TextStyle(fontSize: 13, color: KaataTheme.mutedOf(context)),
+                      style: TextStyle(
+                          fontSize: 13, color: KaataTheme.mutedOf(context)),
                     ),
                 ],
               ),

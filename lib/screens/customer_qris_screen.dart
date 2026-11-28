@@ -174,12 +174,14 @@ class _CustomerQrisScreenState extends State<CustomerQrisScreen> {
     _poller?.cancel();
     _ticker?.cancel();
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => _OrderPlacedScreen(orderId: widget.orderId)),
+      MaterialPageRoute(
+          builder: (_) => _OrderPlacedScreen(orderId: widget.orderId)),
       (route) => route.isFirst,
     );
   }
 
-  Future<void> _downloadQr({required String qrData, required String merchantName}) async {
+  Future<void> _downloadQr(
+      {required String qrData, required String merchantName}) async {
     setState(() => _downloading = true);
     await saveQrisToGallery(
       context,
@@ -240,7 +242,8 @@ class _CustomerQrisScreenState extends State<CustomerQrisScreen> {
             .from('settings')
             .stream(primaryKey: ['resto_id']).eq('resto_id', widget.restoId),
         builder: (context, snapshot) {
-          final data = snapshot.data?.isNotEmpty == true ? snapshot.data!.first : null;
+          final data =
+              snapshot.data?.isNotEmpty == true ? snapshot.data!.first : null;
           final merchantName = data?['merchant_name'] as String? ?? 'Toko';
           final qrisId = data?['qris_id'] as String? ?? '-';
 
@@ -254,11 +257,13 @@ class _CustomerQrisScreenState extends State<CustomerQrisScreen> {
             child: Column(
               children: [
                 Text(merchantName,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
                 Text(
                   currency.format(_amount),
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      fontSize: 24, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 20),
                 if (_loadingCharge)
@@ -317,7 +322,8 @@ class _CustomerQrisScreenState extends State<CustomerQrisScreen> {
                     OutlinedButton.icon(
                       onPressed: _downloading
                           ? null
-                          : () => _downloadQr(qrData: qrData, merchantName: merchantName),
+                          : () => _downloadQr(
+                              qrData: qrData, merchantName: merchantName),
                       icon: _downloading
                           ? const SizedBox(
                               width: 16,
@@ -342,7 +348,8 @@ class _CustomerQrisScreenState extends State<CustomerQrisScreen> {
                             ? const SizedBox(
                                 width: 16,
                                 height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2))
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.science_outlined, size: 18),
                         label: const Text('Simulasikan Pembayaran'),
                         style: OutlinedButton.styleFrom(
@@ -354,7 +361,8 @@ class _CustomerQrisScreenState extends State<CustomerQrisScreen> {
                       Text(
                         'Mode uji — QR ini bukan QRIS asli dan tidak bisa dipindai',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 11, color: Colors.orange.shade800),
+                        style: TextStyle(
+                            fontSize: 11, color: Colors.orange.shade800),
                       ),
                     ],
                     // Tombol "sudah bayar" hanya ada saat belum ada
@@ -368,7 +376,8 @@ class _CustomerQrisScreenState extends State<CustomerQrisScreen> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2))
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
                             : const Text('Simulasikan: Sudah Dibayar'),
                       ),
                     ],
@@ -414,14 +423,17 @@ class _StatusLine extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text('Menunggu pembayaran…',
-                style: TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context))),
+                style: TextStyle(
+                    fontSize: 12.5, color: KaataTheme.mutedOf(context))),
           ],
         ),
         const SizedBox(height: 6),
         Text(
           'Berlaku $m:$s',
           style: const TextStyle(
-              fontSize: 13, fontWeight: FontWeight.bold, color: KaataTheme.brandDark),
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: KaataTheme.brandDark),
         ),
         const SizedBox(height: 4),
         Text(
@@ -455,7 +467,8 @@ class _OrderPlacedScreen extends StatelessWidget {
               Container(
                 width: 84,
                 height: 84,
-                decoration: const BoxDecoration(color: Colors.green, shape: BoxShape.circle),
+                decoration: const BoxDecoration(
+                    color: Colors.green, shape: BoxShape.circle),
                 child: const Icon(Icons.check, color: Colors.white, size: 48),
               ),
               const SizedBox(height: 16),
@@ -471,7 +484,8 @@ class _OrderPlacedScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               FilledButton(
-                onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
+                onPressed: () =>
+                    Navigator.of(context).popUntil((r) => r.isFirst),
                 child: const Text('Selesai'),
               ),
             ],

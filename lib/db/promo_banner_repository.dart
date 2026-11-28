@@ -55,7 +55,10 @@ class PromoBannerRepository {
   }
 
   Future<void> update(PromoBanner banner) async {
-    await _client.from('promo_banners').update(banner.toMap()).eq('id', banner.id);
+    await _client
+        .from('promo_banners')
+        .update(banner.toMap())
+        .eq('id', banner.id);
   }
 
   Future<void> setActive(String id, bool active) async {
@@ -66,7 +69,9 @@ class PromoBannerRepository {
   /// dalam keadaan setengah tersusun kalau salah satu penulisan gagal.
   Future<void> reorder(List<PromoBanner> ordered) async {
     for (var i = 0; i < ordered.length; i++) {
-      await _client.from('promo_banners').update({'sort_order': i}).eq('id', ordered[i].id);
+      await _client
+          .from('promo_banners')
+          .update({'sort_order': i}).eq('id', ordered[i].id);
     }
   }
 

@@ -147,10 +147,13 @@ class _RootScreenState extends State<RootScreen> {
     WidgetBuilder beranda,
   ) =>
       CangkangMenu(
-        namaOrang: auth.employeeName?.isNotEmpty == true
-            ? auth.employeeName!
-            : peran,
+        namaOrang:
+            auth.employeeName?.isNotEmpty == true ? auth.employeeName! : peran,
         labelPeran: peran,
+        // Tanpa aksiKepala: header hub Admin dan Kasir sudah membawa
+        // pemindah merchant, lencana paket, dan tombol tema. Menaruhnya
+        // lagi di sidebar berarti dua tempat untuk satu setelan, dan
+        // dua pemindah merchant di layar yang sama.
         menuSupport: const SupportFab(sebagaiBaris: true),
         keluar: _keluarAkun,
         beranda: beranda,
@@ -172,7 +175,9 @@ class _RootScreenState extends State<RootScreen> {
       // harus dibangun DI DALAM navigator bersarang itu, dan berandanya
       // tidak bisa membungkus dirinya sendiri dari dalam.
       _ when auth.isOwner => CangkangMenu(
-          namaOrang: auth.employeeName?.isNotEmpty == true ? auth.employeeName! : 'Owner',
+          namaOrang: auth.employeeName?.isNotEmpty == true
+              ? auth.employeeName!
+              : 'Owner',
           labelPeran: 'Owner',
           // Tiga hal yang dulu tinggal di header beranda hub.
           //
@@ -180,10 +185,16 @@ class _RootScreenState extends State<RootScreen> {
           // Tanpa dipindahkan ke sini, owner dua cabang kehilangan
           // satu-satunya cara berpindah merchant.
           aksiKepala: const [
-            RestoSwitcher(),
-            LencanaPaketAktif(),
+            // Pemindah merchant diberi tahu ia TIDAK di atas gradasi:
+            // putih-di-atas-putih di tema terang berarti tidak terlihat
+            // sama sekali.
+            RestoSwitcher(diAtasGradien: false),
             ThemeToggle(),
           ],
+          // Lencana paket di bawah barisnya, bukan menyamping —
+          // disandingkan, nama merchant yang panjang memepetnya sampai
+          // terpotong.
+          lencanaKepala: const LencanaPaketAktif(),
           menuSupport: const SupportFab(sebagaiBaris: true),
           // Keluar dipegang cangkang, bukan kartu beranda — kartunya
           // menangkap context beranda, yang mati begitu satu menu
@@ -191,7 +202,7 @@ class _RootScreenState extends State<RootScreen> {
           keluar: _keluarAkun,
           beranda: (_) => const OwnerHomeScreen(),
         ),
-      // Peran lain dibungkus cangkang yang sama.
+      // Admin dan Kasir dibungkus cangkang yang sama.
       //
       // Berandanya tetap hub masing-masing, bukan diganti layar kasir:
       // yang mereka buka pertama kali memang daftar menunya, dan
@@ -200,17 +211,19 @@ class _RootScreenState extends State<RootScreen> {
       // aksiKepala kosong: header hub mereka sudah membawa pemindah
       // merchant, lencana paket, dan tombol tema. Menaruhnya lagi di
       // sidebar berarti dua tempat untuk satu setelan.
-      _ when auth.isAdmin => _cangkang(auth, 'Admin',
-          (_) => const AdminHomeScreen()),
-      _ when auth.isKasir => _cangkang(auth, 'Kasir',
-          (_) => const KasirHomeScreen()),
+      _ when auth.isAdmin =>
+        _cangkang(auth, 'Admin', (_) => const AdminHomeScreen()),
+      _ when auth.isKasir =>
+        _cangkang(auth, 'Kasir', (_) => const KasirHomeScreen()),
       // Dapur tidak: layarnya satu antrean penuh yang dibaca dari
       // seberang ruangan, dan tidak ada menu kedua untuk dituju.
       _ when auth.isChef => const ChefHomeScreen(),
-      _ when auth.isFinance => _cangkang(auth, 'Finance',
-          (_) => const FinanceHomeScreen()),
-      _ when auth.isHr => _cangkang(auth, 'HR',
-          (_) => const HrHomeScreen()),
+      // Finance dan HR tetap bentuk lama: daftar kartu polos, tanpa
+      // sidebar. Keduanya membuka sedikit menu dan jarang berpindah di
+      // tengah pekerjaan — cangkang menambah satu lapisan untuk
+      // perpindahan yang memang tidak terjadi.
+      _ when auth.isFinance => const FinanceHomeScreen(),
+      _ when auth.isHr => const HrHomeScreen(),
       _ => null,
     };
     return home == null ? null : BillingGate(child: home);

@@ -93,6 +93,9 @@ class _TransferSaldoCashScreenState extends State<TransferSaldoCashScreen> {
     if (_restoId.isEmpty) return;
     final hasil = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) =>
           _DialogTransfer(restoId: _restoId, saldoCash: _saldo.cash),
     );
@@ -104,6 +107,9 @@ class _TransferSaldoCashScreenState extends State<TransferSaldoCashScreen> {
         NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final yakin = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (d) => AlertDialog(
         title: const Text('Batalkan perpindahan?'),
         content: Text(
@@ -364,7 +370,8 @@ class _DialogTransferState extends State<_DialogTransfer> {
         amount: parseRupiah(_nominal.text)!,
         note: _catatan.text.trim(),
         proofBase64: _bukti == null ? null : base64Encode(_bukti!),
-        createdBy: context.read<AuthProvider>().user?.email ?? 'Tidak diketahui',
+        createdBy:
+            context.read<AuthProvider>().user?.email ?? 'Tidak diketahui',
         createdAt: DateTime.now(),
       ));
       if (!mounted) return;
@@ -426,6 +433,42 @@ class _DialogTransferState extends State<_DialogTransfer> {
                     return null;
                   },
                 ),
+                const SizedBox(height: 14),
+                // Bukti transfer DI ATAS kolom catatan.
+                //
+                // Di bawahnya ia terdorong keluar layar begitu papan
+                // ketik terbuka di ponsel — dan yang tidak terlihat
+                // sama saja dengan tidak ada. Tombolnya memang sudah
+                // terpasang sejak awal, cuma di bawah lipatan.
+                //
+                // Opsionalnya ditulis terang-terangan: tombol tanpa
+                // keterangan membuat orang mengira ia wajib, lalu
+                // membatalkan pencatatan karena belum sempat memfoto.
+                Row(
+                  children: [
+                    if (_bukti != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.memory(_bukti!,
+                            width: 44, height: 44, fit: BoxFit.cover),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    OutlinedButton.icon(
+                      onPressed: _menyimpan ? null : _ambilBukti,
+                      icon: const Icon(Icons.attach_file, size: 18),
+                      label: Text(
+                          _bukti == null ? 'Bukti transfer' : 'Ganti bukti'),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _bukti == null ? 'Opsional' : 'Terlampir',
+                        style: TextStyle(fontSize: 12, color: muted),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _catatan,
@@ -433,29 +476,6 @@ class _DialogTransferState extends State<_DialogTransfer> {
                     labelText: 'Catatan (opsional)',
                     hintText: 'mis. setor ke BCA 1234',
                   ),
-                ),
-                const SizedBox(height: 14),
-                // Buktinya opsional, dan itu ditulis terang-terangan:
-                // tombol tanpa keterangan membuat orang mengira ia
-                // wajib, lalu membatalkan pencatatan karena belum
-                // sempat memfoto.
-                Row(
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _menyimpan ? null : _ambilBukti,
-                      icon: const Icon(Icons.attach_file, size: 18),
-                      label: Text(_bukti == null
-                          ? 'Lampirkan bukti'
-                          : 'Ganti bukti'),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _bukti == null ? 'Opsional' : 'Bukti terlampir',
-                        style: TextStyle(fontSize: 12, color: muted),
-                      ),
-                    ),
-                  ],
                 ),
                 const SizedBox(height: 16),
                 DialogActions(

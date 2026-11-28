@@ -47,7 +47,8 @@ class ReceiptView extends StatelessWidget {
             _dashed(),
             _row('Subtotal', currency.format(data.subtotal), soft: true),
             if ((data.serviceAmount ?? 0) > 0)
-              _row('Biaya Service', currency.format(data.serviceAmount!), soft: true),
+              _row('Biaya Service', currency.format(data.serviceAmount!),
+                  soft: true),
             if ((data.ppnAmount ?? 0) > 0)
               _row('PPN', currency.format(data.ppnAmount!), soft: true),
             _row('${data.itemCount} item', '', soft: true),
@@ -59,10 +60,16 @@ class ReceiptView extends StatelessWidget {
               children: [
                 const Text('TOTAL',
                     style: TextStyle(
-                        fontFamily: null, fontSize: 14, fontWeight: FontWeight.bold, color: _ink)),
+                        fontFamily: null,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: _ink)),
                 Text('Rp ${currency.format(data.total)}',
                     style: const TextStyle(
-                        fontFamily: null, fontSize: 20, fontWeight: FontWeight.bold, color: _ink)),
+                        fontFamily: null,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: _ink)),
               ],
             ),
             if (data.cashReceived != null) ...[
@@ -101,7 +108,8 @@ class ReceiptView extends StatelessWidget {
               Text(
                 data.inclusiveNote!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 9.5, height: 1.35, color: _inkSoft),
+                style: const TextStyle(
+                    fontSize: 9.5, height: 1.35, color: _inkSoft),
               ),
             ],
             const SizedBox(height: 14),
@@ -128,7 +136,8 @@ class ReceiptView extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: _rule),
             image: hasLogo
-                ? DecorationImage(image: MemoryImage(base64Decode(logo)), fit: BoxFit.cover)
+                ? DecorationImage(
+                    image: MemoryImage(base64Decode(logo)), fit: BoxFit.cover)
                 : null,
           ),
           child: hasLogo
@@ -140,33 +149,41 @@ class ReceiptView extends StatelessWidget {
           data.restoName,
           textAlign: TextAlign.center,
           style: const TextStyle(
-              fontFamily: null, fontSize: 17, fontWeight: FontWeight.bold, color: _ink),
+              fontFamily: null,
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: _ink),
         ),
         const SizedBox(height: 3),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('powered by', style: TextStyle(fontSize: 10, color: _inkSoft)),
+            const Text('powered by',
+                style: TextStyle(fontSize: 10, color: _inkSoft)),
             const SizedBox(width: 4),
             Image.asset('assets/icon/kaata_icon.png', width: 13, height: 13),
             const SizedBox(width: 4),
             const Text('KaataGo',
-                style: TextStyle(fontFamily: null, fontSize: 10, color: _inkSoft)),
+                style:
+                    TextStyle(fontFamily: null, fontSize: 10, color: _inkSoft)),
           ],
         ),
-        if (data.restoAddress != null && data.restoAddress!.trim().isNotEmpty) ...[
+        if (data.restoAddress != null &&
+            data.restoAddress!.trim().isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(
             data.restoAddress!,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 10.5, height: 1.4, color: _inkSoft),
+            style:
+                const TextStyle(fontSize: 10.5, height: 1.4, color: _inkSoft),
           ),
         ],
         if (data.restoPhone != null && data.restoPhone!.trim().isNotEmpty)
           Text(
             data.restoPhone!,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 10.5, height: 1.4, color: _inkSoft),
+            style:
+                const TextStyle(fontSize: 10.5, height: 1.4, color: _inkSoft),
           ),
       ],
     );
@@ -182,7 +199,8 @@ class ReceiptView extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: const TextStyle(fontSize: 12, color: _inkSoft)),
-        Text(value, style: TextStyle(fontSize: 12, color: soft ? _inkSoft : _ink)),
+        Text(value,
+            style: TextStyle(fontSize: 12, color: soft ? _inkSoft : _ink)),
       ],
     );
   }

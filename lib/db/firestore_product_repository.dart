@@ -93,7 +93,8 @@ class FirestoreProductRepository {
   }
 
   Future<List<Product>> getAllOnce(String restoId) async {
-    final rows = await _client.from('products').select().eq('resto_id', restoId);
+    final rows =
+        await _client.from('products').select().eq('resto_id', restoId);
     return rows.map((r) => Product.fromMap(r)).toList();
   }
 
@@ -139,9 +140,11 @@ class FirestoreProductRepository {
   /// barangnya di tangan, dan menolak penjualan karena angka di basis
   /// data memindahkan masalah pencatatan menjadi pelanggan yang tidak
   /// jadi dilayani.
-  Future<void> decrementStockForOrder(Map<String, int> productIdToQuantity) async {
+  Future<void> decrementStockForOrder(
+      Map<String, int> productIdToQuantity) async {
     for (final entry in productIdToQuantity.entries) {
-      await _client.rpc('decrement_stock', params: {'p_id': entry.key, 'qty': entry.value});
+      await _client.rpc('decrement_stock',
+          params: {'p_id': entry.key, 'qty': entry.value});
     }
   }
 }

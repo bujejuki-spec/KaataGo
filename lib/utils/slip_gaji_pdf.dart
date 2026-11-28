@@ -76,7 +76,8 @@ Future<Uint8List> pdfSlipGaji({
           ],
           pw.SizedBox(height: 16),
           pw.Text('Kehadiran',
-              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+              style:
+                  pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 6),
           pw.TableHelper.fromTextArray(
             headerStyle:
@@ -169,8 +170,8 @@ pw.Widget _baris(String label, String nilai) => pw.Padding(
           pw.SizedBox(
             width: 110,
             child: pw.Text(label,
-                style: const pw.TextStyle(
-                    fontSize: 10, color: PdfColors.grey700)),
+                style:
+                    const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
           ),
           pw.Expanded(
               child: pw.Text(nilai, style: const pw.TextStyle(fontSize: 10))),
@@ -191,15 +192,14 @@ pw.Widget _blok(String judul, List<(String, int)> isi) => pw.Column(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Expanded(
-                  child: pw.Text(label,
-                      style: const pw.TextStyle(fontSize: 9.5)),
+                  child:
+                      pw.Text(label, style: const pw.TextStyle(fontSize: 9.5)),
                 ),
                 pw.Text(_rp.format(nilai),
                     style: const pw.TextStyle(fontSize: 9.5)),
               ],
             ),
           ),
-        if (isi.isEmpty)
-          pw.Text('-', style: const pw.TextStyle(fontSize: 9.5)),
+        if (isi.isEmpty) pw.Text('-', style: const pw.TextStyle(fontSize: 9.5)),
       ],
     );

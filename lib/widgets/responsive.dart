@@ -85,7 +85,8 @@ class ResponsiveCenter extends StatelessWidget {
       heightFactor: 1,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: _batas),
-        child: padding == null ? child : Padding(padding: padding!, child: child),
+        child:
+            padding == null ? child : Padding(padding: padding!, child: child),
       ),
     );
   }

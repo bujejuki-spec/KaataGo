@@ -46,12 +46,14 @@ class ProductLinesSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final totalQty = lines.fold<int>(0, (sum, l) => sum + l.quantity);
 
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding:
+            EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -73,11 +75,13 @@ class ProductLinesSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(product.name,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 16)),
                         Text(
                           '$totalQty di keranjang'
                           '${lines.length > 1 ? ' · ${lines.length} varian' : ''}',
-                          style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+                          style: TextStyle(
+                              fontSize: 12, color: KaataTheme.mutedOf(context)),
                         ),
                       ],
                     ),

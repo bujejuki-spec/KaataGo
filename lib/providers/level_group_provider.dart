@@ -53,12 +53,12 @@ class LevelGroupProvider extends ChangeNotifier {
   }) async {
     if (restoId == null) return;
     await _client.from('level_groups').upsert({
-      'id': id ?? _uuid.v4(),
-      'resto_id': restoId,
-      'name': name,
-      'options': options,
-      'sort_order': id == null ? _groups.length : null,
-    }..removeWhere((_, v) => v == null));
+          'id': id ?? _uuid.v4(),
+          'resto_id': restoId,
+          'name': name,
+          'options': options,
+          'sort_order': id == null ? _groups.length : null,
+        }..removeWhere((_, v) => v == null));
     await load();
   }
 

@@ -36,6 +36,6 @@ void unduhBerkasWeb(Uint8List bytes, String namaBerkas, String tipe) {
   // sampai halamannya ditutup — dan pada layar yang menyimpan puluhan
   // QR meja sekaligus, itu puluhan salinan yang tidak pernah dipakai
   // lagi.
-  Future<void>.delayed(const Duration(seconds: 30),
-      () => html.Url.revokeObjectUrl(url));
+  Future<void>.delayed(
+      const Duration(seconds: 30), () => html.Url.revokeObjectUrl(url));
 }

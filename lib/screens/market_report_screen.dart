@@ -99,82 +99,84 @@ class _MarketReportScreenState extends State<MarketReportScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
                   children: [
                     KartuBerdampingan(kartu: [
-                    _Bagian(
-                      icon: Icons.emoji_events_outlined,
-                      warna: const Color(0xFFF59E0B),
-                      judul: 'Top 5 Pelanggan',
-                      catatan: 'Hanya pesanan yang benar-benar dibayar. '
-                          'Pesanan batal pernah ada di layar kasir, tapi '
-                          'tidak pernah jadi uang.',
-                      kosong: 'Belum ada pelanggan yang bertransaksi.',
-                      baris: _topPelanggan,
-                      nilai: (r) => _rupiah.format(r.amount),
-                      bawah: (r) => '${r.count} pesanan',
-                      berperingkat: true,
-                    ),
-                    _Bagian(
-                      icon: Icons.storefront_outlined,
-                      warna: const Color(0xFF10B981),
-                      judul: 'Top 5 Merchant',
-                      catatan: totalTop == 0
-                          ? null
-                          : 'Lima ini menyumbang ${_rupiah.format(totalTop)}.',
-                      kosong: 'Belum ada merchant yang menghasilkan.',
-                      baris: _topResto,
-                      nilai: (r) => _rupiah.format(r.amount),
-                      bawah: (r) => '${r.count} pesanan',
-                      berperingkat: true,
-                    ),
-                    _Bagian(
-                      icon: Icons.person_off_outlined,
-                      warna: const Color(0xFF6366F1),
-                      judul: 'Pelanggan Belum Pernah Memesan',
-                      catatan: 'Sudah memasang aplikasinya dan berhenti di '
-                          'situ — bagian tersulitnya sudah lewat, yang '
-                          'kurang cuma alasan untuk kembali.',
-                      kosong: 'Semua pelanggan terdaftar sudah pernah memesan.',
-                      baris: _pelangganDiam,
-                      nilai: null,
-                      bawah: (r) => r.sublabel ?? '',
-                      berperingkat: false,
-                    ),
-                    _Bagian(
-                      icon: Icons.store_mall_directory_outlined,
-                      warna: const Color(0xFFEF4444),
-                      judul: 'Merchant Belum Ada Penghasilan',
-                      catatan: 'Yang jumlah pesanannya bukan nol berarti '
-                          'sudah mencoba memakainya tapi tidak ada yang '
-                          'sampai terbayar.',
-                      kosong: 'Semua merchant sudah menghasilkan.',
-                      baris: _restoDiam,
-                      nilai: null,
-                      bawah: (r) =>
-                          r.count == 0 ? 'Belum ada pesanan' : '${r.count} pesanan terbayar',
-                      berperingkat: false,
-                      // Inilah bagian yang paling menuntut tindakan di
-                      // seluruh halaman ini: merchant yang sudah
-                      // memasang aplikasinya lalu berhenti. Menemukannya
-                      // lalu harus mencari nomornya di layar lain adalah
-                      // dua langkah yang cukup untuk membuat orang tidak
-                      // jadi menghubunginya.
-                      aksi: (r) {
-                        final telepon = _teleponResto[r.id];
-                        if (!punyaWhatsApp(telepon)) return null;
-                        return IconButton(
-                          tooltip: 'Chat WhatsApp',
-                          visualDensity: VisualDensity.compact,
-                          icon: const Icon(Icons.chat_outlined,
-                              size: 19, color: Color(0xFF25D366)),
-                          onPressed: () => bukaWhatsApp(
-                            context,
-                            telepon,
-                            pesan: 'Halo ${r.label}, saya dari KaataGo. '
-                                'Boleh dibantu kalau ada kendala memakai '
-                                'aplikasinya?',
-                          ),
-                        );
-                      },
-                    ),
+                      _Bagian(
+                        icon: Icons.emoji_events_outlined,
+                        warna: const Color(0xFFF59E0B),
+                        judul: 'Top 5 Pelanggan',
+                        catatan: 'Hanya pesanan yang benar-benar dibayar. '
+                            'Pesanan batal pernah ada di layar kasir, tapi '
+                            'tidak pernah jadi uang.',
+                        kosong: 'Belum ada pelanggan yang bertransaksi.',
+                        baris: _topPelanggan,
+                        nilai: (r) => _rupiah.format(r.amount),
+                        bawah: (r) => '${r.count} pesanan',
+                        berperingkat: true,
+                      ),
+                      _Bagian(
+                        icon: Icons.storefront_outlined,
+                        warna: const Color(0xFF10B981),
+                        judul: 'Top 5 Merchant',
+                        catatan: totalTop == 0
+                            ? null
+                            : 'Lima ini menyumbang ${_rupiah.format(totalTop)}.',
+                        kosong: 'Belum ada merchant yang menghasilkan.',
+                        baris: _topResto,
+                        nilai: (r) => _rupiah.format(r.amount),
+                        bawah: (r) => '${r.count} pesanan',
+                        berperingkat: true,
+                      ),
+                      _Bagian(
+                        icon: Icons.person_off_outlined,
+                        warna: const Color(0xFF6366F1),
+                        judul: 'Pelanggan Belum Pernah Memesan',
+                        catatan: 'Sudah memasang aplikasinya dan berhenti di '
+                            'situ — bagian tersulitnya sudah lewat, yang '
+                            'kurang cuma alasan untuk kembali.',
+                        kosong:
+                            'Semua pelanggan terdaftar sudah pernah memesan.',
+                        baris: _pelangganDiam,
+                        nilai: null,
+                        bawah: (r) => r.sublabel ?? '',
+                        berperingkat: false,
+                      ),
+                      _Bagian(
+                        icon: Icons.store_mall_directory_outlined,
+                        warna: const Color(0xFFEF4444),
+                        judul: 'Merchant Belum Ada Penghasilan',
+                        catatan: 'Yang jumlah pesanannya bukan nol berarti '
+                            'sudah mencoba memakainya tapi tidak ada yang '
+                            'sampai terbayar.',
+                        kosong: 'Semua merchant sudah menghasilkan.',
+                        baris: _restoDiam,
+                        nilai: null,
+                        bawah: (r) => r.count == 0
+                            ? 'Belum ada pesanan'
+                            : '${r.count} pesanan terbayar',
+                        berperingkat: false,
+                        // Inilah bagian yang paling menuntut tindakan di
+                        // seluruh halaman ini: merchant yang sudah
+                        // memasang aplikasinya lalu berhenti. Menemukannya
+                        // lalu harus mencari nomornya di layar lain adalah
+                        // dua langkah yang cukup untuk membuat orang tidak
+                        // jadi menghubunginya.
+                        aksi: (r) {
+                          final telepon = _teleponResto[r.id];
+                          if (!punyaWhatsApp(telepon)) return null;
+                          return IconButton(
+                            tooltip: 'Chat WhatsApp',
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.chat_outlined,
+                                size: 19, color: Color(0xFF25D366)),
+                            onPressed: () => bukaWhatsApp(
+                              context,
+                              telepon,
+                              pesan: 'Halo ${r.label}, saya dari KaataGo. '
+                                  'Boleh dibantu kalau ada kendala memakai '
+                                  'aplikasinya?',
+                            ),
+                          );
+                        },
+                      ),
                     ]),
                   ],
                 ),

@@ -139,8 +139,9 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
         1000;
   }
 
-  String _distanceText(double km) =>
-      km < 1 ? '${(km * 1000).round()} m' : '${km.toStringAsFixed(km < 10 ? 1 : 0)} km';
+  String _distanceText(double km) => km < 1
+      ? '${(km * 1000).round()} m'
+      : '${km.toStringAsFixed(km < 10 ? 1 : 0)} km';
 
   /// Yang cocok dengan pencarian, terurut dari yang paling dekat.
   ///
@@ -276,7 +277,8 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
                             _SectionHeader(
                               icon: Icons.near_me_outlined,
                               title: 'Terdekat',
-                              subtitle: 'Dalam ${_nearbyRadiusKm.round()} km dari kamu',
+                              subtitle:
+                                  'Dalam ${_nearbyRadiusKm.round()} km dari kamu',
                             ),
                             for (final r in nearby) _card(r),
                             const SizedBox(height: 18),
@@ -324,8 +326,7 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
             if (_tutup(resto)) ...[
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
                   color: Colors.red.withOpacity(0.13),
                   borderRadius: BorderRadius.circular(6),
@@ -356,8 +357,7 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
               Row(
                 children: [
                   if (_rating[resto.id]?.adaPenilaian ?? false) ...[
-                    const Icon(Icons.star,
-                        size: 13, color: Color(0xFFF59E0B)),
+                    const Icon(Icons.star, size: 13, color: Color(0xFFF59E0B)),
                     const SizedBox(width: 3),
                     Text(
                       _rating[resto.id]!.teks,
@@ -375,7 +375,8 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
                     if (km != null) const SizedBox(width: 10),
                   ],
                   if (km != null) ...[
-                    const Icon(Icons.near_me, size: 12, color: KaataTheme.brand),
+                    const Icon(Icons.near_me,
+                        size: 12, color: KaataTheme.brand),
                     const SizedBox(width: 4),
                     Text(
                       _distanceText(km),
@@ -456,12 +457,14 @@ class _SectionHeader extends StatelessWidget {
           Icon(icon, size: 17, color: KaataTheme.brand),
           const SizedBox(width: 7),
           Text(title,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              style:
+                  const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               subtitle,
-              style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+              style:
+                  TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
             ),
           ),
         ],
@@ -487,7 +490,8 @@ class _LocationNote extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.near_me_disabled_outlined, size: 18, color: Colors.orange),
+          const Icon(Icons.near_me_disabled_outlined,
+              size: 18, color: Colors.orange),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -515,7 +519,8 @@ class _EmptySearch extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.search_off, size: 52, color: KaataTheme.borderOf(context)),
+            Icon(Icons.search_off,
+                size: 52, color: KaataTheme.borderOf(context)),
             const SizedBox(height: 12),
             Text(
               'Tidak ada merchant bernama "$query".',
@@ -606,7 +611,6 @@ class _FasilitasChip extends StatelessWidget {
     );
   }
 }
-
 
 /// Membuka Info Merchant — alamat, fasilitas lengkap, jam buka, dan
 /// penilaian orang yang sudah ke sana.
@@ -713,7 +717,6 @@ class _BarisFasilitas extends StatelessWidget {
     );
   }
 }
-
 
 /// Pembungkus untuk pengujian tata letak barisan fasilitas.
 ///

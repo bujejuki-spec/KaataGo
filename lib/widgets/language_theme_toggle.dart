@@ -196,41 +196,40 @@ class TemaHeader extends StatelessWidget {
       children: [
         for (final (mode, ikon, nama) in ThemeToggle._pilihanDipakai)
           Tooltip(
-              message: context.tr(nama),
-              child: Material(
-                color: Colors.white.withOpacity(mode == terpilih ? 0.30 : 0.12),
+            message: context.tr(nama),
+            child: Material(
+              color: Colors.white.withOpacity(mode == terpilih ? 0.30 : 0.12),
+              borderRadius: BorderRadius.circular(20),
+              child: InkWell(
                 borderRadius: BorderRadius.circular(20),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () => prefs.setThemeMode(mode),
-                  child: Padding(
-                    padding: padat
-                        ? const EdgeInsets.all(7)
-                        : const EdgeInsets.symmetric(
-                            horizontal: 11, vertical: 6),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(ikon, size: padat ? 16 : 15, color: Colors.white),
-                        if (!padat) ...[
-                          const SizedBox(width: 5),
-                          Text(
-                            context.tr(nama),
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11.5,
-                              fontWeight: mode == terpilih
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
-                            ),
+                onTap: () => prefs.setThemeMode(mode),
+                child: Padding(
+                  padding: padat
+                      ? const EdgeInsets.all(7)
+                      : const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(ikon, size: padat ? 16 : 15, color: Colors.white),
+                      if (!padat) ...[
+                        const SizedBox(width: 5),
+                        Text(
+                          context.tr(nama),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: mode == terpilih
+                                ? FontWeight.bold
+                                : FontWeight.w500,
                           ),
-                        ],
+                        ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
               ),
             ),
+          ),
       ],
     );
   }
@@ -255,7 +254,8 @@ class LanguageThemeSection extends StatelessWidget {
       children: [
         if (kLanguageSwitcherEnabled) ...[
           Text(context.tr('Bahasa'),
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              style:
+                  const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
           const SizedBox(height: 8),
           const LanguageToggle(),
           const SizedBox(height: 18),
@@ -294,6 +294,9 @@ class AppearanceIconButton extends StatelessWidget {
 Future<void> showAppearanceDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
+    // Dialognya dibuka di navigator yang SAMA dengan yang
+    // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+    useRootNavigator: false,
     builder: (dialogContext) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(dialogContext.tr('Tampilan'),

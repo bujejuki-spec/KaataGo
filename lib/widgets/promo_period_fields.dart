@@ -79,7 +79,8 @@ class PromoPeriodFields extends StatelessWidget {
                 value: startsOn == null ? 'Sekarang' : fmt.format(startsOn!),
                 enabled: enabled,
                 onTap: () => _pickStart(context),
-                onClear: startsOn == null ? null : () => onChanged(null, endsOn),
+                onClear:
+                    startsOn == null ? null : () => onChanged(null, endsOn),
               ),
             ),
             const SizedBox(width: 10),
@@ -89,7 +90,8 @@ class PromoPeriodFields extends StatelessWidget {
                 value: endsOn == null ? 'Tanpa batas' : fmt.format(endsOn!),
                 enabled: enabled,
                 onTap: () => _pickEnd(context),
-                onClear: endsOn == null ? null : () => onChanged(startsOn, null),
+                onClear:
+                    endsOn == null ? null : () => onChanged(startsOn, null),
               ),
             ),
           ],

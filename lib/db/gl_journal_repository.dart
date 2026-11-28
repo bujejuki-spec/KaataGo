@@ -50,8 +50,7 @@ class GlJournalRepository {
     return rows.map((r) => GlJournalEntry.fromMap(r)).toList();
   }
 
-  static String _tanggal(DateTime t) =>
-      '${t.year.toString().padLeft(4, '0')}-'
+  static String _tanggal(DateTime t) => '${t.year.toString().padLeft(4, '0')}-'
       '${t.month.toString().padLeft(2, '0')}-'
       '${t.day.toString().padLeft(2, '0')}';
 }

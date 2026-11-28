@@ -82,6 +82,9 @@ class _FinanceGatewaySettlementScreenState
   Future<void> _add() async {
     final saved = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _AddSettlementDialog(restoId: _restoId),
     );
     if (saved == true) _load();

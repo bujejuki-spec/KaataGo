@@ -59,14 +59,18 @@ class TableSessionProvider extends ChangeNotifier {
   bool enteredViaQr = false;
 
   bool get hasActiveTable =>
-      restoId != null && tableNumber != null && sessionId != null && sessionActive;
+      restoId != null &&
+      tableNumber != null &&
+      sessionId != null &&
+      sessionActive;
 
   /// True once a resto is picked, with or without a table number yet —
   /// covers both entry paths (QR scan, which always has a table; or
   /// picking from the restaurant list, which doesn't until checkout).
   /// [CustomerHomeScreen] gates browsing on this instead of
   /// [hasActiveTable], so browsing-without-a-table works.
-  bool get hasActiveResto => restoId != null && sessionId != null && sessionActive;
+  bool get hasActiveResto =>
+      restoId != null && sessionId != null && sessionActive;
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -76,7 +80,9 @@ class TableSessionProvider extends ChangeNotifier {
       // Upgrading from a build that stored this as an int — carry the
       // value over once, then drop the old key.
       tableNumber = prefs.getInt(_kLegacyTableNumberInt)?.toString();
-      if (tableNumber != null) await prefs.setString(_kTableNumber, tableNumber!);
+      if (tableNumber != null) {
+        await prefs.setString(_kTableNumber, tableNumber!);
+      }
       await prefs.remove(_kLegacyTableNumberInt);
     }
     sessionId = prefs.getString(_kSessionId);
@@ -116,7 +122,8 @@ class TableSessionProvider extends ChangeNotifier {
     // "Pesanan Saya" watcher) sees this session as active again. Skipped
     // silently if offline.
     _sessionRepo
-        .upsertActive(sessionId: sessionId!, restoId: restoId, tableNumber: table)
+        .upsertActive(
+            sessionId: sessionId!, restoId: restoId, tableNumber: table)
         .catchError((_) {});
   }
 

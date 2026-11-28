@@ -95,7 +95,8 @@ class CustomerOrder {
   /// supabase/orders_gl_code.sql.
   final String? glCode;
   final String? tableNumber;
-  final String? sessionId; // groups a customer's orders after scanning a table QR
+  final String?
+      sessionId; // groups a customer's orders after scanning a table QR
   final KitchenStatus kitchenStatus;
 
   /// Nomor baris [items] yang sudah dicentang selesai oleh dapur.

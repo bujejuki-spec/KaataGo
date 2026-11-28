@@ -105,6 +105,9 @@ class _PayrollScreenState extends State<PayrollScreen> {
   Future<void> _ubahAturan() async {
     final hasil = await showDialog<AturanGaji>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _DialogAturan(awal: _aturan),
     );
     if (hasil == null || !mounted) return;
@@ -121,6 +124,9 @@ class _PayrollScreenState extends State<PayrollScreen> {
   Future<void> _ubahGaji(BarisPayroll baris) async {
     final hasil = await showDialog<GajiKaryawan>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _DialogGaji(awal: baris),
     );
     if (hasil == null || !mounted) return;

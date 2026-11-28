@@ -80,8 +80,9 @@ class BarisAbsensi {
   bool get sudahPulang => pulangAt != null;
 
   /// Berapa lama di tempat kerja, atau null kalau belum pulang.
-  Duration? get lama =>
-      masukAt == null || pulangAt == null ? null : pulangAt!.difference(masukAt!);
+  Duration? get lama => masukAt == null || pulangAt == null
+      ? null
+      : pulangAt!.difference(masukAt!);
 
   /// "7j 45m", atau null kalau belum pulang.
   ///

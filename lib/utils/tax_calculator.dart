@@ -61,7 +61,8 @@ TaxBreakdown calculateCharges({
   var ppn = 0;
 
   for (final line in lines) {
-    final s = (!line.serviceExempt && serviceApplies) ? servicePercent / 100 : 0.0;
+    final s =
+        (!line.serviceExempt && serviceApplies) ? servicePercent / 100 : 0.0;
     final v = line.ppnExempt ? 0.0 : ppnPercent / 100;
 
     final lineService = (line.baseTotal * s).round();
@@ -72,7 +73,8 @@ TaxBreakdown calculateCharges({
     ppn += linePpn;
   }
 
-  return TaxBreakdown(base: base, service: service, ppn: ppn, total: base + service + ppn);
+  return TaxBreakdown(
+      base: base, service: service, ppn: ppn, total: base + service + ppn);
 }
 
 /// The price shown on the menu: the original price plus PPN only.
@@ -80,14 +82,16 @@ TaxBreakdown calculateCharges({
 /// Service is deliberately left out — it's a per-bill charge that only
 /// applies to Dine In, and baking it into the menu would mean the same
 /// dish showing two different prices depending on how it's ordered.
-int menuPrice(int basePrice, {required double ppnPercent, bool ppnExempt = false}) {
+int menuPrice(int basePrice,
+    {required double ppnPercent, bool ppnExempt = false}) {
   if (ppnExempt || ppnPercent <= 0) return basePrice;
   return (basePrice * (1 + ppnPercent / 100)).round();
 }
 
 /// Note shown next to menu prices, or null when there's nothing to say.
-String? menuPriceNote(double ppnPercent) =>
-    ppnPercent > 0 ? 'Harga sudah termasuk PPN ${formatPercent(ppnPercent)}' : null;
+String? menuPriceNote(double ppnPercent) => ppnPercent > 0
+    ? 'Harga sudah termasuk PPN ${formatPercent(ppnPercent)}'
+    : null;
 
 /// Drops a trailing ".0" so 11 prints as "11%" rather than "11.0%".
 String formatPercent(double value) {

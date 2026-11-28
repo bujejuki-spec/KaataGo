@@ -73,7 +73,8 @@ class TableQrCard {
   /// QR-nya — itu yang dibaca pemindai dan muncul di layar dapur.
   String get fileName {
     final safe = table.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '-');
-    final order = sequence == null ? '' : '${sequence!.toString().padLeft(3, '0')}-';
+    final order =
+        sequence == null ? '' : '${sequence!.toString().padLeft(3, '0')}-';
     return 'qr-meja-$order$safe.png';
   }
 }
@@ -121,7 +122,8 @@ const _cardWidth = 384.0;
 const _cardHeight = 512.0;
 
 /// Menyimpan satu kartu QR ke galeri.
-Future<bool> saveTableQrToGallery(BuildContext context, TableQrCard card) async {
+Future<bool> saveTableQrToGallery(
+    BuildContext context, TableQrCard card) async {
   final Uint8List bytes;
   try {
     bytes = await renderTableQrPng(card);
@@ -135,7 +137,8 @@ Future<bool> saveTableQrToGallery(BuildContext context, TableQrCard card) async 
   return savePngToGallery(
     context,
     bytes,
-    successMessage: 'QR Meja ${card.table} tersimpan di galeri (album KaataGo).',
+    successMessage:
+        'QR Meja ${card.table} tersimpan di galeri (album KaataGo).',
     namaBerkas: 'QR Meja ${namaBerkasAman(card.table)}.png',
     failurePrefix: 'Gagal menyimpan QR',
   );
@@ -259,7 +262,9 @@ Future<void> printTableQrs(
     await Printing.layoutPdf(
       onLayout: (_) => doc.save(),
       name: name ??
-          (cards.length == 1 ? 'qr-meja-${cards.first.table}' : 'qr-meja-semua'),
+          (cards.length == 1
+              ? 'qr-meja-${cards.first.table}'
+              : 'qr-meja-semua'),
     );
   } catch (e) {
     if (!context.mounted) return;
@@ -268,7 +273,8 @@ Future<void> printTableQrs(
 }
 
 /// Membagikan kartunya lewat share sheet (WhatsApp, Drive, dan lainnya).
-Future<void> shareTableQrs(BuildContext context, List<TableQrCard> cards) async {
+Future<void> shareTableQrs(
+    BuildContext context, List<TableQrCard> cards) async {
   try {
     final files = <XFile>[];
     for (final card in cards) {
@@ -300,7 +306,8 @@ Future<Uint8List> renderTableQrPng(TableQrCard card) async {
   final doc = await _buildDoc([card]);
   // 200 dpi: cukup rapat supaya QR-nya tetap terbaca pemindai walau
   // gambarnya dicetak ulang dari galeri.
-  final raster = await Printing.raster(await doc.save(), pages: [0], dpi: 200).first;
+  final raster =
+      await Printing.raster(await doc.save(), pages: [0], dpi: 200).first;
   return raster.toPng();
 }
 
@@ -377,7 +384,8 @@ pw.Widget _card(TableQrCard card, pw.MemoryImage logo) {
               pw.SizedBox(height: 12),
               pw.Text(
                 card.footer,
-                style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.white),
+                style:
+                    const pw.TextStyle(fontSize: 8.5, color: PdfColors.white),
               ),
             ],
           ),

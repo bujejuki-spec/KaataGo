@@ -6,7 +6,8 @@ class RestaurantRepository {
   final _client = Supabase.instance.client;
 
   Future<Restaurant?> getOnce(String id) async {
-    final rows = await _client.from('restaurants').select().eq('id', id).limit(1);
+    final rows =
+        await _client.from('restaurants').select().eq('id', id).limit(1);
     if (rows.isEmpty) return null;
     return Restaurant.fromMap(id, rows.first);
   }
@@ -63,7 +64,8 @@ class RestaurantRepository {
         .from('restaurants')
         .stream(primaryKey: ['id'])
         .eq('id', id)
-        .map((rows) => rows.isEmpty ? null : Restaurant.fromMap(id, rows.first));
+        .map(
+            (rows) => rows.isEmpty ? null : Restaurant.fromMap(id, rows.first));
   }
 
   /// Creates or replaces a restaurant. Insert is super_admin-only under

@@ -7,13 +7,18 @@ import '../models/customer_order.dart';
 import '../models/order_type.dart';
 import '../utils/id_time.dart';
 
-const _paymentMethodDisplayLabels = {'cash': 'Tunai', 'qris': 'QRIS', 'transfer': 'Transfer'};
+const _paymentMethodDisplayLabels = {
+  'cash': 'Tunai',
+  'qris': 'QRIS',
+  'transfer': 'Transfer'
+};
 
 /// Kasir sales store `payment_method` as the lowercase gl_accounts key
 /// ('cash'/'qris'/'transfer') going forward, but orders recorded before
 /// that change still have the old display label ('Tunai'/'QRIS'/
 /// 'Transfer') — shown as-is since it already reads fine.
-String _paymentMethodLabel(String raw) => _paymentMethodDisplayLabels[raw] ?? raw;
+String _paymentMethodLabel(String raw) =>
+    _paymentMethodDisplayLabels[raw] ?? raw;
 
 /// Shared order-detail card used by both the Admin's and Chef's
 /// "Pesanan Masuk" views: customer/kasir label, table number, payment
@@ -146,7 +151,8 @@ class _OrderCardState extends State<OrderCard> {
                       ],
                       if (order.tableNumber != null && !widget.nomorBesar) ...[
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: KaataTheme.tintOf(context, Colors.blueGrey),
                             borderRadius: BorderRadius.circular(6),
@@ -154,7 +160,9 @@ class _OrderCardState extends State<OrderCard> {
                           child: Text(
                             'Meja ${order.tableNumber}',
                             style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blueGrey),
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blueGrey),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -163,7 +171,8 @@ class _OrderCardState extends State<OrderCard> {
                           order.customerName != null &&
                           order.customerName!.isNotEmpty) ...[
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: KaataTheme.tintOf(context, Colors.amber),
                             borderRadius: BorderRadius.circular(6),
@@ -171,7 +180,10 @@ class _OrderCardState extends State<OrderCard> {
                           child: Text(
                             'a.n. ${order.customerName}',
                             style: TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.bold, color: KaataTheme.onTintOf(context, Colors.amber)),
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color:
+                                    KaataTheme.onTintOf(context, Colors.amber)),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -187,7 +199,8 @@ class _OrderCardState extends State<OrderCard> {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: KaataTheme.tintOf(context, warnaBayar),
                     borderRadius: BorderRadius.circular(20),
@@ -207,7 +220,8 @@ class _OrderCardState extends State<OrderCard> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     color: order.source == OrderSource.kasir
                         ? KaataTheme.tintOf(context, Colors.indigo)
@@ -220,14 +234,17 @@ class _OrderCardState extends State<OrderCard> {
                         : 'Pesanan Mandiri',
                     style: TextStyle(
                       fontSize: 11,
-                      color: order.source == OrderSource.kasir ? Colors.indigo : Colors.purple,
+                      color: order.source == OrderSource.kasir
+                          ? Colors.indigo
+                          : Colors.purple,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     color: order.orderType == OrderType.takeAway
                         ? KaataTheme.tintOf(context, Colors.amber)
@@ -286,45 +303,51 @@ class _OrderCardState extends State<OrderCard> {
                     if (!_expanded)
                       Text(
                         'Lihat rincian',
-                        style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+                        style: TextStyle(
+                            fontSize: 12, color: KaataTheme.mutedOf(context)),
                       ),
                   ],
                 ),
               ),
             ),
             if (_expanded) ...[
-            const SizedBox(height: 6),
-            ...order.items.map(
-              (item) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(child: Text('${item.productName} x${item.quantity}')),
-                        Text(currency.format(item.subtotal)),
-                      ],
-                    ),
-                    if (item.notes != null && item.notes!.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 1),
-                        child: Text(
-                          item.notes!,
-                          style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
-                        ),
+              const SizedBox(height: 6),
+              ...order.items.map(
+                (item) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                              child: Text(
+                                  '${item.productName} x${item.quantity}')),
+                          Text(currency.format(item.subtotal)),
+                        ],
                       ),
-                  ],
+                      if (item.notes != null && item.notes!.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 1),
+                          child: Text(
+                            item.notes!,
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: KaataTheme.mutedOf(context)),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
             ],
             const Divider(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Total', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text('Total',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
                 Text(currency.format(order.total),
                     style: const TextStyle(fontWeight: FontWeight.bold)),
               ],
@@ -339,7 +362,6 @@ class _OrderCardState extends State<OrderCard> {
     );
   }
 }
-
 
 /// Kepala kartu untuk layar Status Pesanan.
 ///
@@ -470,8 +492,7 @@ class _KepalaAntrean extends StatelessWidget {
               Row(
                 children: [
                   Icon(Icons.schedule,
-                      size: 14,
-                      color: lama ? const Color(0xFFB45309) : muted),
+                      size: 14, color: lama ? const Color(0xFFB45309) : muted),
                   const SizedBox(width: 5),
                   Text(
                     menit < 1 ? 'Baru saja' : '$menit menit',
@@ -494,8 +515,8 @@ class _KepalaAntrean extends StatelessWidget {
                           value: siap / total,
                           minHeight: 6,
                           backgroundColor: KaataTheme.softFillOf(context),
-                          valueColor: const AlwaysStoppedAnimation(
-                              Color(0xFF10B981)),
+                          valueColor:
+                              const AlwaysStoppedAnimation(Color(0xFF10B981)),
                         ),
                       ),
                     ),

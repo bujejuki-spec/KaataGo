@@ -166,6 +166,9 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
 
   Future<bool?> _konfirmasiDaftar() => showDialog<bool>(
         context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
         builder: (c) => const _DialogPersetujuanWajah(),
       );
 
@@ -258,6 +261,9 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
 
     final hasil = await showDialog<_PengajuanTidakMasuk>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => const _DialogTidakMasuk(),
     );
     if (hasil == null || !mounted) return;

@@ -246,7 +246,8 @@ class Product {
         ? (raw.isEmpty ? const [] : jsonDecode(raw) as List<dynamic>)
         : raw as List<dynamic>;
     return [
-      for (final t in data) Topping.fromMap(Map<String, dynamic>.from(t as Map)),
+      for (final t in data)
+        Topping.fromMap(Map<String, dynamic>.from(t as Map)),
     ];
   }
 
@@ -280,11 +281,14 @@ class Product {
       price: price ?? this.price,
       stock: stock ?? this.stock,
       outOfStock: outOfStock ?? this.outOfStock,
-      description:
-          identical(description, _unset) ? this.description : description as String?,
-      photoBase64:
-          identical(photoBase64, _unset) ? this.photoBase64 : photoBase64 as String?,
-      photoUrl: identical(photoUrl, _unset) ? this.photoUrl : photoUrl as String?,
+      description: identical(description, _unset)
+          ? this.description
+          : description as String?,
+      photoBase64: identical(photoBase64, _unset)
+          ? this.photoBase64
+          : photoBase64 as String?,
+      photoUrl:
+          identical(photoUrl, _unset) ? this.photoUrl : photoUrl as String?,
       levelGroups: levelGroups ?? this.levelGroups,
       toppings: toppings ?? this.toppings,
       maxToppings: maxToppings ?? this.maxToppings,

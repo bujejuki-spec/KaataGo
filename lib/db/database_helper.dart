@@ -124,7 +124,8 @@ class DatabaseHelper {
         }
         if (oldVersion < 4) {
           await db.execute('ALTER TABLE products ADD COLUMN level_groups TEXT');
-          await db.execute('ALTER TABLE transaction_items ADD COLUMN notes TEXT');
+          await db
+              .execute('ALTER TABLE transaction_items ADD COLUMN notes TEXT');
         }
         if (oldVersion < 5) {
           await db.execute('ALTER TABLE products ADD COLUMN level_prices TEXT');
@@ -134,22 +135,28 @@ class DatabaseHelper {
               "ALTER TABLE transactions ADD COLUMN orderType TEXT NOT NULL DEFAULT 'dine_in'");
         }
         if (oldVersion < 7) {
-          await db.execute('ALTER TABLE transactions ADD COLUMN customerName TEXT');
+          await db
+              .execute('ALTER TABLE transactions ADD COLUMN customerName TEXT');
         }
         if (oldVersion < 8) {
-          await db.execute('ALTER TABLE transactions ADD COLUMN cashierName TEXT');
+          await db
+              .execute('ALTER TABLE transactions ADD COLUMN cashierName TEXT');
         }
         if (oldVersion < 9) {
-          await db.execute('ALTER TABLE transactions ADD COLUMN cashReceived INTEGER');
+          await db.execute(
+              'ALTER TABLE transactions ADD COLUMN cashReceived INTEGER');
         }
         if (oldVersion < 10) {
           await db.execute(
               'ALTER TABLE products ADD COLUMN ppn_exempt INTEGER NOT NULL DEFAULT 0');
           await db.execute(
               'ALTER TABLE products ADD COLUMN service_exempt INTEGER NOT NULL DEFAULT 0');
-          await db.execute('ALTER TABLE transactions ADD COLUMN baseAmount INTEGER');
-          await db.execute('ALTER TABLE transactions ADD COLUMN serviceAmount INTEGER');
-          await db.execute('ALTER TABLE transactions ADD COLUMN ppnAmount INTEGER');
+          await db.execute(
+              'ALTER TABLE transactions ADD COLUMN baseAmount INTEGER');
+          await db.execute(
+              'ALTER TABLE transactions ADD COLUMN serviceAmount INTEGER');
+          await db
+              .execute('ALTER TABLE transactions ADD COLUMN ppnAmount INTEGER');
         }
         if (oldVersion < 11) {
           // Produk lama tidak tahu miliknya resto mana. Dibiarkan NULL
@@ -184,7 +191,8 @@ class DatabaseHelper {
           // Nomor antrean harian, disalin dari baris `orders` yang
           // dicerminkan ke server. Struk lama tetap tanpa nomor — dan
           // itu benar: nomornya memang belum ada saat struk itu dicetak.
-          await db.execute('ALTER TABLE transactions ADD COLUMN orderNo INTEGER');
+          await db
+              .execute('ALTER TABLE transactions ADD COLUMN orderNo INTEGER');
         }
 
         if (oldVersion < 15) {

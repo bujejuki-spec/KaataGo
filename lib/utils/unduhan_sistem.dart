@@ -14,8 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class UnduhanSistem {
   static const _saluran = MethodChannel('kaatago/unduhan');
 
-  static Future<void> mulai(String url,
-          {String nama = 'KaataGo-update.apk'}) =>
+  static Future<void> mulai(String url, {String nama = 'KaataGo-update.apk'}) =>
       _saluran.invokeMethod<void>('mulai', {'url': url, 'nama': nama});
 
   /// Melanjutkan dari byte terakhir yang sudah tersimpan.
@@ -33,8 +32,7 @@ class UnduhanSistem {
   /// lebih lama daripada mesin Flutter yang menanyakannya, dan siaran
   /// yang tidak ada penerimanya hilang begitu saja.
   static Future<KeadaanUnduhan> status() async {
-    final map =
-        await _saluran.invokeMapMethod<String, Object?>('status');
+    final map = await _saluran.invokeMapMethod<String, Object?>('status');
     if (map == null) return const KeadaanUnduhan.kosong();
     return KeadaanUnduhan(
       keadaan: map['keadaan']?.toString() ?? 'kosong',

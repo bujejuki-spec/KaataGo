@@ -1,4 +1,3 @@
-
 import '../db/paket_langganan_repository.dart';
 import 'pengajuan_langganan_screen.dart';
 import '../providers/auth_provider.dart';
@@ -44,7 +43,9 @@ class SuperAdminHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final name = auth.employeeName?.isNotEmpty == true ? auth.employeeName! : 'KaataGo Admin';
+    final name = auth.employeeName?.isNotEmpty == true
+        ? auth.employeeName!
+        : 'KaataGo Admin';
     final email = auth.user?.email;
 
     return Scaffold(
@@ -57,7 +58,8 @@ class SuperAdminHomeScreen extends StatelessWidget {
           HubHeader(
             logo: const KaataLogo(size: 64),
             title: name,
-            subtitle: email == null ? 'KaataGo Admin' : 'KaataGo Admin • $email',
+            subtitle:
+                email == null ? 'KaataGo Admin' : 'KaataGo Admin • $email',
             colorA: KaataTheme.brand,
             colorB: KaataTheme.brandDark,
             tampilkanTema: true,
@@ -74,28 +76,34 @@ class SuperAdminHomeScreen extends StatelessWidget {
                     HubMenuTile(
                       icon: Icons.storefront_outlined,
                       title: 'List Merchant',
-                      subtitle: 'Lihat & edit semua merchant terdaftar di KaataGo',
+                      subtitle:
+                          'Lihat & edit semua merchant terdaftar di KaataGo',
                       color: const Color(0xFF0EA5E9),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const RestaurantManageListScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const RestaurantManageListScreen()),
                       ),
                     ),
                     HubMenuTile(
                       icon: Icons.badge_outlined,
                       title: 'Kelola Karyawan',
-                      subtitle: 'Tambah/edit/hapus akun Admin, Kasir, Chef, Finance — semua resto',
+                      subtitle:
+                          'Tambah/edit/hapus akun Admin, Kasir, Chef, Finance — semua resto',
                       color: const Color(0xFF6366F1),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const EmployeeManagementScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const EmployeeManagementScreen()),
                       ),
                     ),
                     HubMenuTile(
                       icon: Icons.admin_panel_settings_outlined,
                       title: 'Akses Menu (UAM)',
-                      subtitle: 'Atur menu yang muncul & bisa diubah, per merchant dan per peran',
+                      subtitle:
+                          'Atur menu yang muncul & bisa diubah, per merchant dan per peran',
                       color: const Color(0xFFF59E0B),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SuperAdminUamScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const SuperAdminUamScreen()),
                       ),
                     ),
                   ],
@@ -123,10 +131,12 @@ class SuperAdminHomeScreen extends StatelessWidget {
                     HubMenuTile(
                       icon: Icons.receipt_long_outlined,
                       title: 'Billing Merchant',
-                      subtitle: 'Harga & tanggal langganan tiap merchant, verifikasi pembayaran',
+                      subtitle:
+                          'Harga & tanggal langganan tiap merchant, verifikasi pembayaran',
                       color: const Color(0xFF10B981),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SuperAdminBillingScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const SuperAdminBillingScreen()),
                       ),
                     ),
                     // Rekening KaataGo sendiri, bukan rekening
@@ -137,7 +147,8 @@ class SuperAdminHomeScreen extends StatelessWidget {
                     HubMenuTile(
                       icon: Icons.account_balance_wallet_outlined,
                       title: 'Rekening KaataGo',
-                      subtitle: 'Rekening tujuan transfer tagihan langganan merchant',
+                      subtitle:
+                          'Rekening tujuan transfer tagihan langganan merchant',
                       color: const Color(0xFF0EA5E9),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -151,10 +162,12 @@ class SuperAdminHomeScreen extends StatelessWidget {
                     HubMenuTile(
                       icon: Icons.account_balance_outlined,
                       title: 'Finance',
-                      subtitle: 'Pendapatan langganan, pembukuan KaataGo, jurnal semua merchant',
+                      subtitle:
+                          'Pendapatan langganan, pembukuan KaataGo, jurnal semua merchant',
                       color: const Color(0xFF14B8A6),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SuperAdminFinanceScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const SuperAdminFinanceScreen()),
                       ),
                     ),
                   ],
@@ -184,8 +197,8 @@ class SuperAdminHomeScreen extends StatelessWidget {
                 ),
                 HubMenuTile(
                   icon: Icons.language,
-                  title: 'Tautan Situs KaataGo',
-                  subtitle: 'Alamat yang dibuka dari layar Tentang KaataGo',
+                  title: 'Tautan & Kontak KaataGo',
+                  subtitle: 'Alamat situs dan nomor WhatsApp KaataGo Admin',
                   color: const Color(0xFF0EA5E9),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -193,22 +206,23 @@ class SuperAdminHomeScreen extends StatelessWidget {
                   ),
                 ),
                 HubMenuTile(
-                    icon: Icons.campaign_outlined,
-                    title: 'Kirim Pengumuman',
-                    subtitle: 'Blast info versi baru ke semua kotak masuk',
-                    color: const Color(0xFFF59E0B),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const PublishAnnouncementScreen()),
-                    ),
+                  icon: Icons.campaign_outlined,
+                  title: 'Kirim Pengumuman',
+                  subtitle: 'Blast info versi baru ke semua kotak masuk',
+                  color: const Color(0xFFF59E0B),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const PublishAnnouncementScreen()),
                   ),
+                ),
                 const InboxTile(),
                 HubMenuTile(
-                    icon: Icons.logout,
-                    title: 'Keluar',
-                    subtitle: 'Logout dari akun ini',
-                    color: const Color(0xFFEF4444),
-                    onTap: () => _logout(context),
-                  ),
+                  icon: Icons.logout,
+                  title: 'Keluar',
+                  subtitle: 'Logout dari akun ini',
+                  color: const Color(0xFFEF4444),
+                  onTap: () => _logout(context),
+                ),
               ],
             ),
           ),

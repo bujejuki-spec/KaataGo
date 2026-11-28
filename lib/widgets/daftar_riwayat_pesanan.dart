@@ -115,8 +115,8 @@ class _KartuPesanan extends StatelessWidget {
                 pesanan.punyaNomor
                     ? pesanan.nomorTampil
                     : '#${pesanan.id.substring(0, 8).toUpperCase()}',
-                style: const TextStyle(
-                    fontWeight: FontWeight.bold, fontSize: 15),
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
               ),
             ),
             Text(rp.format(pesanan.total),

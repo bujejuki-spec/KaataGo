@@ -56,6 +56,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final List<({TextEditingController nama, TextEditingController harga})>
       _topping = [];
   late final _maxToppingCtrl = TextEditingController();
+
   /// Resto's PPN rate, loaded once so the form can preview the selling
   /// price. Nothing is stored with the product — only the original price
   /// is persisted, and PPN is applied wherever the price is shown.
@@ -217,7 +218,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _priceCtrl.text = _snapshot['price'] as String? ?? '';
     _stockCtrl.text = _snapshot['stock'] as String? ?? '';
     _selectedCategory = _snapshot['category'] as String?;
-    _selectedLevelGroups = {...(_snapshot['levelGroups'] as Set<String>? ?? const {})};
+    _selectedLevelGroups = {
+      ...(_snapshot['levelGroups'] as Set<String>? ?? const {})
+    };
     _ppnExempt = _snapshot['ppnExempt'] as bool? ?? false;
     _badges = {...(_snapshot['badges'] as Set<String>? ?? const {})};
     _outOfStock = _snapshot['outOfStock'] as bool? ?? false;
@@ -225,7 +228,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _existingPhotoBase64 = _snapshot['existingPhoto'] as String?;
     _pickedPhoto = _snapshot['pickedPhoto'] as Uint8List?;
     _photoRemoved = _snapshot['photoRemoved'] as bool? ?? false;
-    final deltas = _snapshot['deltas'] as Map<String, Map<String, String>>? ?? const {};
+    final deltas =
+        _snapshot['deltas'] as Map<String, Map<String, String>>? ?? const {};
     for (final g in _priceDeltaCtrls.entries) {
       for (final o in g.value.entries) {
         o.value.text = deltas[g.key]?[o.key] ?? '';
@@ -378,7 +382,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     // If editing a product whose category was since deleted, keep it
     // selectable so saving without changing it doesn't silently fail.
     final categoryNames = categories.map((c) => c.name).toSet();
-    if (_selectedCategory != null && !categoryNames.contains(_selectedCategory)) {
+    if (_selectedCategory != null &&
+        !categoryNames.contains(_selectedCategory)) {
       categoryNames.add(_selectedCategory!);
     }
 
@@ -415,480 +420,518 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       // segaris tipis di tengah.
       body: IsiWebTerpusat(
         child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            children: [
-              Stack(
-                children: [
-                  GestureDetector(
-                    onTap: _editing ? _pickPhoto : null,
-                    child: Container(
-                      height: 160,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: KaataTheme.softFillOf(context),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: KaataTheme.borderOf(context)),
-                        image: photoPreview != null
-                            ? DecorationImage(image: photoPreview, fit: BoxFit.cover)
-                            : null,
-                      ),
-                      child: photoPreview == null
-                          ? Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.add_a_photo_outlined,
-                                    size: 36, color: KaataTheme.mutedOf(context)),
-                                const SizedBox(height: 6),
-                                Text('Tambah Foto Produk',
-                                    style: TextStyle(color: KaataTheme.mutedOf(context))),
-                              ],
-                            )
-                          : Align(
-                              alignment: Alignment.bottomRight,
-                              child: Container(
-                                margin: const EdgeInsets.all(8),
-                                padding: const EdgeInsets.all(6),
-                                decoration: const BoxDecoration(
-                                  color: Colors.black54,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(Icons.edit, size: 16, color: Colors.white),
-                              ),
-                            ),
-                    ),
-                  ),
-                  if (photoPreview != null && _editing)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: GestureDetector(
-                        onTap: _removePhoto,
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: const BoxDecoration(
-                            color: Colors.black54,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.close, size: 16, color: Colors.white),
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              children: [
+                Stack(
+                  children: [
+                    GestureDetector(
+                      onTap: _editing ? _pickPhoto : null,
+                      child: Container(
+                        height: 160,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: KaataTheme.softFillOf(context),
+                          borderRadius: BorderRadius.circular(12),
+                          border:
+                              Border.all(color: KaataTheme.borderOf(context)),
+                          image: photoPreview != null
+                              ? DecorationImage(
+                                  image: photoPreview, fit: BoxFit.cover)
+                              : null,
                         ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              SwitchListTile(
-                value: !_ppnExempt,
-                onChanged: _editing ? (v) => setState(() => _ppnExempt = !v) : null,
-                title: const Text('Kena PPN'),
-                subtitle: const Text('Matikan kalau produk ini dibebaskan PPN',
-                    style: TextStyle(fontSize: 12)),
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-              ),
-              SwitchListTile(
-                value: !_serviceExempt,
-                onChanged: _editing ? (v) => setState(() => _serviceExempt = !v) : null,
-                title: const Text('Kena Biaya Service'),
-                subtitle: const Text('Hanya berlaku untuk pesanan Dine In',
-                    style: TextStyle(fontSize: 12)),
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _nameCtrl,
-                enabled: _editing,
-                decoration: InputDecoration(
-                  label: requiredLabel('Nama produk'),
-                  filled: !_editing,
-                  fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
-                ),
-                inputFormatters: nameFormatters,
-                textCapitalization: TextCapitalization.words,
-                validator: (v) => validateName(v, label: 'Nama produk'),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _descriptionCtrl,
-                enabled: _editing,
-                decoration: InputDecoration(
-                  labelText: 'Deskripsi (opsional)',
-                  alignLabelWithHint: true,
-                  filled: !_editing,
-                  fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
-                ),
-                maxLines: 3,
-              ),
-              const SizedBox(height: 12),
-              if (categoryNames.isEmpty)
-                Card(
-                  color: KaataTheme.tintOf(context, Colors.orange),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Belum ada kategori.'),
-                        const SizedBox(height: 8),
-                        OutlinedButton(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                                builder: (_) => const CategoryManagementScreen()),
-                          ),
-                          child: const Text('Tambah Kategori Dulu'),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                DropdownButtonFormField<String>(
-                  value: _selectedCategory,
-                  decoration: InputDecoration(
-                    label: requiredLabel('Kategori'),
-                    filled: !_editing,
-                    fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
-                  ),
-                  items: categoryNames
-                      .map((name) => DropdownMenuItem(value: name, child: Text(name)))
-                      .toList(),
-                  onChanged: _editing ? (value) => setState(() => _selectedCategory = value) : null,
-                  validator: (v) => v == null ? 'Wajib dipilih' : null,
-                ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _priceCtrl,
-                enabled: _editing,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  label: requiredLabel('Harga Original (Rp)'),
-                  helperText: 'Harga bersih, belum termasuk PPN',
-                  filled: !_editing,
-                  fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
-                ),
-                keyboardType: TextInputType.number,
-                inputFormatters: [ThousandsInputFormatter()],
-                validator: (v) {
-                  if (parseRupiah(v ?? '') == null) return 'Wajib diisi, angka';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              _SellingPricePreview(
-                basePrice: parseRupiah(_priceCtrl.text) ?? 0,
-                ppnPercent: _ppnPercent,
-                ppnExempt: _ppnExempt,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _stockCtrl,
-                enabled: _editing,
-                decoration: InputDecoration(
-                  labelText: 'Stok (opsional)',
-                  helperText: 'Kosongkan kalau tidak dihitung. Tidak '
-                      'menentukan produk muncul atau tidak.',
-                  helperMaxLines: 2,
-                  filled: !_editing,
-                  fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
-                ),
-                keyboardType: TextInputType.number,
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return null;
-                  if (int.tryParse(v.trim()) == null) return 'Harus angka';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 8),
-              // Inilah yang menentukan produknya bisa dipesan atau
-              // tidak — dinyatakan sengaja, bukan disimpulkan dari angka
-              // stok yang mungkin tidak pernah diperbarui.
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: const Text('Tandai Habis (Out of Stock)'),
-                subtitle: const Text(
-                  'Tetap tampil di menu dengan tanda habis, tapi tidak '
-                  'bisa dipesan.',
-                  style: TextStyle(fontSize: 11.5),
-                ),
-                value: _outOfStock,
-                activeColor: Colors.red,
-                onChanged: _editing ? (v) => setState(() => _outOfStock = v) : null,
-              ),
-              const SizedBox(height: 16),
-              const Text('Label Menu (opsional)',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text(
-                'Tampil sebagai stiker kecil di atas foto menu — di layar '
-                'kasir maupun di HP pelanggan. Label "DISKON" tidak ada di '
-                'sini: itu muncul sendiri selama promonya berjalan.',
-                style: TextStyle(
-                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final b in kBadgeBisaDipilih)
-                    () {
-                      final kode = kBadgeKode[b]!;
-                      final aktif = _badges.contains(kode);
-                      return FilterChip(
-                        selected: aktif,
-                        avatar: Icon(kBadgeIkon[b],
-                            size: 16,
-                            color: aktif ? Colors.white : kBadgeWarna[b]),
-                        label: Text(kBadgeKeterangan[b]!),
-                        labelStyle: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: aktif
-                              ? Colors.white
-                              : KaataTheme.textOf(context),
-                        ),
-                        selectedColor: kBadgeWarna[b],
-                        checkmarkColor: Colors.white,
-                        showCheckmark: false,
-                        onSelected: _editing
-                            ? (v) => setState(() {
-                                  if (v) {
-                                    _badges.add(kode);
-                                  } else {
-                                    _badges.remove(kode);
-                                  }
-                                })
-                            : null,
-                      );
-                    }(),
-                ],
-              ),
-              const SizedBox(height: 16),
-              const Text('Level / Varian (opsional)',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text(
-                'Pilih level yang tersedia untuk produk ini — pemesan akan diminta memilih salah satu opsi per level.',
-                style: TextStyle(color: KaataTheme.mutedOf(context), fontSize: 12),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: LevelGroupRegistry.names.map((group) {
-                  final selected = _selectedLevelGroups.contains(group);
-                  return FilterChip(
-                    label: Text(group),
-                    selected: selected,
-                    onSelected: !_editing
-                        ? null
-                        : (value) => setState(() {
-                              if (value) {
-                                _selectedLevelGroups.add(group);
-                              } else {
-                                _selectedLevelGroups.remove(group);
-                              }
-                            }),
-                  );
-                }).toList(),
-              ),
-              for (final group in _selectedLevelGroups) ...[
-                const SizedBox(height: 12),
-                Card(
-                  color: KaataTheme.softFillOf(context),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Tambahan harga — $group',
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Kosongkan/0 kalau opsi itu tidak menambah harga dari harga dasar.',
-                          style: TextStyle(color: KaataTheme.mutedOf(context), fontSize: 11),
-                        ),
-                        const SizedBox(height: 8),
-                        for (final option in LevelGroupRegistry.optionsOf(group))
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Row(
-                              children: [
-                                Expanded(child: Text(option)),
-                                SizedBox(
-                                  width: 110,
-                                  child: TextFormField(
-                                    controller: _priceDeltaCtrls[group]![option],
-                                    enabled: _editing,
-                                    keyboardType: TextInputType.number,
-                                    inputFormatters: [ThousandsInputFormatter()],
-                                    decoration: InputDecoration(
-                                      isDense: true,
-                                      prefixText: 'Rp ',
-                                      border: const OutlineInputBorder(),
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                      filled: !_editing,
-                                      fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
-                                    ),
+                        child: photoPreview == null
+                            ? Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.add_a_photo_outlined,
+                                      size: 36,
+                                      color: KaataTheme.mutedOf(context)),
+                                  const SizedBox(height: 6),
+                                  Text('Tambah Foto Produk',
+                                      style: TextStyle(
+                                          color: KaataTheme.mutedOf(context))),
+                                ],
+                              )
+                            : Align(
+                                alignment: Alignment.bottomRight,
+                                child: Container(
+                                  margin: const EdgeInsets.all(8),
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: const BoxDecoration(
+                                    color: Colors.black54,
+                                    shape: BoxShape.circle,
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 20),
-              const Text('Topping (opsional)',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text(
-                'Tambahan yang bisa dipilih beberapa sekaligus, masing-masing '
-                'dengan harganya sendiri. Beda dengan Level yang cuma bisa '
-                'dipilih satu.',
-                style: TextStyle(color: KaataTheme.mutedOf(context), fontSize: 12),
-              ),
-              const SizedBox(height: 10),
-              for (var i = 0; i < _topping.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _topping[i].nama,
-                          enabled: _editing,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            labelText: 'Nama topping',
-                            hintText: 'Keju, Telur, Extra Pedas',
-                            floatingLabelBehavior: FloatingLabelBehavior.always,
-                            border: const OutlineInputBorder(),
-                            filled: !_editing,
-                            fillColor: _editing
-                                ? null
-                                : KaataTheme.disabledFillOf(context),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 140,
-                        child: TextFormField(
-                          controller: _topping[i].harga,
-                          enabled: _editing,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [ThousandsInputFormatter()],
-                          decoration: InputDecoration(
-                            isDense: true,
-                            labelText: 'Harga',
-                            hintText: '0',
-                            // `prefixText` hanya muncul saat kolomnya
-                            // disentuh, jadi kotak yang masih kosong
-                            // tampak tanpa keterangan apa pun — dua
-                            // kotak berdampingan tanpa label, dan yang
-                            // mengisinya harus menebak mana yang mana.
-                            // Sebagai prefixIcon, "Rp" selalu terlihat.
-                            prefixIcon: Padding(
-                              padding: const EdgeInsets.only(left: 10, right: 4),
-                              child: Text(
-                                'Rp',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: KaataTheme.mutedOf(context),
+                                  child: const Icon(Icons.edit,
+                                      size: 16, color: Colors.white),
                                 ),
                               ),
+                      ),
+                    ),
+                    if (photoPreview != null && _editing)
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: GestureDetector(
+                          onTap: _removePhoto,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: const BoxDecoration(
+                              color: Colors.black54,
+                              shape: BoxShape.circle,
                             ),
-                            prefixIconConstraints:
-                                const BoxConstraints(minWidth: 0, minHeight: 0),
-                            border: const OutlineInputBorder(),
-                            filled: !_editing,
-                            fillColor: _editing
-                                ? null
-                                : KaataTheme.disabledFillOf(context),
+                            child: const Icon(Icons.close,
+                                size: 16, color: Colors.white),
                           ),
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Hapus',
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: !_editing
-                            ? null
-                            : () => setState(() {
-                                  _topping[i].nama.dispose();
-                                  _topping[i].harga.dispose();
-                                  _topping.removeAt(i);
-                                }),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  value: !_ppnExempt,
+                  onChanged:
+                      _editing ? (v) => setState(() => _ppnExempt = !v) : null,
+                  title: const Text('Kena PPN'),
+                  subtitle: const Text(
+                      'Matikan kalau produk ini dibebaskan PPN',
+                      style: TextStyle(fontSize: 12)),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                ),
+                SwitchListTile(
+                  value: !_serviceExempt,
+                  onChanged: _editing
+                      ? (v) => setState(() => _serviceExempt = !v)
+                      : null,
+                  title: const Text('Kena Biaya Service'),
+                  subtitle: const Text('Hanya berlaku untuk pesanan Dine In',
+                      style: TextStyle(fontSize: 12)),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _nameCtrl,
+                  enabled: _editing,
+                  decoration: InputDecoration(
+                    label: requiredLabel('Nama produk'),
+                    filled: !_editing,
+                    fillColor:
+                        _editing ? null : KaataTheme.disabledFillOf(context),
+                  ),
+                  inputFormatters: nameFormatters,
+                  textCapitalization: TextCapitalization.words,
+                  validator: (v) => validateName(v, label: 'Nama produk'),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _descriptionCtrl,
+                  enabled: _editing,
+                  decoration: InputDecoration(
+                    labelText: 'Deskripsi (opsional)',
+                    alignLabelWithHint: true,
+                    filled: !_editing,
+                    fillColor:
+                        _editing ? null : KaataTheme.disabledFillOf(context),
+                  ),
+                  maxLines: 3,
+                ),
+                const SizedBox(height: 12),
+                if (categoryNames.isEmpty)
+                  Card(
+                    color: KaataTheme.tintOf(context, Colors.orange),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Belum ada kategori.'),
+                          const SizedBox(height: 8),
+                          OutlinedButton(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                  builder: (_) =>
+                                      const CategoryManagementScreen()),
+                            ),
+                            child: const Text('Tambah Kategori Dulu'),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              if (_editing)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => setState(() => _topping.add((
-                          nama: TextEditingController(),
-                          harga: TextEditingController(),
-                        ))),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Tambah Topping'),
-                  ),
-                ),
-              if (_topping.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                SizedBox(
-                  width: 220,
-                  child: TextFormField(
-                    controller: _maxToppingCtrl,
-                    enabled: _editing,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    ),
+                  )
+                else
+                  DropdownButtonFormField<String>(
+                    value: _selectedCategory,
                     decoration: InputDecoration(
-                      labelText: 'Maks. topping dipilih',
-                      // Batasnya ada bukan cuma soal harga: dapur punya
-                      // ruang terbatas di atas satu porsi, dan "semua
-                      // topping sekaligus" adalah pesanan yang tidak bisa
-                      // dibuat.
-                      helperText: 'Kosong = tanpa batas',
-                      isDense: true,
-                      border: const OutlineInputBorder(),
+                      label: requiredLabel('Kategori'),
                       filled: !_editing,
                       fillColor:
                           _editing ? null : KaataTheme.disabledFillOf(context),
                     ),
-                    validator: (v) {
-                      final n = int.tryParse((v ?? '').trim());
-                      if (n == null) return null;
-                      if (n < 0) return 'Tidak boleh minus';
-                      final berisi = _topping
-                          .where((t) => t.nama.text.trim().isNotEmpty)
-                          .length;
-                      if (n > berisi) {
-                        return 'Cuma ada $berisi topping';
-                      }
-                      return null;
-                    },
+                    items: categoryNames
+                        .map((name) =>
+                            DropdownMenuItem(value: name, child: Text(name)))
+                        .toList(),
+                    onChanged: _editing
+                        ? (value) => setState(() => _selectedCategory = value)
+                        : null,
+                    validator: (v) => v == null ? 'Wajib dipilih' : null,
                   ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _priceCtrl,
+                  enabled: _editing,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    label: requiredLabel('Harga Original (Rp)'),
+                    helperText: 'Harga bersih, belum termasuk PPN',
+                    filled: !_editing,
+                    fillColor:
+                        _editing ? null : KaataTheme.disabledFillOf(context),
+                  ),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [ThousandsInputFormatter()],
+                  validator: (v) {
+                    if (parseRupiah(v ?? '') == null) {
+                      return 'Wajib diisi, angka';
+                    }
+                    return null;
+                  },
                 ),
+                const SizedBox(height: 12),
+                _SellingPricePreview(
+                  basePrice: parseRupiah(_priceCtrl.text) ?? 0,
+                  ppnPercent: _ppnPercent,
+                  ppnExempt: _ppnExempt,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _stockCtrl,
+                  enabled: _editing,
+                  decoration: InputDecoration(
+                    labelText: 'Stok (opsional)',
+                    helperText: 'Kosongkan kalau tidak dihitung. Tidak '
+                        'menentukan produk muncul atau tidak.',
+                    helperMaxLines: 2,
+                    filled: !_editing,
+                    fillColor:
+                        _editing ? null : KaataTheme.disabledFillOf(context),
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) return null;
+                    if (int.tryParse(v.trim()) == null) return 'Harus angka';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 8),
+                // Inilah yang menentukan produknya bisa dipesan atau
+                // tidak — dinyatakan sengaja, bukan disimpulkan dari angka
+                // stok yang mungkin tidak pernah diperbarui.
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: const Text('Tandai Habis (Out of Stock)'),
+                  subtitle: const Text(
+                    'Tetap tampil di menu dengan tanda habis, tapi tidak '
+                    'bisa dipesan.',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                  value: _outOfStock,
+                  activeColor: Colors.red,
+                  onChanged:
+                      _editing ? (v) => setState(() => _outOfStock = v) : null,
+                ),
+                const SizedBox(height: 16),
+                const Text('Label Menu (opsional)',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Text(
+                  'Tampil sebagai stiker kecil di atas foto menu — di layar '
+                  'kasir maupun di HP pelanggan. Label "DISKON" tidak ada di '
+                  'sini: itu muncul sendiri selama promonya berjalan.',
+                  style: TextStyle(
+                      fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final b in kBadgeBisaDipilih)
+                      () {
+                        final kode = kBadgeKode[b]!;
+                        final aktif = _badges.contains(kode);
+                        return FilterChip(
+                          selected: aktif,
+                          avatar: Icon(kBadgeIkon[b],
+                              size: 16,
+                              color: aktif ? Colors.white : kBadgeWarna[b]),
+                          label: Text(kBadgeKeterangan[b]!),
+                          labelStyle: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: aktif
+                                ? Colors.white
+                                : KaataTheme.textOf(context),
+                          ),
+                          selectedColor: kBadgeWarna[b],
+                          checkmarkColor: Colors.white,
+                          showCheckmark: false,
+                          onSelected: _editing
+                              ? (v) => setState(() {
+                                    if (v) {
+                                      _badges.add(kode);
+                                    } else {
+                                      _badges.remove(kode);
+                                    }
+                                  })
+                              : null,
+                        );
+                      }(),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Text('Level / Varian (opsional)',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Text(
+                  'Pilih level yang tersedia untuk produk ini — pemesan akan diminta memilih salah satu opsi per level.',
+                  style: TextStyle(
+                      color: KaataTheme.mutedOf(context), fontSize: 12),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: LevelGroupRegistry.names.map((group) {
+                    final selected = _selectedLevelGroups.contains(group);
+                    return FilterChip(
+                      label: Text(group),
+                      selected: selected,
+                      onSelected: !_editing
+                          ? null
+                          : (value) => setState(() {
+                                if (value) {
+                                  _selectedLevelGroups.add(group);
+                                } else {
+                                  _selectedLevelGroups.remove(group);
+                                }
+                              }),
+                    );
+                  }).toList(),
+                ),
+                for (final group in _selectedLevelGroups) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    color: KaataTheme.softFillOf(context),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Tambahan harga — $group',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w600, fontSize: 13)),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Kosongkan/0 kalau opsi itu tidak menambah harga dari harga dasar.',
+                            style: TextStyle(
+                                color: KaataTheme.mutedOf(context),
+                                fontSize: 11),
+                          ),
+                          const SizedBox(height: 8),
+                          for (final option
+                              in LevelGroupRegistry.optionsOf(group))
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                children: [
+                                  Expanded(child: Text(option)),
+                                  SizedBox(
+                                    width: 110,
+                                    child: TextFormField(
+                                      controller:
+                                          _priceDeltaCtrls[group]![option],
+                                      enabled: _editing,
+                                      keyboardType: TextInputType.number,
+                                      inputFormatters: [
+                                        ThousandsInputFormatter()
+                                      ],
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        prefixText: 'Rp ',
+                                        border: const OutlineInputBorder(),
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 8),
+                                        filled: !_editing,
+                                        fillColor: _editing
+                                            ? null
+                                            : KaataTheme.disabledFillOf(
+                                                context),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                const Text('Topping (opsional)',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Text(
+                  'Tambahan yang bisa dipilih beberapa sekaligus, masing-masing '
+                  'dengan harganya sendiri. Beda dengan Level yang cuma bisa '
+                  'dipilih satu.',
+                  style: TextStyle(
+                      color: KaataTheme.mutedOf(context), fontSize: 12),
+                ),
+                const SizedBox(height: 10),
+                for (var i = 0; i < _topping.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: _topping[i].nama,
+                            enabled: _editing,
+                            decoration: InputDecoration(
+                              isDense: true,
+                              labelText: 'Nama topping',
+                              hintText: 'Keju, Telur, Extra Pedas',
+                              floatingLabelBehavior:
+                                  FloatingLabelBehavior.always,
+                              border: const OutlineInputBorder(),
+                              filled: !_editing,
+                              fillColor: _editing
+                                  ? null
+                                  : KaataTheme.disabledFillOf(context),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 140,
+                          child: TextFormField(
+                            controller: _topping[i].harga,
+                            enabled: _editing,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [ThousandsInputFormatter()],
+                            decoration: InputDecoration(
+                              isDense: true,
+                              labelText: 'Harga',
+                              hintText: '0',
+                              // `prefixText` hanya muncul saat kolomnya
+                              // disentuh, jadi kotak yang masih kosong
+                              // tampak tanpa keterangan apa pun — dua
+                              // kotak berdampingan tanpa label, dan yang
+                              // mengisinya harus menebak mana yang mana.
+                              // Sebagai prefixIcon, "Rp" selalu terlihat.
+                              prefixIcon: Padding(
+                                padding:
+                                    const EdgeInsets.only(left: 10, right: 4),
+                                child: Text(
+                                  'Rp',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: KaataTheme.mutedOf(context),
+                                  ),
+                                ),
+                              ),
+                              prefixIconConstraints: const BoxConstraints(
+                                  minWidth: 0, minHeight: 0),
+                              border: const OutlineInputBorder(),
+                              filled: !_editing,
+                              fillColor: _editing
+                                  ? null
+                                  : KaataTheme.disabledFillOf(context),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Hapus',
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: !_editing
+                              ? null
+                              : () => setState(() {
+                                    _topping[i].nama.dispose();
+                                    _topping[i].harga.dispose();
+                                    _topping.removeAt(i);
+                                  }),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_editing)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => setState(() => _topping.add((
+                            nama: TextEditingController(),
+                            harga: TextEditingController(),
+                          ))),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Tambah Topping'),
+                    ),
+                  ),
+                if (_topping.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: 220,
+                    child: TextFormField(
+                      controller: _maxToppingCtrl,
+                      enabled: _editing,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: InputDecoration(
+                        labelText: 'Maks. topping dipilih',
+                        // Batasnya ada bukan cuma soal harga: dapur punya
+                        // ruang terbatas di atas satu porsi, dan "semua
+                        // topping sekaligus" adalah pesanan yang tidak bisa
+                        // dibuat.
+                        helperText: 'Kosong = tanpa batas',
+                        isDense: true,
+                        border: const OutlineInputBorder(),
+                        filled: !_editing,
+                        fillColor: _editing
+                            ? null
+                            : KaataTheme.disabledFillOf(context),
+                      ),
+                      validator: (v) {
+                        final n = int.tryParse((v ?? '').trim());
+                        if (n == null) return null;
+                        if (n < 0) return 'Tidak boleh minus';
+                        final berisi = _topping
+                            .where((t) => t.nama.text.trim().isNotEmpty)
+                            .length;
+                        if (n > berisi) {
+                          return 'Cuma ada $berisi topping';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 24),
+                if (_editing)
+                  EditActionBar(
+                    onCancel: _cancelEdit,
+                    onSave: categoryNames.isEmpty ? null : _save,
+                    saving: _saving,
+                  ),
               ],
-              const SizedBox(height: 24),
-              if (_editing)
-                EditActionBar(
-                  onCancel: _cancelEdit,
-                  onSave: categoryNames.isEmpty ? null : _save,
-                  saving: _saving,
-                ),
-            ],
+            ),
           ),
-        ),
         ),
       ),
     );
@@ -913,8 +956,10 @@ class _SellingPricePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-    final selling = menuPrice(basePrice, ppnPercent: ppnPercent, ppnExempt: ppnExempt);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final selling =
+        menuPrice(basePrice, ppnPercent: ppnPercent, ppnExempt: ppnExempt);
     final ppn = selling - basePrice;
 
     final String note;
@@ -923,7 +968,8 @@ class _SellingPricePreview extends StatelessWidget {
     } else if (ppnPercent <= 0) {
       note = 'Merchant belum mengatur PPN';
     } else {
-      note = 'Termasuk PPN ${formatPercent(ppnPercent)} (${currency.format(ppn)})';
+      note =
+          'Termasuk PPN ${formatPercent(ppnPercent)} (${currency.format(ppn)})';
     }
 
     return Container(
@@ -955,11 +1001,14 @@ class _SellingPricePreview extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 3),
-          Text(note, style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context))),
+          Text(note,
+              style: TextStyle(
+                  fontSize: 11.5, color: KaataTheme.mutedOf(context))),
           const SizedBox(height: 2),
           Text(
             'Biaya service ditambahkan saat checkout untuk pesanan Dine In.',
-            style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+            style:
+                TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
           ),
         ],
       ),

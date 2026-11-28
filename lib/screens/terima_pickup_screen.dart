@@ -90,6 +90,9 @@ class _TerimaPickupScreenState extends State<TerimaPickupScreen> {
   Future<void> _terima(CashDeposit d) async {
     final hasil = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _DialogTerima(pickup: d),
     );
     if (hasil == true) {
@@ -369,6 +372,9 @@ class _Bukti extends StatelessWidget {
         InkWell(
           onTap: () => showDialog<void>(
             context: context,
+            // Dialognya dibuka di navigator yang SAMA dengan yang
+            // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+            useRootNavigator: false,
             builder: (_) => Dialog(
               insetPadding: insetDialogWeb(context),
               child: InteractiveViewer(child: Image.memory(gambar)),

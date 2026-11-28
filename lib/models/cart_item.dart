@@ -45,7 +45,10 @@ class CartItem {
   /// ordered twice, so they get merged instead of stacking up as
   /// duplicate rows.
   String get variantKey {
-    final options = selectedLevels.entries.map((e) => '${e.key}=${e.value}').toList()..sort();
+    final options = selectedLevels.entries
+        .map((e) => '${e.key}=${e.value}')
+        .toList()
+      ..sort();
     // Toppingnya diurutkan lebih dulu: keju+telur dan telur+keju adalah
     // pesanan yang sama, dan tanpa diurutkan keduanya jadi dua baris
     // berbeda di keranjang maupun di layar dapur.
@@ -60,8 +63,8 @@ class CartItem {
   int get effectiveUnitPrice {
     final level = selectedLevels.entries
         .fold<int>(0, (sum, e) => sum + product.priceDeltaFor(e.key, e.value));
-    final topping = selectedToppings
-        .fold<int>(0, (sum, t) => sum + product.toppingPrice(t));
+    final topping = selectedToppings.fold<int>(
+        0, (sum, t) => sum + product.toppingPrice(t));
     return product.price + level + topping;
   }
 
@@ -71,8 +74,10 @@ class CartItem {
   /// "Level Pedas: Pedas, Level Gula: Kurang Manis • tanpa bawang".
   String? get noteSummary {
     final parts = <String>[
-      for (final entry in selectedLevels.entries) '${entry.key}: ${entry.value}',
-      if (selectedToppings.isNotEmpty) 'Topping: ${selectedToppings.join(', ')}',
+      for (final entry in selectedLevels.entries)
+        '${entry.key}: ${entry.value}',
+      if (selectedToppings.isNotEmpty)
+        'Topping: ${selectedToppings.join(', ')}',
     ];
     final combined = parts.join(', ');
     final trimmedNotes = notes?.trim() ?? '';

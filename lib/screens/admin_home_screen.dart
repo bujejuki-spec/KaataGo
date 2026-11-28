@@ -42,7 +42,8 @@ class AdminHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final name = auth.employeeName?.isNotEmpty == true ? auth.employeeName! : 'Admin';
+    final name =
+        auth.employeeName?.isNotEmpty == true ? auth.employeeName! : 'Admin';
     final email = auth.user?.email;
     final restoId = auth.restoId;
 
@@ -81,16 +82,20 @@ class AdminHomeScreen extends StatelessWidget {
                   subtitle: 'Buka shift, tutup shift, dan hitung uang laci',
                   color: const Color(0xFFF59E0B),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const CashierShiftScreen()),
+                    MaterialPageRoute(
+                        builder: (_) => const CashierShiftScreen()),
                   ),
                   destination: () => const CashierShiftScreen(),
                 ),
                 HubGroupTile(
                   icon: Icons.point_of_sale_outlined,
                   title: 'Penjualan',
-                  subtitle: 'Input pesanan, pesanan masuk, pending payment, riwayat',
+                  subtitle:
+                      'Input pesanan, pesanan masuk, pending payment, riwayat',
                   color: const Color(0xFF10B981),
-                  loadCount: () => restoId == null ? Future.value(0) : OrderRepository().pendingCashPaymentCount(restoId),
+                  loadCount: () => restoId == null
+                      ? Future.value(0)
+                      : OrderRepository().pendingCashPaymentCount(restoId),
                   tiles: () => [
                     HubMenuTile(
                       icon: Icons.point_of_sale_outlined,
@@ -98,14 +103,16 @@ class AdminHomeScreen extends StatelessWidget {
                       subtitle: 'Pilih produk, checkout, terima pembayaran',
                       color: const Color(0xFF10B981),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const PosHomeScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const PosHomeScreen()),
                       ),
                       destination: () => const PosHomeScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.tv_outlined,
                       title: 'Layar Pelanggan',
-                      subtitle: 'Buka di perangkat kedua yang menghadap pelanggan',
+                      subtitle:
+                          'Buka di perangkat kedua yang menghadap pelanggan',
                       color: const Color(0xFF14B8A6),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -116,7 +123,8 @@ class AdminHomeScreen extends StatelessWidget {
                     BadgedHubTile(
                       icon: Icons.pending_actions_outlined,
                       title: 'Pending Payment',
-                      subtitle: 'Pesanan dari HP customer yang bayar tunai di kasir',
+                      subtitle:
+                          'Pesanan dari HP customer yang bayar tunai di kasir',
                       color: const Color(0xFFF59E0B),
                       loadCount: () => restoId == null
                           ? Future.value(0)
@@ -150,7 +158,8 @@ class AdminHomeScreen extends StatelessWidget {
                     BadgedHubTile(
                       icon: Icons.account_balance_wallet_outlined,
                       title: 'Saldo & Pengeluaran',
-                      subtitle: 'Penghasilan hari ini, tunai di laci, petty cash',
+                      subtitle:
+                          'Penghasilan hari ini, tunai di laci, petty cash',
                       color: const Color(0xFF6366F1),
                       loadCount: () => restoId == null
                           ? Future.value(0)
@@ -160,7 +169,8 @@ class AdminHomeScreen extends StatelessWidget {
                     BadgedHubTile(
                       icon: Icons.account_balance_outlined,
                       title: 'Setor Saldo Cash',
-                      subtitle: 'Setor ke rekening, atau serahkan ke petugas pickup',
+                      subtitle:
+                          'Setor ke rekening, atau serahkan ke petugas pickup',
                       color: const Color(0xFF0EA5E9),
                       loadCount: () => restoId == null
                           ? Future.value(0)
@@ -217,7 +227,8 @@ class AdminHomeScreen extends StatelessWidget {
                       subtitle: 'Produk, kategori, level/varian, dan topping',
                       color: const Color(0xFF6366F1),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const ProductListScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const ProductListScreen()),
                       ),
                       destination: () => const ProductListScreen(),
                     ),
@@ -235,20 +246,24 @@ class AdminHomeScreen extends StatelessWidget {
                     HubMenuTile(
                       icon: Icons.local_offer_outlined,
                       title: 'Diskon',
-                      subtitle: 'Promo per menu, bundling, atau minimum belanja',
+                      subtitle:
+                          'Promo per menu, bundling, atau minimum belanja',
                       color: const Color(0xFF10B981),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const DiscountScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const DiscountScreen()),
                       ),
                       destination: () => const DiscountScreen(),
                     ),
                     HubMenuTile(
                       icon: Icons.campaign_outlined,
                       title: 'Kirim Pengumuman',
-                      subtitle: 'Blast info & promo ke kotak masuk merchant ini',
+                      subtitle:
+                          'Blast info & promo ke kotak masuk merchant ini',
                       color: const Color(0xFF8B5CF6),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const PublishAnnouncementScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const PublishAnnouncementScreen()),
                       ),
                       destination: () => const PublishAnnouncementScreen(),
                     ),
@@ -267,7 +282,8 @@ class AdminHomeScreen extends StatelessWidget {
                 HubMenuTile(
                   icon: Icons.badge_outlined,
                   title: 'Absensi Karyawan',
-                  subtitle: 'Rekap kehadiran per periode gaji, cetak PDF & XLSX',
+                  subtitle:
+                      'Rekap kehadiran per periode gaji, cetak PDF & XLSX',
                   color: const Color(0xFF0EA5E9),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -277,15 +293,16 @@ class AdminHomeScreen extends StatelessWidget {
                 ),
                 const InboxTile(),
                 HubMenuTile(
-                    icon: Icons.settings_outlined,
-                    title: 'Pengaturan',
-                    subtitle: 'Info merchant, QR meja, rekening, metode bayar',
-                    color: const Color(0xFFEC4899),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SettingsMenuScreen()),
-                    ),
-                    destination: () => const SettingsMenuScreen(),
+                  icon: Icons.settings_outlined,
+                  title: 'Pengaturan',
+                  subtitle: 'Info merchant, QR meja, rekening, metode bayar',
+                  color: const Color(0xFFEC4899),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const SettingsMenuScreen()),
                   ),
+                  destination: () => const SettingsMenuScreen(),
+                ),
               ]),
             ),
           ),

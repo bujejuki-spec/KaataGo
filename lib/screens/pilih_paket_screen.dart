@@ -126,6 +126,9 @@ class _PilihPaketScreenState extends State<PilihPaketScreen> {
 
     final yakin = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (c) => AlertDialog(
         title: Text('Berlangganan ${paket.label}?'),
         content: Text(
@@ -179,6 +182,9 @@ class _PilihPaketScreenState extends State<PilihPaketScreen> {
 
     final alasan = await showDialog<String>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => const _DialogBerhenti(),
     );
     if (alasan == null || !mounted) return;
@@ -224,9 +230,8 @@ class _PilihPaketScreenState extends State<PilihPaketScreen> {
     return Scaffold(
       backgroundColor: KaataTheme.backgroundOf(context),
       appBar: AppBar(
-        title: Text(_keadaan.sudahBerlangganan
-            ? 'Ubah Paket'
-            : 'Langganan KaataGo'),
+        title: Text(
+            _keadaan.sudahBerlangganan ? 'Ubah Paket' : 'Langganan KaataGo'),
       ),
       body: _memuat
           ? const Center(child: CircularProgressIndicator())
@@ -775,7 +780,6 @@ class _Kotak extends StatelessWidget {
       );
 }
 
-
 /// Menanyakan alasan berhenti, dan memastikan orangnya memang bermaksud.
 ///
 /// Alasannya opsional tapi ditanyakan, karena inilah satu-satunya saat
@@ -866,9 +870,8 @@ class _DialogBerhentiState extends State<_DialogBerhenti> {
           destructive: true,
           // Mati sampai dicentang. Yang paling terkena keputusan ini
           // bukan yang menekannya.
-          onConfirm: _paham
-              ? () => Navigator.pop(context, _alasan.text.trim())
-              : null,
+          onConfirm:
+              _paham ? () => Navigator.pop(context, _alasan.text.trim()) : null,
         ),
       ],
     );

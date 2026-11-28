@@ -39,6 +39,7 @@ import 'merchant_report_screen.dart';
 import 'pending_payment_screen.dart';
 import 'pengeluaran_screen.dart';
 import 'riwayat_pesanan_screen.dart';
+import 'tautan_situs_screen.dart';
 import 'total_saldo_screen.dart';
 import 'transfer_saldo_cash_screen.dart';
 import 'product_list_screen.dart';
@@ -128,7 +129,8 @@ Stream<int> _inboxBelumDibaca(AuthProvider auth) async* {
 Widget _saldoKaataGo() => const FinanceBalanceScreen(restoId: kPlatformRestoId);
 Widget _mappingKaataGo() =>
     const FinanceGlMappingScreen(restoId: kPlatformRestoId);
-Widget _jurnalKaataGo() => const FinanceJournalScreen(restoId: kPlatformRestoId);
+Widget _jurnalKaataGo() =>
+    const FinanceJournalScreen(restoId: kPlatformRestoId);
 
 /// Tagihan langganan butuh tahu cabang mana yang sedang dibuka.
 Widget _tagihan() => Builder(builder: (context) {
@@ -168,8 +170,10 @@ List<MenuWeb> menuWebUntuk(AuthProvider auth) {
   // merchant.
   if (auth.isSuperAdmin) return _superAdmin;
 
-  List<MenuWeb> merchant(List<MenuWeb> daftar) =>
-      [for (final m in daftar) if (menuMerchantAktif(m.judul)) m];
+  List<MenuWeb> merchant(List<MenuWeb> daftar) => [
+        for (final m in daftar)
+          if (menuMerchantAktif(m.judul)) m
+      ];
 
   if (auth.isOwner) return merchant(_owner);
   if (auth.isAdmin) return merchant(_admin);
@@ -333,6 +337,14 @@ const _superAdmin = <MenuWeb>[
     ikon: Icons.insights_outlined,
     judul: 'Analisa Pasar',
     layar: MarketReportScreen.new,
+  ),
+  // Tautan situs dan nomor WhatsApp KaataGo — ada di aplikasi sejak
+  // awal, tapi tidak pernah di konsol web. KaataGo Admin yang bekerja
+  // dari laptop tidak punya cara mengubahnya sama sekali.
+  MenuWeb(
+    ikon: Icons.link_outlined,
+    judul: 'Tautan & Kontak KaataGo',
+    layar: TautanSitusScreen.new,
   ),
   MenuWeb(
     ikon: Icons.campaign_outlined,

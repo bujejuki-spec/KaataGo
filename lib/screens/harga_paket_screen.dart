@@ -88,8 +88,11 @@ class _HargaPaketScreenState extends State<HargaPaketScreen> {
       return;
     }
     if (keterangan.isEmpty) {
-      showAppToast(context, 'Keterangannya jangan dikosongkan — inilah yang '
-          'dibaca merchant saat memilih.', isError: true);
+      showAppToast(
+          context,
+          'Keterangannya jangan dikosongkan — inilah yang '
+          'dibaca merchant saat memilih.',
+          isError: true);
       return;
     }
 
@@ -145,7 +148,8 @@ class _HargaPaketScreenState extends State<HargaPaketScreen> {
                     'Menu apa saja yang dibuka tiap paket ditentukan di '
                     'server, bukan di sini. Yang bisa diubah dari layar ini '
                     'harganya dan kalimat yang dibaca merchant.',
-                    style: TextStyle(fontSize: 11.5, height: 1.45, color: muted),
+                    style:
+                        TextStyle(fontSize: 11.5, height: 1.45, color: muted),
                   ),
                 ],
               ),

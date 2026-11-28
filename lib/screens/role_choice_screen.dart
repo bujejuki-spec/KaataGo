@@ -76,6 +76,9 @@ class _RoleChoiceScreenState extends State<RoleChoiceScreen> {
   Future<void> _chooseCustomer() async {
     final loginFirst = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         icon: const Icon(Icons.mail_outline, size: 40, color: KaataTheme.brand),
         title: const Text('Login dengan Gmail?'),
@@ -111,7 +114,9 @@ class _RoleChoiceScreenState extends State<RoleChoiceScreen> {
         ],
       ),
     );
-    if (loginFirst == null || !mounted) return; // dialog dismissed without a choice
+    if (loginFirst == null || !mounted) {
+      return; // dialog dismissed without a choice
+    }
 
     if (!loginFirst) {
       // Guest: nothing for RootScreen to react to, so open the customer
@@ -201,13 +206,17 @@ class _RoleChoiceScreenState extends State<RoleChoiceScreen> {
   Future<void> _showLoginBlocked(BuildContext context, String reason) {
     return showDialog<void>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         icon: const Icon(Icons.block, size: 40, color: Colors.orange),
         title: const Text('Tidak Bisa Masuk'),
         content: Text(reason, textAlign: TextAlign.center),
         actionsAlignment: MainAxisAlignment.center,
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
+          TextButton(
+              onPressed: () => Navigator.pop(context), child: const Text('OK')),
         ],
       ),
     );
@@ -225,114 +234,115 @@ class _RoleChoiceScreenState extends State<RoleChoiceScreen> {
             // mata dan tetikus, lalu ditaruh di tengah.
             constraints: const BoxConstraints(maxWidth: 420),
             child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              // Deliberately understated next to the two role buttons —
-              // it's a "what is this?" affordance, not a third choice.
-              Row(
+              padding: const EdgeInsets.all(24),
+              child: Column(
                 children: [
-                  // Bahasa dipilih di sini, sebelum masuk — dan pilihan
-                  // itu ikut ke seluruh menu setelah login. Sesudah
-                  // keluar akun tidak ada lagi menu Pengaturan yang bisa
-                  // dibuka, jadi tombolnya harus tetap ada di halaman
-                  // yang selalu bisa dicapai siapa pun.
-                  const LanguageToggle(compact: true),
+                  // Deliberately understated next to the two role buttons —
+                  // it's a "what is this?" affordance, not a third choice.
+                  Row(
+                    children: [
+                      // Bahasa dipilih di sini, sebelum masuk — dan pilihan
+                      // itu ikut ke seluruh menu setelah login. Sesudah
+                      // keluar akun tidak ada lagi menu Pengaturan yang bisa
+                      // dibuka, jadi tombolnya harus tetap ada di halaman
+                      // yang selalu bisa dicapai siapa pun.
+                      const LanguageToggle(compact: true),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.info_outline),
+                        color: KaataTheme.mutedOf(context),
+                        tooltip: context.tr('Tentang KaataGo'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const AboutScreen()),
+                        ),
+                      ),
+                    ],
+                  ),
                   const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.info_outline),
-                    color: KaataTheme.mutedOf(context),
-                    tooltip: context.tr('Tentang KaataGo'),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const AboutScreen()),
+                  const KaataLogo(size: 96),
+                  const SizedBox(height: 20),
+                  Text(
+                    'KaataGo',
+                    style: TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                      color: KaataTheme.brandOf(context),
+                      letterSpacing: -0.5,
                     ),
                   ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Order Cepat, Merchant Hebat',
+                    style: TextStyle(
+                      color: KaataTheme.brandOf(context),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      fontStyle: FontStyle.italic,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    context.tr('Masuk sebagai'),
+                    style: TextStyle(
+                        color: KaataTheme.mutedOf(context), fontSize: 15),
+                  ),
+                  const SizedBox(height: 40),
+                  if (!_hanyaMerchant) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: FilledButton.icon(
+                        icon: const Icon(Icons.person_outline),
+                        label: Text(context.tr('Pelanggan')),
+                        onPressed: _chooseCustomer,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  // Satu-satunya pintu di web, jadi diberi bobot penuh.
+                  // Tombol bergaris di layar tanpa pembanding terbaca
+                  // seperti pilihan kedua yang pilihan pertamanya hilang.
+                  Builder(builder: (context) {
+                    final ikon = _signingInEmployee
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.storefront_outlined);
+                    final label = Text(context.tr('KaataGo Merchant'));
+                    final tekan = _signingInEmployee ? null : _chooseEmployee;
+
+                    return SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: _hanyaMerchant
+                          ? FilledButton.icon(
+                              icon: ikon, label: label, onPressed: tekan)
+                          : OutlinedButton.icon(
+                              icon: ikon, label: label, onPressed: tekan),
+                    );
+                  }),
+                  const SizedBox(height: 20),
+                  // Di bawah kedua tombol masuk, bukan di atas logonya.
+                  //
+                  // Yang membuka layar ini datang untuk satu hal: masuk.
+                  // Pemilih tema yang duduk di baris pertama menjadi hal
+                  // pertama yang dibaca — dan sempat terbaca sebagai
+                  // pilihan cara masuk, karena bentuknya memang tombol
+                  // berderet sama seperti dua tombol di bawahnya.
+                  const ThemeToggle(),
+                  const Spacer(),
+                  if (!_hanyaMerchant && _versionLabel.isNotEmpty)
+                    Text(
+                      _versionLabel,
+                      style: TextStyle(
+                          color: KaataTheme.mutedOf(context), fontSize: 12),
+                    ),
                 ],
               ),
-              const Spacer(),
-              const KaataLogo(size: 96),
-              const SizedBox(height: 20),
-              Text(
-                'KaataGo',
-                style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.bold,
-                  color: KaataTheme.brandOf(context),
-                  letterSpacing: -0.5,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Order Cepat, Merchant Hebat',
-                style: TextStyle(
-                  color: KaataTheme.brandOf(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  fontStyle: FontStyle.italic,
-                  letterSpacing: 0.2,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                context.tr('Masuk sebagai'),
-                style: TextStyle(
-                    color: KaataTheme.mutedOf(context), fontSize: 15),
-              ),
-              const SizedBox(height: 40),
-              if (!_hanyaMerchant) ...[
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.person_outline),
-                    label: Text(context.tr('Pelanggan')),
-                    onPressed: _chooseCustomer,
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-              // Satu-satunya pintu di web, jadi diberi bobot penuh.
-              // Tombol bergaris di layar tanpa pembanding terbaca
-              // seperti pilihan kedua yang pilihan pertamanya hilang.
-              Builder(builder: (context) {
-                final ikon = _signingInEmployee
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.storefront_outlined);
-                final label = Text(context.tr('KaataGo Merchant'));
-                final tekan = _signingInEmployee ? null : _chooseEmployee;
-
-                return SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: _hanyaMerchant
-                      ? FilledButton.icon(
-                          icon: ikon, label: label, onPressed: tekan)
-                      : OutlinedButton.icon(
-                          icon: ikon, label: label, onPressed: tekan),
-                );
-              }),
-              const SizedBox(height: 20),
-              // Di bawah kedua tombol masuk, bukan di atas logonya.
-              //
-              // Yang membuka layar ini datang untuk satu hal: masuk.
-              // Pemilih tema yang duduk di baris pertama menjadi hal
-              // pertama yang dibaca — dan sempat terbaca sebagai
-              // pilihan cara masuk, karena bentuknya memang tombol
-              // berderet sama seperti dua tombol di bawahnya.
-              const ThemeToggle(),
-              const Spacer(),
-              if (!_hanyaMerchant && _versionLabel.isNotEmpty)
-                Text(
-                  _versionLabel,
-                  style: TextStyle(
-                      color: KaataTheme.mutedOf(context), fontSize: 12),
-                ),
-            ],
-          ),
             ),
           ),
         ),

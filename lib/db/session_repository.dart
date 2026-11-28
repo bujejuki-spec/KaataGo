@@ -35,7 +35,9 @@ class SessionRepository {
   /// (picked a resto from the list instead of scanning) — called once,
   /// mandatorily, at checkout.
   Future<void> setTableNumber(String sessionId, String tableNumber) async {
-    await _client.from('sessions').update({'table_number': tableNumber}).eq('id', sessionId);
+    await _client
+        .from('sessions')
+        .update({'table_number': tableNumber}).eq('id', sessionId);
   }
 
   /// Called every time a new order is placed in this session — resets the
@@ -48,7 +50,9 @@ class SessionRepository {
   }
 
   Future<void> setActive(String sessionId, bool active) async {
-    await _client.from('sessions').update({'active': active}).eq('id', sessionId);
+    await _client
+        .from('sessions')
+        .update({'active': active}).eq('id', sessionId);
   }
 
   /// Live "is this session still active" flag — the customer app listens
@@ -59,6 +63,7 @@ class SessionRepository {
         .from('sessions')
         .stream(primaryKey: ['id'])
         .eq('id', sessionId)
-        .map((rows) => rows.isEmpty ? false : (rows.first['active'] as bool? ?? false));
+        .map((rows) =>
+            rows.isEmpty ? false : (rows.first['active'] as bool? ?? false));
   }
 }

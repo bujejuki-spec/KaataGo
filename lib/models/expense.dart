@@ -11,6 +11,7 @@ class Expense {
   /// Optional photo of the receipt/nota, base64-encoded — same storage
   /// approach as product photos. Null when none was attached.
   final String? receiptBase64;
+
   /// Dari kantong mana uangnya diambil.
   ///
   /// 'petty' — kas kecil kasir, seperti selama ini

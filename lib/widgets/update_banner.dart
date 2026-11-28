@@ -74,16 +74,20 @@ class _UpdateBannerState extends State<UpdateBanner> {
                 Text(
                   'KaataGo ${update.version} sudah tersedia',
                   style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 13.5, color: Color(0xFF92400E)),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13.5,
+                      color: Color(0xFF92400E)),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   update.body,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                  style:
+                      const TextStyle(fontSize: 12, color: Color(0xFF92400E)),
                 ),
-                if (update.downloadUrl != null && update.downloadUrl!.isNotEmpty) ...[
+                if (update.downloadUrl != null &&
+                    update.downloadUrl!.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   TextButton.icon(
                     icon: const Icon(Icons.download_outlined, size: 16),

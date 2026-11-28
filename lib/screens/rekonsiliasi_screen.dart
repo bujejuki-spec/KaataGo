@@ -122,6 +122,9 @@ class _RekonsiliasiScreenState extends State<RekonsiliasiScreen> {
     if (rek == null) return;
     final hasil = await showDialog<BankMutation>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _DialogMutasi(bankAccountId: rek.id, oleh: _saya),
     );
     if (hasil == null || !mounted) return;

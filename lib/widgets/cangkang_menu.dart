@@ -61,8 +61,18 @@ class CangkangMenu extends StatefulWidget {
   /// ketiganya pemindah merchant: owner dua cabang kehilangan satu-
   /// satunya cara berpindah kalau ia ikut hilang.
   ///
-  /// Tampil di bilah atas, di sebelah nama merchant.
+  /// Berjajar di bawah nama orangnya: pemindah merchant dan tombol
+  /// tema.
   final List<Widget> aksiKepala;
+
+  /// Lencana paket langganan, DI BAWAH barisnya — bukan menyamping.
+  ///
+  /// Disandingkan dengan pemindah merchant, keduanya berebut lebar yang
+  /// sama: nama merchant yang panjang memepet lencananya sampai
+  /// terpotong, dan lencana yang terpotong tidak menyebutkan apa pun.
+  ///
+  /// Di bawah, keduanya punya satu baris penuh masing-masing.
+  final Widget? lencanaKepala;
 
   /// Pintu KaataGo Support, sebagai BARIS MENU di panel — bukan tombol
   /// mengambang.
@@ -87,6 +97,7 @@ class CangkangMenu extends StatefulWidget {
     this.tiles = const [],
     this.namaResto,
     this.aksiKepala = const [],
+    this.lencanaKepala,
     this.menuSupport,
     required this.namaOrang,
     required this.labelPeran,
@@ -458,8 +469,7 @@ class CangkangMenuState extends State<CangkangMenu> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: 12,
-                              color: KaataTheme.mutedOf(context)),
+                              fontSize: 12, color: KaataTheme.mutedOf(context)),
                         ),
                       ],
                     ),
@@ -472,6 +482,13 @@ class CangkangMenuState extends State<CangkangMenu> {
                   spacing: 8,
                   runSpacing: 8,
                   children: widget.aksiKepala,
+                ),
+              ],
+              if (widget.lencanaKepala != null) ...[
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: widget.lencanaKepala,
                 ),
               ],
             ],
@@ -583,8 +600,7 @@ class CangkangMenuState extends State<CangkangMenu> {
               // hafal letaknya di satu tempat harus menghafalnya lagi
               // di tempat lain.
               isi: [
-                for (final anak
-                    in urutNamaMenu(tileTampak(context, w.tiles())))
+                for (final anak in urutNamaMenu(tileTampak(context, w.tiles())))
                   if (_entriDari(anak) case final e?) e,
               ],
             ),
@@ -858,7 +874,6 @@ class _PenandaState extends State<_Penanda> {
     );
   }
 }
-
 
 /// Mendaftarkan kartu beranda ke cangkang, lalu mengembalikannya apa
 /// adanya.

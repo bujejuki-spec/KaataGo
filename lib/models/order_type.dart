@@ -14,7 +14,8 @@ extension OrderTypeDb on OrderType {
 
   static OrderType fromDb(String? value) {
     return _orderTypeDbValues.entries
-        .firstWhere((e) => e.value == value, orElse: () => const MapEntry(OrderType.dineIn, ''))
+        .firstWhere((e) => e.value == value,
+            orElse: () => const MapEntry(OrderType.dineIn, ''))
         .key;
   }
 }

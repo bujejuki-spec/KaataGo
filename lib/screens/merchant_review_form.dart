@@ -173,8 +173,8 @@ class _MerchantReviewFormState extends State<MerchantReviewForm> {
                 ),
                 const SizedBox(height: 10),
                 const Text('Foto (opsional, maksimal $_maksFoto)',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w600, fontSize: 13)),
+                    style:
+                        TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -196,8 +196,7 @@ class _MerchantReviewFormState extends State<MerchantReviewForm> {
                               shape: const CircleBorder(),
                               child: InkWell(
                                 customBorder: const CircleBorder(),
-                                onTap: () =>
-                                    setState(() => _foto.removeAt(i)),
+                                onTap: () => setState(() => _foto.removeAt(i)),
                                 child: const Padding(
                                   padding: EdgeInsets.all(4),
                                   child: Icon(Icons.close,
@@ -220,8 +219,8 @@ class _MerchantReviewFormState extends State<MerchantReviewForm> {
                             border:
                                 Border.all(color: KaataTheme.borderOf(context)),
                           ),
-                          child: const Icon(Icons.add_a_photo_outlined,
-                              size: 22),
+                          child:
+                              const Icon(Icons.add_a_photo_outlined, size: 22),
                         ),
                       ),
                   ],

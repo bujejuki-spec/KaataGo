@@ -60,7 +60,8 @@ class _KitchenChecklistDialogState extends State<KitchenChecklistDialog> {
                     color: KaataTheme.brand.withOpacity(0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.checklist_rtl, color: KaataTheme.brand),
+                  child:
+                      const Icon(Icons.checklist_rtl, color: KaataTheme.brand),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -68,9 +69,11 @@ class _KitchenChecklistDialogState extends State<KitchenChecklistDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text('Cek Menu Sebelum Selesai',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16)),
                       Text('$where · ${_ref(order.id)}',
-                          style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                          style: const TextStyle(
+                              fontSize: 12, color: Colors.grey)),
                     ],
                   ),
                 ),
@@ -81,7 +84,8 @@ class _KitchenChecklistDialogState extends State<KitchenChecklistDialog> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: (_allDone ? const Color(0xFF10B981) : KaataTheme.brand).withOpacity(0.09),
+                color: (_allDone ? const Color(0xFF10B981) : KaataTheme.brand)
+                    .withOpacity(0.09),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -91,7 +95,8 @@ class _KitchenChecklistDialogState extends State<KitchenChecklistDialog> {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: _allDone ? const Color(0xFF046C4E) : KaataTheme.brandDark,
+                  color:
+                      _allDone ? const Color(0xFF046C4E) : KaataTheme.brandDark,
                 ),
               ),
             ),
@@ -107,7 +112,8 @@ class _KitchenChecklistDialogState extends State<KitchenChecklistDialog> {
             ),
             const SizedBox(height: 12),
             DialogActions(
-              confirmLabel: _allDone ? 'Tandai Pesanan Selesai' : 'Simpan Progres',
+              confirmLabel:
+                  _allDone ? 'Tandai Pesanan Selesai' : 'Simpan Progres',
               onConfirm: () => Navigator.pop(context, _done),
               onCancel: () => Navigator.pop(context),
               cancelLabel: 'Tutup',
@@ -152,7 +158,9 @@ class _KitchenChecklistDialogState extends State<KitchenChecklistDialog> {
                       // panjang, warna abu-abu saja terlalu mudah
                       // terlewat sekilas pandang.
                       decoration: checked ? TextDecoration.lineThrough : null,
-                      color: checked ? KaataTheme.mutedOf(context) : KaataTheme.textOf(context),
+                      color: checked
+                          ? KaataTheme.mutedOf(context)
+                          : KaataTheme.textOf(context),
                     ),
                   ),
                   if (item.notes != null && item.notes!.isNotEmpty)
@@ -160,8 +168,11 @@ class _KitchenChecklistDialogState extends State<KitchenChecklistDialog> {
                       item.notes!,
                       style: TextStyle(
                         fontSize: 12,
-                        color: checked ? KaataTheme.mutedOf(context) : Colors.orange.shade800,
-                        fontWeight: checked ? FontWeight.normal : FontWeight.w600,
+                        color: checked
+                            ? KaataTheme.mutedOf(context)
+                            : Colors.orange.shade800,
+                        fontWeight:
+                            checked ? FontWeight.normal : FontWeight.w600,
                       ),
                     ),
                 ],

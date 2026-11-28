@@ -7,6 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// Ketukan adalah pernyataan niat: orangnya ingin melihat hal itu,
 /// sekarang. Membuangnya ke halaman terakhir berarti dia harus
 /// mengingat sendiri apa yang barusan dikabarkan.
+/// Teks kode tanpa pengaruh perapian baris.
+///
+/// dart format memecah dan merapatkan ekspresi panjang, dan penjaga
+/// yang mengunci tata letaknya berhenti menjaga apa pun pada perapian
+/// berikutnya — tanpa bunyi, karena yang gagal cuma pencocokan teks.
+String rapat(String s) => s.replaceAll(RegExp(r'\s+'), ' ');
+
 void main() {
   final router =
       File('lib/services/notification_router.dart').readAsStringSync();
@@ -42,7 +49,7 @@ void main() {
     });
 
     test('kotak masuknya mengikuti siapa yang membukanya', () {
-      expect(router, contains('auth.isEmployee ? const InboxScreen()'));
+      expect(rapat(router), contains('auth.isEmployee ? const InboxScreen()'));
     });
 
     test('pesanan siap menyasar pelanggan, bukan pegawai', () {

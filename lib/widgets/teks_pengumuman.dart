@@ -66,8 +66,8 @@ class TeksPengumuman extends StatelessWidget {
             )
           else
             Text.rich(
-              _bertebal(bagian[i].teks,
-                  TextStyle(fontSize: fontSize, height: 1.45)),
+              _bertebal(
+                  bagian[i].teks, TextStyle(fontSize: fontSize, height: 1.45)),
             ),
         ],
       ],
@@ -157,7 +157,10 @@ List<_Bagian> _pecah(String isi) {
     }
   }
 
-  return [for (final b in hasil) if (b.teks.isNotEmpty) b];
+  return [
+    for (final b in hasil)
+      if (b.teks.isNotEmpty) b
+  ];
 }
 
 /// Isi pengumuman untuk pratinjau satu-dua baris di daftar.
@@ -166,6 +169,6 @@ List<_Bagian> _pecah(String isi) {
 /// yang memuat tanda hubung dan patahan barisnya terbaca seperti teks
 /// rusak, dan dua baris pertama jadi terbuang untuk tanda baca.
 String ringkasPengumuman(String isi) => _pecah(isi)
-    .map((b) => b.teks.replaceAll(RegExp(r'\*\*(.+?)\*\*', dotAll: true),
-        r'$1'))
+    .map(
+        (b) => b.teks.replaceAll(RegExp(r'\*\*(.+?)\*\*', dotAll: true), r'$1'))
     .join(' · ');

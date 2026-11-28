@@ -168,6 +168,9 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   Future<void> _tutup() async {
     final ya = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Tutup pengaduan?'),
         content: const Text(
@@ -353,8 +356,8 @@ class _KepalaStatus extends StatelessWidget {
                     ? 'Ditutup otomatis karena tidak ada tanggapan.'
                     : 'Pengaduan sudah ditutup.',
               },
-              style: TextStyle(
-                  fontSize: 11.5, color: KaataTheme.textOf(context)),
+              style:
+                  TextStyle(fontSize: 11.5, color: KaataTheme.textOf(context)),
             ),
           ),
         ],
@@ -403,16 +406,15 @@ class _Gelembung extends StatelessWidget {
       );
     }
 
-    final warna = milikSaya
-        ? KaataTheme.brandOf(context)
-        : KaataTheme.surfaceOf(context);
+    final warna =
+        milikSaya ? KaataTheme.brandOf(context) : KaataTheme.surfaceOf(context);
     final teks = milikSaya ? Colors.white : KaataTheme.textOf(context);
 
     return Align(
       alignment: milikSaya ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-            maxWidth: MediaQuery.of(context).size.width * 0.78),
+        constraints:
+            BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
         child: Container(
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.fromLTRB(12, 9, 12, 7),
@@ -455,8 +457,7 @@ class _Gelembung extends StatelessWidget {
               const SizedBox(height: 3),
               Text(jam,
                   style: TextStyle(
-                      fontSize: 10,
-                      color: milikSaya ? Colors.white70 : muted)),
+                      fontSize: 10, color: milikSaya ? Colors.white70 : muted)),
             ],
           ),
         ),
@@ -489,8 +490,7 @@ class _KolomKirim extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         decoration: BoxDecoration(
           color: KaataTheme.surfaceOf(context),
-          border: Border(
-              top: BorderSide(color: KaataTheme.borderOf(context))),
+          border: Border(top: BorderSide(color: KaataTheme.borderOf(context))),
         ),
         child: Column(
           children: [

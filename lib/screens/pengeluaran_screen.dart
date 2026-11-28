@@ -140,8 +140,8 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
         ],
         for (final e in _terlihat)
           [
-            SelXlsx.teks(DateFormat('dd/MM/yyyy HH:mm')
-                .format(e.createdAt.toWib())),
+            SelXlsx.teks(
+                DateFormat('dd/MM/yyyy HH:mm').format(e.createdAt.toWib())),
             SelXlsx.teks(e.description),
             SelXlsx.teks(e.labelSumberDana),
             SelXlsx.teks(e.glCode ?? ''),
@@ -195,6 +195,9 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
     }
     final hasil = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => DialogPengeluaran(
         restoId: _restoId,
         akunBiaya: _akunBiaya,
@@ -210,6 +213,9 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
         NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final yakin = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (d) => AlertDialog(
         title: const Text('Hapus pengeluaran?'),
         content: Text(

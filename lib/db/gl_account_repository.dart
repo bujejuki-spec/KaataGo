@@ -6,7 +6,8 @@ class GlAccountRepository {
   final _client = Supabase.instance.client;
 
   Future<List<GlAccount>> getForResto(String restoId) async {
-    final rows = await _client.from('gl_accounts').select().eq('resto_id', restoId);
+    final rows =
+        await _client.from('gl_accounts').select().eq('resto_id', restoId);
     return rows.map((r) => GlAccount.fromMap(r)).toList();
   }
 

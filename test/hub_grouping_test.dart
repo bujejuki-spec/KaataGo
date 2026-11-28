@@ -39,7 +39,8 @@ void main() {
     // 18, bukan 19: "Pesanan Masuk" dan "Riwayat Kasir" jadi satu
     // menu "Riwayat Pesanan".
     'admin': 17,
-    'finance': 20,
+    // Finance tetap bentuk lama, jadi kartu Keluar-nya masih di sana.
+    'finance': 21,
     'super_admin': 13,
     // Keluar tidak lagi jadi kartu: ia pindah ke kaki sidebar
     // cangkang, karena sebagai kartu ia menangkap context beranda —
@@ -153,7 +154,7 @@ void main() {
         // cangkangnya yang memegangnya, di kaki sidebar. Diperiksa di
         // tempat barunya, bukan dituntut kembali ke tempat yang
         // membuatnya rusak.
-        if (peran != 'super_admin') continue;
+        if (!['super_admin', 'finance'].contains(peran)) continue;
         final teks = isi(peran);
         final posisi = teks.indexOf("title: 'Keluar'");
         expect(posisi, greaterThan(0), reason: peran);

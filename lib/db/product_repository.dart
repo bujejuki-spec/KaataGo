@@ -30,7 +30,8 @@ class ProductRepository {
   /// tidak akan ikut mengklaimnya.
   Future<void> claimUnassigned(String restoId) async {
     final db = await _dbHelper.database;
-    await db.update('products', {'resto_id': restoId}, where: 'resto_id IS NULL');
+    await db.update('products', {'resto_id': restoId},
+        where: 'resto_id IS NULL');
   }
 
   Future<void> insert(Product product, String? restoId) async {

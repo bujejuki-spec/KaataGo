@@ -119,7 +119,10 @@ class _SupportAdminScreenState extends State<SupportAdminScreen>
   }
 
   int _belumDibacaDi({required bool chat}) => SupportRepository.belumDibaca(
-        [for (final t in _semua) if (t.chatBebas == chat) t],
+        [
+          for (final t in _semua)
+            if (t.chatBebas == chat) t
+        ],
         sebagaiAdmin: true,
       );
 
@@ -153,8 +156,8 @@ class _SupportAdminScreenState extends State<SupportAdminScreen>
     return ListView.separated(
       padding: const EdgeInsets.only(bottom: 16),
       itemCount: daftar.length,
-      separatorBuilder: (_, __) => Divider(
-          height: 1, indent: 74, color: KaataTheme.borderOf(context)),
+      separatorBuilder: (_, __) =>
+          Divider(height: 1, indent: 74, color: KaataTheme.borderOf(context)),
       itemBuilder: (context, i) => _BarisChat(
         tiket: daftar[i],
         asal: daftar[i].asalTampil(_namaMerchant[daftar[i].restoId]),

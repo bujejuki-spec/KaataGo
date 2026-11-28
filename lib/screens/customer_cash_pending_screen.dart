@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
@@ -56,7 +55,8 @@ class _CustomerCashPendingScreenState extends State<CustomerCashPendingScreen> {
   Widget build(BuildContext context) {
     final orderId = widget.orderId;
     final amount = widget.amount;
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final ref = orderId.length >= 8
         ? orderId.substring(0, 8).toUpperCase()
         : orderId.toUpperCase();
@@ -79,7 +79,8 @@ class _CustomerCashPendingScreenState extends State<CustomerCashPendingScreen> {
                   color: Color(0xFFF59E0B),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.storefront_outlined, color: Colors.white, size: 44),
+                child: const Icon(Icons.storefront_outlined,
+                    color: Colors.white, size: 44),
               ),
               const SizedBox(height: 16),
               const Text('Pesanan Kamu Sudah Masuk',
@@ -88,7 +89,8 @@ class _CustomerCashPendingScreenState extends State<CustomerCashPendingScreen> {
               const SizedBox(height: 6),
               const Text(
                 'Status: Menunggu Pembayaran',
-                style: TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w600),
+                style: TextStyle(
+                    color: Color(0xFFB45309), fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 20),
               Container(
@@ -97,21 +99,25 @@ class _CustomerCashPendingScreenState extends State<CustomerCashPendingScreen> {
                 decoration: BoxDecoration(
                   color: KaataTheme.tintOf(context, Colors.amber),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.4)),
+                  border: Border.all(
+                      color: const Color(0xFFF59E0B).withOpacity(0.4)),
                 ),
                 child: Column(
                   children: [
                     const Text(
                       'Silakan ke kasir dulu untuk menyelesaikan pembayaran',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                     ),
                     const SizedBox(height: 10),
                     // Nomor pesanan ditaruh sebesar ini karena inilah satu-
                     // satunya hal yang harus dibaca ulang orangnya beberapa
                     // menit lagi, sambil berdiri di depan kasir.
                     Text('Nomor Pesanan',
-                        style: TextStyle(fontSize: 11.5, color: KaataTheme.onTintOf(context, Colors.brown))),
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            color: KaataTheme.onTintOf(context, Colors.brown))),
                     Text(
                       ref,
                       style: const TextStyle(
@@ -123,7 +129,9 @@ class _CustomerCashPendingScreenState extends State<CustomerCashPendingScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text('Yang harus dibayar',
-                        style: TextStyle(fontSize: 11.5, color: KaataTheme.onTintOf(context, Colors.brown))),
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            color: KaataTheme.onTintOf(context, Colors.brown))),
                     Text(
                       currency.format(amount),
                       style: const TextStyle(
@@ -142,13 +150,15 @@ class _CustomerCashPendingScreenState extends State<CustomerCashPendingScreen> {
                 'Pesanan kamu sudah diteruskan ke dapur. Sebutkan nomor pesanan '
                 'di atas saat membayar di kasir.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: KaataTheme.mutedOf(context), fontSize: 13),
+                style:
+                    TextStyle(color: KaataTheme.mutedOf(context), fontSize: 13),
               ),
               const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
+                  onPressed: () =>
+                      Navigator.of(context).popUntil((r) => r.isFirst),
                   child: const Text('Selesai'),
                 ),
               ),
@@ -158,5 +168,4 @@ class _CustomerCashPendingScreenState extends State<CustomerCashPendingScreen> {
       ),
     );
   }
-
 }

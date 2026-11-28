@@ -69,6 +69,66 @@ class SetelanPlatformRepository {
     _ingatan = bersih;
   }
 
+  // ── Nomor WhatsApp KaataGo Admin ───────────────────────────────────
+
+  /// Nomor yang dipakai kalau basis datanya belum bisa dibaca.
+  ///
+  /// Sama alasannya dengan tautan situs: tombol "Chat KaataGo Admin"
+  /// yang mati karena gagal memuat nomornya lebih buruk daripada nomor
+  /// yang barangkali sudah tua.
+  static const nomorWhatsAppBawaan = '6281316090867';
+
+  static const _kunciWhatsApp = 'whatsapp_admin';
+
+  static String? _ingatanWa;
+
+  Future<String> nomorWhatsApp() async {
+    final ingat = _ingatanWa;
+    if (ingat != null) return ingat;
+    try {
+      final baris = await _client
+          .from('setelan_platform')
+          .select('nilai')
+          .eq('kunci', _kunciWhatsApp)
+          .maybeSingle();
+      final nilai = baris?['nilai']?.toString().trim();
+      if (nilai != null && nomorSah(nilai)) return _ingatanWa = nilai;
+    } catch (_) {
+      // Jatuh ke bawaan.
+    }
+    return nomorWhatsAppBawaan;
+  }
+
+  Future<void> simpanNomorWhatsApp(String nomor, {String? oleh}) async {
+    final bersih = rapikanNomor(nomor);
+    if (!nomorSah(bersih)) {
+      throw const FormatException(
+          'Nomornya harus angka saja dan diawali 62, mis. 6281316090867.');
+    }
+    await _client.from('setelan_platform').upsert({
+      'kunci': _kunciWhatsApp,
+      'nilai': bersih,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+      'updated_by': oleh,
+    });
+    _ingatanWa = bersih;
+  }
+
+  /// Bentuk yang dimengerti wa.me: angka saja, diawali kode negara.
+  ///
+  /// `08…` dan `+62…` diterima lalu diperbaiki, bukan ditolak — itu dua
+  /// cara paling lazim orang menuliskan nomornya, dan menolaknya cuma
+  /// memaksa orang menebak bentuk yang benar.
+  static String rapikanNomor(String nomor) {
+    var n = nomor.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (n.startsWith('+')) n = n.substring(1);
+    if (n.startsWith('0')) n = '62${n.substring(1)}';
+    return n;
+  }
+
+  static bool nomorSah(String nomor) =>
+      RegExp(r'^62[0-9]{8,14}$').hasMatch(nomor);
+
   /// Sama dengan pemeriksaan di basis data: https, tanpa spasi.
   ///
   /// Diperiksa di dua tempat bukan karena yang satu tidak dipercaya,

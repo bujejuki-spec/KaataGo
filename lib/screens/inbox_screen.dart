@@ -95,6 +95,9 @@ class _InboxScreenState extends State<InboxScreen> {
     if (!mounted) return;
     await showDialog<void>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(item.title, style: const TextStyle(fontSize: 17)),
@@ -104,8 +107,10 @@ class _InboxScreenState extends State<InboxScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                DateFormat('d MMMM yyyy, HH:mm', 'id_ID').format(item.createdAt.toWib()),
-                style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                DateFormat('d MMMM yyyy, HH:mm', 'id_ID')
+                    .format(item.createdAt.toWib()),
+                style: TextStyle(
+                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
               ),
               if (item.hasImage) ...[
                 const SizedBox(height: 10),
@@ -151,11 +156,14 @@ class _InboxScreenState extends State<InboxScreen> {
   /// kotak masuk. Yang sedang dilihat orangnya itulah yang dia maksud —
   /// menandai tab sebelah yang tidak sedang dia lihat berarti menghapus
   /// penanda yang justru dia pasang untuk dirinya sendiri.
-  Future<void> _markRead(AnnouncementCategory category, {bool all = false}) async {
+  Future<void> _markRead(AnnouncementCategory category,
+      {bool all = false}) async {
     final email = _email;
     if (email == null) return;
 
-    final ids = (all ? _itemsIn(category) : _items.where((i) => _selected.contains(i.id)))
+    final ids = (all
+            ? _itemsIn(category)
+            : _items.where((i) => _selected.contains(i.id)))
         .where((i) => !i.read)
         .map((i) => i.id)
         .toList();
@@ -199,13 +207,15 @@ class _InboxScreenState extends State<InboxScreen> {
   }) async {
     final email = _email;
     if (email == null) return;
-    final ids = all
-        ? _itemsIn(category).map((i) => i.id).toList()
-        : _selected.toList();
+    final ids =
+        all ? _itemsIn(category).map((i) => i.id).toList() : _selected.toList();
     if (ids.isEmpty) return;
 
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: const Icon(Icons.delete_outline, size: 38, color: Colors.red),
@@ -311,15 +321,13 @@ class _InboxScreenState extends State<InboxScreen> {
             ),
           if (_selecting) ...[
             Builder(builder: (context) {
-              final diTab = _itemsIn(_activeCategory(context))
-                  .map((i) => i.id)
-                  .toList();
+              final diTab =
+                  _itemsIn(_activeCategory(context)).map((i) => i.id).toList();
               final semuaTerpilih =
                   diTab.isNotEmpty && diTab.every(_selected.contains);
               return IconButton(
-                icon: Icon(semuaTerpilih
-                    ? Icons.remove_done
-                    : Icons.select_all),
+                icon:
+                    Icon(semuaTerpilih ? Icons.remove_done : Icons.select_all),
                 tooltip: semuaTerpilih
                     ? 'Batal pilih semua'
                     : 'Pilih semua di tab ini',
@@ -373,7 +381,8 @@ class _InboxScreenState extends State<InboxScreen> {
               ? _ErrorState(message: _error!, onRetry: _load)
               : TabBarView(
                   children: [
-                    for (final c in AnnouncementCategory.values) _categoryList(c),
+                    for (final c in AnnouncementCategory.values)
+                      _categoryList(c),
                   ],
                 ),
     );
@@ -393,7 +402,8 @@ class _InboxScreenState extends State<InboxScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             SizedBox(height: MediaQuery.sizeOf(context).height * 0.22),
-            Icon(Icons.mark_email_read_outlined, size: 46, color: KaataTheme.borderOf(context)),
+            Icon(Icons.mark_email_read_outlined,
+                size: 46, color: KaataTheme.borderOf(context)),
             const SizedBox(height: 12),
             Text(
               category == AnnouncementCategory.update
@@ -417,7 +427,8 @@ class _InboxScreenState extends State<InboxScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text('$unread pesan belum dibaca',
-                    style: TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context))),
+                    style: TextStyle(
+                        fontSize: 12.5, color: KaataTheme.mutedOf(context))),
               ),
             for (final item in items) _tile(item),
             const SizedBox(height: 14),
@@ -434,7 +445,8 @@ class _InboxScreenState extends State<InboxScreen> {
                   icon: const Icon(Icons.delete_sweep_outlined, size: 18),
                   label: const Text('Hapus Semua'),
                   style: TextButton.styleFrom(foregroundColor: Colors.red),
-                  onPressed: () => _deleteSelected(category: category, all: true),
+                  onPressed: () =>
+                      _deleteSelected(category: category, all: true),
                 ),
               ],
             ),
@@ -463,7 +475,9 @@ class _InboxScreenState extends State<InboxScreen> {
               ),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: selected ? KaataTheme.brandOf(context) : KaataTheme.borderOf(context),
+          color: selected
+              ? KaataTheme.brandOf(context)
+              : KaataTheme.borderOf(context),
           width: selected ? 1.6 : 1,
         ),
       ),
@@ -484,7 +498,9 @@ class _InboxScreenState extends State<InboxScreen> {
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Icon(
-                  item.version != null ? Icons.system_update : Icons.campaign_outlined,
+                  item.version != null
+                      ? Icons.system_update
+                      : Icons.campaign_outlined,
                   size: 19,
                   color: KaataTheme.brandOf(context),
                 ),
@@ -520,10 +536,12 @@ class _InboxScreenState extends State<InboxScreen> {
             Text(ringkasPengumuman(item.body),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context))),
+                style: TextStyle(
+                    fontSize: 12.5, color: KaataTheme.mutedOf(context))),
             const SizedBox(height: 3),
             Text(dateFmt.format(item.createdAt.toWib()),
-                style: TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context))),
+                style: TextStyle(
+                    fontSize: 11, color: KaataTheme.mutedOf(context))),
           ],
         ),
         onTap: _selecting

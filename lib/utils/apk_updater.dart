@@ -301,8 +301,8 @@ class ApkUpdater {
         }
         sink.add(chunk);
         _received += chunk.length;
-        onProgress?.call(
-            total == null || total == 0 ? null : _received / total);
+        onProgress
+            ?.call(total == null || total == 0 ? null : _received / total);
         onTotal?.call(total);
       }
       await sink.flush();
@@ -351,7 +351,6 @@ String downloadErrorMessage(Object e) {
   }
   return 'Unduhan gagal. Coba lagi sebentar lagi.';
 }
-
 
 /// Dijeda orangnya. Berkas separuhnya dipertahankan.
 class _Paused implements Exception {

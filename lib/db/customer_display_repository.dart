@@ -12,8 +12,7 @@ class BarisTampilan {
   const BarisTampilan(
       {required this.nama, required this.qty, required this.total});
 
-  Map<String, dynamic> toMap() =>
-      {'nama': nama, 'qty': qty, 'total': total};
+  Map<String, dynamic> toMap() => {'nama': nama, 'qty': qty, 'total': total};
 
   factory BarisTampilan.fromMap(Map<String, dynamic> map) => BarisTampilan(
         nama: map['nama']?.toString() ?? '',

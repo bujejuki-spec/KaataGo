@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 /// Bulatan merah berisi angka — penanda "ada yang belum kamu urus".
 ///
 /// Selalu merah, tidak mengikuti warna kartunya. Itu memang disengaja:
@@ -17,7 +16,8 @@ class CountBadge extends StatelessWidget {
 
   final double fontSize;
 
-  const CountBadge({super.key, required this.count, this.max = 99, this.fontSize = 11});
+  const CountBadge(
+      {super.key, required this.count, this.max = 99, this.fontSize = 11});
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +26,8 @@ class CountBadge extends StatelessWidget {
     final text = count > max ? '$max+' : '$count';
     return Container(
       constraints: BoxConstraints(minWidth: fontSize * 1.9),
-      padding: EdgeInsets.symmetric(horizontal: fontSize * 0.5, vertical: fontSize * 0.18),
+      padding: EdgeInsets.symmetric(
+          horizontal: fontSize * 0.5, vertical: fontSize * 0.18),
       decoration: BoxDecoration(
         color: const Color(0xFFEF4444),
         borderRadius: BorderRadius.circular(fontSize * 1.2),

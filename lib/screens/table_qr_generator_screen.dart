@@ -110,7 +110,9 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
     final count = int.tryParse(_countCtrl.text.trim());
     if (count == null) return 'Isi jumlah mejanya.';
     if (count < 1) return 'Jumlah meja minimal 1.';
-    if (count > kMaxTableBatch) return 'Maksimal $kMaxTableBatch meja sekali buat.';
+    if (count > kMaxTableBatch) {
+      return 'Maksimal $kMaxTableBatch meja sekali buat.';
+    }
     if (_mulai < 1) return 'Nomor awal minimal 1.';
     return null;
   }
@@ -161,10 +163,14 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
     final restoId = context.watch<AuthProvider>().restoId;
 
     if (restoId == null) {
-      return berdasarkanAkses(context, 'QR Meja', Scaffold(
-        appBar: AppBar(title: const Text('Generator QR Meja')),
-        body: const Center(child: Text('Akun ini belum punya Merchant ID.')),
-      ));
+      return berdasarkanAkses(
+          context,
+          'QR Meja',
+          Scaffold(
+            appBar: AppBar(title: const Text('Generator QR Meja')),
+            body:
+                const Center(child: Text('Akun ini belum punya Merchant ID.')),
+          ));
     }
 
     final tables = _tables;
@@ -182,7 +188,8 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
               children: [
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: tables.isEmpty || busy ? null : () => _save(restoId),
+                    onPressed:
+                        tables.isEmpty || busy ? null : () => _save(restoId),
                     icon: busy
                         ? const SizedBox(
                             width: 16,
@@ -296,7 +303,8 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
                       hintText: 'Contoh: 7, A01, VIP-2',
                       prefixIcon: const Icon(Icons.tag),
                     ),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 16),
                     onChanged: (_) => setState(() {}),
                   )
                 else
@@ -317,7 +325,9 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
-                  tables.length == 1 ? 'Pratinjau' : 'Pratinjau · ${tables.length} meja',
+                  tables.length == 1
+                      ? 'Pratinjau'
+                      : 'Pratinjau · ${tables.length} meja',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
@@ -539,7 +549,8 @@ class _EmptyPreview extends StatelessWidget {
           Icon(Icons.qr_code_2, size: 56, color: KaataTheme.borderOf(context)),
           const SizedBox(height: 12),
           Text('Isi nomor meja untuk membuat QR',
-              style: TextStyle(color: KaataTheme.mutedOf(context), fontSize: 13)),
+              style:
+                  TextStyle(color: KaataTheme.mutedOf(context), fontSize: 13)),
         ],
       ),
     );
@@ -596,10 +607,13 @@ class _Card extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 15)),
                       const SizedBox(height: 1),
                       Text(subtitle,
-                          style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context))),
+                          style: TextStyle(
+                              fontSize: 11.5,
+                              color: KaataTheme.mutedOf(context))),
                     ],
                   ),
                 ),
@@ -609,7 +623,9 @@ class _Card extends StatelessWidget {
           Divider(height: 1, color: KaataTheme.softFillOf(context)),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: children),
           ),
         ],
       ),

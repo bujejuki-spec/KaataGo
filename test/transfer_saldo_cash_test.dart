@@ -28,7 +28,12 @@ void main() {
     expect(sql, contains('proof_base64 text'));
     expect(sql, isNot(contains('proof_base64 text not null')));
     expect(layar, contains("'Opsional'"));
-    expect(layar, contains('Lampirkan bukti'));
+    expect(layar, contains("'Bukti transfer'"));
+    // Dan di ATAS kolom catatan: di bawahnya ia terdorong keluar layar
+    // begitu papan ketik terbuka, dan yang tidak terlihat sama saja
+    // dengan tidak ada.
+    expect(layar.indexOf("'Bukti transfer'"),
+        lessThan(layar.indexOf("labelText: 'Catatan (opsional)'")));
   });
 
   test('tanpa persetujuan, tapi jejaknya disebut', () {

@@ -173,8 +173,8 @@ void main() {
       // sendiri adalah pekerjaan resto yang uangnya menumpuk di sana.
       final layar =
           File('lib/screens/super_admin_finance_screen.dart').readAsStringSync();
-      expect(layar, isNot(contains('CashDepositScreen')));
-      expect(layar, contains('KaataGo tidak punya laci'));
+      expect(rapat(layar), isNot(contains('CashDepositScreen')));
+      expect(rapat(layar), contains('KaataGo tidak punya laci'));
     });
   });
 
@@ -221,8 +221,8 @@ void main() {
     test('layar tagihan menampilkan rinciannya', () {
       final layar =
           File('lib/screens/billing_screen.dart').readAsStringSync();
-      expect(layar, contains('Harga langganan'));
-      expect(layar, contains('invoice.discountAmount > 0'));
+      expect(rapat(layar), contains('Harga langganan'));
+      expect(rapat(layar), contains('invoice.discountAmount > 0'));
     });
   });
 
@@ -272,14 +272,14 @@ void main() {
       // Tanpa ini, akunnya ada di database tapi tidak pernah bisa
       // dilihat atau diubah Finance — dan yang GL-nya belum dipetakan
       // dilewati pemicu jurnal tanpa galat apa pun.
-      expect(layar, contains("const _discountMethod = 'discount'"));
-      expect(layar, contains("title: 'GL Diskon'"));
+      expect(rapat(layar), contains("const _discountMethod = 'discount'"));
+      expect(rapat(layar), contains("title: 'GL Diskon'"));
     });
 
     test('akun langganan hanya tampil untuk pembukuan KaataGo', () {
       // Resto tidak menagih siapa pun.
-      expect(layar, contains('if (_untukPlatform)'));
-      expect(layar, contains("title: 'GL Langganan'"));
+      expect(rapat(layar), contains('if (_untukPlatform)'));
+      expect(rapat(layar), contains("title: 'GL Langganan'"));
     });
 
     test('penghitung akun mengikuti layar yang sedang dibuka', () {
@@ -288,7 +288,7 @@ void main() {
       // tidak bisa dihilangkan mengajari orang mengabaikan seluruh
       // penandanya.
       expect(rapat(layar), contains('_metodeLayarIni .where'));
-      expect(layar, contains('total: _metodeLayarIni.length'));
+      expect(rapat(layar), contains('total: _metodeLayarIni.length'));
     });
 
     test('menyimpan tidak membuat baris kosong', () {
@@ -304,8 +304,8 @@ void main() {
       // membacanya menebak — dan menebak soal uang selalu mahal.
       final layar =
           File('lib/screens/super_admin_finance_screen.dart').readAsStringSync();
-      expect(layar, contains("'Lunas via VA'"));
-      expect(layar, contains("'Dikonfirmasi manual'"));
+      expect(rapat(layar), contains("'Lunas via VA'"));
+      expect(rapat(layar), contains("'Dikonfirmasi manual'"));
     });
   });
 
@@ -355,9 +355,9 @@ void main() {
         'lib/providers/customer_cart_provider.dart',
       ]) {
         final isi = File(p).readAsStringSync();
-        expect(isi, contains('discountName: applied?.discount.name'),
+        expect(rapat(isi), contains('discountName: applied?.discount.name'),
             reason: p);
-        expect(isi, contains('discountAmount:'), reason: p);
+        expect(rapat(isi), contains('discountAmount:'), reason: p);
       }
     });
 
@@ -380,7 +380,7 @@ void main() {
       // totalnya — baris aslinya tetap masuk, lalu kebalikannya menambah
       // cerminnya di atas itu. Dua layar yang membaca data sama harus
       // menyebut angka yang sama.
-      expect(layar, contains('!e.isReversal && !dibatalkan.contains('));
+      expect(rapat(layar), contains('!e.isReversal && !dibatalkan.contains('));
       expect(perResto, contains('!e.isReversal && !cancelled.contains('));
     });
 
@@ -392,13 +392,13 @@ void main() {
     });
 
     test('jumlah pembatalan disebutkan, bukan disembunyikan', () {
-      expect(layar, contains('pembatalan tidak dihitung'));
+      expect(rapat(layar), contains('pembatalan tidak dihitung'));
     });
 
     test('barisnya tetap tampil dan ditandai', () {
       // Menyembunyikannya berarti jejak auditnya hilang justru pada
       // kejadian yang paling perlu ditelusuri.
-      expect(layar, contains("Text('PEMBATALAN'"));
+      expect(rapat(layar), contains("Text('PEMBATALAN'"));
     });
 
     test('saringan memakai nilai sentinel, bukan null', () {
@@ -406,29 +406,29 @@ void main() {
       // sebagai "dibatalkan": pilihan yang mengembalikan null tidak
       // pernah sampai ke pemanggilnya, dan tombol "Semua resto"
       // terlihat rusak.
-      expect(layar, contains("Navigator.pop(context, '*')"));
-      expect(layar, contains("pilihan == '*' ? null : pilihan"));
+      expect(rapat(layar), contains("Navigator.pop(context, '*')"));
+      expect(rapat(layar), contains("pilihan == '*' ? null : pilihan"));
     });
 
     test('merchant tanpa jurnal disebut apa adanya', () {
       // Supaya "kosong" tidak terbaca sebagai saringan yang rusak.
-      expect(layar, contains('Belum ada jurnal'));
+      expect(rapat(layar), contains('Belum ada jurnal'));
     });
 
     test('saringan yang berlaku ditulis di layar', () {
       // Angka yang lebih kecil daripada yang diingat selalu jadi
       // kecurigaan lebih dulu, bukan saringan yang terlupa.
-      expect(layar, contains('_PitaSaringan'));
-      expect(layar, contains("'Semua merchant'"));
+      expect(rapat(layar), contains('_PitaSaringan'));
+      expect(rapat(layar), contains("'Semua merchant'"));
     });
 
     test('dikelompokkan per tanggal dan bisa dilipat', () {
-      expect(layar, contains('_KelompokTanggal'));
-      expect(layar, contains('_dibuka.contains(hari)'));
+      expect(rapat(layar), contains('_KelompokTanggal'));
+      expect(rapat(layar), contains('_dibuka.contains(hari)'));
     });
 
     test('hanya tanggal terbaru yang terbuka saat dimuat', () {
-      expect(layar, contains('..addAll(entries.isEmpty'));
+      expect(rapat(layar), contains('..addAll( entries.isEmpty'));
     });
   });
 
@@ -441,7 +441,7 @@ void main() {
       // Menyebut 'order' saja membuat pembukuan KaataGo berbunyi Rp 0
       // selamanya — seluruh pendapatannya memang tidak pernah berasal
       // dari pesanan.
-      expect(layar, contains("sumberPemasukan = {'order', 'billing'}"));
+      expect(rapat(layar), contains("sumberPemasukan = {'order', 'billing'}"));
     });
 
     test('diskon pesanan TIDAK ikut dikurangi', () {
@@ -449,14 +449,14 @@ void main() {
       // dikurangi. Menguranginya lagi menghitung potongan yang sama dua
       // kali, dan tiap resto berdiskon terlihat lebih miskin daripada
       // isi lacinya.
-      expect(layar, contains("sumberPengurang = {'expense', 'billing_discount'}"));
-      expect(layar, isNot(contains("'order_discount'}")));
+      expect(rapat(layar), contains("sumberPengurang = {'expense', 'billing_discount'}"));
+      expect(rapat(layar), isNot(contains("'order_discount'}")));
     });
 
     test('diskon langganan ikut dikurangi', () {
       // Yang ini dikredit sebesar harga daftar, potongannya berdiri
       // sebagai debit tersendiri.
-      expect(layar, contains("'billing_discount'"));
+      expect(rapat(layar), contains("'billing_discount'"));
     });
   });
 
@@ -528,7 +528,7 @@ void main() {
     });
 
     test('pembukuan KaataGo tetap punya layarnya sendiri', () {
-      expect(layar, contains("title: 'Jurnal GL KaataGo'"));
+      expect(rapat(layar), contains("title: 'Jurnal GL KaataGo'"));
     });
   });
 

@@ -96,8 +96,9 @@ class OwnerHomeScreen extends StatelessWidget {
         title: 'Pending Payment',
         subtitle: 'Pesanan dari HP customer yang bayar tunai di kasir',
         color: const Color(0xFFF59E0B),
-        loadCount: () =>
-            restoId == null ? Future.value(0) : OrderRepository().pendingCashPaymentCount(restoId),
+        loadCount: () => restoId == null
+            ? Future.value(0)
+            : OrderRepository().pendingCashPaymentCount(restoId),
         destination: () => const PendingPaymentScreen(),
       ),
       // Berpenanda, supaya antrean yang tertinggal terlihat
@@ -114,8 +115,9 @@ class OwnerHomeScreen extends StatelessWidget {
         title: 'Status Pesanan',
         subtitle: 'Antrean masak, cek menu sebelum selesai',
         color: const Color(0xFFEF4444),
-        loadCount: () =>
-            restoId == null ? Future.value(0) : OrderRepository().countSedangDisiapkan(restoId),
+        loadCount: () => restoId == null
+            ? Future.value(0)
+            : OrderRepository().countSedangDisiapkan(restoId),
         destination: () => const ChefHomeScreen(),
       ),
       HubMenuTile(
@@ -188,8 +190,9 @@ class OwnerHomeScreen extends StatelessWidget {
             title: 'Saldo & Pengeluaran',
             subtitle: 'Penghasilan hari ini, petty cash, dan pengeluarannya',
             color: const Color(0xFF6366F1),
-            loadCount: () =>
-                restoId == null ? Future.value(0) : PettyCashRepository().pendingCount(restoId),
+            loadCount: () => restoId == null
+                ? Future.value(0)
+                : PettyCashRepository().pendingCount(restoId),
             destination: () => const FinanceBalanceScreen(),
           ),
           BadgedHubTile(
@@ -197,8 +200,9 @@ class OwnerHomeScreen extends StatelessWidget {
             title: 'Setor Saldo Cash',
             subtitle: 'Riwayat setoran & cash pickup berikut buktinya',
             color: const Color(0xFF0EA5E9),
-            loadCount: () =>
-                restoId == null ? Future.value(0) : CashDepositRepository().pendingCount(restoId),
+            loadCount: () => restoId == null
+                ? Future.value(0)
+                : CashDepositRepository().pendingCount(restoId),
             destination: () => const CashDepositScreen(),
           ),
           // Penandanya menghitung uang yang sedang di jalan:
@@ -227,7 +231,8 @@ class OwnerHomeScreen extends StatelessWidget {
             subtitle: 'Voucher yang ditebus di sini dan penggantiannya',
             color: const Color(0xFF8B5CF6),
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PembayaranKaataGoScreen()),
+              MaterialPageRoute(
+                  builder: (_) => const PembayaranKaataGoScreen()),
             ),
             destination: () => const PembayaranKaataGoScreen(),
           ),
@@ -306,7 +311,8 @@ class OwnerHomeScreen extends StatelessWidget {
       HubGroupTile(
         icon: Icons.summarize_outlined,
         title: 'Report',
-        subtitle: 'Laporan Penjualan, Laporan Transaksi, Tutup Buku, Rekonsiliasi Bank',
+        subtitle:
+            'Laporan Penjualan, Laporan Transaksi, Tutup Buku, Rekonsiliasi Bank',
         color: const Color(0xFF8B5CF6),
         tiles: () => [
           HubMenuTile(
@@ -367,7 +373,8 @@ class OwnerHomeScreen extends StatelessWidget {
             subtitle: 'Tambah, ubah, dan nonaktifkan akun karyawan',
             color: const Color(0xFF0EA5E9),
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const EmployeeManagementScreen()),
+              MaterialPageRoute(
+                  builder: (_) => const EmployeeManagementScreen()),
             ),
             destination: () => const EmployeeManagementScreen(),
           ),
@@ -470,7 +477,6 @@ class OwnerHomeScreen extends StatelessWidget {
     // membacanya dari situ — hanya tidak dirender di sini.
     return const PosHomeScreen();
   }
-
 }
 
 /// Jumlah pengajuan yang menunggu keputusan di kelompok Keuangan.

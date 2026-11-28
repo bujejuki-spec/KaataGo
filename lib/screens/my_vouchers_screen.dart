@@ -229,8 +229,7 @@ class _MyVouchersScreenState extends State<MyVouchersScreen> {
                       ))
                     else if (_galat != null)
                       Text('Gagal memuat: $_galat',
-                          style:
-                              TextStyle(color: KaataTheme.mutedOf(context)))
+                          style: TextStyle(color: KaataTheme.mutedOf(context)))
                     else ...[
                       // Yang hangus dan yang sudah dipakai dipisah,
                       // supaya voucher yang masih bisa dipakai tidak
@@ -289,8 +288,9 @@ class _Kartu extends StatelessWidget {
     final (label, warna) = switch (claim.status) {
       VoucherClaimStatus.used => ('Sudah Dipakai', Colors.grey),
       VoucherClaimStatus.expired => ('Hangus', Colors.grey),
-      VoucherClaimStatus.claimed =>
-        claim.kedaluwarsa ? ('Hangus', Colors.grey) : ('Siap Dipakai', Colors.green),
+      VoucherClaimStatus.claimed => claim.kedaluwarsa
+          ? ('Hangus', Colors.grey)
+          : ('Siap Dipakai', Colors.green),
     };
     final aktif = claim.siapDipakai;
 
@@ -340,10 +340,10 @@ class _Kartu extends StatelessWidget {
                   style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
-                      color: aktif ? Colors.green : KaataTheme.mutedOf(context))),
+                      color:
+                          aktif ? Colors.green : KaataTheme.mutedOf(context))),
               const SizedBox(height: 2),
-              Text(label,
-                  style: TextStyle(fontSize: 10.5, color: warna)),
+              Text(label, style: TextStyle(fontSize: 10.5, color: warna)),
             ],
           ),
         ],

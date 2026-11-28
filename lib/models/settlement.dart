@@ -57,7 +57,10 @@ class DailySettlement {
   /// kurang sebesar MDR-nya, dan selisih yang selalu ada berhenti
   /// dibaca orang.
   int get totalTerbukti =>
-      cashCounted + qrisSettled + gatewayFee + qrisStaticSettled +
+      cashCounted +
+      qrisSettled +
+      gatewayFee +
+      qrisStaticSettled +
       transferSettled;
 
   int get selisih => totalTerbukti - totalSeharusnya;
@@ -68,8 +71,7 @@ class DailySettlement {
         settledOn: DateTime.parse(map['settled_on'].toString()),
         cashExpected: (map['cash_expected'] as num?)?.toInt() ?? 0,
         qrisExpected: (map['qris_expected'] as num?)?.toInt() ?? 0,
-        qrisStaticExpected:
-            (map['qris_static_expected'] as num?)?.toInt() ?? 0,
+        qrisStaticExpected: (map['qris_static_expected'] as num?)?.toInt() ?? 0,
         transferExpected: (map['transfer_expected'] as num?)?.toInt() ?? 0,
         cashCounted: (map['cash_counted'] as num?)?.toInt() ?? 0,
         qrisSettled: (map['qris_settled'] as num?)?.toInt() ?? 0,

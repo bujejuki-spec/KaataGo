@@ -28,14 +28,18 @@ const emberTertutup = 'absensi';
 /// Baris lama terlanjur menyimpan URL publik yang tidak pernah bisa
 /// dibuka. Jalur berkasnya masih ada di dalam alamat itu, jadi ia
 /// dipungut kembali alih-alih dibiarkan jadi baris yang rusak selamanya.
-Future<String?> urlBertanda(String? simpanan, {String ember = emberTertutup}) async {
+Future<String?> urlBertanda(String? simpanan,
+    {String ember = emberTertutup}) async {
   final nilai = simpanan?.trim() ?? '';
   if (nilai.isEmpty) return null;
 
   var jalur = nilai;
   // Bentuk lama: .../storage/v1/object/public/absensi/<jalur>
-  for (final penanda in ['/object/public/$ember/', '/object/sign/$ember/',
-    '/object/$ember/']) {
+  for (final penanda in [
+    '/object/public/$ember/',
+    '/object/sign/$ember/',
+    '/object/$ember/'
+  ]) {
     final i = nilai.indexOf(penanda);
     if (i >= 0) {
       jalur = nilai.substring(i + penanda.length);

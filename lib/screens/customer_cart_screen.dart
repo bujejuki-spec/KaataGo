@@ -101,6 +101,7 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
     final auth = context.read<AuthProvider>();
     return auth.isLoggedIn && !auth.isEmployee;
   }
+
   bool _memeriksaVoucher = false;
 
   /// Yang benar-benar dibayar: sesudah diskon resto, lalu sesudah
@@ -143,13 +144,13 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
     setState(() => _memeriksaVoucher = false);
 
     if (punya.isEmpty) {
-      AppToast.show(context,
-          'Belum ada voucher yang bisa dipakai untuk pesanan ini.');
+      AppToast.show(
+          context, 'Belum ada voucher yang bisa dipakai untuk pesanan ini.');
       return;
     }
 
-    final rupiah = NumberFormat.currency(
-        locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final rupiah =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final pilih = await showModalBottomSheet<VoucherClaim>(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -272,8 +273,7 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
         // seperti tidak ada yang terpilih, dan tombol pesannya menolak
         // tanpa alasan.
         final aktif = metode.yangAktif;
-        if (aktif.isNotEmpty &&
-            !aktif.any((m) => m.kode == _paymentMethod)) {
+        if (aktif.isNotEmpty && !aktif.any((m) => m.kode == _paymentMethod)) {
           _paymentMethod = aktif.first.kode;
         }
       });
@@ -340,6 +340,9 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
 
     await showDialog<void>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: const Icon(Icons.remove_shopping_cart_outlined,
@@ -364,7 +367,8 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
             Text(
               'Hapus dulu dari keranjang untuk melanjutkan pembayaran.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context)),
+              style:
+                  TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context)),
             ),
           ],
         ),
@@ -479,9 +483,13 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
 
   /// Reopens the options popup on an existing line, so a wrong spice
   /// level or a mistaken add can be fixed without clearing the cart.
-  Future<void> _editLine(BuildContext context, CustomerCartProvider cart, CartItem item) async {
+  Future<void> _editLine(
+      BuildContext context, CustomerCartProvider cart, CartItem item) async {
     final result = await showDialog<QuantityDialogResult>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => QuantityDialog(
         product: item.product,
         initialQuantity: item.quantity,
@@ -509,229 +517,234 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
       symbol: 'Rp ',
       decimalDigits: 0,
     );
-    final tableKnown = context.watch<TableSessionProvider>().tableNumber != null;
+    final tableKnown =
+        context.watch<TableSessionProvider>().tableNumber != null;
     final isDineIn = _orderType == OrderType.dineIn;
 
     final isi = Consumer<CustomerCartProvider>(
-        builder: (context, cart, _) {
-          if (cart.items.isEmpty) {
-            return const Center(child: Text('Keranjang kosong.'));
-          }
-          return Form(
-            key: _formKey,
-            // Satu gulungan untuk daftar item dan rinciannya sekaligus,
-            // bukan dua bagian yang berebut tinggi lewat Expanded.
-            //
-            // Dengan Expanded, blok rincian di bawah — jenis pesanan,
-            // nomor meja, nama, tagihan, voucher, cara bayar — lebih
-            // tinggi daripada layar tablet yang pendek. Daftar itemnya
-            // diperas jadi nol dan tombol bayarnya terpotong di tepi
-            // bawah, dan tidak ada yang bisa digulir untuk menemukannya.
-            child: ListView(
-              children: [
-                for (final item in cart.items)
-                  CartLineTile(
-                    item: item,
-                    unitPrice: cart.menuSubtotalOf(item) ~/ item.quantity,
-                    lineTotal: cart.menuSubtotalOf(item),
-                    currency: currency,
-                    onIncrement: () => cart.incrementLine(item.lineId),
-                    onDecrement: () => cart.decrementLine(item.lineId),
-                    onDelete: () => cart.removeLine(item.lineId),
-                    onEdit: () => _editLine(context, cart, item),
-                    soldOut: _soldOut.contains(item.product.id),
-                  ),
-                const Divider(height: 1),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      if (_orderTypes.length > 1)
-                        SegmentedButton<OrderType>(
-                          segments: const [
-                            ButtonSegment(
-                              value: OrderType.dineIn,
-                              label: Text('Dine In'),
-                              icon: Icon(Icons.restaurant_outlined),
-                            ),
-                            ButtonSegment(
-                              value: OrderType.takeAway,
-                              label: Text('Take Away'),
-                              icon: Icon(Icons.shopping_bag_outlined),
-                            ),
-                          ],
-                          selected: {_orderType},
-                          onSelectionChanged: (v) => setState(() => _orderType = v.first),
-                        )
-                      else
-                        // Resto yang cuma melayani satu cara makan tetap
-                        // menyebutkannya. Pelanggan yang tidak melihat
-                        // pilihan apa pun akan mengira aplikasinya belum
-                        // selesai memuat.
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Chip(
-                            avatar: Icon(
-                              isDineIn
-                                  ? Icons.restaurant_outlined
-                                  : Icons.shopping_bag_outlined,
-                              size: 17,
-                            ),
-                            label: Text(isDineIn
-                                ? 'Makan di tempat'
-                                : 'Dibungkus (Take Away)'),
+      builder: (context, cart, _) {
+        if (cart.items.isEmpty) {
+          return const Center(child: Text('Keranjang kosong.'));
+        }
+        return Form(
+          key: _formKey,
+          // Satu gulungan untuk daftar item dan rinciannya sekaligus,
+          // bukan dua bagian yang berebut tinggi lewat Expanded.
+          //
+          // Dengan Expanded, blok rincian di bawah — jenis pesanan,
+          // nomor meja, nama, tagihan, voucher, cara bayar — lebih
+          // tinggi daripada layar tablet yang pendek. Daftar itemnya
+          // diperas jadi nol dan tombol bayarnya terpotong di tepi
+          // bawah, dan tidak ada yang bisa digulir untuk menemukannya.
+          child: ListView(
+            children: [
+              for (final item in cart.items)
+                CartLineTile(
+                  item: item,
+                  unitPrice: cart.menuSubtotalOf(item) ~/ item.quantity,
+                  lineTotal: cart.menuSubtotalOf(item),
+                  currency: currency,
+                  onIncrement: () => cart.incrementLine(item.lineId),
+                  onDecrement: () => cart.decrementLine(item.lineId),
+                  onDelete: () => cart.removeLine(item.lineId),
+                  onEdit: () => _editLine(context, cart, item),
+                  soldOut: _soldOut.contains(item.product.id),
+                ),
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    if (_orderTypes.length > 1)
+                      SegmentedButton<OrderType>(
+                        segments: const [
+                          ButtonSegment(
+                            value: OrderType.dineIn,
+                            label: Text('Dine In'),
+                            icon: Icon(Icons.restaurant_outlined),
                           ),
-                        ),
-                      const SizedBox(height: 16),
-                      if (isDineIn) ...[
-                        TextFormField(
-                          controller: _tableCtrl,
-                          enabled: !tableKnown,
-                          textCapitalization: TextCapitalization.characters,
-                          decoration: InputDecoration(
-                            labelText: tableKnown ? 'Nomor Meja' : null,
-                            label: tableKnown ? null : requiredLabel('Nomor Meja'),
-                            helperText: tableKnown
-                                ? 'Terisi otomatis dari QR yang kamu scan'
-                                : 'Nomor meja tempat kamu duduk',
-                            // Putih saat bisa diketik, abu-abu hanya saat
-                            // memang tidak bisa diubah. Sebelumnya
-                            // `filled: false` justru membuat isian yang
-                            // aktif menembus ke latar halaman yang
-                            // keabu-abuan — terlihat mati, padahal justru
-                            // itu satu-satunya yang harus diisi.
-                            filled: true,
-                            fillColor:
-                                tableKnown
-                                    ? KaataTheme.softFillOf(context)
-                                    : KaataTheme.surfaceOf(context),
+                          ButtonSegment(
+                            value: OrderType.takeAway,
+                            label: Text('Take Away'),
+                            icon: Icon(Icons.shopping_bag_outlined),
                           ),
-                          validator: (v) {
-                            if (tableKnown) return null;
-                            if (v == null || v.trim().isEmpty) return 'Wajib diisi';
-                            return null;
-                          },
+                        ],
+                        selected: {_orderType},
+                        onSelectionChanged: (v) =>
+                            setState(() => _orderType = v.first),
+                      )
+                    else
+                      // Resto yang cuma melayani satu cara makan tetap
+                      // menyebutkannya. Pelanggan yang tidak melihat
+                      // pilihan apa pun akan mengira aplikasinya belum
+                      // selesai memuat.
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Chip(
+                          avatar: Icon(
+                            isDineIn
+                                ? Icons.restaurant_outlined
+                                : Icons.shopping_bag_outlined,
+                            size: 17,
+                          ),
+                          label: Text(isDineIn
+                              ? 'Makan di tempat'
+                              : 'Dibungkus (Take Away)'),
                         ),
-                        const SizedBox(height: 12),
-                      ],
-                      TextFormField(
-                        controller: _nameCtrl,
-                        textCapitalization: TextCapitalization.words,
-                        inputFormatters: nameFormatters,
-                        decoration: InputDecoration(
-                          label: requiredLabel('Nama Customer'),
-                          helperText: isDineIn
-                              ? 'Wajib diisi — supaya pesananmu tidak tertukar dengan teman semeja'
-                              : 'Wajib diisi — nama yang akan dipanggil saat pesanan siap',
-                        ),
-                        validator: (v) => validateName(v, label: 'Nama customer'),
                       ),
-                      const SizedBox(height: 16),
-                      ChargeSummary(
-                        charges: cart.chargesFor(_orderType),
-                        menuSubtotal: cart.total,
-                        ppnPercent: _ppnPercent,
-                        servicePercent: _servicePercent,
-                        serviceApplies: isDineIn,
+                    const SizedBox(height: 16),
+                    if (isDineIn) ...[
+                      TextFormField(
+                        controller: _tableCtrl,
+                        enabled: !tableKnown,
+                        textCapitalization: TextCapitalization.characters,
+                        decoration: InputDecoration(
+                          labelText: tableKnown ? 'Nomor Meja' : null,
+                          label:
+                              tableKnown ? null : requiredLabel('Nomor Meja'),
+                          helperText: tableKnown
+                              ? 'Terisi otomatis dari QR yang kamu scan'
+                              : 'Nomor meja tempat kamu duduk',
+                          // Putih saat bisa diketik, abu-abu hanya saat
+                          // memang tidak bisa diubah. Sebelumnya
+                          // `filled: false` justru membuat isian yang
+                          // aktif menembus ke latar halaman yang
+                          // keabu-abuan — terlihat mati, padahal justru
+                          // itu satu-satunya yang harus diisi.
+                          filled: true,
+                          fillColor: tableKnown
+                              ? KaataTheme.softFillOf(context)
+                              : KaataTheme.surfaceOf(context),
+                        ),
+                        validator: (v) {
+                          if (tableKnown) return null;
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Wajib diisi';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    TextFormField(
+                      controller: _nameCtrl,
+                      textCapitalization: TextCapitalization.words,
+                      inputFormatters: nameFormatters,
+                      decoration: InputDecoration(
+                        label: requiredLabel('Nama Customer'),
+                        helperText: isDineIn
+                            ? 'Wajib diisi — supaya pesananmu tidak tertukar dengan teman semeja'
+                            : 'Wajib diisi — nama yang akan dipanggil saat pesanan siap',
+                      ),
+                      validator: (v) => validateName(v, label: 'Nama customer'),
+                    ),
+                    const SizedBox(height: 16),
+                    ChargeSummary(
+                      charges: cart.chargesFor(_orderType),
+                      menuSubtotal: cart.total,
+                      ppnPercent: _ppnPercent,
+                      servicePercent: _servicePercent,
+                      serviceApplies: isDineIn,
+                      currency: currency,
+                    ),
+                    if (cart.discountFor(_orderType) case final applied?) ...[
+                      const SizedBox(height: 8),
+                      _DiscountLine(
+                        name: applied.discount.name,
+                        amount: applied.amount,
+                        payable: _dibayar(cart),
                         currency: currency,
                       ),
-                      if (cart.discountFor(_orderType) case final applied?) ...[
-                        const SizedBox(height: 8),
-                        _DiscountLine(
-                          name: applied.discount.name,
-                          amount: applied.amount,
-                          payable: _dibayar(cart),
-                          currency: currency,
-                        ),
-                      ],
-                      // Voucher menempel pada akun, bukan pada
-                      // perangkat. Tamu yang belum masuk tidak punya
-                      // tempat menyimpannya — menawarkan "Pakai
-                      // Voucher" kepadanya cuma menjanjikan daftar yang
-                      // selalu kosong, dan yang menekannya akan mengira
-                      // vouchernya hilang.
-                      if (_bisaPakaiVoucher) ...[
-                        const SizedBox(height: 10),
-                        _BarisVoucher(
-                          voucher: _voucher,
-                          memeriksa: _memeriksaVoucher,
-                          currency: currency,
-                          onPilih: _pilihVoucher,
-                          onLepas: _lepasVoucher,
-                        ),
-                      ],
-                      const SizedBox(height: 14),
-                      const Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text('Cara Bayar',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                      ),
-                      const SizedBox(height: 8),
-                      // Pilihannya mengikuti yang dinyalakan merchant.
-                      // Menawarkan metode yang tidak dilayani resto
-                      // berarti mengirim pelanggan ke layar yang tidak
-                      // bisa dibayar.
-                      SegmentedButton<String>(
-                        segments: [
-                          for (final m in _metode.yangAktif)
-                            ButtonSegment(
-                              value: m.kode,
-                              label: Text(m.label),
-                              icon: Icon(switch (m) {
-                                MetodeBayar.tunai => Icons.payments_outlined,
-                                MetodeBayar.qrisDinamis => Icons.qr_code_2,
-                                MetodeBayar.qrisStatis =>
-                                  Icons.qr_code_scanner,
-                                MetodeBayar.transfer =>
-                                  Icons.account_balance_outlined,
-                              }),
-                            ),
-                        ],
-                        selected: {_paymentMethod},
-                        onSelectionChanged: _placing
-                            ? null
-                            : (v) => setState(() => _paymentMethod = v.first),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        switch (_paymentMethod) {
-                          'qris_static' =>
-                            'QR merchant muncul di layar berikutnya. '
-                                'Pindai, bayar sejumlah yang tertera, '
-                                'lalu unggah buktinya — kasir yang '
-                                'memastikan, karena QR statis tidak '
-                                'membawa nominal.',
-                          'cash' => 'Pesanan langsung masuk ke dapur. '
-                              'Pembayaran diselesaikan di kasir — statusnya '
-                              'menunggu pembayaran sampai kasir menerima '
-                              'uangnya.',
-                          _ => 'Bayar sekarang lewat QRIS, tanpa perlu ke '
-                              'kasir.',
-                        },
-                        style: const TextStyle(color: Colors.grey, fontSize: 12),
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: _placing ? null : _checkout,
-                          child: _placing
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2))
-                              : Text(_payAtCashier
-                                  ? 'Pesan & Bayar di Kasir'
-                                  : 'Pesan & Bayar dengan QRIS'),
-                        ),
+                    ],
+                    // Voucher menempel pada akun, bukan pada
+                    // perangkat. Tamu yang belum masuk tidak punya
+                    // tempat menyimpannya — menawarkan "Pakai
+                    // Voucher" kepadanya cuma menjanjikan daftar yang
+                    // selalu kosong, dan yang menekannya akan mengira
+                    // vouchernya hilang.
+                    if (_bisaPakaiVoucher) ...[
+                      const SizedBox(height: 10),
+                      _BarisVoucher(
+                        voucher: _voucher,
+                        memeriksa: _memeriksaVoucher,
+                        currency: currency,
+                        onPilih: _pilihVoucher,
+                        onLepas: _lepasVoucher,
                       ),
                     ],
-                  ),
+                    const SizedBox(height: 14),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Cara Bayar',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 13)),
+                    ),
+                    const SizedBox(height: 8),
+                    // Pilihannya mengikuti yang dinyalakan merchant.
+                    // Menawarkan metode yang tidak dilayani resto
+                    // berarti mengirim pelanggan ke layar yang tidak
+                    // bisa dibayar.
+                    SegmentedButton<String>(
+                      segments: [
+                        for (final m in _metode.yangAktif)
+                          ButtonSegment(
+                            value: m.kode,
+                            label: Text(m.label),
+                            icon: Icon(switch (m) {
+                              MetodeBayar.tunai => Icons.payments_outlined,
+                              MetodeBayar.qrisDinamis => Icons.qr_code_2,
+                              MetodeBayar.qrisStatis => Icons.qr_code_scanner,
+                              MetodeBayar.transfer =>
+                                Icons.account_balance_outlined,
+                            }),
+                          ),
+                      ],
+                      selected: {_paymentMethod},
+                      onSelectionChanged: _placing
+                          ? null
+                          : (v) => setState(() => _paymentMethod = v.first),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      switch (_paymentMethod) {
+                        'qris_static' =>
+                          'QR merchant muncul di layar berikutnya. '
+                              'Pindai, bayar sejumlah yang tertera, '
+                              'lalu unggah buktinya — kasir yang '
+                              'memastikan, karena QR statis tidak '
+                              'membawa nominal.',
+                        'cash' => 'Pesanan langsung masuk ke dapur. '
+                            'Pembayaran diselesaikan di kasir — statusnya '
+                            'menunggu pembayaran sampai kasir menerima '
+                            'uangnya.',
+                        _ => 'Bayar sekarang lewat QRIS, tanpa perlu ke '
+                            'kasir.',
+                      },
+                      style: const TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: _placing ? null : _checkout,
+                        child: _placing
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
+                            : Text(_payAtCashier
+                                ? 'Pesan & Bayar di Kasir'
+                                : 'Pesan & Bayar dengan QRIS'),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          );
-        },
+              ),
+            ],
+          ),
+        );
+      },
     );
 
     if (widget.embedded) return isi;
@@ -853,7 +866,8 @@ class _BarisVoucher extends StatelessWidget {
                       style: const TextStyle(
                           fontSize: 12.5, fontWeight: FontWeight.bold)),
                   Text('\u2212${currency.format(v.amount)}',
-                      style: const TextStyle(fontSize: 12, color: Colors.green)),
+                      style:
+                          const TextStyle(fontSize: 12, color: Colors.green)),
                 ],
               ),
             ),

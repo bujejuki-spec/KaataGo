@@ -13,10 +13,8 @@ import '../utils/gambar_unggah.dart';
 class PaketLanggananRepository {
   final _client = Supabase.instance.client;
 
-
   Future<List<InfoPaket>> daftarPaket() async {
-    final rows =
-        await _client.from('paket_langganan').select().order('urutan');
+    final rows = await _client.from('paket_langganan').select().order('urutan');
     return rows.map((r) => InfoPaket.fromMap(r)).toList();
   }
 
@@ -40,8 +38,8 @@ class PaketLanggananRepository {
       }).eq('kode', paket.kode);
 
   Future<KeadaanLangganan> keadaan(String restoId) async {
-    final rows = await _client
-        .rpc('keadaan_langganan', params: {'p_resto_id': restoId});
+    final rows =
+        await _client.rpc('keadaan_langganan', params: {'p_resto_id': restoId});
     final list = (rows as List?) ?? const [];
     if (list.isEmpty) return const KeadaanLangganan();
     return KeadaanLangganan.fromMap(
@@ -99,9 +97,8 @@ class PaketLanggananRepository {
   // ── KaataGo Admin ───────────────────────────────────────────────────
 
   Future<List<PengajuanLangganan>> pengajuan({String? status}) async {
-    var q = _client
-        .from('subscription_requests')
-        .select('*, restaurants(name)');
+    var q =
+        _client.from('subscription_requests').select('*, restaurants(name)');
     if (status != null) q = q.eq('status', status);
     final rows = await q.order('diajukan_at', ascending: false).limit(200);
     return rows.map((r) => PengajuanLangganan.fromMap(r)).toList();

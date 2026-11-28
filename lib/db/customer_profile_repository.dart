@@ -12,8 +12,11 @@ class CustomerProfileRepository {
   final _client = Supabase.instance.client;
 
   Future<CustomerProfile?> getOnce(String email) async {
-    final rows =
-        await _client.from('customers').select().eq('email', email.toLowerCase()).limit(1);
+    final rows = await _client
+        .from('customers')
+        .select()
+        .eq('email', email.toLowerCase())
+        .limit(1);
     if (rows.isEmpty) return null;
     return CustomerProfile.fromMap(email, rows.first);
   }

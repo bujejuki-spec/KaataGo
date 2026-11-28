@@ -97,7 +97,9 @@ class TombolPil extends StatelessWidget {
               const SizedBox(width: 6),
               Text(label,
                   style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13)),
             ],
           ),
         ),

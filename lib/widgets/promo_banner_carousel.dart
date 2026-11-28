@@ -66,7 +66,8 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
 
   Future<void> _load() async {
     try {
-      final items = await PromoBannerRepository().activeForResto(widget.restoId);
+      final items =
+          await PromoBannerRepository().activeForResto(widget.restoId);
       if (!mounted) return;
 
       // Ukuran gambarnya dibaca DULU, baru bannernya ditampilkan.
@@ -107,6 +108,9 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
   void _openDetail(PromoBanner banner) {
     showDialog<void>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => Dialog(
         insetPadding: insetDialogWeb(context, minimal: 16, vertikal: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
@@ -130,12 +134,16 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
                   children: [
                     if (banner.title != null && banner.title!.isNotEmpty)
                       Text(banner.title!,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                    if (banner.description != null && banner.description!.isNotEmpty)
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 15)),
+                    if (banner.description != null &&
+                        banner.description!.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(banner.description!,
-                            style: TextStyle(fontSize: 13, color: KaataTheme.mutedOf(context))),
+                            style: TextStyle(
+                                fontSize: 13,
+                                color: KaataTheme.mutedOf(context))),
                       ),
                   ],
                 ),
@@ -199,91 +207,95 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: AspectRatio(
-          // Mengikuti bentuk gambarnya, bukan angka yang dipatok. Kotak
-          // yang bentuknya berbeda dari gambarnya menyisakan pita di
-          // sisinya, dan pita itu yang membuat bannernya terlihat tidak
-          // menyatu dengan halamannya.
-          aspectRatio: _rasio ?? 16 / 9,
-          child: PageView.builder(
-            controller: _controller,
-            itemCount: _banners.length,
-            onPageChanged: (i) => setState(() => _index = i),
-            itemBuilder: (context, i) {
-              final banner = _banners[i];
-              return GestureDetector(
-                  onTap: () => _openDetail(banner),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        // Latar: gambar yang sama, dipotong penuh lalu
-                        // dikaburkan. Yang tampil di depan harus utuh,
-                        // dan itu menyisakan pita kosong di sisi gambar
-                        // yang bentuknya tidak pas — pita abu-abu polos
-                        // terlihat seperti gambarnya gagal dimuat,
-                        // sedangkan latar kabur ini terbaca sebagai
-                        // bagian dari bannernya.
-                        ImageFiltered(
-                          imageFilter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                          child: Image.memory(
-                            byteGambar(banner.imageBase64),
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                Container(color: KaataTheme.softFillOf(context)),
-                          ),
-                        ),
-                        Image.memory(
-                          byteGambar(banner.imageBase64),
-                          // Utuh, tidak dipotong: yang terpotong biasanya
-                          // justru nominal diskon atau tanggal
-                          // berlakunya, yang ditaruh perancangnya di tepi
-                          // gambar.
-                          fit: BoxFit.contain,
-                          // Satu banner rusak tidak boleh mengosongkan
-                          // seluruh halaman menu.
-                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                        ),
-                        if (banner.title != null && banner.title!.isNotEmpty)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: Container(
-                              padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.transparent,
-                                    Colors.black.withOpacity(0.55),
-                                  ],
-                                ),
-                              ),
-                              child: Text(
-                                banner.title!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13.5,
-                                ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: AspectRatio(
+                // Mengikuti bentuk gambarnya, bukan angka yang dipatok. Kotak
+                // yang bentuknya berbeda dari gambarnya menyisakan pita di
+                // sisinya, dan pita itu yang membuat bannernya terlihat tidak
+                // menyatu dengan halamannya.
+                aspectRatio: _rasio ?? 16 / 9,
+                child: PageView.builder(
+                  controller: _controller,
+                  itemCount: _banners.length,
+                  onPageChanged: (i) => setState(() => _index = i),
+                  itemBuilder: (context, i) {
+                    final banner = _banners[i];
+                    return GestureDetector(
+                      onTap: () => _openDetail(banner),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            // Latar: gambar yang sama, dipotong penuh lalu
+                            // dikaburkan. Yang tampil di depan harus utuh,
+                            // dan itu menyisakan pita kosong di sisi gambar
+                            // yang bentuknya tidak pas — pita abu-abu polos
+                            // terlihat seperti gambarnya gagal dimuat,
+                            // sedangkan latar kabur ini terbaca sebagai
+                            // bagian dari bannernya.
+                            ImageFiltered(
+                              imageFilter:
+                                  ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                              child: Image.memory(
+                                byteGambar(banner.imageBase64),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(
+                                    color: KaataTheme.softFillOf(context)),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-              );
-            },
-          ),
+                            Image.memory(
+                              byteGambar(banner.imageBase64),
+                              // Utuh, tidak dipotong: yang terpotong biasanya
+                              // justru nominal diskon atau tanggal
+                              // berlakunya, yang ditaruh perancangnya di tepi
+                              // gambar.
+                              fit: BoxFit.contain,
+                              // Satu banner rusak tidak boleh mengosongkan
+                              // seluruh halaman menu.
+                              errorBuilder: (_, __, ___) =>
+                                  const SizedBox.shrink(),
+                            ),
+                            if (banner.title != null &&
+                                banner.title!.isNotEmpty)
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                child: Container(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(12, 18, 12, 10),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.transparent,
+                                        Colors.black.withOpacity(0.55),
+                                      ],
+                                    ),
+                                  ),
+                                  child: Text(
+                                    banner.title!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
             ),
-          ),
           ),
         ),
         // Titik penanda halaman disembunyikan.

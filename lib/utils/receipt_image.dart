@@ -25,7 +25,8 @@ import '../widgets/app_toast.dart';
 ///
 /// Returns true when the image reached the gallery. Any failure is
 /// reported to the user through [context] and returns false.
-Future<bool> saveReceiptToGallery(BuildContext context, ReceiptData data) async {
+Future<bool> saveReceiptToGallery(
+    BuildContext context, ReceiptData data) async {
   final Uint8List bytes;
   try {
     bytes = await _renderReceiptPng(data);
@@ -56,7 +57,10 @@ Future<void> shareReceipt(BuildContext context, ReceiptData data) async {
   try {
     final bytes = await _renderReceiptPng(data);
     await Share.shareXFiles(
-      [XFile.fromData(bytes, mimeType: 'image/png', name: 'struk-${data.reference}.png')],
+      [
+        XFile.fromData(bytes,
+            mimeType: 'image/png', name: 'struk-${data.reference}.png')
+      ],
       text: 'Struk ${data.restoName} — ${data.reference}',
     );
   } catch (e) {
@@ -77,7 +81,8 @@ Future<void> printReceipt(BuildContext context, ReceiptData data) async {
     // the whole page onto the sheet — so an 80mm x 2400pt draft lands on
     // A4 as a postage stamp in the corner. Measuring first and reissuing
     // at the real height makes the receipt fill the paper.
-    final doc = await _buildReceiptDoc(data, pageHeight: await _measureContentHeight(data));
+    final doc = await _buildReceiptDoc(data,
+        pageHeight: await _measureContentHeight(data));
     await Printing.layoutPdf(
       onLayout: (_) => doc.save(),
       name: 'struk-${data.reference}',
@@ -92,7 +97,8 @@ Future<Uint8List> _renderReceiptPng(ReceiptData data) async {
   final doc = await _buildReceiptDoc(data);
   // Rasterise at a high enough dpi that the text stays crisp when the
   // saved image is zoomed in the gallery.
-  final raster = await Printing.raster(await doc.save(), pages: [0], dpi: 220).first;
+  final raster =
+      await Printing.raster(await doc.save(), pages: [0], dpi: 220).first;
   return _trimBlankTail(raster);
 }
 
@@ -102,7 +108,8 @@ Future<Uint8List> _renderReceiptPng(ReceiptData data) async {
 /// index the answer directly.
 Future<double> _measureContentHeight(ReceiptData data) async {
   final draft = await _buildReceiptDoc(data);
-  final raster = await Printing.raster(await draft.save(), pages: [0], dpi: 72).first;
+  final raster =
+      await Printing.raster(await draft.save(), pages: [0], dpi: 72).first;
   final lastInked = _lastInkedRow(raster);
   if (lastInked < 0) return _draftPageHeight;
   // Bottom margin to match the page's own, so the last line isn't flush
@@ -110,7 +117,8 @@ Future<double> _measureContentHeight(ReceiptData data) async {
   return lastInked + 8 * PdfPageFormat.mm;
 }
 
-Future<pw.Document> _buildReceiptDoc(ReceiptData data, {double? pageHeight}) async {
+Future<pw.Document> _buildReceiptDoc(ReceiptData data,
+    {double? pageHeight}) async {
   final currency = NumberFormat.decimalPattern('id_ID');
   final regularFont = await PdfGoogleFonts.notoSansRegular();
   final boldFont = await PdfGoogleFonts.notoSansBold();
@@ -119,9 +127,10 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data, {double? pageHeight}) asy
   final kaataIcon = pw.MemoryImage(
     (await rootBundle.load('assets/icon/kaata_icon.png')).buffer.asUint8List(),
   );
-  final restoLogo = data.restoLogoBase64 != null && data.restoLogoBase64!.isNotEmpty
-      ? pw.MemoryImage(base64Decode(data.restoLogoBase64!))
-      : null;
+  final restoLogo =
+      data.restoLogoBase64 != null && data.restoLogoBase64!.isNotEmpty
+          ? pw.MemoryImage(base64Decode(data.restoLogoBase64!))
+          : null;
 
   // 80mm-wide roll. Without an explicit height it falls back to a page
   // tall enough that even a long order can't overflow.
@@ -133,16 +142,23 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data, {double? pageHeight}) asy
 
   pw.Widget rule() => pw.Padding(
         padding: const pw.EdgeInsets.symmetric(vertical: 8),
-        child: pw.Divider(height: 0, borderStyle: pw.BorderStyle.dashed, color: PdfColors.grey500),
+        child: pw.Divider(
+            height: 0,
+            borderStyle: pw.BorderStyle.dashed,
+            color: PdfColors.grey500),
       );
 
   pw.Widget kv(String label, String value, {bool soft = false}) => pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          pw.Text(label, style: pw.TextStyle(font: monoFont, fontSize: 9, color: PdfColors.grey700)),
+          pw.Text(label,
+              style: pw.TextStyle(
+                  font: monoFont, fontSize: 9, color: PdfColors.grey700)),
           pw.Text(value,
               style: pw.TextStyle(
-                  font: monoFont, fontSize: 9, color: soft ? PdfColors.grey700 : PdfColors.black)),
+                  font: monoFont,
+                  fontSize: 9,
+                  color: soft ? PdfColors.grey700 : PdfColors.black)),
         ],
       );
 
@@ -175,7 +191,8 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data, {double? pageHeight}) asy
                 border: pw.Border.all(color: PdfColors.grey400),
                 image: restoLogo == null
                     ? null
-                    : pw.DecorationImage(image: restoLogo, fit: pw.BoxFit.cover),
+                    : pw.DecorationImage(
+                        image: restoLogo, fit: pw.BoxFit.cover),
               ),
             ),
           ),
@@ -183,7 +200,8 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data, {double? pageHeight}) asy
           pw.Center(
             child: pw.Text(data.restoName,
                 textAlign: pw.TextAlign.center,
-                style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
+                style:
+                    pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
           ),
           pw.SizedBox(height: 3),
           pw.Row(
@@ -191,26 +209,31 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data, {double? pageHeight}) asy
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
               pw.Text('powered by',
-                  style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                  style: const pw.TextStyle(
+                      fontSize: 8, color: PdfColors.grey700)),
               pw.SizedBox(width: 3),
               pw.Image(kaataIcon, width: 11, height: 11),
               pw.SizedBox(width: 3),
               pw.Text('KaataGo',
-                  style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                  style: const pw.TextStyle(
+                      fontSize: 8, color: PdfColors.grey700)),
             ],
           ),
-          if (data.restoAddress != null && data.restoAddress!.trim().isNotEmpty) ...[
+          if (data.restoAddress != null &&
+              data.restoAddress!.trim().isNotEmpty) ...[
             pw.SizedBox(height: 6),
             pw.Center(
               child: pw.Text(data.restoAddress!,
                   textAlign: pw.TextAlign.center,
-                  style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                  style: const pw.TextStyle(
+                      fontSize: 8, color: PdfColors.grey700)),
             ),
           ],
           if (data.restoPhone != null && data.restoPhone!.trim().isNotEmpty)
             pw.Center(
               child: pw.Text(data.restoPhone!,
-                  style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                  style: const pw.TextStyle(
+                      fontSize: 8, color: PdfColors.grey700)),
             ),
           rule(),
           for (final (label, value) in data.headerRows) kv(label, value),
@@ -220,7 +243,8 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data, {double? pageHeight}) asy
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Expanded(
-                  child: pw.Text(line.name, style: pw.TextStyle(font: monoFont, fontSize: 9)),
+                  child: pw.Text(line.name,
+                      style: pw.TextStyle(font: monoFont, fontSize: 9)),
                 ),
                 pw.SizedBox(width: 8),
                 pw.Text(currency.format(line.subtotal),
@@ -232,15 +256,18 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data, {double? pageHeight}) asy
               child: pw.Text(
                 '${line.quantity} x ${currency.format(line.unitPrice)}'
                 '${line.note != null && line.note!.isNotEmpty ? ' · ${line.note}' : ''}',
-                style: pw.TextStyle(font: monoFont, fontSize: 7.5, color: PdfColors.grey700),
+                style: pw.TextStyle(
+                    font: monoFont, fontSize: 7.5, color: PdfColors.grey700),
               ),
             ),
           ],
           rule(),
           kv('Subtotal', currency.format(data.subtotal), soft: true),
           if ((data.serviceAmount ?? 0) > 0)
-            kv('Biaya Service', currency.format(data.serviceAmount!), soft: true),
-          if ((data.ppnAmount ?? 0) > 0) kv('PPN', currency.format(data.ppnAmount!), soft: true),
+            kv('Biaya Service', currency.format(data.serviceAmount!),
+                soft: true),
+          if ((data.ppnAmount ?? 0) > 0)
+            kv('PPN', currency.format(data.ppnAmount!), soft: true),
           kv('${data.itemCount} item', '', soft: true),
           pw.Padding(
             padding: const pw.EdgeInsets.symmetric(vertical: 7),
@@ -250,9 +277,12 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data, {double? pageHeight}) asy
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             crossAxisAlignment: pw.CrossAxisAlignment.end,
             children: [
-              pw.Text('TOTAL', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+              pw.Text('TOTAL',
+                  style: pw.TextStyle(
+                      fontSize: 12, fontWeight: pw.FontWeight.bold)),
               pw.Text('Rp ${currency.format(data.total)}',
-                  style: pw.TextStyle(fontSize: 17, fontWeight: pw.FontWeight.bold)),
+                  style: pw.TextStyle(
+                      fontSize: 17, fontWeight: pw.FontWeight.bold)),
             ],
           ),
           if (data.cashReceived != null) ...[
@@ -272,7 +302,8 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data, {double? pageHeight}) asy
               ),
               child: pw.Center(
                 child: pw.Text('PEMBAYARAN BERHASIL',
-                    style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                    style: pw.TextStyle(
+                        fontSize: 9, fontWeight: pw.FontWeight.bold)),
               ),
             ),
           ],
@@ -281,13 +312,15 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data, {double? pageHeight}) asy
             pw.Center(
               child: pw.Text(data.inclusiveNote!,
                   textAlign: pw.TextAlign.center,
-                  style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
+                  style: const pw.TextStyle(
+                      fontSize: 7, color: PdfColors.grey700)),
             ),
           ],
           pw.SizedBox(height: 12),
           pw.Center(
             child: pw.Text('Terima kasih sudah memesan!',
-                style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                style:
+                    const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
           ),
         ],
       ),
@@ -308,7 +341,9 @@ int _lastInkedRow(PdfRaster raster) {
     var i = y * width * 4;
     for (var x = 0; x < width; x++, i += 4) {
       // Anything meaningfully darker than the paper counts as ink.
-      if (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245) return y;
+      if (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245) {
+        return y;
+      }
     }
   }
   return -1;

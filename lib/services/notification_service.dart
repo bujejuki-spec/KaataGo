@@ -448,8 +448,12 @@ class NotificationService {
   }
 
   Future<void> _show({
-    required ({String id, String name, String description, bool berbunyi})
-        channel,
+    required ({
+      String id,
+      String name,
+      String description,
+      bool berbunyi
+    }) channel,
     required int id,
     required String title,
     required String body,

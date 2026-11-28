@@ -67,7 +67,8 @@ class _LoadingCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'Sebentar ya...',
-              style: TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context)),
+              style:
+                  TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context)),
             ),
             const SizedBox(height: 18),
             const SizedBox(
@@ -93,13 +94,15 @@ class _PulsingLogo extends StatefulWidget {
   State<_PulsingLogo> createState() => _PulsingLogoState();
 }
 
-class _PulsingLogoState extends State<_PulsingLogo> with SingleTickerProviderStateMixin {
+class _PulsingLogoState extends State<_PulsingLogo>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
   )..repeat(reverse: true);
 
-  late final Animation<double> _scale = Tween<double>(begin: 0.92, end: 1.06).animate(
+  late final Animation<double> _scale =
+      Tween<double>(begin: 0.92, end: 1.06).animate(
     CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
   );
 

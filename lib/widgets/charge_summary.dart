@@ -71,7 +71,8 @@ class ChargeSummary extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               menuPriceNote(ppnPercent)!,
-              style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+              style:
+                  TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
             ),
           ),
         ],
@@ -79,7 +80,8 @@ class ChargeSummary extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, String label, String value, {bool muted = false}) {
+  Widget _row(BuildContext context, String label, String value,
+      {bool muted = false}) {
     final style = TextStyle(
       fontSize: 13.5,
       color: muted ? KaataTheme.mutedOf(context) : null,

@@ -130,8 +130,7 @@ class DiscountItem {
         'product_id': productId,
         'qty': qty,
         'mode': _qtyModeDb[mode],
-        if (targets.isNotEmpty)
-          'targets': [for (final t in targets) t.toMap()],
+        if (targets.isNotEmpty) 'targets': [for (final t in targets) t.toMap()],
         // Sasaran pertama ditulis ulang dalam bentuk lama.
         //
         // Bukan untuk dibaca versi ini, melainkan versi aplikasi yang
@@ -272,7 +271,9 @@ class DiscountTarget {
     final pilihan = map['level_option'] as String?;
     if (topping != null) return [DiscountTarget.topping(topping)];
     if (pilihan != null) {
-      return [DiscountTarget.level(map['level_group'] as String? ?? '', pilihan)];
+      return [
+        DiscountTarget.level(map['level_group'] as String? ?? '', pilihan)
+      ];
     }
     return const [];
   }

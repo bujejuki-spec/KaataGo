@@ -7,10 +7,8 @@ class MenuAccessRepository {
 
   /// Seluruh parameter sebuah resto, untuk layar pengaturannya.
   Future<List<MenuAccess>> untukResto(String restoId) async {
-    final rows = await _client
-        .from('menu_access')
-        .select()
-        .eq('resto_id', restoId);
+    final rows =
+        await _client.from('menu_access').select().eq('resto_id', restoId);
     return rows.map((r) => MenuAccess.fromMap(r)).toList();
   }
 

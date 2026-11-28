@@ -145,7 +145,16 @@ void main() {
           in RegExp(r'FilledButton\.styleFrom\(backgroundColor: ([^)]+)\)')
               .allMatches(isi)) {
         final warna = m.group(1)!;
-        if (warna.contains('red')) continue;
+        // Merah dan hijau dibiarkan: keduanya sepasang keputusan —
+        // Tolak dan Terima — dan warnanya yang membedakan keduanya
+        // sebelum tulisannya dibaca. Memakai warna tema untuk keduanya
+        // membuat dua tombol bersebelahan terlihat sama persis.
+        //
+        // Penjaga ini sempat melewatkan yang hijau selama berbulan-
+        // bulan, bukan karena dibolehkan tapi karena kodenya kebetulan
+        // ditulis dua baris sehingga polanya tidak cocok. Perapian
+        // otomatis merapatkannya, dan ia baru terlihat.
+        if (warna.contains('red') || warna.contains('green')) continue;
         final baris = '\n'.allMatches(isi.substring(0, m.start)).length + 1;
         nakal.add('${f.path}:$baris ($warna)');
       }

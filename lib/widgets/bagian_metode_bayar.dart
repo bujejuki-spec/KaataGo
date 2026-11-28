@@ -108,6 +108,9 @@ class _BagianMetodeBayarState extends State<BagianMetodeBayar> {
     if (kIsWeb) {
       await showDialog<void>(
         context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
         builder: (d) => AlertDialog(
           title: const Text('Unggah dari Aplikasi HP'),
           content: const Text(
@@ -118,7 +121,8 @@ class _BagianMetodeBayarState extends State<BagianMetodeBayar> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(d), child: const Text('Mengerti')),
+                onPressed: () => Navigator.pop(d),
+                child: const Text('Mengerti')),
           ],
         ),
       );
@@ -155,6 +159,9 @@ class _BagianMetodeBayarState extends State<BagianMetodeBayar> {
         setState(() => _sibuk = false);
         await showDialog<void>(
           context: context,
+          // Dialognya dibuka di navigator yang SAMA dengan yang
+          // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+          useRootNavigator: false,
           builder: (d) => AlertDialog(
             title: const Text('Gambarnya Bukan QRIS'),
             content: Text(periksa.alasan!),
@@ -175,6 +182,9 @@ class _BagianMetodeBayarState extends State<BagianMetodeBayar> {
       if (!mounted) return;
       final lanjut = await showDialog<bool>(
         context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
         builder: (d) => AlertDialog(
           title: const Text('Pastikan QR-nya Benar'),
           content: Text(
@@ -227,6 +237,9 @@ class _BagianMetodeBayarState extends State<BagianMetodeBayar> {
   Future<void> _hapusQr() async {
     final yakin = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (d) => AlertDialog(
         title: const Text('Hapus QR Statis?'),
         content: const Text(

@@ -67,7 +67,8 @@ Future<bool> ensureGalleryAccess(BuildContext context) async {
   try {
     if (await Gal.hasAccess()) return true;
     if (await Gal.requestAccess()) return true;
-    toast.show('Izin galeri ditolak, gambar tidak bisa disimpan.', isError: true);
+    toast.show('Izin galeri ditolak, gambar tidak bisa disimpan.',
+        isError: true);
     return false;
   } catch (e) {
     toast.show('Gagal memeriksa izin galeri: $e', isError: true);

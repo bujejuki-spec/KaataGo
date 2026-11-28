@@ -34,7 +34,10 @@ class EmployeeRepository {
       await _client.from('employees').insert(employee.toMap());
       return;
     }
-    await _client.from('employees').update(employee.toMap()).eq('id', employee.id);
+    await _client
+        .from('employees')
+        .update(employee.toMap())
+        .eq('id', employee.id);
   }
 
   /// Menghapus satu baris keanggotaan — bukan seluruh akunnya.

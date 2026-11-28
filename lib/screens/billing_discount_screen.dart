@@ -55,11 +55,15 @@ class _BillingDiscountScreenState extends State<BillingDiscountScreen>
     return DateTime(kini.year, kini.month, kini.day).isAfter(akhir);
   }
 
-  List<BillingDiscount> get _aktif =>
-      [for (final d in _items) if (!_lewat(d)) d];
+  List<BillingDiscount> get _aktif => [
+        for (final d in _items)
+          if (!_lewat(d)) d
+      ];
 
-  List<BillingDiscount> get _lampau =>
-      [for (final d in _items) if (_lewat(d)) d];
+  List<BillingDiscount> get _lampau => [
+        for (final d in _items)
+          if (_lewat(d)) d
+      ];
 
   final _repo = BillingRepository();
   final _restoRepo = RestaurantRepository();
@@ -108,6 +112,9 @@ class _BillingDiscountScreenState extends State<BillingDiscountScreen>
   Future<void> _hapus(BillingDiscount d) async {
     final yakin = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Hapus diskon?', style: TextStyle(fontSize: 17)),
@@ -286,8 +293,8 @@ class _Kartu extends StatelessWidget {
               diskon.kind == DiscountKindBilling.percent
                   ? 'Potong ${diskon.value}%'
                   : 'Potong ${_rupiah.format(diskon.value)}',
-              style: TextStyle(
-                  fontSize: 12.5, color: KaataTheme.brandOf(context)),
+              style:
+                  TextStyle(fontSize: 12.5, color: KaataTheme.brandOf(context)),
             ),
             const SizedBox(height: 4),
             Text(
@@ -296,8 +303,9 @@ class _Kartu extends StatelessWidget {
                   : '${sasaran.length} merchant: ${sasaran.join(', ')}',
               style: TextStyle(
                 fontSize: 11.5,
-                color:
-                    sasaran.isEmpty ? Colors.orange : KaataTheme.mutedOf(context),
+                color: sasaran.isEmpty
+                    ? Colors.orange
+                    : KaataTheme.mutedOf(context),
               ),
             ),
             if (periode.isNotEmpty)
@@ -325,8 +333,7 @@ class _FormDiskonState extends State<_FormDiskon> {
   final _formKey = GlobalKey<FormState>();
   final _repo = BillingRepository();
 
-  late final _nama =
-      TextEditingController(text: widget.existing?.name ?? '');
+  late final _nama = TextEditingController(text: widget.existing?.name ?? '');
   late final _nilai = TextEditingController(
     text: widget.existing == null
         ? ''
@@ -475,8 +482,8 @@ class _FormDiskonState extends State<_FormDiskon> {
               Row(
                 children: [
                   const Text('Merchant yang Dapat',
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 13)),
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   const Spacer(),
                   Text('${_sasaran.length} dipilih',
                       style: TextStyle(

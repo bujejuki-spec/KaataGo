@@ -13,6 +13,7 @@ import '../models/announcement.dart';
 import '../db/restaurant_repository.dart';
 import '../providers/auth_provider.dart';
 import '../utils/photo_picker.dart';
+import '../utils/tutup_layar.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/responsive.dart';
 import '../widgets/required_label.dart';
@@ -200,7 +201,10 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
           ? 'Pengumuman terkirim ke semua kotak masuk.'
           : 'Pengumuman terkirim ke '
               '${kAnnouncementAudienceHints[_audience]!.toLowerCase()}.');
-      navigator.pop();
+      // Diperiksa dulu: di konsol web layar ini TIDAK didorong ke
+      // atas apa pun — ia duduk langsung di body shell-nya. pop() di
+      // sana mencabut satu-satunya rute dan menyisakan layar putih.
+      tutupLayarDari(navigator);
     } catch (e) {
       toast.show('Gagal mengirim: $e', isError: true);
       if (mounted) setState(() => _saving = false);

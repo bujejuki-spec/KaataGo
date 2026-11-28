@@ -15,8 +15,9 @@ const kAnnouncementCategoryLabels = {
 extension AnnouncementCategoryDb on AnnouncementCategory {
   String get dbValue => name;
 
-  static AnnouncementCategory fromDb(String? value) =>
-      value == 'general' ? AnnouncementCategory.general : AnnouncementCategory.update;
+  static AnnouncementCategory fromDb(String? value) => value == 'general'
+      ? AnnouncementCategory.general
+      : AnnouncementCategory.update;
 }
 
 /// Pengumuman dari KaataGo — pemberitahuan versi baru, atau kabar umum
@@ -120,7 +121,8 @@ class Announcement {
   /// untuk resto itu: promo cabang Dago tidak ada urusannya dengan
   /// karyawan cabang sebelah, dan kotak masuk yang penuh kabar orang
   /// lain akan berhenti dibaca.
-  bool visibleTo(String? restoId) => this.restoId == null || this.restoId == restoId;
+  bool visibleTo(String? restoId) =>
+      this.restoId == null || this.restoId == restoId;
 
   /// Pantas muncul di kotak masuk pelanggan yang pernah memesan di
   /// [restoIds].
@@ -165,8 +167,7 @@ class Announcement {
       read: read,
       audience: _audienceDb.entries
           .firstWhere((e) => e.value == map['audience'],
-              orElse: () => const MapEntry(
-                  AnnouncementAudience.all, 'all'))
+              orElse: () => const MapEntry(AnnouncementAudience.all, 'all'))
           .key,
     );
   }

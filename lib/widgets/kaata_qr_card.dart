@@ -210,7 +210,8 @@ class KaataQrCard extends StatelessWidget {
           if (badge != null) ...[
             SizedBox(height: _s(14)),
             Container(
-              padding: EdgeInsets.symmetric(horizontal: _s(22), vertical: _s(7)),
+              padding:
+                  EdgeInsets.symmetric(horizontal: _s(22), vertical: _s(7)),
               decoration: BoxDecoration(
                 color: KaataTheme.accent,
                 borderRadius: BorderRadius.circular(_s(22)),

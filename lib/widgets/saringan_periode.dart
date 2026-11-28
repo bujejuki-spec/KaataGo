@@ -73,8 +73,7 @@ class SaringanPeriode extends StatelessWidget {
           child: Row(
             children: [
               Icon(Icons.event_outlined,
-                  size: 18,
-                  color: aktif ? KaataTheme.brandOf(context) : muted),
+                  size: 18, color: aktif ? KaataTheme.brandOf(context) : muted),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -109,10 +108,9 @@ class SaringanPeriode extends StatelessWidget {
 /// termasuk seluruh tanggal 7, bukan berhenti di tengah malam awalnya.
 bool dalamPeriode(DateTime waktu, DateTimeRange? periode) {
   if (periode == null) return true;
-  final awal = DateTime(
-      periode.start.year, periode.start.month, periode.start.day);
-  final akhir = DateTime(
-          periode.end.year, periode.end.month, periode.end.day)
+  final awal =
+      DateTime(periode.start.year, periode.start.month, periode.start.day);
+  final akhir = DateTime(periode.end.year, periode.end.month, periode.end.day)
       .add(const Duration(days: 1));
   return !waktu.isBefore(awal) && waktu.isBefore(akhir);
 }

@@ -41,8 +41,7 @@ Future<void> cetakInvoiceLangganan({
     logo = null;
   }
 
-  final potongan =
-      listPrice > invoice.amount ? listPrice - invoice.amount : 0;
+  final potongan = listPrice > invoice.amount ? listPrice - invoice.amount : 0;
 
   final doc = pw.Document();
   doc.addPage(
@@ -85,8 +84,8 @@ Future<void> cetakInvoiceLangganan({
                 ],
               ),
               pw.Container(
-                padding: const pw.EdgeInsets.symmetric(
-                    horizontal: 12, vertical: 6),
+                padding:
+                    const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: pw.BoxDecoration(
                   color: PdfColors.green50,
                   borderRadius: pw.BorderRadius.circular(6),
@@ -148,8 +147,7 @@ Future<void> cetakInvoiceLangganan({
           pw.Text(
             'Dokumen ini dibuat otomatis oleh aplikasi KaataGo dan sah '
             'tanpa tanda tangan.',
-            style:
-                const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
           ),
         ],
       ),

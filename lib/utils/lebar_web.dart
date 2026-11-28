@@ -44,7 +44,8 @@ class IsiWebTerpusat extends StatelessWidget {
   final Widget child;
   final double maks;
 
-  const IsiWebTerpusat({super.key, required this.child, this.maks = kLebarIsiWeb});
+  const IsiWebTerpusat(
+      {super.key, required this.child, this.maks = kLebarIsiWeb});
 
   @override
   Widget build(BuildContext context) {

@@ -21,53 +21,56 @@ class EmployeeOrdersScreen extends StatelessWidget {
     final repo = OrderRepository();
     final restoId = context.watch<AuthProvider>().restoId!;
 
-    return berdasarkanAkses(context, 'Pesanan Masuk', Scaffold(
-      appBar: AppBar(title: const Text('Pesanan Masuk')),
-      body: StreamBuilder<List<CustomerOrder>>(
-        stream: repo.watchAktif(restoId),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Text('Gagal memuat pesanan.\n${snapshot.error}',
-                  textAlign: TextAlign.center),
-            );
-          }
-          // Pesanan yang dibatalkan atau hangus tidak ikut ditampilkan.
-          //
-          // Layar dapur sudah membuangnya sejak awal, layar ini belum —
-          // dan karena kartunya membaca status bayar sebagai "lunas atau
-          // bukan", pesanan yang ditarik pelanggannya muncul di sini
-          // dengan label Menunggu Pembayaran. Yang membacanya wajar
-          // menyiapkan makanannya.
-          final orders =
-              (snapshot.data ?? []).where((o) => !o.isVoid).toList();
-          if (orders.isEmpty) {
-            return const Center(child: Text('Belum ada pesanan masuk.'));
-          }
-          return GroupedOrderList(
-            key: ValueKey(Theme.of(context).brightness),
-            orders: orders,
-            expandItems: false,
-            collapsibleDays: true,
-            // Tidak ada lagi tombol "Mulai Disiapkan" di sini.
-            //
-            // Yang menyatakan sebuah pesanan mulai dikerjakan sekarang
-            // pembayarannya sendiri: pemicu
-            // `trg_lunas_langsung_disiapkan` memindahkannya ke Diproses
-            // begitu `payment_status` jadi 'paid'
-            // (`supabase/lunas_langsung_disiapkan.sql`).
-            //
-            // Jadi tidak ada satu pun pesanan yang bisa berada di
-            // keadaan yang dulu dilayani tombol itu — lunas tapi masih
-            // menunggu. Tombol yang tidak pernah bisa muncul lebih
-            // buruk daripada tombol yang tidak ada: ia tetap dibaca,
-            // diuji, dan dipelihara oleh orang yang mengira ia bekerja.
-          );
-        },
-      ),
-    ));
+    return berdasarkanAkses(
+        context,
+        'Pesanan Masuk',
+        Scaffold(
+          appBar: AppBar(title: const Text('Pesanan Masuk')),
+          body: StreamBuilder<List<CustomerOrder>>(
+            stream: repo.watchAktif(restoId),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text('Gagal memuat pesanan.\n${snapshot.error}',
+                      textAlign: TextAlign.center),
+                );
+              }
+              // Pesanan yang dibatalkan atau hangus tidak ikut ditampilkan.
+              //
+              // Layar dapur sudah membuangnya sejak awal, layar ini belum —
+              // dan karena kartunya membaca status bayar sebagai "lunas atau
+              // bukan", pesanan yang ditarik pelanggannya muncul di sini
+              // dengan label Menunggu Pembayaran. Yang membacanya wajar
+              // menyiapkan makanannya.
+              final orders =
+                  (snapshot.data ?? []).where((o) => !o.isVoid).toList();
+              if (orders.isEmpty) {
+                return const Center(child: Text('Belum ada pesanan masuk.'));
+              }
+              return GroupedOrderList(
+                key: ValueKey(Theme.of(context).brightness),
+                orders: orders,
+                expandItems: false,
+                collapsibleDays: true,
+                // Tidak ada lagi tombol "Mulai Disiapkan" di sini.
+                //
+                // Yang menyatakan sebuah pesanan mulai dikerjakan sekarang
+                // pembayarannya sendiri: pemicu
+                // `trg_lunas_langsung_disiapkan` memindahkannya ke Diproses
+                // begitu `payment_status` jadi 'paid'
+                // (`supabase/lunas_langsung_disiapkan.sql`).
+                //
+                // Jadi tidak ada satu pun pesanan yang bisa berada di
+                // keadaan yang dulu dilayani tombol itu — lunas tapi masih
+                // menunggu. Tombol yang tidak pernah bisa muncul lebih
+                // buruk daripada tombol yang tidak ada: ia tetap dibaca,
+                // diuji, dan dipelihara oleh orang yang mengira ia bekerja.
+              );
+            },
+          ),
+        ));
   }
 }

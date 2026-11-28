@@ -128,16 +128,16 @@ class _SupportNewTicketScreenState extends State<SupportNewTicketScreen> {
               const SizedBox(height: 18),
               if (widget.subjekTetap == null)
                 TextFormField(
-                controller: _judul,
-                textCapitalization: TextCapitalization.sentences,
-                maxLength: 80,
-                decoration: InputDecoration(
-                  label: requiredLabel('Judul Pengaduan'),
-                  hintText: 'Contoh: QRIS tidak muncul di kasir',
+                  controller: _judul,
+                  textCapitalization: TextCapitalization.sentences,
+                  maxLength: 80,
+                  decoration: InputDecoration(
+                    label: requiredLabel('Judul Pengaduan'),
+                    hintText: 'Contoh: QRIS tidak muncul di kasir',
+                  ),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
                 ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-              ),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _isi,
@@ -156,8 +156,7 @@ class _SupportNewTicketScreenState extends State<SupportNewTicketScreen> {
               ),
               const SizedBox(height: 6),
               const Text('Foto (opsional)',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 13)),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
               const SizedBox(height: 8),
               if (_foto == null)
                 OutlinedButton.icon(

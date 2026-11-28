@@ -57,7 +57,8 @@ Future<Uint8List> _renderQrisPng({
   required int amount,
   required String orderId,
 }) async {
-  final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+  final currency =
+      NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
   final dateFmt = DateFormat('dd MMM yyyy, HH:mm', 'id_ID');
   final regularFont = await PdfGoogleFonts.notoSansRegular();
   final boldFont = await PdfGoogleFonts.notoSansBold();
@@ -90,17 +91,21 @@ Future<Uint8List> _renderQrisPng({
           mainAxisAlignment: pw.MainAxisAlignment.center,
           children: [
             pw.Text('KaataGo',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+                style:
+                    pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 2),
             pw.Text('QR Pembayaran',
-                style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                style:
+                    const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
             pw.SizedBox(height: 14),
             pw.Text(merchantName,
-                style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+                style:
+                    pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
                 textAlign: pw.TextAlign.center),
             pw.SizedBox(height: 4),
             pw.Text(currency.format(amount),
-                style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
+                style:
+                    pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 16),
             pw.BarcodeWidget(
               barcode: pw.Barcode.qrCode(),
@@ -110,23 +115,28 @@ Future<Uint8List> _renderQrisPng({
             ),
             pw.SizedBox(height: 16),
             pw.Container(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              padding:
+                  const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: pw.BoxDecoration(
                 color: PdfColors.grey200,
                 borderRadius: pw.BorderRadius.circular(16),
               ),
-              child: pw.Text('Pesanan #${orderId.substring(0, 8).toUpperCase()}',
-                  style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+              child: pw.Text(
+                  'Pesanan #${orderId.substring(0, 8).toUpperCase()}',
+                  style: pw.TextStyle(
+                      fontSize: 12, fontWeight: pw.FontWeight.bold)),
             ),
             pw.SizedBox(height: 10),
             pw.Text(dateFmt.format(DateTime.now()),
-                style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
+                style:
+                    const pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
           ],
         ),
       ),
     ),
   );
 
-  final raster = await Printing.raster(await doc.save(), pages: [0], dpi: 220).first;
+  final raster =
+      await Printing.raster(await doc.save(), pages: [0], dpi: 220).first;
   return raster.toPng();
 }

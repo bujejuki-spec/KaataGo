@@ -14,7 +14,8 @@ class OrderRepository {
   final _client = Supabase.instance.client;
 
   Future<String> create(CustomerOrder order) async {
-    final row = await _client.from('orders').insert(order.toMap()).select().single();
+    final row =
+        await _client.from('orders').insert(order.toMap()).select().single();
     return row['id'] as String;
   }
 
@@ -25,7 +26,8 @@ class OrderRepository {
   /// aplikasi tanpa mengulangi pencacahannya, dan pencacah kedua adalah
   /// nomor kembar saat dua kasir menutup transaksi bersamaan.
   Future<int?> createReturningNo(CustomerOrder order) async {
-    final row = await _client.from('orders').insert(order.toMap()).select().single();
+    final row =
+        await _client.from('orders').insert(order.toMap()).select().single();
     return (row['order_no'] as num?)?.toInt();
   }
 
@@ -211,7 +213,9 @@ class OrderRepository {
   }
 
   Future<void> updateKitchenStatus(String orderId, KitchenStatus status) async {
-    await _client.from('orders').update({'kitchen_status': status.name}).eq('id', orderId);
+    await _client
+        .from('orders')
+        .update({'kitchen_status': status.name}).eq('id', orderId);
   }
 
   /// Menyimpan menu mana saja yang sudah dicentang dapur, sekaligus

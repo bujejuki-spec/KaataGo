@@ -145,6 +145,9 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen> {
     if (!mounted) return;
     await showDialog<void>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Column(
@@ -214,11 +217,14 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen> {
   /// dikenai cuma tab yang sedang dibuka. Menandai tab sebelah yang
   /// tidak sedang dilihat berarti menghapus penanda yang justru dipasang
   /// orangnya untuk dirinya sendiri.
-  Future<void> _markRead(AnnouncementCategory category, {bool all = false}) async {
+  Future<void> _markRead(AnnouncementCategory category,
+      {bool all = false}) async {
     final email = context.read<AuthProvider>().user?.email;
     if (email == null) return;
 
-    final ids = (all ? _itemsIn(category) : _items.where((i) => _selected.contains(i.id)))
+    final ids = (all
+            ? _itemsIn(category)
+            : _items.where((i) => _selected.contains(i.id)))
         .where((i) => !i.read)
         .map((i) => i.id)
         .toList();
@@ -250,13 +256,15 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen> {
   }) async {
     final email = context.read<AuthProvider>().user?.email;
     if (email == null) return;
-    final ids = all
-        ? _itemsIn(category).map((i) => i.id).toList()
-        : _selected.toList();
+    final ids =
+        all ? _itemsIn(category).map((i) => i.id).toList() : _selected.toList();
     if (ids.isEmpty) return;
 
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: const Icon(Icons.delete_outline, size: 38, color: Colors.red),
@@ -310,96 +318,94 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen> {
 
   Widget _buildScaffold(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(
-          leading: const TombolMenuCangkang(),
-          title: Text(_selecting ? '${_selected.length} dipilih' : 'Kotak Masuk'),
-          actions: [
-            if (_bisaMenandai && _items.isNotEmpty && !_selecting)
-              IconButton(
-                icon: const Icon(Icons.checklist),
-                tooltip: 'Pilih pesan',
-                onPressed: () => setState(() => _selecting = true),
-              ),
-            if (_selecting) ...[
-              Builder(builder: (context) {
-                final diTab = _itemsIn(_activeCategory(context))
-                    .map((i) => i.id)
-                    .toList();
-                final semuaTerpilih =
-                    diTab.isNotEmpty && diTab.every(_selected.contains);
-                return IconButton(
-                  icon: Icon(semuaTerpilih
-                      ? Icons.remove_done
-                      : Icons.select_all),
-                  tooltip: semuaTerpilih
-                      ? 'Batal pilih semua'
-                      : 'Pilih semua di tab ini',
-                  // Menekannya lagi melepas semuanya — tombol yang cuma
-                  // bisa satu arah memaksa orang melepas satu per satu
-                  // pilihan yang tadi dibuatnya sekali ketuk.
-                  onPressed: () => setState(() {
-                    if (semuaTerpilih) {
-                      _selected.removeAll(diTab);
-                    } else {
-                      _selected.addAll(diTab);
-                    }
-                  }),
-                );
-              }),
-              IconButton(
-                icon: const Icon(Icons.mark_email_read_outlined),
-                tooltip: 'Tandai sudah dibaca',
-                onPressed: _selected.isEmpty
-                    ? null
-                    : () => _markRead(_activeCategory(context)),
-              ),
-              IconButton(
-                icon: const Icon(Icons.delete_outline),
-                tooltip: 'Hapus terpilih',
-                onPressed: _selected.isEmpty
-                    ? null
-                    : () => _deleteSelected(category: _activeCategory(context)),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                tooltip: 'Batal',
+      appBar: AppBar(
+        leading: const TombolMenuCangkang(),
+        title: Text(_selecting ? '${_selected.length} dipilih' : 'Kotak Masuk'),
+        actions: [
+          if (_bisaMenandai && _items.isNotEmpty && !_selecting)
+            IconButton(
+              icon: const Icon(Icons.checklist),
+              tooltip: 'Pilih pesan',
+              onPressed: () => setState(() => _selecting = true),
+            ),
+          if (_selecting) ...[
+            Builder(builder: (context) {
+              final diTab =
+                  _itemsIn(_activeCategory(context)).map((i) => i.id).toList();
+              final semuaTerpilih =
+                  diTab.isNotEmpty && diTab.every(_selected.contains);
+              return IconButton(
+                icon:
+                    Icon(semuaTerpilih ? Icons.remove_done : Icons.select_all),
+                tooltip: semuaTerpilih
+                    ? 'Batal pilih semua'
+                    : 'Pilih semua di tab ini',
+                // Menekannya lagi melepas semuanya — tombol yang cuma
+                // bisa satu arah memaksa orang melepas satu per satu
+                // pilihan yang tadi dibuatnya sekali ketuk.
                 onPressed: () => setState(() {
-                  _selecting = false;
-                  _selected.clear();
+                  if (semuaTerpilih) {
+                    _selected.removeAll(diTab);
+                  } else {
+                    _selected.addAll(diTab);
+                  }
                 }),
-              ),
-            ],
+              );
+            }),
+            IconButton(
+              icon: const Icon(Icons.mark_email_read_outlined),
+              tooltip: 'Tandai sudah dibaca',
+              onPressed: _selected.isEmpty
+                  ? null
+                  : () => _markRead(_activeCategory(context)),
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'Hapus terpilih',
+              onPressed: _selected.isEmpty
+                  ? null
+                  : () => _deleteSelected(category: _activeCategory(context)),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Batal',
+              onPressed: () => setState(() {
+                _selecting = false;
+                _selected.clear();
+              }),
+            ),
           ],
-          bottom: TabBar(
-            tabs: [
-              for (final c in AnnouncementCategory.values)
-                Tab(text: kAnnouncementCategoryLabels[c]),
-            ],
-          ),
+        ],
+        bottom: TabBar(
+          tabs: [
+            for (final c in AnnouncementCategory.values)
+              Tab(text: kAnnouncementCategoryLabels[c]),
+          ],
         ),
-        body: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('Gagal memuat: $_error',
-                              textAlign: TextAlign.center),
-                          const SizedBox(height: 12),
-                          OutlinedButton(
-                              onPressed: _load, child: const Text('Coba Lagi')),
-                        ],
-                      ),
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Gagal memuat: $_error',
+                            textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                            onPressed: _load, child: const Text('Coba Lagi')),
+                      ],
                     ),
-                  )
-                : TabBarView(
-                    children: [
-                      for (final c in AnnouncementCategory.values) _list(c),
-                    ],
                   ),
+                )
+              : TabBarView(
+                  children: [
+                    for (final c in AnnouncementCategory.values) _list(c),
+                  ],
+                ),
     );
   }
 
@@ -443,7 +449,8 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen> {
                             onPressed: () => _markRead(category, all: true),
                           ),
                         TextButton.icon(
-                          icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                          icon:
+                              const Icon(Icons.delete_sweep_outlined, size: 18),
                           label: const Text('Hapus Semua'),
                           style:
                               TextButton.styleFrom(foregroundColor: Colors.red),

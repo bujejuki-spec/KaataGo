@@ -90,6 +90,9 @@ class _AbsensiReportScreenState extends State<AbsensiReportScreen> {
 
     final yakin = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (c) => AlertDialog(
         title: Text('Reset wajah $nama?'),
         content: const Text(
@@ -541,6 +544,9 @@ class _TombolFoto extends StatelessWidget {
           : 'Bandingkan dengan foto acuan',
       onPressed: () => showDialog<void>(
         context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
         builder: (_) => _DialogBandingFoto(
           acuan: acuan,
           absen: absen,

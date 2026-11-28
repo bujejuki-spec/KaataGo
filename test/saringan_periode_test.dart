@@ -99,6 +99,14 @@ void main() {
       expect(isi, contains('final lain = _lainTerlihat;'));
       expect(isi, contains("namaPeriode(_periode)"));
       expect(isi, contains('SaringanPeriode('));
+      // Dan DI BAWAH kartu totalnya: saringan bergaris yang melayang di
+      // atas blok gradasi penuh-lebar terlihat seperti dua halaman yang
+      // kebetulan bertumpuk.
+      expect(isi.indexOf('SaringanPeriode('),
+          greaterThan(isi.indexOf("colors: [Color(0xFF10B981)")));
+      // Judulnya menyebut periodenya, bukan "semua waktu" yang keliru
+      // begitu disaring.
+      expect(isi, isNot(contains("'Total Pemasukan (semua waktu)'")));
     });
 
     test('keduanya memakai saringan yang sama, bukan salinannya', () {

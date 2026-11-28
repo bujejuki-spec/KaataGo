@@ -64,7 +64,8 @@ Future<void> showNotificationTest(BuildContext context) async {
   if (push.lastError != null) {
     pushLine = '\n\nPush BELUM aktif.\n${push.lastError}';
   } else if (push.tokenPreview != null) {
-    pushLine = '\n\nPush aktif — perangkat ini terdaftar (${push.tokenPreview}), '
+    pushLine =
+        '\n\nPush aktif — perangkat ini terdaftar (${push.tokenPreview}), '
         'jadi notifikasi tetap masuk walau aplikasi ditutup.';
   } else {
     pushLine = '\n\nPush BELUM aktif. Notifikasi hanya masuk selama '
@@ -76,6 +77,10 @@ Future<void> showNotificationTest(BuildContext context) async {
 
   showDialog<void>(
     context: navigator.context,
+    // Dibuka di navigator yang SAMA dengan yang menutupnya — di sini
+    // dialognya menutup dirinya sendiri lewat dialogContext, jadi
+    // keduanya memang satu.
+    useRootNavigator: false,
     builder: (dialogContext) => AlertDialog(
       icon: Icon(
         message.startsWith('Notifikasi terkirim')
@@ -125,7 +130,8 @@ class _NotificationTestTileState extends State<NotificationTestTile> {
   @override
   Widget build(BuildContext context) {
     return HubMenuTile(
-      icon: _sending ? Icons.hourglass_top : Icons.notifications_active_outlined,
+      icon:
+          _sending ? Icons.hourglass_top : Icons.notifications_active_outlined,
       title: 'Tes Notifikasi',
       subtitle: 'Pastikan bunyi & banner notifikasi aktif',
       color: const Color(0xFFF59E0B),

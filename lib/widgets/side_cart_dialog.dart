@@ -28,6 +28,9 @@ Future<T?> showDialogBesideCart<T>({
   if (!Breakpoints.isWide(context)) {
     return showDialog<T>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       barrierDismissible: barrierDismissible,
       builder: builder,
     );
@@ -37,6 +40,9 @@ Future<T?> showDialogBesideCart<T>({
 
   return showDialog<T>(
     context: context,
+    // Dialognya dibuka di navigator yang SAMA dengan yang
+    // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+    useRootNavigator: false,
     barrierDismissible: barrierDismissible,
     builder: (ctx) => Align(
       alignment: Alignment.centerLeft,

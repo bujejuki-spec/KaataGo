@@ -141,8 +141,7 @@ class AuthProvider extends ChangeNotifier {
       return;
     }
     try {
-      aksesMenu =
-          await MenuAccessRepository().untukPeran(r, peran.dbValue);
+      aksesMenu = await MenuAccessRepository().untukPeran(r, peran.dbValue);
     } catch (_) {
       aksesMenu = const {};
     }
@@ -411,7 +410,8 @@ class AuthProvider extends ChangeNotifier {
     final email = rawEmail.toLowerCase();
     try {
       debugPrint('[Auth] Checking employee rows for: $email');
-      final rows = await _supabase.from('employees').select().eq('email', email);
+      final rows =
+          await _supabase.from('employees').select().eq('email', email);
       debugPrint('[Auth] Rows: $rows');
       if (rows.isEmpty) return const _EmployeeLookup();
 

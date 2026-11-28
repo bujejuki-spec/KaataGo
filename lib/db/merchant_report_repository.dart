@@ -11,14 +11,15 @@ import '../models/merchant_report.dart';
 class MerchantReportRepository {
   final _client = Supabase.instance.client;
 
-  Map<String, dynamic> _rentang(String restoId, DateTime dari, DateTime sampai) => {
+  Map<String, dynamic> _rentang(
+          String restoId, DateTime dari, DateTime sampai) =>
+      {
         'p_resto_id': restoId,
         'p_from': _tanggal(dari),
         'p_to': _tanggal(sampai),
       };
 
-  static String _tanggal(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
+  static String _tanggal(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
       '${d.month.toString().padLeft(2, '0')}-'
       '${d.day.toString().padLeft(2, '0')}';
 
@@ -64,6 +65,7 @@ class MerchantReportRepository {
         JamRamai.fromMap(Map<String, dynamic>.from(r as Map)),
     ];
   }
+
   /// Deret waktu penjualan, lubangnya sudah diisi nol oleh server.
   ///
   /// [satuan] 'day' | 'week' | 'month'. Rentang setahun yang digambar

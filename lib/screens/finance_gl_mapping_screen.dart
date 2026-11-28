@@ -412,6 +412,9 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
     final nameCtrl = TextEditingController();
     final saved = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: Container(
@@ -472,6 +475,9 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
     if (inUse > 0) {
       await showDialog<void>(
         context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
         builder: (_) => AlertDialog(
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -495,6 +501,9 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
 
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Hapus GL Account?'),

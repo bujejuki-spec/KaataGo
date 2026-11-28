@@ -54,6 +54,9 @@ class LevelManagementScreen extends StatelessWidget {
     final provider = context.read<LevelGroupProvider>();
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: const Icon(Icons.delete_outline, size: 38, color: Colors.red),
@@ -79,93 +82,102 @@ class LevelManagementScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return berdasarkanAkses(context, 'Level', Scaffold(
-      body: Consumer<LevelGroupProvider>(
-        builder: (context, provider, _) {
-          if (provider.loading && provider.groups.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (provider.groups.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text(
-                  'Belum ada kelompok level.\nTambah lewat tombol +.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: provider.load,
-            child: ResponsiveCenter(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, kFabSafeBottom),
-                children: [
-                  Text(
-                    'Pilihan yang muncul saat memesan. Produk ditandai '
-                    'memakai kelompok mana lewat formulir produknya.',
-                    style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+    return berdasarkanAkses(
+        context,
+        'Level',
+        Scaffold(
+          body: Consumer<LevelGroupProvider>(
+            builder: (context, provider, _) {
+              if (provider.loading && provider.groups.isEmpty) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (provider.groups.isEmpty) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Text(
+                      'Belum ada kelompok level.\nTambah lewat tombol +.',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  for (final group in provider.groups)
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: ListTile(
-                        title: Text(group.name,
-                            style: const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: [
-                              for (final option in group.options)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: KaataTheme.softFillOf(context),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(option,
-                                      style: const TextStyle(fontSize: 11.5)),
+                );
+              }
+
+              return RefreshIndicator(
+                onRefresh: provider.load,
+                child: ResponsiveCenter(
+                  child: ListView(
+                    padding:
+                        const EdgeInsets.fromLTRB(16, 12, 16, kFabSafeBottom),
+                    children: [
+                      Text(
+                        'Pilihan yang muncul saat memesan. Produk ditandai '
+                        'memakai kelompok mana lewat formulir produknya.',
+                        style: TextStyle(
+                            fontSize: 12, color: KaataTheme.mutedOf(context)),
+                      ),
+                      const SizedBox(height: 12),
+                      for (final group in provider.groups)
+                        Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: ListTile(
+                            title: Text(group.name,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600)),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: [
+                                  for (final option in group.options)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: KaataTheme.softFillOf(context),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(option,
+                                          style:
+                                              const TextStyle(fontSize: 11.5)),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon:
+                                      const Icon(Icons.edit_outlined, size: 20),
+                                  tooltip: 'Ubah',
+                                  onPressed: () =>
+                                      _edit(context, existing: group),
                                 ),
-                            ],
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline,
+                                      size: 20, color: Colors.red),
+                                  tooltip: 'Hapus',
+                                  onPressed: () => _delete(context, group),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 20),
-                              tooltip: 'Ubah',
-                              onPressed: () => _edit(context, existing: group),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline,
-                                  size: 20, color: Colors.red),
-                              tooltip: 'Hapus',
-                              onPressed: () => _delete(context, group),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-      floatingActionButton: !bolehUbahDiSini(context)
-          ? null
-          : FloatingActionButton(
-        onPressed: () => _edit(context),
-        child: const Icon(Icons.add),
-      ),
-    ));
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          floatingActionButton: !bolehUbahDiSini(context)
+              ? null
+              : FloatingActionButton(
+                  onPressed: () => _edit(context),
+                  child: const Icon(Icons.add),
+                ),
+        ));
   }
 }
 
@@ -230,7 +242,9 @@ class _LevelGroupDialogState extends State<_LevelGroupDialog> {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
-        widget.existing == null ? 'Tambah Kelompok Level' : 'Ubah Kelompok Level',
+        widget.existing == null
+            ? 'Tambah Kelompok Level'
+            : 'Ubah Kelompok Level',
         style: const TextStyle(fontSize: 17),
       ),
       content: SingleChildScrollView(
@@ -281,8 +295,8 @@ class _LevelGroupDialogState extends State<_LevelGroupDialog> {
             TextButton.icon(
               icon: const Icon(Icons.add, size: 18),
               label: const Text('Tambah Pilihan'),
-              onPressed: () =>
-                  setState(() => _optionCtrls = [..._optionCtrls, TextEditingController()]),
+              onPressed: () => setState(() =>
+                  _optionCtrls = [..._optionCtrls, TextEditingController()]),
             ),
           ],
         ),

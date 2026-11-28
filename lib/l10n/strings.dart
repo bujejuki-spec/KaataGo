@@ -28,7 +28,8 @@ const Map<String, String> _en = {
   'Masuk sebagai': 'Sign in as',
   'Pelanggan': 'Customer',
   'KaataGo Merchant': 'KaataGo Merchant',
-  'Pesan sendiri dari meja atau dari rumah': 'Order from your table or from home',
+  'Pesan sendiri dari meja atau dari rumah':
+      'Order from your table or from home',
   'Kasir, dapur, admin, dan keuangan': 'Cashier, kitchen, admin, and finance',
   'Tentang KaataGo': 'About KaataGo',
   'Bahasa': 'Language',
@@ -93,8 +94,10 @@ const Map<String, String> _en = {
   'Unduh Pembaruan': 'Download Update',
   'Unduh Versi Terbaru': 'Download Latest Version',
   'Unduhan dibatalkan': 'Download cancelled',
-  'Unduhan gagal karena masalah koneksi.': 'Download failed — connection problem.',
-  'Unduhan gagal. Coba lagi sebentar lagi.': 'Download failed. Please try again shortly.',
+  'Unduhan gagal karena masalah koneksi.':
+      'Download failed — connection problem.',
+  'Unduhan gagal. Coba lagi sebentar lagi.':
+      'Download failed. Please try again shortly.',
   'Pengumuman': 'Announcement',
   'Update Aplikasi': 'App Update',
   'General': 'General',

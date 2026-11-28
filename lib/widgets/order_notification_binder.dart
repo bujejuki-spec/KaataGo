@@ -21,7 +21,8 @@ class OrderNotificationBinder extends StatefulWidget {
   const OrderNotificationBinder({super.key, required this.child});
 
   @override
-  State<OrderNotificationBinder> createState() => _OrderNotificationBinderState();
+  State<OrderNotificationBinder> createState() =>
+      _OrderNotificationBinderState();
 }
 
 class _OrderNotificationBinderState extends State<OrderNotificationBinder> {
@@ -50,7 +51,8 @@ class _OrderNotificationBinderState extends State<OrderNotificationBinder> {
   /// Menerjemahkan keadaan login dan sesi meja jadi "siapa yang
   /// mendengarkan apa", atau null kalau memang tidak ada yang perlu
   /// diberitahu (belum login dan belum memilih resto).
-  OrderNotifier? _buildNotifier(AuthProvider auth, TableSessionProvider session) {
+  OrderNotifier? _buildNotifier(
+      AuthProvider auth, TableSessionProvider session) {
     if (auth.isChef && auth.restoId != null) {
       return OrderNotifier(role: OrderWatchRole.chef, restoId: auth.restoId!);
     }

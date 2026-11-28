@@ -1,4 +1,3 @@
-
 import '../widgets/penampil_foto.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -186,8 +185,8 @@ class _MerchantInfoScreenState extends State<MerchantInfoScreen> {
                       children: [
                         for (final f in m.facilities)
                           Chip(
-                            label: Text(f,
-                                style: const TextStyle(fontSize: 12)),
+                            label:
+                                Text(f, style: const TextStyle(fontSize: 12)),
                             visualDensity: VisualDensity.compact,
                           ),
                       ],
@@ -404,12 +403,12 @@ class _JudulMenu extends StatelessWidget {
           const Icon(Icons.star_rounded, size: 15, color: Color(0xFFF59E0B)),
           const SizedBox(width: 3),
           Text(rata.toStringAsFixed(1).replaceAll('.', ','),
-              style: const TextStyle(
-                  fontSize: 12.5, fontWeight: FontWeight.bold)),
+              style:
+                  const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
           const SizedBox(width: 4),
           Text('(${ulasan.length})',
-              style:
-                  TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context))),
+              style: TextStyle(
+                  fontSize: 11.5, color: KaataTheme.mutedOf(context))),
         ],
       ),
     );

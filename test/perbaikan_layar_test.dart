@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_app/models/customer_order.dart';
 
+/// Teks kode tanpa pengaruh perapian baris.
+String rapat(String s) => s.replaceAll(RegExp(r'\s+'), ' ');
+
 void main() {
   CustomerOrder pesanan(OrderPaymentStatus bayar, KitchenStatus dapur) =>
       CustomerOrder(
@@ -42,7 +45,7 @@ void main() {
     test('layar pelanggan menyebut Dibatalkan, bukan Sedang Dimasak', () {
       final layar = File('lib/screens/customer_order_status_screen.dart')
           .readAsStringSync();
-      expect(layar, contains("order.dibatalkan\n                                ? 'Dibatalkan'"));
+      expect(rapat(layar), contains("order.dibatalkan ? 'Dibatalkan'"));
     });
 
     test('keluar dari antrean dapur', () {
@@ -59,13 +62,13 @@ void main() {
     test('harganya berlabel dan Rp-nya selalu terlihat', () {
       // prefixText hanya muncul saat kolomnya disentuh — kotak kosong
       // tanpa label membuat yang mengisinya menebak mana yang mana.
-      expect(form, contains("labelText: 'Harga',"));
-      expect(form, contains("child: Text(\n                                'Rp',"));
-      expect(form, isNot(contains("prefixText: 'Rp ',\n                            border")));
+      expect(rapat(form), contains("labelText: 'Harga',"));
+      expect(rapat(form), contains("child: Text( 'Rp',"));
+      expect(rapat(form), isNot(contains("prefixText: 'Rp ',\n                            border")));
     });
 
     test('label namanya tidak menghilang saat diisi', () {
-      expect(form, contains('floatingLabelBehavior: FloatingLabelBehavior.always'));
+      expect(rapat(form), contains('floatingLabelBehavior: FloatingLabelBehavior.always'));
     });
   });
 
@@ -105,7 +108,8 @@ void main() {
     });
 
     test('dibuka lewat bulir kemajuannya', () {
-      expect(bulir, contains('onTap: notice != null ? null : () => showUpdateDownloadDialog(context)'));
+      expect(rapat(bulir),
+          contains('onTap: notice != null ? null : () => showUpdateDownloadDialog(context)'));
     });
   });
 

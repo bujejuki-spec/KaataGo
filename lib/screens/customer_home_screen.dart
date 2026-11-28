@@ -131,6 +131,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       setState(() => _meta = m);
     });
   }
+
   String? _streamRestoId;
 
   StreamSubscription<List<CustomerOrder>>? _orderWatch;
@@ -180,7 +181,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     try {
       final resto = await RestaurantRepository().getOnce(restoId);
       if (!mounted || resto == null) return;
-      context.read<CustomerCartProvider>()
+      context
+          .read<CustomerCartProvider>()
           .setRates(ppn: resto.ppnPercent, service: resto.servicePercent);
     } catch (_) {
       // Offline — prices fall back to the stored originals.
@@ -237,9 +239,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
     // Local fallback: while this screen is open, end the session 5 minutes
     // after everything's done — instant, no round trip needed.
-    _orderWatch = OrderRepository().watchBySession(session.sessionId!).listen((orders) {
-      final allDone =
-          orders.isNotEmpty && orders.every((o) => o.kitchenStatus == KitchenStatus.done);
+    _orderWatch =
+        OrderRepository().watchBySession(session.sessionId!).listen((orders) {
+      final allDone = orders.isNotEmpty &&
+          orders.every((o) => o.kitchenStatus == KitchenStatus.done);
       _autoEndTimer?.cancel();
       if (allDone) {
         _autoEndTimer = Timer(_autoEndDelay, () {
@@ -251,7 +254,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     // Backend backstop: the Cloud Function can end this session even if
     // the app was closed the whole time — this listener just makes sure
     // the UI catches up once we're back online/foregrounded.
-    _remoteActiveWatch = SessionRepository().watchActive(session.sessionId!).listen((active) {
+    _remoteActiveWatch =
+        SessionRepository().watchActive(session.sessionId!).listen((active) {
       if (!active && mounted) {
         context.read<TableSessionProvider>().applyRemoteEnded();
       }
@@ -354,7 +358,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         IconButton(
           icon: _loggingIn
               ? const SizedBox(
-                  width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.login),
           tooltip: 'Login dengan Email',
           onPressed: _loggingIn ? null : _loginWithEmail,
@@ -391,9 +397,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     if (cart.items.isNotEmpty) {
       final confirm = await showDialog<bool>(
         context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
         builder: (_) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          icon: const Icon(Icons.remove_shopping_cart_outlined, size: 40, color: Colors.orange),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          icon: const Icon(Icons.remove_shopping_cart_outlined,
+              size: 40, color: Colors.orange),
           title: const Text('Keluar dari merchant ini?'),
           content: const Text(
             'Keranjang belanja kamu akan dikosongkan.',
@@ -427,9 +438,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   Future<void> _switchResto(BuildContext context) async {
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         title: const Text('Ganti Merchant?'),
-        content: const Text('Keranjang belanja kamu saat ini akan dikosongkan.'),
+        content:
+            const Text('Keranjang belanja kamu saat ini akan dikosongkan.'),
         actionsAlignment: MainAxisAlignment.center,
         actions: [
           DialogActions(
@@ -561,7 +576,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           // panel kosong.
           if (lines.isEmpty) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (Navigator.of(sheetContext).canPop()) Navigator.of(sheetContext).pop();
+              if (Navigator.of(sheetContext).canPop()) {
+                Navigator.of(sheetContext).pop();
+              }
             });
             return const SizedBox.shrink();
           }
@@ -630,8 +647,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 padding: const EdgeInsets.all(20),
                 children: [
                   const Text('Menu',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.grey)),
+                      style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                          color: Colors.grey)),
                   const SizedBox(height: 10),
                   HubMenuTile(
                     icon: Icons.restaurant_menu,
@@ -665,7 +684,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     subtitle: 'Semua pesanan kamu sebelumnya',
                     color: const Color(0xFFF59E0B),
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const CustomerHistoryScreen()),
+                      MaterialPageRoute(
+                          builder: (_) => const CustomerHistoryScreen()),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -783,7 +803,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         // Coming from the hub, back returns there rather than leaving.
         canPop: !loggedInAsCustomer,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && loggedInAsCustomer) setState(() => _showChooser = false);
+          if (!didPop && loggedInAsCustomer) {
+            setState(() => _showChooser = false);
+          }
         },
         child: Scaffold(
           appBar: AppBar(
@@ -794,8 +816,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     onPressed: () => setState(() => _showChooser = false),
                   )
                 : null,
-            title: Text(loggedInAsCustomer ? 'Mau Pesan Di Mana?' : 'KaataGo (Customer)'),
-            actions: loggedInAsCustomer ? null : _customerAppBarActions(context),
+            title: Text(loggedInAsCustomer
+                ? 'Mau Pesan Di Mana?'
+                : 'KaataGo (Customer)'),
+            actions:
+                loggedInAsCustomer ? null : _customerAppBarActions(context),
           ),
           body: Column(
             children: [
@@ -815,49 +840,54 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
               Expanded(
                 child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.qr_code_scanner, size: 72, color: Colors.indigo),
-                const SizedBox(height: 16),
-                const Text(
-                  'Scan QR code di meja kamu, atau pilih merchant dulu untuk mulai pesan.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16),
-                ),
-                const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const ScanTableScreen()),
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.qr_code_scanner,
+                          size: 72, color: Colors.indigo),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Scan QR code di meja kamu, atau pilih merchant dulu untuk mulai pesan.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 16),
+                      ),
+                      const SizedBox(height: 24),
+                      FilledButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const ScanTableScreen()),
+                        ),
+                        icon: const Icon(Icons.qr_code_scanner),
+                        label: const Text('Scan QR Meja'),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const RestaurantListScreen()),
+                        ),
+                        icon: const Icon(Icons.storefront_outlined),
+                        label: const Text('Pilih Merchant'),
+                      ),
+                      // Guests can only reach their history from here — once
+                      // they're inside a merchant the app bar's history action is
+                      // login-only, and this chooser is the one screen that
+                      // exists before any resto is picked.
+                      if (!loggedInAsCustomer && _hasGuestHistory) ...[
+                        const SizedBox(height: 12),
+                        TextButton.icon(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (_) => const CustomerHistoryScreen()),
+                          ),
+                          icon:
+                              const Icon(Icons.receipt_long_outlined, size: 18),
+                          label: const Text('Riwayat Pesanan Saya'),
+                        ),
+                      ],
+                    ],
                   ),
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Scan QR Meja'),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const RestaurantListScreen()),
-                  ),
-                  icon: const Icon(Icons.storefront_outlined),
-                  label: const Text('Pilih Merchant'),
-                ),
-                // Guests can only reach their history from here — once
-                // they're inside a merchant the app bar's history action is
-                // login-only, and this chooser is the one screen that
-                // exists before any resto is picked.
-                if (!loggedInAsCustomer && _hasGuestHistory) ...[
-                  const SizedBox(height: 12),
-                  TextButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const CustomerHistoryScreen()),
-                    ),
-                    icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                    label: const Text('Riwayat Pesanan Saya'),
-                  ),
-                ],
-              ],
-            ),
                 ),
               ),
             ],
@@ -907,7 +937,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   onPressed: () => _backToChooser(context),
                 ),
           title: Text(
-            session.tableNumber != null ? 'Meja ${session.tableNumber}' : 'KaataGo (Customer)',
+            session.tableNumber != null
+                ? 'Meja ${session.tableNumber}'
+                : 'KaataGo (Customer)',
           ),
           actions: [
             if (!session.enteredViaQr)
@@ -920,7 +952,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               icon: const Icon(Icons.receipt_long_outlined),
               tooltip: 'Pesanan Saya',
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CustomerOrderStatusScreen()),
+                MaterialPageRoute(
+                    builder: (_) => const CustomerOrderStatusScreen()),
               ),
             ),
             // Profil, Riwayat and Logout deliberately aren't here: for a
@@ -933,86 +966,92 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         body: _denganKeranjangSamping(
           context,
           Column(
-          children: [
-            Builder(
-              builder: (context) {
-                final resto = _restoInfo;
-                if (resto == null) return const SizedBox.shrink();
-                return Container(
-                  width: double.infinity,
-                  color: KaataTheme.tintOf(context, Colors.indigo),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(resto.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                      if (resto.address.isNotEmpty)
-                        Text(resto.address,
-                            style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                      // Hanya muncul kalau restonya sudah menyimpan
-                      // titik lokasi — tombol peta yang membuka
-                      // koordinat kosong lebih buruk daripada tidak ada
-                      // tombol sama sekali.
-                      if (resto.hasLocation)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            icon: const Icon(Icons.directions_outlined, size: 16),
-                            label: const Text('Buka di Google Maps'),
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              minimumSize: const Size(0, 28),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            onPressed: () => openInMaps(
-                              resto.latitude!,
-                              resto.longitude!,
-                              label: resto.name,
+            children: [
+              Builder(
+                builder: (context) {
+                  final resto = _restoInfo;
+                  if (resto == null) return const SizedBox.shrink();
+                  return Container(
+                    width: double.infinity,
+                    color: KaataTheme.tintOf(context, Colors.indigo),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(resto.name,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 15)),
+                        if (resto.address.isNotEmpty)
+                          Text(resto.address,
+                              style: const TextStyle(
+                                  fontSize: 12, color: Colors.grey)),
+                        // Hanya muncul kalau restonya sudah menyimpan
+                        // titik lokasi — tombol peta yang membuka
+                        // koordinat kosong lebih buruk daripada tidak ada
+                        // tombol sama sekali.
+                        if (resto.hasLocation)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              icon: const Icon(Icons.directions_outlined,
+                                  size: 16),
+                              label: const Text('Buka di Google Maps'),
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: const Size(0, 28),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: () => openInMaps(
+                                resto.latitude!,
+                                resto.longitude!,
+                                label: resto.name,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            Expanded(
-              child: Builder(
-                builder: (context) {
-                  if (_galatProduk != null) {
-                    return Center(
-                      child: Text('Gagal memuat produk.\n$_galatProduk',
-                          textAlign: TextAlign.center),
-                    );
-                  }
-                  if (_produk == null) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  final products = _produk!;
-                  if (products.isEmpty) {
-                    return const Center(child: Text('Belum ada produk tersedia.'));
-                  }
-                  return Consumer<CustomerCartProvider>(
-                    builder: (context, cart, _) {
-                      return ProductCategoryList(
-                        products: products,
-                        quantityOf: cart.quantityOf,
-                        ppnPercent: cart.ppnPercent,
-                        onTapProduct: (p) => _onTapProduct(context, cart, p),
-                        diskonProductIds: _meta.diskonProductIds,
-                        stats: _meta.stats,
-                        // Ikut tergulir bersama menunya, bukan diam di
-                        // atasnya.
-                        header: PromoBannerCarousel(restoId: session.restoId!),
-                      );
-                    },
+                      ],
+                    ),
                   );
                 },
               ),
-            ),
-          ],
-        ),
+              Expanded(
+                child: Builder(
+                  builder: (context) {
+                    if (_galatProduk != null) {
+                      return Center(
+                        child: Text('Gagal memuat produk.\n$_galatProduk',
+                            textAlign: TextAlign.center),
+                      );
+                    }
+                    if (_produk == null) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final products = _produk!;
+                    if (products.isEmpty) {
+                      return const Center(
+                          child: Text('Belum ada produk tersedia.'));
+                    }
+                    return Consumer<CustomerCartProvider>(
+                      builder: (context, cart, _) {
+                        return ProductCategoryList(
+                          products: products,
+                          quantityOf: cart.quantityOf,
+                          ppnPercent: cart.ppnPercent,
+                          onTapProduct: (p) => _onTapProduct(context, cart, p),
+                          diskonProductIds: _meta.diskonProductIds,
+                          stats: _meta.stats,
+                          // Ikut tergulir bersama menunya, bukan diam di
+                          // atasnya.
+                          header:
+                              PromoBannerCarousel(restoId: session.restoId!),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
         // Di layar lebar keranjangnya sudah berdiri di kanan, jadi bar
         // bawah cuma menawarkan jalan ke tempat yang sedang terbuka.

@@ -502,6 +502,9 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
   Future<void> _addExpense() async {
     final saved = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _AddExpenseDialog(
         restoId: _restoId,
         glAccounts: _expenseGlAccounts,
@@ -514,6 +517,9 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
   Future<void> _deleteExpense(Expense e) async {
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         title: const Text('Hapus pengeluaran?'),
         content: Text(
@@ -546,6 +552,9 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
 
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: Icon(approving ? Icons.verified_outlined : Icons.block,
@@ -629,6 +638,9 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
   Future<void> _addPettyCash() async {
     final saved = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _AddPettyCashDialog(
         restoId: _restoId,
         availableCash: _cashBalance,
@@ -642,6 +654,9 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
   Future<void> _deletePettyCashEntry(PettyCashEntry e) async {
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         title: const Text('Hapus entri Petty Cash?'),
         content: Text(

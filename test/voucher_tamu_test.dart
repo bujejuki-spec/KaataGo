@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// Tamu yang belum masuk tidak punya tempat menyimpannya — menawarkan
 /// voucher kepadanya cuma menjanjikan daftar yang selalu kosong, dan
 /// yang menekannya akan mengira vouchernya hilang.
+/// Teks kode tanpa pengaruh perapian baris.
+String rapat(String s) => s.replaceAll(RegExp(r'\s+'), ' ');
+
 void main() {
   final beranda =
       File('lib/screens/customer_home_screen.dart').readAsStringSync();
@@ -32,9 +35,14 @@ void main() {
 
     test('layar tamu tidak menawarkannya', () {
       // Yang ada di layar tamu cuma Scan QR, Pilih Resto, dan riwayat.
-      final tamu = beranda.substring(
-          beranda.indexOf("title: Text(loggedInAsCustomer ? 'Mau Pesan Di Mana?'"),
-          beranda.indexOf('// Sesudah titik ini restonya sudah pasti'));
+      // Jangkarnya dibaca dari teks yang sudah dirapatkan: dart format
+      // memecah ekspresi panjang, dan potongan yang dicari dengan
+      // indexOf pada teks mentah mengembalikan -1 — lalu substring
+      // melempar RangeError, bukan menyatakan apa yang hilang.
+      final datar = rapat(beranda);
+      final tamu = datar.substring(
+          datar.indexOf("title: Text(loggedInAsCustomer ? 'Mau Pesan Di Mana?'"),
+          datar.indexOf('// Sesudah titik ini restonya sudah pasti'));
       expect(tamu, isNot(contains('MyVouchersScreen')));
     });
   });

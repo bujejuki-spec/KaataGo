@@ -173,8 +173,7 @@ class VoucherClaim {
   }
 
   /// Bisa dipakai membayar sekarang.
-  bool get siapDipakai =>
-      status == VoucherClaimStatus.claimed && !kedaluwarsa;
+  bool get siapDipakai => status == VoucherClaimStatus.claimed && !kedaluwarsa;
 
   /// Berlaku di resto ini, dan tagihannya memenuhi minimum belanjanya.
   bool bisaDipakaiDi(String restoId, int total) =>

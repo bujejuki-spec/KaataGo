@@ -50,7 +50,8 @@ class GlJournalEntry {
 
   /// Signed contribution to a running balance, using standard
   /// double-entry: debit adds, credit subtracts.
-  int get signedAmount => entryType == JournalEntryType.debit ? amount : -amount;
+  int get signedAmount =>
+      entryType == JournalEntryType.debit ? amount : -amount;
 
   factory GlJournalEntry.fromMap(Map<String, dynamic> map) {
     return GlJournalEntry(

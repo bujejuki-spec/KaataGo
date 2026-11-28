@@ -14,8 +14,7 @@ class TemuanPembukuan {
     required this.petunjuk,
   });
 
-  factory TemuanPembukuan.fromMap(Map<String, dynamic> map) =>
-      TemuanPembukuan(
+  factory TemuanPembukuan.fromMap(Map<String, dynamic> map) => TemuanPembukuan(
         aturan: map['aturan']?.toString() ?? '',
         keterangan: map['keterangan']?.toString() ?? '',
         selisih: (map['selisih'] as num?)?.toInt() ?? 0,
@@ -33,8 +32,8 @@ class PeriksaPembukuanRepository {
 
   /// Yang dilanggar saja. Daftar kosong berarti semuanya cocok.
   Future<List<TemuanPembukuan>> periksa(String restoId) async {
-    final rows = await _client
-        .rpc('periksa_pembukuan', params: {'p_resto_id': restoId});
+    final rows =
+        await _client.rpc('periksa_pembukuan', params: {'p_resto_id': restoId});
     return [
       for (final r in (rows as List? ?? const []))
         TemuanPembukuan.fromMap(Map<String, dynamic>.from(r as Map)),

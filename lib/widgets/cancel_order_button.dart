@@ -40,6 +40,9 @@ class _CancelOrderButtonState extends State<CancelOrderButton> {
   Future<void> _cancel() async {
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: const Icon(Icons.cancel_outlined, size: 38, color: Colors.red),
@@ -63,8 +66,8 @@ class _CancelOrderButtonState extends State<CancelOrderButton> {
     if (confirm != true || !mounted) return;
 
     setState(() => _busy = true);
-    final sessionId =
-        widget.order.sessionId ?? context.read<TableSessionProvider>().sessionId;
+    final sessionId = widget.order.sessionId ??
+        context.read<TableSessionProvider>().sessionId;
     final email = context.read<AuthProvider>().user?.email;
     try {
       final error = await _repo.cancelMyOrder(

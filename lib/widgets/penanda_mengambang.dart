@@ -47,7 +47,8 @@ class _PenandaMengambangState extends State<PenandaMengambang> {
       _letak = Offset(
         calon.dx.clamp(_tepi,
             (layar.width - ukuran.width - _tepi).clamp(_tepi, double.infinity)),
-        calon.dy.clamp(_tepi,
+        calon.dy.clamp(
+            _tepi,
             (layar.height - ukuran.height - _tepi)
                 .clamp(_tepi, double.infinity)),
       );

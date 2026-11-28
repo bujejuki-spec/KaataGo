@@ -126,8 +126,7 @@ class _SuperAdminUamScreenState extends State<SuperAdminUamScreen> {
       // yang baru ketahuan saat ada orang mengeluh menunya hilang —
       // atau tidak hilang.
       setState(() => _akses['$peran|$menu'] = sebelum);
-      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}',
-          isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -229,8 +228,8 @@ class _SuperAdminUamScreenState extends State<SuperAdminUamScreen> {
               dibatasi == 0
                   ? 'Belum ada pembatasan — semua menu terbuka penuh.'
                   : '$dibatasi menu dibatasi.',
-              style: TextStyle(
-                  fontSize: 12.5, color: KaataTheme.mutedOf(context)),
+              style:
+                  TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context)),
             ),
           ),
           if (menu.isEmpty)
@@ -282,8 +281,7 @@ class _BarisMenu extends StatelessWidget {
               showSelectedIcon: false,
               style: const ButtonStyle(
                 visualDensity: VisualDensity.compact,
-                textStyle:
-                    WidgetStatePropertyAll(TextStyle(fontSize: 12)),
+                textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12)),
               ),
               segments: [
                 for (final t in TingkatAkses.values)

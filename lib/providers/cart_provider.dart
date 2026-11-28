@@ -84,7 +84,6 @@ class CartProvider extends ChangeNotifier {
         qtyOf: _jumlahDiskon,
       );
 
-
   /// Nilai yang boleh dipotong untuk sebuah sasaran diskon.
   ///
   /// Sasaran yang menyempit ke sebuah level atau topping hanya memotong
@@ -204,7 +203,8 @@ class CartProvider extends ChangeNotifier {
 
     // Editing a line's options can turn it into a duplicate of another
     // line — fold them together rather than leaving two identical rows.
-    final twin = _items.where((i) => i.lineId != lineId && i.variantKey == item.variantKey);
+    final twin = _items
+        .where((i) => i.lineId != lineId && i.variantKey == item.variantKey);
     if (twin.isNotEmpty) {
       twin.first.quantity += item.quantity;
       _items.removeAt(index);
@@ -324,7 +324,9 @@ class CartProvider extends ChangeNotifier {
     }
     // Best-effort mirror so the customer-facing catalog reflects the same
     // stock. Skipped silently if offline.
-    _firestoreProductRepo.decrementStockForOrder(stockDeltas).catchError((_) {});
+    _firestoreProductRepo
+        .decrementStockForOrder(stockDeltas)
+        .catchError((_) {});
 
     // Mirror into the shared order feed so the Chef sees walk-in sales too.
     //
@@ -338,34 +340,34 @@ class CartProvider extends ChangeNotifier {
     // berhenti; struk tanpa nomor jauh lebih murah daripada itu.
     final nomor = await _orderRepo
         .createReturningNo(CustomerOrder(
-      id: '',
-      createdAt: tx.createdAt,
-      items: tx.items
-          .map((i) => CustomerOrderItem(
-                productId: i.productId,
-                productName: i.productName,
-                price: i.price,
-                quantity: i.quantity,
-                notes: i.notes,
-              ))
-          .toList(),
-      total: tx.total,
-      paymentStatus: OrderPaymentStatus.paid,
-      customerLabel: cashierLabel ?? 'Kasir',
-      source: OrderSource.kasir,
-      paymentMethod: _glPaymentKeys[method],
-      tableNumber: tableNumber,
-      restoId: restoId,
-      orderType: orderType,
-      customerName: customerName,
-      cashierName: cashierName,
-      baseAmount: tax.base,
-      serviceAmount: tax.service,
-      ppnAmount: tax.ppn,
-      discountAmount: applied?.amount ?? 0,
-      discountId: applied?.discount.id,
-      discountName: applied?.discount.name,
-    ))
+          id: '',
+          createdAt: tx.createdAt,
+          items: tx.items
+              .map((i) => CustomerOrderItem(
+                    productId: i.productId,
+                    productName: i.productName,
+                    price: i.price,
+                    quantity: i.quantity,
+                    notes: i.notes,
+                  ))
+              .toList(),
+          total: tx.total,
+          paymentStatus: OrderPaymentStatus.paid,
+          customerLabel: cashierLabel ?? 'Kasir',
+          source: OrderSource.kasir,
+          paymentMethod: _glPaymentKeys[method],
+          tableNumber: tableNumber,
+          restoId: restoId,
+          orderType: orderType,
+          customerName: customerName,
+          cashierName: cashierName,
+          baseAmount: tax.base,
+          serviceAmount: tax.service,
+          ppnAmount: tax.ppn,
+          discountAmount: applied?.amount ?? 0,
+          discountId: applied?.discount.id,
+          discountName: applied?.discount.name,
+        ))
         .timeout(const Duration(seconds: 4))
         .catchError((_) => null);
 

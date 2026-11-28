@@ -182,30 +182,36 @@ class _CustomerReceiptScreenState extends State<CustomerReceiptScreen> {
                     ),
                   )
                 : Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: _downloading
-                        ? const SizedBox(
-                            width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.download_outlined),
-                    label: const Text('Simpan'),
-                    onPressed: _downloading ? null : _downloadToGallery,
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: _downloading
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.download_outlined),
+                          label: const Text('Simpan'),
+                          onPressed: _downloading ? null : _downloadToGallery,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: _sharing
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.share_outlined),
+                          label: const Text('Bagikan'),
+                          onPressed: _sharing ? null : _share,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: _sharing
-                        ? const SizedBox(
-                            width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.share_outlined),
-                    label: const Text('Bagikan'),
-                    onPressed: _sharing ? null : _share,
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),

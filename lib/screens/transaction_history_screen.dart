@@ -41,7 +41,9 @@ class _DayGroup {
       : total = orders.fold(0, (sum, o) => sum + o.total),
         byMethod = {
           for (final m in _methodLabels.keys)
-            m: orders.where((o) => _methodKey(o) == m).fold(0, (s, o) => s + o.total),
+            m: orders
+                .where((o) => _methodKey(o) == m)
+                .fold(0, (s, o) => s + o.total),
         };
 }
 
@@ -110,9 +112,11 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
       var ditambah = 0;
       // Dibatasi lima putaran supaya riwayat yang seluruhnya pesanan
       // mandiri tidak berubah jadi penjemputan tanpa ujung.
-      for (var putaran = 0; putaran < 5 && ditambah == 0 && !_habis; putaran++) {
-        final baris = await _repo.halaman(restoId,
-            lewati: _lewati, ambil: _perHalaman);
+      for (var putaran = 0;
+          putaran < 5 && ditambah == 0 && !_habis;
+          putaran++) {
+        final baris =
+            await _repo.halaman(restoId, lewati: _lewati, ambil: _perHalaman);
         _lewati += baris.length;
         if (baris.length < _perHalaman) _habis = true;
 
@@ -140,13 +144,15 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
       final day = DateTime(wib.year, wib.month, wib.day);
       byDay.putIfAbsent(day, () => []).add(o);
     }
-    final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a)); // newest first
+    final days = byDay.keys.toList()
+      ..sort((a, b) => b.compareTo(a)); // newest first
     return days.map((d) => _DayGroup(d, byDay[d]!)).toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final dayFmt = DateFormat('EEEE, dd MMM yyyy', 'id_ID');
     final timeFmt = DateFormat('HH:mm', 'id_ID');
     final restoId = context.watch<AuthProvider>().restoId;
@@ -194,7 +200,8 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                   initiallyExpanded: false,
                   title: Text(
                     dayFmt.format(group.day),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: 4),
@@ -209,16 +216,20 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                         Text(
                           _methodLabels.entries
                               .where((e) => group.byMethod[e.key]! > 0)
-                              .map((e) => '${e.value} ${currency.format(group.byMethod[e.key]!)}')
+                              .map((e) =>
+                                  '${e.value} ${currency.format(group.byMethod[e.key]!)}')
                               .join(' · '),
-                          style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                          style: TextStyle(
+                              fontSize: 11.5,
+                              color: KaataTheme.mutedOf(context)),
                         ),
                       ],
                     ),
                   ),
                   childrenPadding: const EdgeInsets.only(bottom: 8),
                   children: group.orders.map((o) {
-                    final hasCashier = o.cashierName != null && o.cashierName!.isNotEmpty;
+                    final hasCashier =
+                        o.cashierName != null && o.cashierName!.isNotEmpty;
                     return ListTile(
                       dense: true,
                       title: Text(currency.format(o.total)),
@@ -233,9 +244,12 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text('${o.items.length} item',
-                              style: TextStyle(color: KaataTheme.mutedOf(context), fontSize: 12.5)),
+                              style: TextStyle(
+                                  color: KaataTheme.mutedOf(context),
+                                  fontSize: 12.5)),
                           const SizedBox(width: 4),
-                          Icon(Icons.print_outlined, size: 18, color: KaataTheme.mutedOf(context)),
+                          Icon(Icons.print_outlined,
+                              size: 18, color: KaataTheme.mutedOf(context)),
                         ],
                       ),
                       // Struk hilang, printer macet, pelanggan minta
@@ -244,7 +258,8 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                       // selain membuat transaksi palsu.
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => CustomerReceiptScreen(order: o, forStaff: true),
+                          builder: (_) =>
+                              CustomerReceiptScreen(order: o, forStaff: true),
                         ),
                       ),
                     );
@@ -274,7 +289,8 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
       child: Center(
         child: _memuat
             ? const SizedBox(
-                width: 22, height: 22,
+                width: 22,
+                height: 22,
                 child: CircularProgressIndicator(strokeWidth: 2.5))
             : OutlinedButton.icon(
                 onPressed: _muatLagi,

@@ -35,6 +35,9 @@ SupportTicket tiket({
               ?.toIso8601String(),
     });
 
+/// Teks kode tanpa pengaruh perapian baris.
+String rapat(String s) => s.replaceAll(RegExp(r'\s+'), ' ');
+
 void main() {
   final jam9 = DateTime.utc(2026, 8, 22, 9);
   final jam10 = DateTime.utc(2026, 8, 22, 10);
@@ -325,8 +328,8 @@ void main() {
 
     test('tidak masuk daftar Pengaduan Saya', () {
       final fab = File('lib/widgets/support_fab.dart').readAsStringSync();
-      expect(fab, contains('for (final x in t) if (!x.chatBebas) x'));
-      expect(fab, contains('for (final t in _tiket) if (!t.chatBebas) t'));
+      expect(rapat(fab), contains('for (final x in t) if (!x.chatBebas) x'));
+      expect(rapat(fab), contains('for (final t in _tiket) if (!t.chatBebas) t'));
     });
   });
 
@@ -456,8 +459,8 @@ void main() {
     // Satu angka di tombol mengambang cuma memberi tahu "ada sesuatu" —
     // yang membukanya masih harus menebak yang mana.
     test('chat dan pengaduan punya penandanya masing-masing', () {
-      expect(fab, contains('belumDibacaChat'));
-      expect(fab, contains('belumDibacaPengaduan'));
+      expect(rapat(fab), contains('belumDibacaChat'));
+      expect(rapat(fab), contains('belumDibacaPengaduan'));
       expect('_Penanda(jumlah:'.allMatches(fab).length, greaterThanOrEqualTo(2));
     });
 
@@ -648,7 +651,7 @@ void main() {
       // dibiarkan seperti semula — jadi tombolnya tetap di sana.
       for (final f in ['customer_home_screen']) {
         final isi = File('lib/screens/$f.dart').readAsStringSync();
-        expect(isi, contains('SupportFab()'), reason: f);
+        expect(rapat(isi), contains('SupportFab()'), reason: f);
       }
 
       // Peran yang dibungkus cangkang tidak lagi menaruhnya sendiri:
@@ -659,29 +662,29 @@ void main() {
       // menutupi menu yang hendak diketuk. Ia kini satu baris di dalam
       // panel menu, tempat orang mencarinya.
       final akar = File('lib/screens/root_screen.dart').readAsStringSync();
-      expect(akar, contains('menuSupport: const SupportFab(sebagaiBaris: true)'));
+      expect(rapat(akar), contains('menuSupport: const SupportFab(sebagaiBaris: true)'));
       final cangkang =
           File('lib/widgets/cangkang_menu.dart').readAsStringSync();
-      expect(cangkang, contains('widget.menuSupport!'));
+      expect(rapat(cangkang), contains('widget.menuSupport!'));
     });
 
     test('KaataGo Admin punya menu Customer Service', () {
       final isi =
           File('lib/screens/super_admin_home_screen.dart').readAsStringSync();
-      expect(isi, contains("title: 'Customer Service'"));
-      expect(isi, contains('SupportAdminScreen()'));
+      expect(rapat(isi), contains("title: 'Customer Service'"));
+      expect(rapat(isi), contains('SupportAdminScreen()'));
       // Penanda merahnya ikut naik ke beranda — tanpa itu, satu-satunya
       // cara tahu ada yang menunggu adalah membuka layarnya.
-      expect(isi, contains('milikSemuaBelumDibaca()'));
+      expect(rapat(isi), contains('milikSemuaBelumDibaca()'));
     });
 
     // Yang berlabel selebar setengah layar, dan di beranda yang penuh ia
     // duduk tepat di atas tombol menu terakhir.
     test('tombolnya bulat kecil, bukan berlabel', () {
       final isi = File('lib/widgets/support_fab.dart').readAsStringSync();
-      expect(isi, isNot(contains('FloatingActionButton.extended')));
-      expect(isi, contains('mini: true'));
-      expect(isi, contains("tooltip: 'KaataGo Support'"));
+      expect(rapat(isi), isNot(contains('FloatingActionButton.extended')));
+      expect(rapat(isi), contains('mini: true'));
+      expect(rapat(isi), contains("tooltip: 'KaataGo Support'"));
     });
 
     // Tanpa ruang di bawah, tombolnya menutupi menu terakhir — dan yang
@@ -695,7 +698,7 @@ void main() {
       // dijaga: ia memang ada di dalam menunya.
       final cangkang =
           File('lib/widgets/cangkang_menu.dart').readAsStringSync();
-      expect(cangkang, contains('widget.menuSupport!'));
+      expect(rapat(cangkang), contains('widget.menuSupport!'));
     });
 
     // Chat yang melahirkan tiket baru tiap dibuka akan mengubur
@@ -703,8 +706,8 @@ void main() {
     // sapaan.
     test('chat bebas memakai percakapan yang masih terbuka', () {
       final isi = File('lib/widgets/support_fab.dart').readAsStringSync();
-      expect(isi, contains("if (pilihan == 'chat')"));
-      expect(isi, contains('chatUmumTerbuka()'));
+      expect(rapat(isi), contains("if (pilihan == 'chat')"));
+      expect(rapat(isi), contains('chatUmumTerbuka()'));
       final model =
           File('lib/models/support_ticket.dart').readAsStringSync();
       expect(model,
@@ -718,8 +721,8 @@ void main() {
     test('chat bebas tidak meminta judul', () {
       final isi =
           File('lib/screens/support_new_ticket_screen.dart').readAsStringSync();
-      expect(isi, contains('if (widget.subjekTetap == null)'));
-      expect(isi, contains('subject: widget.subjekTetap ?? _judul.text'));
+      expect(rapat(isi), contains('if (widget.subjekTetap == null)'));
+      expect(rapat(isi), contains('subject: widget.subjekTetap ?? _judul.text'));
     });
 
     // Pengaduan tanpa akun tidak punya tempat untuk dibalas, dan
@@ -727,7 +730,7 @@ void main() {
     // KaataGo mendiamkannya.
     test('tidak ditawarkan kepada yang belum masuk', () {
       final isi = File('lib/widgets/support_fab.dart').readAsStringSync();
-      expect(isi, contains('if (!context.watch<AuthProvider>().isLoggedIn)'));
+      expect(rapat(isi), contains('if (!context.watch<AuthProvider>().isLoggedIn)'));
     });
   });
 }

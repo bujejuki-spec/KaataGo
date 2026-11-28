@@ -23,7 +23,8 @@ extension PettyCashSourceDb on PettyCashSource {
 
   static PettyCashSource fromDb(String? value) {
     return _sourceDbValues.entries
-        .firstWhere((e) => e.value == value, orElse: () => const MapEntry(PettyCashSource.manual, ''))
+        .firstWhere((e) => e.value == value,
+            orElse: () => const MapEntry(PettyCashSource.manual, ''))
         .key;
   }
 }

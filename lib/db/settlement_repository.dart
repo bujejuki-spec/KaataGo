@@ -8,7 +8,8 @@ class SettlementRepository {
 
   // ── Tutup buku ──────────────────────────────────────────────────────
 
-  Future<List<DailySettlement>> riwayat(String restoId, {int batas = 60}) async {
+  Future<List<DailySettlement>> riwayat(String restoId,
+      {int batas = 60}) async {
     final rows = await _client
         .from('daily_settlements')
         .select()

@@ -66,6 +66,9 @@ class _PromoBannerScreenState extends State<PromoBannerScreen> {
   Future<void> _addOrEdit([PromoBanner? existing]) async {
     final saved = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _BannerFormDialog(
         restoId: _restoId,
         existing: existing,
@@ -88,6 +91,9 @@ class _PromoBannerScreenState extends State<PromoBannerScreen> {
   Future<void> _delete(PromoBanner b) async {
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: const Icon(Icons.delete_outline, size: 38, color: Colors.red),
@@ -160,11 +166,13 @@ class _PromoBannerScreenState extends State<PromoBannerScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.cloud_off, size: 40, color: KaataTheme.mutedOf(context)),
+                        Icon(Icons.cloud_off,
+                            size: 40, color: KaataTheme.mutedOf(context)),
                         const SizedBox(height: 12),
                         Text('Gagal memuat banner.\n$_error',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: KaataTheme.mutedOf(context))),
+                            style:
+                                TextStyle(color: KaataTheme.mutedOf(context))),
                         const SizedBox(height: 14),
                         OutlinedButton.icon(
                           onPressed: _load,
@@ -179,7 +187,8 @@ class _PromoBannerScreenState extends State<PromoBannerScreen> {
                   onRefresh: _load,
                   child: ResponsiveCenter(
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, kFabSafeBottom),
+                      padding:
+                          const EdgeInsets.fromLTRB(16, 16, 16, kFabSafeBottom),
                       children: [
                         Container(
                           padding: const EdgeInsets.all(13),
@@ -208,10 +217,13 @@ class _PromoBannerScreenState extends State<PromoBannerScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 40),
                             child: Column(
                               children: [
-                                Icon(Icons.image_outlined, size: 46, color: KaataTheme.borderOf(context)),
+                                Icon(Icons.image_outlined,
+                                    size: 46,
+                                    color: KaataTheme.borderOf(context)),
                                 const SizedBox(height: 12),
                                 Text('Belum ada banner promo.',
-                                    style: TextStyle(color: KaataTheme.mutedOf(context))),
+                                    style: TextStyle(
+                                        color: KaataTheme.mutedOf(context))),
                               ],
                             ),
                           )
@@ -281,7 +293,8 @@ class _BannerCard extends StatelessWidget {
                   errorBuilder: (_, __, ___) => Container(
                     color: KaataTheme.softFillOf(context),
                     alignment: Alignment.center,
-                    child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
+                    child: const Icon(Icons.broken_image_outlined,
+                        color: Colors.grey),
                   ),
                 ),
               ),
@@ -320,15 +333,20 @@ class _BannerCard extends StatelessWidget {
               children: [
                 if (banner.title != null && banner.title!.isNotEmpty)
                   Text(banner.title!,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
-                if (banner.description != null && banner.description!.isNotEmpty)
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 14.5)),
+                if (banner.description != null &&
+                    banner.description!.isNotEmpty)
                   Text(banner.description!,
-                      style: TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context))),
+                      style: TextStyle(
+                          fontSize: 12.5, color: KaataTheme.mutedOf(context))),
                 const SizedBox(height: 4),
                 Row(
                   children: [
                     Text('Urutan ${position + 1}',
-                        style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context))),
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            color: KaataTheme.mutedOf(context))),
                     const Spacer(),
                     IconButton(
                       icon: const Icon(Icons.arrow_upward, size: 18),
@@ -395,8 +413,10 @@ class _BannerFormDialogState extends State<_BannerFormDialog> {
   late DateTime? _endsOn = widget.existing?.endsOn;
 
   final _repo = PromoBannerRepository();
-  late final _titleCtrl = TextEditingController(text: widget.existing?.title ?? '');
-  late final _descCtrl = TextEditingController(text: widget.existing?.description ?? '');
+  late final _titleCtrl =
+      TextEditingController(text: widget.existing?.title ?? '');
+  late final _descCtrl =
+      TextEditingController(text: widget.existing?.description ?? '');
 
   Uint8List? _picked;
   late final String? _existingImage = widget.existing?.imageBase64;
@@ -437,14 +457,14 @@ class _BannerFormDialogState extends State<_BannerFormDialog> {
     setState(() => _saving = true);
 
     try {
-      final image =
-          _picked != null ? base64Encode(_picked!) : _existingImage!;
+      final image = _picked != null ? base64Encode(_picked!) : _existingImage!;
       final banner = PromoBanner(
         id: widget.existing?.id ?? '',
         restoId: widget.restoId,
         imageBase64: image,
         title: _titleCtrl.text.trim().isEmpty ? null : _titleCtrl.text.trim(),
-        description: _descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim(),
+        description:
+            _descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim(),
         active: widget.existing?.active ?? true,
         sortOrder: widget.existing?.sortOrder ?? widget.nextOrder,
         startsOn: _startsOn,
@@ -486,10 +506,12 @@ class _BannerFormDialogState extends State<_BannerFormDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(widget.existing == null ? 'Tambah Banner' : 'Ubah Banner',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 17)),
               const SizedBox(height: 4),
               Text('Rasio 16:9 paling pas — gambar lain akan terpotong.',
-                  style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context))),
+                  style: TextStyle(
+                      fontSize: 12, color: KaataTheme.mutedOf(context))),
               const SizedBox(height: 14),
               GestureDetector(
                 onTap: _pick,
@@ -510,7 +532,9 @@ class _BannerFormDialogState extends State<_BannerFormDialog> {
                                 size: 34, color: KaataTheme.mutedOf(context)),
                             const SizedBox(height: 6),
                             Text('Ketuk untuk pilih gambar',
-                                style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context))),
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: KaataTheme.mutedOf(context))),
                           ],
                         ),
                   ),
@@ -530,7 +554,8 @@ class _BannerFormDialogState extends State<_BannerFormDialog> {
               const SizedBox(height: 10),
               TextField(
                 controller: _titleCtrl,
-                decoration: const InputDecoration(labelText: 'Judul (opsional)', isDense: true),
+                decoration: const InputDecoration(
+                    labelText: 'Judul (opsional)', isDense: true),
                 textCapitalization: TextCapitalization.words,
                 inputFormatters: nameFormatters,
               ),

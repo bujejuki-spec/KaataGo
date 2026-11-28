@@ -80,7 +80,6 @@ class _SupportFabState extends State<SupportFab> {
   int get _belumDibaca =>
       SupportRepository.belumDibaca(_tiket, sebagaiAdmin: false);
 
-
   /// Badan menu KaataGo Support — satu untuk kedua bentuknya.
   ///
   /// Lembar bawah di ponsel dan popup menempel di web menampilkan
@@ -90,8 +89,14 @@ class _SupportFabState extends State<SupportFab> {
   Widget _menuSupport(BuildContext sheetContext) {
     // Chat bebas tidak ikut dihitung sebagai pengaduan: ia tidak punya
     // status, dan pintunya sudah ada sendiri di atas.
-    final pengaduan = [for (final t in _tiket) if (!t.chatBebas) t];
-    final chat = [for (final t in _tiket) if (t.chatBebas) t];
+    final pengaduan = [
+      for (final t in _tiket)
+        if (!t.chatBebas) t
+    ];
+    final chat = [
+      for (final t in _tiket)
+        if (t.chatBebas) t
+    ];
     final adaRiwayat = pengaduan.isNotEmpty;
     final belumDibacaPengaduan =
         SupportRepository.belumDibaca(pengaduan, sebagaiAdmin: false);
@@ -99,70 +104,68 @@ class _SupportFabState extends State<SupportFab> {
         SupportRepository.belumDibaca(chat, sebagaiAdmin: false);
 
     return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 18, 20, 4),
-              child: Text('KaataGo Support',
-                  style:
-                      TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 18, 20, 4),
+            child: Text('KaataGo Support',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: Text(
+              'Ada kendala? Ceritakan ke kami, nanti dibalas di sini juga.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 12, color: KaataTheme.mutedOf(sheetContext)),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-              child: Text(
-                'Ada kendala? Ceritakan ke kami, nanti dibalas di sini juga.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 12, color: KaataTheme.mutedOf(sheetContext)),
-              ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.edit_note, color: KaataTheme.brand),
+            title: const Text('Buat Pengaduan Baru'),
+            subtitle: const Text('Tulis keluhannya, boleh pakai foto',
+                style: TextStyle(fontSize: 11.5)),
+            onTap: () => Navigator.pop(sheetContext, 'baru'),
+          ),
+          ListTile(
+            leading:
+                const Icon(Icons.chat_bubble_outline, color: KaataTheme.brand),
+            title: const Text('Chat KaataGo Admin'),
+            subtitle: Text(
+              belumDibacaChat > 0
+                  ? 'Ada balasan baru'
+                  : 'Sekadar bertanya, bukan pengaduan',
+              style: const TextStyle(fontSize: 11.5),
             ),
-            ListTile(
-              leading: const Icon(Icons.edit_note, color: KaataTheme.brand),
-              title: const Text('Buat Pengaduan Baru'),
-              subtitle: const Text('Tulis keluhannya, boleh pakai foto',
-                  style: TextStyle(fontSize: 11.5)),
-              onTap: () => Navigator.pop(sheetContext, 'baru'),
+            // Penandanya menempel pada barisnya masing-masing.
+            //
+            // Satu angka di tombol mengambang cuma memberi tahu "ada
+            // sesuatu" — dan yang membukanya masih harus menebak yang
+            // mana, lalu membuka keduanya untuk memastikan.
+            trailing: _Penanda(jumlah: belumDibacaChat),
+            onTap: () => Navigator.pop(sheetContext, 'chat'),
+          ),
+          ListTile(
+            leading: Icon(Icons.receipt_long_outlined,
+                color: adaRiwayat
+                    ? KaataTheme.brand
+                    : KaataTheme.mutedOf(sheetContext)),
+            title: const Text('Lihat Status Pengaduan'),
+            subtitle: Text(
+              adaRiwayat
+                  ? '${pengaduan.length} pengaduan'
+                  : 'Belum ada pengaduan',
+              style: const TextStyle(fontSize: 11.5),
             ),
-            ListTile(
-              leading: const Icon(Icons.chat_bubble_outline,
-                  color: KaataTheme.brand),
-              title: const Text('Chat KaataGo Admin'),
-              subtitle: Text(
-                belumDibacaChat > 0
-                    ? 'Ada balasan baru'
-                    : 'Sekadar bertanya, bukan pengaduan',
-                style: const TextStyle(fontSize: 11.5),
-              ),
-              // Penandanya menempel pada barisnya masing-masing.
-              //
-              // Satu angka di tombol mengambang cuma memberi tahu "ada
-              // sesuatu" — dan yang membukanya masih harus menebak yang
-              // mana, lalu membuka keduanya untuk memastikan.
-              trailing: _Penanda(jumlah: belumDibacaChat),
-              onTap: () => Navigator.pop(sheetContext, 'chat'),
-            ),
-            ListTile(
-              leading: Icon(Icons.receipt_long_outlined,
-                  color: adaRiwayat
-                      ? KaataTheme.brand
-                      : KaataTheme.mutedOf(sheetContext)),
-              title: const Text('Lihat Status Pengaduan'),
-              subtitle: Text(
-                adaRiwayat
-                    ? '${pengaduan.length} pengaduan'
-                    : 'Belum ada pengaduan',
-                style: const TextStyle(fontSize: 11.5),
-              ),
-              trailing: _Penanda(jumlah: belumDibacaPengaduan),
-              onTap: adaRiwayat
-                  ? () => Navigator.pop(sheetContext, 'daftar')
-                  : null,
-            ),
-            const SizedBox(height: 10),
-          ],
-        ),
-      );
+            trailing: _Penanda(jumlah: belumDibacaPengaduan),
+            onTap:
+                adaRiwayat ? () => Navigator.pop(sheetContext, 'daftar') : null,
+          ),
+          const SizedBox(height: 10),
+        ],
+      ),
+    );
   }
 
   Future<void> _buka() async {
@@ -182,34 +185,37 @@ class _SupportFabState extends State<SupportFab> {
     final String? pilihan;
     if (kIsWeb) {
       pilihan = await showDialog<String>(
-            context: context,
-            barrierColor: Colors.black.withOpacity(0.2),
-            builder: (sheetContext) => Align(
-              alignment: Alignment.bottomRight,
-              child: Padding(
-                // Di atas tombolnya, bukan menimpanya.
-                padding: const EdgeInsets.only(right: 16, bottom: 140),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 340),
-                  child: Material(
-                    color: KaataTheme.surfaceOf(sheetContext),
-                    elevation: 8,
-                    borderRadius: BorderRadius.circular(16),
-                    clipBehavior: Clip.antiAlias,
-                    child: _menuSupport(sheetContext),
-                  ),
-                ),
+        context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
+        barrierColor: Colors.black.withOpacity(0.2),
+        builder: (sheetContext) => Align(
+          alignment: Alignment.bottomRight,
+          child: Padding(
+            // Di atas tombolnya, bukan menimpanya.
+            padding: const EdgeInsets.only(right: 16, bottom: 140),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 340),
+              child: Material(
+                color: KaataTheme.surfaceOf(sheetContext),
+                elevation: 8,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: _menuSupport(sheetContext),
               ),
             ),
-          );
+          ),
+        ),
+      );
     } else {
       pilihan = await showModalBottomSheet<String>(
-            context: context,
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            builder: _menuSupport,
-          );
+        context: context,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: _menuSupport,
+      );
     }
 
     if (pilihan == null || !mounted) return;
@@ -293,8 +299,8 @@ class _SupportFabState extends State<SupportFab> {
               const SizedBox(width: 12),
               const Expanded(
                 child: Text('KaataGo Support',
-                    style: TextStyle(
-                        fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    style:
+                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
               ),
               if (_belumDibaca > 0)
                 Container(
@@ -350,8 +356,7 @@ class _SupportFabState extends State<SupportFab> {
             right: -2,
             top: -4,
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               constraints: const BoxConstraints(minWidth: 20),
               decoration: BoxDecoration(
                 color: Colors.red,
@@ -430,7 +435,10 @@ class _SupportTicketListScreenState extends State<SupportTicketListScreen> {
         // tanpa tahapan — menaruhnya di daftar berlencana "Open" membuat
         // orang yang cuma bertanya merasa punya perkara yang belum
         // selesai.
-        _tiket = [for (final x in t) if (!x.chatBebas) x];
+        _tiket = [
+          for (final x in t)
+            if (!x.chatBebas) x
+        ];
         _memuat = false;
       });
     } catch (_) {

@@ -55,6 +55,9 @@ class _ScanTableScreenState extends State<ScanTableScreen> {
     final tableCtrl = TextEditingController();
     final result = await showDialog<(String, String)>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         title: const Text('Input Manual'),
         content: Column(

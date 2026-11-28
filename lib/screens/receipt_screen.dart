@@ -22,7 +22,8 @@ class ReceiptScreen extends StatefulWidget {
   State<ReceiptScreen> createState() => _ReceiptScreenState();
 }
 
-class _ReceiptScreenState extends State<ReceiptScreen> with SingleTickerProviderStateMixin {
+class _ReceiptScreenState extends State<ReceiptScreen>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _scale;
   late final Animation<double> _fade;
@@ -97,9 +98,11 @@ class _ReceiptScreenState extends State<ReceiptScreen> with SingleTickerProvider
       headerRows: [
         if (tx.punyaNomor) ('No. Pesanan', tx.nomorTampil),
         ('No.', '#${tx.id.substring(0, 8).toUpperCase()}'),
-        if (tx.cashierName != null && tx.cashierName!.isNotEmpty) ('Kasir', tx.cashierName!),
+        if (tx.cashierName != null && tx.cashierName!.isNotEmpty)
+          ('Kasir', tx.cashierName!),
         ('Tipe', kOrderTypeLabels[tx.orderType]!),
-        if (tx.customerName != null && tx.customerName!.isNotEmpty) ('Nama', tx.customerName!),
+        if (tx.customerName != null && tx.customerName!.isNotEmpty)
+          ('Nama', tx.customerName!),
       ],
       lines: tx.items
           .map((i) => ReceiptLine(
@@ -143,7 +146,8 @@ class _ReceiptScreenState extends State<ReceiptScreen> with SingleTickerProvider
               child: Container(
                 width: 72,
                 height: 72,
-                decoration: const BoxDecoration(color: Colors.green, shape: BoxShape.circle),
+                decoration: const BoxDecoration(
+                    color: Colors.green, shape: BoxShape.circle),
                 child: const Icon(Icons.check, color: Colors.white, size: 42),
               ),
             ),
@@ -196,7 +200,8 @@ class _ReceiptScreenState extends State<ReceiptScreen> with SingleTickerProvider
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
-                      onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                      onPressed: () => Navigator.of(context)
+                          .popUntil((route) => route.isFirst),
                       child: const Text('Selesai'),
                     ),
                   ),

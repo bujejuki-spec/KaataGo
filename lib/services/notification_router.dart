@@ -87,7 +87,9 @@ class NotificationRouter {
       // Kabar versi baru dan pengumuman resto sama-sama mendarat di
       // kotak masuk — yang berbeda hanya kotak masuk siapa.
       case 'announcement':
-        return auth.isEmployee ? const InboxScreen() : const InboxTujuanPelanggan();
+        return auth.isEmployee
+            ? const InboxScreen()
+            : const InboxTujuanPelanggan();
 
       // Top up petty cash: yang dikabari Owner dan Finance, dan yang
       // mereka butuhkan halaman persetujuannya — bukan berandanya.

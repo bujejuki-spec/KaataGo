@@ -171,6 +171,9 @@ class _ProductListScreenState extends State<ProductListScreen> {
 
     final lanjut = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Pindahkan Foto Menu'),
         content: Text(
@@ -199,6 +202,9 @@ class _ProductListScreenState extends State<ProductListScreen> {
     final kemajuan = ValueNotifier<int>(0);
     unawaited(showDialog<void>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       barrierDismissible: false,
       builder: (_) => PopScope(
         canPop: false,
@@ -290,6 +296,9 @@ class _ProductListScreenState extends State<ProductListScreen> {
     // menolong.
     await showDialog<void>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Sebagian Foto Gagal Dipindahkan'),
         content: SingleChildScrollView(
@@ -591,6 +600,9 @@ class _ProductTabState extends State<_ProductTab> {
                             onLongPress: () async {
                               final confirm = await showDialog<bool>(
                                 context: context,
+                                // Dialognya dibuka di navigator yang SAMA dengan yang
+                                // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+                                useRootNavigator: false,
                                 builder: (_) => AlertDialog(
                                   title: const Text('Hapus produk?'),
                                   content: Text('Hapus "${p.name}"?'),

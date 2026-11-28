@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../utils/lebar_web.dart';
 
-
 /// Pesan singkat yang selalu tampil di depan, termasuk saat ada dialog
 /// terbuka.
 ///
@@ -92,7 +91,8 @@ class AppToastHandle {
 }
 
 /// Jalan pintas supaya pemanggilnya sependek `showSnackBar` dulu.
-void showAppToast(BuildContext context, String message, {bool isError = false}) =>
+void showAppToast(BuildContext context, String message,
+        {bool isError = false}) =>
     AppToast.show(context, message, isError: isError);
 
 class _ToastView extends StatefulWidget {
@@ -110,7 +110,8 @@ class _ToastView extends StatefulWidget {
   State<_ToastView> createState() => _ToastViewState();
 }
 
-class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMixin {
+class _ToastViewState extends State<_ToastView>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 220),
@@ -124,7 +125,8 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.isError ? const Color(0xFFB42318) : const Color(0xFF1F2033);
+    final color =
+        widget.isError ? const Color(0xFFB42318) : const Color(0xFF1F2033);
 
     return Positioned(
       left: 16,
@@ -135,8 +137,10 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
       child: FadeTransition(
         opacity: _controller,
         child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0, 0.35), end: Offset.zero)
-              .animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut)),
+          position: Tween<Offset>(
+                  begin: const Offset(0, 0.35), end: Offset.zero)
+              .animate(
+                  CurvedAnimation(parent: _controller, curve: Curves.easeOut)),
           // Di layar lebar pesannya dibatasi dan ditaruh di tengah.
           //
           // Membentang dari tepi ke tepi jendela 1900 piksel, satu
@@ -148,39 +152,45 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
               constraints: const BoxConstraints(
                   maxWidth: kIsWeb ? kLebarDialogWeb : double.infinity),
               child: Material(
-            color: Colors.transparent,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.28),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
+                color: Colors.transparent,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.28),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
-                ],
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        widget.isError
+                            ? Icons.error_outline
+                            : Icons.info_outline,
+                        color: Colors.white,
+                        size: 19,
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Text(
+                          widget.message,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                              height: 1.35),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    widget.isError ? Icons.error_outline : Icons.info_outline,
-                    color: Colors.white,
-                    size: 19,
-                  ),
-                  const SizedBox(width: 11),
-                  Expanded(
-                    child: Text(
-                      widget.message,
-                      style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.35),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
             ),
           ),
         ),

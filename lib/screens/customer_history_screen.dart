@@ -203,8 +203,7 @@ class _CustomerHistoryScreenState extends State<CustomerHistoryScreen> {
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 18, 20, 6),
               child: Text('Menu mana yang mau dinilai?',
-                  style:
-                      TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             ),
             for (final e in unik.entries)
               ListTile(
@@ -213,9 +212,7 @@ class _CustomerHistoryScreenState extends State<CustomerHistoryScreen> {
                       ? Icons.star_rounded
                       : Icons.restaurant_menu,
                   size: 20,
-                  color: sudah.contains(e.key)
-                      ? const Color(0xFFF59E0B)
-                      : null,
+                  color: sudah.contains(e.key) ? const Color(0xFFF59E0B) : null,
                 ),
                 title: Text(e.value),
                 // Yang sudah dinilai tetap ditampilkan, dengan tanda.
@@ -250,11 +247,11 @@ class _CustomerHistoryScreenState extends State<CustomerHistoryScreen> {
   }
 
   Widget _orderList(List<CustomerOrder> orders, {bool guestNotice = false}) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final dateFmt = DateFormat('dd MMM yyyy, HH:mm', 'id_ID');
 
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => _muatPenilaian(orders));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _muatPenilaian(orders));
 
     if (orders.isEmpty) {
       // Still a scrollable, so pull-to-refresh keeps working when empty.
@@ -280,75 +277,76 @@ class _CustomerHistoryScreenState extends State<CustomerHistoryScreen> {
           child: Column(
             children: [
               ListTile(
-            title: FutureBuilder<String>(
-              future: _restoName(order.restoId),
-              builder: (context, snap) => Text(
-                snap.data ?? order.restoId,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${order.tableNumber != null ? 'Meja ${order.tableNumber} • ' : ''}'
-                  '${dateFmt.format(order.createdAt.toWib())}',
-                  style: const TextStyle(fontSize: 12),
+                title: FutureBuilder<String>(
+                  future: _restoName(order.restoId),
+                  builder: (context, snap) => Text(
+                    snap.data ?? order.restoId,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Row(
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Pesanan yang batal berhenti punya status dapur.
-                    //
-                    // Datanya sudah dibetulkan pemicu di basis data,
-                    // tapi baris lama yang terbit sebelum itu masih
-                    // membawa nilai lamanya — dan riwayat memang tempat
-                    // baris lama berkumpul.
-                    Icon(Icons.circle,
-                        size: 8,
-                        color: order.dibatalkan
-                            ? Colors.grey
-                            : _kitchenColors[order.kitchenStatus]),
-                    const SizedBox(width: 4),
                     Text(
-                      order.dibatalkan
-                          ? 'Dibatalkan'
-                          : _kitchenLabels[order.kitchenStatus]!,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: order.dibatalkan
-                            ? Colors.grey
-                            : _kitchenColors[order.kitchenStatus],
-                      ),
+                      '${order.tableNumber != null ? 'Meja ${order.tableNumber} • ' : ''}'
+                      '${dateFmt.format(order.createdAt.toWib())}',
+                      style: const TextStyle(fontSize: 12),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      switch (order.paymentStatus) {
-                        OrderPaymentStatus.paid => 'Sudah Dibayar',
-                        // Sudah disebut di sebelah kiri; diulang dua
-                        // kali berdampingan malah terbaca seperti dua
-                        // hal berbeda.
-                        OrderPaymentStatus.cancelled => '',
-                        OrderPaymentStatus.expired => 'Hangus, tidak dibayar',
-                        OrderPaymentStatus.pending => 'Menunggu Pembayaran',
-                      },
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: switch (order.paymentStatus) {
-                          OrderPaymentStatus.paid => Colors.green,
-                          OrderPaymentStatus.pending => Colors.orange,
-                          _ => KaataTheme.mutedOf(context),
-                        },
-                      ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        // Pesanan yang batal berhenti punya status dapur.
+                        //
+                        // Datanya sudah dibetulkan pemicu di basis data,
+                        // tapi baris lama yang terbit sebelum itu masih
+                        // membawa nilai lamanya — dan riwayat memang tempat
+                        // baris lama berkumpul.
+                        Icon(Icons.circle,
+                            size: 8,
+                            color: order.dibatalkan
+                                ? Colors.grey
+                                : _kitchenColors[order.kitchenStatus]),
+                        const SizedBox(width: 4),
+                        Text(
+                          order.dibatalkan
+                              ? 'Dibatalkan'
+                              : _kitchenLabels[order.kitchenStatus]!,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: order.dibatalkan
+                                ? Colors.grey
+                                : _kitchenColors[order.kitchenStatus],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          switch (order.paymentStatus) {
+                            OrderPaymentStatus.paid => 'Sudah Dibayar',
+                            // Sudah disebut di sebelah kiri; diulang dua
+                            // kali berdampingan malah terbaca seperti dua
+                            // hal berbeda.
+                            OrderPaymentStatus.cancelled => '',
+                            OrderPaymentStatus.expired =>
+                              'Hangus, tidak dibayar',
+                            OrderPaymentStatus.pending => 'Menunggu Pembayaran',
+                          },
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: switch (order.paymentStatus) {
+                              OrderPaymentStatus.paid => Colors.green,
+                              OrderPaymentStatus.pending => Colors.orange,
+                              _ => KaataTheme.mutedOf(context),
+                            },
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
-            trailing: Text(
-              currency.format(order.total),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
+                trailing: Text(
+                  currency.format(order.total),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
                 // Pesanan yang batal tidak bisa dibuka strukmya —
                 // barisnya tetap ada di riwayat, tapi tidak menawarkan
                 // bukti pembayaran yang memang tidak pernah ada.

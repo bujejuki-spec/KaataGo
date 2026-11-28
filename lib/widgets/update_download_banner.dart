@@ -82,7 +82,8 @@ class _Pill extends StatelessWidget {
           // Pembatalan tidak membuka apa pun kalau diketuk. Tidak ada
           // rincian yang perlu dibaca — yang terjadi sudah tertulis
           // seluruhnya di kalimat itu sendiri.
-          onTap: notice != null ? null : () => showUpdateDownloadDialog(context),
+          onTap:
+              notice != null ? null : () => showUpdateDownloadDialog(context),
           // Sasaran ketuknya diperbesar sedikit ke bawah. Pil ini duduk
           // persis di atas bilah gestur Android, dan tepi yang mepet
           // membuat sebagian ketukan diambil sistem.
@@ -97,7 +98,8 @@ class _Pill extends StatelessWidget {
                   const Icon(Icons.pause_circle_outline,
                       color: Colors.white, size: 18)
                 else if (notice != null)
-                  const Icon(Icons.cancel_outlined, color: Colors.white, size: 18)
+                  const Icon(Icons.cancel_outlined,
+                      color: Colors.white, size: 18)
                 else
                   SizedBox(
                     width: 18,
@@ -154,6 +156,9 @@ Future<void> showUpdateDownloadDialog(BuildContext context) {
   final nav = navigatorKey.currentContext ?? context;
   return showDialog<void>(
     context: nav,
+    // Dialognya dibuka di navigator yang SAMA dengan yang
+    // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+    useRootNavigator: false,
     builder: (dialogContext) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: const Text('Unduh Pembaruan', style: TextStyle(fontSize: 17)),
@@ -190,12 +195,14 @@ Future<void> showUpdateDownloadDialog(BuildContext context) {
                     ? (updater.paused ? 'Dijeda' : 'Mengunduh…')
                     : '${updater.paused ? 'Dijeda pada' : 'Mengunduh'} '
                         '$percent%',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
               ),
               const SizedBox(height: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(value: updater.progress, minHeight: 6),
+                child: LinearProgressIndicator(
+                    value: updater.progress, minHeight: 6),
               ),
               const SizedBox(height: 12),
               Text(
@@ -208,7 +215,8 @@ Future<void> showUpdateDownloadDialog(BuildContext context) {
                         : 'Berkasnya ${updater.ukuranTeks}. Unduhan tetap '
                             'berjalan walau layar ini ditutup.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                style: TextStyle(
+                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
               ),
             ],
           );

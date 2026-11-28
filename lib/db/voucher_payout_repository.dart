@@ -16,8 +16,7 @@ class VoucherPayoutRepository {
     DateTime? mulai,
     DateTime? akhir,
   }) async {
-    var q =
-        _client.from('voucher_payouts').select().eq('resto_id', restoId);
+    var q = _client.from('voucher_payouts').select().eq('resto_id', restoId);
     if (mulai != null) q = q.gte('created_at', mulai.toUtc().toIso8601String());
     if (akhir != null) q = q.lte('created_at', akhir.toUtc().toIso8601String());
     final rows = await q.order('created_at', ascending: false);

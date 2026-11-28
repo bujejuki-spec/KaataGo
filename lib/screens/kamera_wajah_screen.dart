@@ -1,4 +1,3 @@
-
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
@@ -212,9 +211,8 @@ class _KameraWajahScreenState extends State<KameraWajahScreen> {
                               height: 72,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: _memotret
-                                    ? Colors.white24
-                                    : Colors.white,
+                                color:
+                                    _memotret ? Colors.white24 : Colors.white,
                                 border: Border.all(
                                     color: KaataTheme.brand, width: 4),
                               ),
@@ -251,7 +249,6 @@ Future<String?> ambilFotoWajah(BuildContext context,
         builder: (_) => KameraWajahScreen(petunjuk: petunjuk),
       ),
     );
-
 
 /// Bingkai lonjong tempat kepala diletakkan.
 ///

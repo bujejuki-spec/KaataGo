@@ -91,7 +91,6 @@ class CustomerCartProvider extends ChangeNotifier {
         qtyOf: _jumlahDiskon,
       );
 
-
   /// Nilai yang boleh dipotong untuk sebuah sasaran diskon.
   ///
   /// Sasaran yang menyempit ke sebuah level atau topping hanya memotong
@@ -207,7 +206,8 @@ class CustomerCartProvider extends ChangeNotifier {
 
     // Editing a line's options can turn it into a duplicate of another
     // line — fold them together rather than leaving two identical rows.
-    final twin = _items.where((i) => i.lineId != lineId && i.variantKey == item.variantKey);
+    final twin = _items
+        .where((i) => i.lineId != lineId && i.variantKey == item.variantKey);
     if (twin.isNotEmpty) {
       twin.first.quantity += item.quantity;
       _items.removeAt(index);

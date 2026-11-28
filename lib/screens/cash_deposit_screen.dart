@@ -167,6 +167,9 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
   Future<void> _addPickup() async {
     final saved = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _PickupDialog(
         restoId: _restoId,
         cashOnHand: _cashOnHand,
@@ -178,6 +181,9 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
   Future<void> _addDeposit() async {
     final saved = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _AddDepositDialog(
         restoId: _restoId,
         cashOnHand: _cashOnHand,
@@ -203,6 +209,9 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
 
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: Icon(
@@ -295,6 +304,9 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
         NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final confirm = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         title: const Text('Batalkan setoran?'),
         content: Text(
@@ -769,6 +781,9 @@ class _DepositTile extends StatelessWidget {
   void _openProof(BuildContext context) {
     showDialog<void>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => Dialog(
         insetPadding: insetDialogWeb(context, minimal: 16, vertikal: 16),
         child: InteractiveViewer(

@@ -32,7 +32,9 @@ class GuestOrderStore {
     // history list, since the fetch is a plain `id in (...)`.
     existing.remove(orderId);
     final updated = [orderId, ...existing];
-    if (updated.length > _maxEntries) updated.removeRange(_maxEntries, updated.length);
+    if (updated.length > _maxEntries) {
+      updated.removeRange(_maxEntries, updated.length);
+    }
     await prefs.setStringList(_key, updated);
   }
 

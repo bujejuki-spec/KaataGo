@@ -25,7 +25,8 @@ class CategoryRepository {
 
   Future<void> claimUnassigned(String restoId) async {
     final db = await _dbHelper.database;
-    await db.update('categories', {'resto_id': restoId}, where: 'resto_id IS NULL');
+    await db.update('categories', {'resto_id': restoId},
+        where: 'resto_id IS NULL');
   }
 
   Future<void> insert(ProductCategory category, String? restoId) async {

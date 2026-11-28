@@ -23,6 +23,7 @@ class PaymentInfoScreen extends StatefulWidget {
 class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
   String _merchantName = '';
   String _qrisId = '';
+
   /// Rekening perusahaan resto ini — sumbernya `bank_accounts`, bukan
   /// salinan lama di `settings`. Kolom lama itu ditinggalkan apa adanya
   /// saat rekening dipindah jadi entitas sendiri, dan layar yang masih
@@ -78,7 +79,8 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                 child: SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white),
                 ),
               ),
             ),
@@ -114,7 +116,8 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                 _InfoCard(
                   icon: Icons.account_balance_outlined,
                   color: const Color(0xFFEC4899),
-                  title: r.isPrimary ? 'Transfer Bank (utama)' : 'Transfer Bank',
+                  title:
+                      r.isPrimary ? 'Transfer Bank (utama)' : 'Transfer Bank',
                   rows: [
                     ('Nama Bank', r.bankName),
                     ('Nomor Rekening', r.accountNumber),
@@ -126,12 +129,14 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
             const SizedBox(height: 16),
             Row(
               children: [
-                Icon(Icons.info_outline, size: 15, color: KaataTheme.mutedOf(context)),
+                Icon(Icons.info_outline,
+                    size: 15, color: KaataTheme.mutedOf(context)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Data ini hanya bisa diubah oleh Finance.',
-                    style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+                    style: TextStyle(
+                        fontSize: 12, color: KaataTheme.mutedOf(context)),
                   ),
                 ),
               ],
@@ -186,7 +191,9 @@ class _InfoCard extends StatelessWidget {
                   child: Icon(icon, color: color, size: 20),
                 ),
                 const SizedBox(width: 12),
-                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                Text(title,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 15)),
               ],
             ),
           ),
@@ -195,7 +202,8 @@ class _InfoCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
             child: Column(
               children: [
-                for (final (label, value) in rows) _DetailRow(label: label, value: value),
+                for (final (label, value) in rows)
+                  _DetailRow(label: label, value: value),
               ],
             ),
           ),
@@ -223,7 +231,8 @@ class _DetailRow extends StatelessWidget {
             width: 130,
             child: Text(
               label,
-              style: TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context)),
+              style:
+                  TextStyle(fontSize: 12.5, color: KaataTheme.mutedOf(context)),
             ),
           ),
           Expanded(
@@ -232,7 +241,9 @@ class _DetailRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: empty ? FontWeight.normal : FontWeight.w600,
-                color: empty ? KaataTheme.mutedOf(context) : KaataTheme.textOf(context),
+                color: empty
+                    ? KaataTheme.mutedOf(context)
+                    : KaataTheme.textOf(context),
                 fontStyle: empty ? FontStyle.italic : FontStyle.normal,
               ),
             ),

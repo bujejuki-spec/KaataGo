@@ -22,10 +22,8 @@ class AnnouncementRepository {
         .select()
         .order('created_at', ascending: false);
 
-    final states = await _client
-        .from('inbox_states')
-        .select()
-        .eq('email', email);
+    final states =
+        await _client.from('inbox_states').select().eq('email', email);
 
     final deleted = <String>{};
     final read = <String>{};
@@ -37,7 +35,8 @@ class AnnouncementRepository {
 
     return rows
         .where((r) => !deleted.contains(r['id'] as String))
-        .map((r) => Announcement.fromMap(r, read: read.contains(r['id'] as String)))
+        .map((r) =>
+            Announcement.fromMap(r, read: read.contains(r['id'] as String)))
         .where((a) => a.visibleToEmployee(restoId))
         .toList();
   }
@@ -128,6 +127,7 @@ class AnnouncementRepository {
         .limit(1);
     return rows.isEmpty ? null : Announcement.fromMap(rows.first);
   }
+
   Future<void> markRead(String email, String announcementId) async {
     await _client.from('inbox_states').upsert({
       'email': email,
@@ -156,7 +156,12 @@ class AnnouncementRepository {
     final now = DateTime.now().toUtc().toIso8601String();
     await _client.from('inbox_states').upsert([
       for (final id in announcementIds)
-        {'email': email, 'announcement_id': id, 'read_at': now, 'deleted_at': now},
+        {
+          'email': email,
+          'announcement_id': id,
+          'read_at': now,
+          'deleted_at': now
+        },
     ], onConflict: 'email,announcement_id');
   }
 

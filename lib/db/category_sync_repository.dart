@@ -20,7 +20,8 @@ class CategorySyncRepository {
   }
 
   Future<List<ProductCategory>> getAllOnce(String restoId) async {
-    final rows = await _client.from('categories').select().eq('resto_id', restoId);
+    final rows =
+        await _client.from('categories').select().eq('resto_id', restoId);
     return rows.map((r) => ProductCategory.fromMap(r)).toList();
   }
 }

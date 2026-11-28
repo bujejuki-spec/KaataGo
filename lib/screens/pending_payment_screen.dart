@@ -86,6 +86,9 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
     if (order.paymentMethod == 'qris_static') {
       final yakin = await showDialog<bool>(
         context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
         builder: (_) => _DialogBuktiQris(order: order, currency: _currency),
       );
       if (yakin != true || !mounted) return;
@@ -107,6 +110,9 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
     if (method == 'cash') {
       received = await showDialog<int>(
         context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
         builder: (_) => CashPaymentDialog(total: order.total),
       );
       if (received == null || !mounted) return;
@@ -179,6 +185,9 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
   Future<void> _showDetail(CustomerOrder order) async {
     await showDialog<void>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _OrderDetailDialog(order: order, currency: _currency),
     );
   }

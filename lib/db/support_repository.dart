@@ -124,8 +124,7 @@ class SupportRepository {
         .from('support_tickets')
         .stream(primaryKey: ['id'])
         .eq('id', id)
-        .map((rows) =>
-            rows.isEmpty ? null : SupportTicket.fromMap(rows.first));
+        .map((rows) => rows.isEmpty ? null : SupportTicket.fromMap(rows.first));
   }
 
   Future<SupportTicket> buat({

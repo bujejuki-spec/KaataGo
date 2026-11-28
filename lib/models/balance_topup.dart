@@ -39,8 +39,7 @@ class BalanceTopup {
     required this.createdAt,
   });
 
-  String get labelTujuan =>
-      destination == 'cash' ? 'Saldo Cash' : 'Saldo Bank';
+  String get labelTujuan => destination == 'cash' ? 'Saldo Cash' : 'Saldo Bank';
 
   bool get punyaBukti => proofBase64 != null && proofBase64!.isNotEmpty;
 

@@ -138,6 +138,9 @@ class _SaldoPerusahaanScreenState extends State<SaldoPerusahaanScreen> {
     if (restoId == null) return;
     final tersimpan = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _DialogSaldoAwal(restoId: restoId),
     );
     if (tersimpan == true) {
@@ -151,6 +154,9 @@ class _SaldoPerusahaanScreenState extends State<SaldoPerusahaanScreen> {
     if (restoId == null) return;
     final tersimpan = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _FormModal(restoId: restoId),
     );
     if (tersimpan == true) {
@@ -165,6 +171,9 @@ class _SaldoPerusahaanScreenState extends State<SaldoPerusahaanScreen> {
     if (restoId == null) return;
     final tersimpan = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => DialogPengeluaran(
         restoId: restoId,
         akunBiaya: _akunBiaya,
@@ -184,6 +193,9 @@ class _SaldoPerusahaanScreenState extends State<SaldoPerusahaanScreen> {
     if (restoId == null) return;
     final hasil = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _DialogSetor(
         restoId: restoId,
         saldoCash: _cash,

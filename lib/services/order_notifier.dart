@@ -67,9 +67,9 @@ class OrderNotifier {
     await NotificationService.instance.init();
     _sub?.cancel();
     _sub = OrderRepository().watchAktif(restoId).listen(
-      _onOrders,
-      onError: (e) => debugPrint('[Notif] stream pesanan gagal: $e'),
-    );
+          _onOrders,
+          onError: (e) => debugPrint('[Notif] stream pesanan gagal: $e'),
+        );
   }
 
   Future<void> stop() async {
@@ -129,7 +129,9 @@ class OrderNotifier {
             cashierEmail != null &&
             o.customerLabel == cashierEmail;
       case OrderWatchRole.customer:
-        if (customerEmail != null && o.customerLabel == customerEmail) return true;
+        if (customerEmail != null && o.customerLabel == customerEmail) {
+          return true;
+        }
         return sessionId != null && o.sessionId == sessionId;
     }
   }

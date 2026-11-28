@@ -82,9 +82,8 @@ class DialogPengeluaranState extends State<DialogPengeluaran> {
 
   int get _tersedia => _sumber == 'cash' ? widget.saldoCash : widget.saldoBank;
 
-  String get _namaSumber => _sumber == 'cash'
-      ? 'Saldo Cash Perusahaan'
-      : 'Saldo Bank Perusahaan';
+  String get _namaSumber =>
+      _sumber == 'cash' ? 'Saldo Cash Perusahaan' : 'Saldo Bank Perusahaan';
 
   Future<void> _simpan() async {
     if (!_formKey.currentState!.validate()) return;
@@ -248,7 +247,8 @@ class DialogPengeluaranState extends State<DialogPengeluaran> {
                               setState(() => _nota = dipilih);
                             }
                           },
-                          icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                          icon:
+                              const Icon(Icons.add_a_photo_outlined, size: 18),
                           label: const Text('Ambil Foto Nota'),
                         )
                       else

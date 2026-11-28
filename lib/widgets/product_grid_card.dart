@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -119,7 +118,8 @@ class ProductGridCard extends StatelessWidget {
                     if (!inStock)
                       Center(
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 5),
                           decoration: BoxDecoration(
                             color: Colors.black.withOpacity(0.65),
                             borderRadius: BorderRadius.circular(20),
@@ -165,7 +165,8 @@ class ProductGridCard extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: const Icon(Icons.add, size: 16, color: KaataTheme.brand),
+                          child: const Icon(Icons.add,
+                              size: 16, color: KaataTheme.brand),
                         ),
                       ),
                     if (selected)
@@ -173,7 +174,8 @@ class ProductGridCard extends StatelessWidget {
                         right: 6,
                         top: 6,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 4),
                           constraints: const BoxConstraints(minWidth: 26),
                           decoration: BoxDecoration(
                             color: KaataTheme.brand,
@@ -211,53 +213,59 @@ class ProductGridCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                    Text(
-                      product.name,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13.5,
-                        height: 1.15,
-                        color: inStock ? KaataTheme.textOf(context) : Colors.grey,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            currency.format(menuPrice(product.price,
-                                ppnPercent: ppnPercent, ppnExempt: product.ppnExempt)),
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: inStock ? KaataTheme.brand : Colors.grey,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                      Text(
+                        product.name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13.5,
+                          height: 1.15,
+                          color: inStock
+                              ? KaataTheme.textOf(context)
+                              : Colors.grey,
                         ),
-                        if (inStock && showStock && product.stock > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: lowStock
-                                  ? Colors.orange.withOpacity(0.12)
-                                  : Colors.grey.withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Expanded(
                             child: Text(
-                              '${product.stock}',
+                              currency.format(menuPrice(product.price,
+                                  ppnPercent: ppnPercent,
+                                  ppnExempt: product.ppnExempt)),
                               style: TextStyle(
-                                fontSize: 10.5,
                                 fontWeight: FontWeight.bold,
-                                color: lowStock ? Colors.orange.shade800 : KaataTheme.mutedOf(context),
+                                fontSize: 14,
+                                color: inStock ? KaataTheme.brand : Colors.grey,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (inStock && showStock && product.stock > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: lowStock
+                                    ? Colors.orange.withOpacity(0.12)
+                                    : Colors.grey.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${product.stock}',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: lowStock
+                                      ? Colors.orange.shade800
+                                      : KaataTheme.mutedOf(context),
+                                ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
+                        ],
+                      ),
                       if (stats != null &&
                           (stats!.adaNilai || stats!.terjual > 0)) ...[
                         const SizedBox(height: 3),

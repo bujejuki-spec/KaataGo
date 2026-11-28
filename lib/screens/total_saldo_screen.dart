@@ -106,6 +106,20 @@ class _TotalSaldoScreenState extends State<TotalSaldoScreen> {
                                   fontWeight: FontWeight.bold,
                                   color: muted)),
                           const SizedBox(height: 8),
+                          // Totalnya PALING ATAS, bukan di bawah
+                          // pecahannya.
+                          //
+                          // Itu angka yang dicari orang begitu layarnya
+                          // terbuka; dua kartu di atasnya memaksa mata
+                          // melewati rinciannya dulu untuk sampai ke
+                          // jawaban yang sebenarnya ditanyakan.
+                          _KartuAngka(
+                            judul: 'Total',
+                            nilai: rp.format(_saldo.cash + _saldo.nonCash),
+                            warna: KaataTheme.brandOf(context),
+                            ikon: Icons.account_balance_wallet_outlined,
+                          ),
+                          const SizedBox(height: 10),
                           Row(
                             children: [
                               Expanded(
@@ -126,13 +140,6 @@ class _TotalSaldoScreenState extends State<TotalSaldoScreen> {
                                 ),
                               ),
                             ],
-                          ),
-                          const SizedBox(height: 10),
-                          _KartuAngka(
-                            judul: 'Total',
-                            nilai: rp.format(_saldo.cash + _saldo.nonCash),
-                            warna: KaataTheme.brandOf(context),
-                            ikon: Icons.account_balance_wallet_outlined,
                           ),
                           const SizedBox(height: 18),
 

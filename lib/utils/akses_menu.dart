@@ -55,13 +55,12 @@ class ModeAkses extends InheritedWidget {
   });
 
   static bool bolehUbahDiSini(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<ModeAkses>()
-          ?.bolehUbah ??
+      context.dependOnInheritedWidgetOfExactType<ModeAkses>()?.bolehUbah ??
       true;
 
   @override
-  bool updateShouldNotify(ModeAkses oldWidget) => oldWidget.bolehUbah != bolehUbah;
+  bool updateShouldNotify(ModeAkses oldWidget) =>
+      oldWidget.bolehUbah != bolehUbah;
 }
 
 /// Membungkus isi sebuah layar dengan mode akses menunya.

@@ -60,7 +60,8 @@ class _CashPaymentDialogState extends State<CashPaymentDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currency =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -80,7 +81,8 @@ class _CashPaymentDialogState extends State<CashPaymentDialog> {
                       color: const Color(0xFF10B981).withOpacity(0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.payments_outlined, color: Color(0xFF10B981)),
+                    child: const Icon(Icons.payments_outlined,
+                        color: Color(0xFF10B981)),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
@@ -88,7 +90,8 @@ class _CashPaymentDialogState extends State<CashPaymentDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Pembayaran Tunai',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 17)),
                         Text('Masukkan uang yang diterima',
                             style: TextStyle(fontSize: 12, color: Colors.grey)),
                       ],
@@ -99,7 +102,8 @@ class _CashPaymentDialogState extends State<CashPaymentDialog> {
               const SizedBox(height: 18),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: KaataTheme.softFillOf(context),
                   borderRadius: BorderRadius.circular(12),
@@ -107,9 +111,11 @@ class _CashPaymentDialogState extends State<CashPaymentDialog> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Total', style: TextStyle(fontWeight: FontWeight.w600)),
+                    const Text('Total',
+                        style: TextStyle(fontWeight: FontWeight.w600)),
                     Text(currency.format(widget.total),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 18)),
                   ],
                 ),
               ),
@@ -119,8 +125,10 @@ class _CashPaymentDialogState extends State<CashPaymentDialog> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [ThousandsInputFormatter()],
                 autofocus: true,
-                decoration: InputDecoration(label: requiredLabel('Uang Diterima'), prefixText: 'Rp '),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                decoration: InputDecoration(
+                    label: requiredLabel('Uang Diterima'), prefixText: 'Rp '),
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 10),
@@ -130,17 +138,22 @@ class _CashPaymentDialogState extends State<CashPaymentDialog> {
                 children: [
                   for (final amount in _suggestions)
                     ActionChip(
-                      label: Text(amount == widget.total ? 'Uang pas' : currency.format(amount)),
-                      onPressed: () => setState(() => _ctrl.text = formatRupiahInput(amount)),
+                      label: Text(amount == widget.total
+                          ? 'Uang pas'
+                          : currency.format(amount)),
+                      onPressed: () => setState(
+                          () => _ctrl.text = formatRupiahInput(amount)),
                     ),
                 ],
               ),
               const SizedBox(height: 16),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  color: (_enough ? const Color(0xFF10B981) : Colors.orange).withOpacity(0.10),
+                  color: (_enough ? const Color(0xFF10B981) : Colors.orange)
+                      .withOpacity(0.10),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -149,13 +162,17 @@ class _CashPaymentDialogState extends State<CashPaymentDialog> {
                     Text(_enough ? 'Kembalian' : 'Kurang',
                         style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: _enough ? const Color(0xFF0F766E) : Colors.orange.shade900)),
+                            color: _enough
+                                ? const Color(0xFF0F766E)
+                                : Colors.orange.shade900)),
                     Text(
                       _change == null ? '-' : currency.format(_change!.abs()),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 20,
-                        color: _enough ? const Color(0xFF0F766E) : Colors.orange.shade900,
+                        color: _enough
+                            ? const Color(0xFF0F766E)
+                            : Colors.orange.shade900,
                       ),
                     ),
                   ],
@@ -164,7 +181,8 @@ class _CashPaymentDialogState extends State<CashPaymentDialog> {
               const SizedBox(height: 20),
               DialogActions(
                 confirmLabel: 'Terima Pembayaran',
-                onConfirm: _enough ? () => Navigator.pop(context, _received) : null,
+                onConfirm:
+                    _enough ? () => Navigator.pop(context, _received) : null,
                 onCancel: () => Navigator.pop(context),
               ),
             ],

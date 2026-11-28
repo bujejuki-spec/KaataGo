@@ -219,8 +219,8 @@ class MesinWajah {
     }
     // Lantai bawahnya menjaga gambar yang seluruhnya satu warna —
     // tutup lensa, ruangan gelap gulita — dari membagi dengan nol.
-    final simpangan =
-        math.max(math.sqrt(kuadrat / piksel.length), 1 / math.sqrt(piksel.length));
+    final simpangan = math.max(
+        math.sqrt(kuadrat / piksel.length), 1 / math.sqrt(piksel.length));
 
     for (var j = 0; j < piksel.length; j++) {
       piksel[j] = (piksel[j] - rata) / simpangan;
@@ -248,7 +248,8 @@ class MesinWajah {
     final x = (kotak.left.round() - lebihX).clamp(0, asli.width - 1);
     final y = (kotak.top.round() - lebihY).clamp(0, asli.height - 1);
     final lebar = (kotak.width.round() + lebihX * 2).clamp(1, asli.width - x);
-    final tinggi = (kotak.height.round() + lebihY * 2).clamp(1, asli.height - y);
+    final tinggi =
+        (kotak.height.round() + lebihY * 2).clamp(1, asli.height - y);
 
     return img.copyCrop(asli, x: x, y: y, width: lebar, height: tinggi);
   }

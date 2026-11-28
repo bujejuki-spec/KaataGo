@@ -104,8 +104,8 @@ class GambarTersimpan extends StatelessWidget {
           child: Text(
             teks,
             textAlign: TextAlign.center,
-            style: TextStyle(
-                fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+            style:
+                TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
           ),
         ),
       );

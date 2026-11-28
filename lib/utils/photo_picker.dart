@@ -81,9 +81,14 @@ Future<Uint8List?> pickProofPhoto(BuildContext context) async {
         // mana pesan singkat berisi tombol akan tertutup.
         await showDialog<void>(
           context: context,
+          // Dialognya dibuka di navigator yang SAMA dengan yang
+          // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+          useRootNavigator: false,
           builder: (dialogContext) => AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            icon: const Icon(Icons.no_photography_outlined, size: 38, color: Colors.orange),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            icon: const Icon(Icons.no_photography_outlined,
+                size: 38, color: Colors.orange),
             title: const Text('Izin Kamera Diblokir'),
             content: const Text(
               'Aktifkan izin kamera lewat Setelan HP, atau pilih gambar dari '
@@ -105,7 +110,8 @@ Future<Uint8List?> pickProofPhoto(BuildContext context) async {
           ),
         );
       } else {
-        showAppToast(context, 'Izin kamera ditolak. Pakai galeri saja.', isError: true);
+        showAppToast(context, 'Izin kamera ditolak. Pakai galeri saja.',
+            isError: true);
       }
       return null;
     }

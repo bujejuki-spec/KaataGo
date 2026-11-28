@@ -86,7 +86,8 @@ const kDaftarBank = <String>[
 List<String> daftarBankUntuk(String? tersimpan) {
   final nilai = tersimpan?.trim() ?? '';
   if (nilai.isEmpty) return kDaftarBank;
-  final adaSama = kDaftarBank.any((b) => b.toLowerCase() == nilai.toLowerCase());
+  final adaSama =
+      kDaftarBank.any((b) => b.toLowerCase() == nilai.toLowerCase());
   return adaSama ? kDaftarBank : [nilai, ...kDaftarBank];
 }
 

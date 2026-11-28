@@ -16,7 +16,8 @@ class RestoPoint {
   /// bagian itulah yang dicari orang yang mau datang.
   final String? address;
 
-  const RestoPoint({required this.latitude, required this.longitude, this.address});
+  const RestoPoint(
+      {required this.latitude, required this.longitude, this.address});
 
   @override
   String toString() => '$latitude, $longitude';
@@ -78,9 +79,9 @@ Future<String?> addressOf(double latitude, double longitude) async {
   });
 
   try {
-    final response = await http
-        .get(uri, headers: {'User-Agent': 'KaataGo/1.0 (aplikasi kasir resto)'})
-        .timeout(const Duration(seconds: 12));
+    final response = await http.get(uri, headers: {
+      'User-Agent': 'KaataGo/1.0 (aplikasi kasir resto)'
+    }).timeout(const Duration(seconds: 12));
     if (response.statusCode != 200) return null;
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     final display = data['display_name'] as String?;
@@ -159,7 +160,8 @@ Future<bool> openInMaps(double latitude, double longitude,
 /// atau "q=lat,lng" — itulah tiga bentuk yang benar-benar dipakai orang
 /// saat diminta "kirim lokasinya".
 RestoPoint? parseCoordinates(String raw) {
-  final match = RegExp(r'(-?\d{1,3}\.\d+)[,\s]+(-?\d{1,3}\.\d+)').firstMatch(raw);
+  final match =
+      RegExp(r'(-?\d{1,3}\.\d+)[,\s]+(-?\d{1,3}\.\d+)').firstMatch(raw);
   if (match == null) return null;
 
   final lat = double.tryParse(match.group(1)!);

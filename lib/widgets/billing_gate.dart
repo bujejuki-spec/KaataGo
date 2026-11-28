@@ -211,8 +211,7 @@ class _PitaPengingat extends StatelessWidget {
                           '${state.dueDate == null ? '' : ' · '
                               'jatuh tempo ${_tanggal.format(state.dueDate!)}'}',
                           style: TextStyle(
-                              fontSize: 11,
-                              color: KaataTheme.mutedOf(context)),
+                              fontSize: 11, color: KaataTheme.mutedOf(context)),
                         ),
                     ],
                   ),
@@ -291,8 +290,7 @@ class _LayarTerkunci extends StatelessWidget {
                         Text(
                           'Jatuh tempo ${_tanggal.format(state.dueDate!)}',
                           style: TextStyle(
-                              fontSize: 12,
-                              color: KaataTheme.mutedOf(context)),
+                              fontSize: 12, color: KaataTheme.mutedOf(context)),
                         ),
                       ],
                       if (state.invoiceId != null) ...[
@@ -490,9 +488,8 @@ class _LayarPilihPaket extends StatelessWidget {
                     icon: Icon(
                         diperiksa ? Icons.refresh : Icons.workspace_premium,
                         size: 18),
-                    label: Text(diperiksa
-                        ? 'Periksa Status'
-                        : 'Pilih Paket Langganan'),
+                    label: Text(
+                        diperiksa ? 'Periksa Status' : 'Pilih Paket Langganan'),
                     onPressed: () async {
                       if (diperiksa) {
                         onSelesai();

@@ -16,7 +16,22 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 3.14.0+168
+# Nomor build 2200, bukan 169.
+#
+# APK yang dibangun dengan --split-per-abi MENAMBAHKAN offset ke
+# versionCode: +1000 untuk armeabi-v7a, +2000 untuk arm64-v8a. Beberapa
+# APK arm64 sempat dibagikan langsung, dan yang terpasang dari sana
+# bernomor 2167.
+#
+# Android menolak memasang versionCode yang lebih kecil daripada yang
+# terpasang — ia membacanya sebagai menurunkan versi, dan yang terlihat
+# orangnya cuma "App not installed" tanpa satu pun alasan. Rilis 3.14.0
+# bernomor 168 dan tertolak persis karena itu.
+#
+# Jadi nomornya diangkat melewati seluruh angka yang sudah beredar.
+# Rilis memakai abiFilters sekarang, bukan --split-per-abi, jadi tidak
+# ada offset baru yang akan lahir.
+version: 3.14.1+2200
 
 environment:
   sdk: ^3.5.4

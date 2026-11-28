@@ -23,19 +23,19 @@ Future<void> dialogBelumTersedia(
 }) =>
     showDialog<void>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (d) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         icon: const Icon(Icons.info_outline, size: 32, color: Colors.orange),
         title: Text('$nama belum tersedia',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17)),
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 17)),
         content: Text(
           'Silakan gunakan metode pembayaran lainnya.',
           textAlign: TextAlign.center,
           style: TextStyle(
-              fontSize: 13.5,
-              height: 1.45,
-              color: KaataTheme.mutedOf(context)),
+              fontSize: 13.5, height: 1.45, color: KaataTheme.mutedOf(context)),
         ),
         actionsAlignment: MainAxisAlignment.center,
         actions: [

@@ -36,8 +36,9 @@ class RestaurantCreateScreen extends StatefulWidget {
 }
 
 /// Drops a trailing ".0" so a rate of 11 shows as "11", not "11.0".
-String _pctText(double value) =>
-    value == 0 ? '' : value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+String _pctText(double value) => value == 0
+    ? ''
+    : value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
 
 class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
   final _formKey = GlobalKey<FormState>();
@@ -93,7 +94,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
     // ada yang ingat menyetelnya — dan selisih itu tidak bisa ditagih
     // ulang ke pelanggan yang sudah pulang.
     _ppnCtrl = TextEditingController(text: _pctText(r?.ppnPercent ?? 11));
-    _serviceCtrl = TextEditingController(text: _pctText(r?.servicePercent ?? 5));
+    _serviceCtrl =
+        TextEditingController(text: _pctText(r?.servicePercent ?? 5));
     _category = r?.category;
     _latitude = r?.latitude;
     _longitude = r?.longitude;
@@ -122,8 +124,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
           .eq('resto_id', restoId)
           .maybeSingle();
       if (!mounted || row == null) return;
-      setState(() =>
-          _gatewayAccountCtrl.text = row['account_id'] as String? ?? '');
+      setState(
+          () => _gatewayAccountCtrl.text = row['account_id'] as String? ?? '');
     } catch (_) {
       // Tabelnya belum dimigrasi. Sisa formulirnya tetap harus jalan.
     }
@@ -233,8 +235,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
         _locating = false;
       });
       toast.show(address == null
-              ? 'Lokasi tersimpan. Alamatnya silakan diisi manual.'
-              : 'Lokasi & alamat terisi. Silakan lengkapi detailnya.');
+          ? 'Lokasi tersimpan. Alamatnya silakan diisi manual.'
+          : 'Lokasi & alamat terisi. Silakan lengkapi detailnya.');
     } catch (e) {
       if (!mounted) return;
       setState(() => _locating = false);
@@ -251,6 +253,9 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
     final ctrl = TextEditingController();
     final result = await showDialog<String>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Tempel Koordinat'),
@@ -266,7 +271,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
             TextField(
               controller: ctrl,
               autofocus: true,
-              decoration: const InputDecoration(isDense: true, hintText: 'lat, lng'),
+              decoration:
+                  const InputDecoration(isDense: true, hintText: 'lat, lng'),
               maxLines: 2,
             ),
           ],
@@ -295,7 +301,9 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
     });
 
     final address = await addressOf(point.latitude, point.longitude);
-    if (!mounted || address == null || _addressCtrl.text.trim().isNotEmpty) return;
+    if (!mounted || address == null || _addressCtrl.text.trim().isNotEmpty) {
+      return;
+    }
     setState(() => _addressCtrl.text = address);
   }
 
@@ -312,6 +320,9 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
     }
     final lanjut = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         title: const Text('Nonaktifkan merchant?'),
         content: Text(
@@ -342,7 +353,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
         final existing = await _repo.getOnce(id);
         if (existing != null) {
           if (!mounted) return;
-          showAppToast(context, 'ID "$id" sudah dipakai merchant lain, pakai ID lain.');
+          showAppToast(
+              context, 'ID "$id" sudah dipakai merchant lain, pakai ID lain.');
           setState(() => _saving = false);
           return;
         }
@@ -361,8 +373,10 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
         address: _addressCtrl.text.trim(),
         phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
         email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
-        ppnPercent: double.tryParse(_ppnCtrl.text.trim().replaceAll(',', '.')) ?? 0,
-        servicePercent: double.tryParse(_serviceCtrl.text.trim().replaceAll(',', '.')) ?? 0,
+        ppnPercent:
+            double.tryParse(_ppnCtrl.text.trim().replaceAll(',', '.')) ?? 0,
+        servicePercent:
+            double.tryParse(_serviceCtrl.text.trim().replaceAll(',', '.')) ?? 0,
         category: _category,
         latitude: _latitude,
         longitude: _longitude,
@@ -378,7 +392,11 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
       await _saveGatewayAccount(id);
 
       if (!mounted) return;
-      showAppToast(context, _isEditing ? 'Merchant "$id" diperbarui.' : 'Merchant "$id" berhasil dibuat.');
+      showAppToast(
+          context,
+          _isEditing
+              ? 'Merchant "$id" diperbarui.'
+              : 'Merchant "$id" berhasil dibuat.');
       if (_isEditing) {
         setState(() {
           _saving = false;
@@ -420,7 +438,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                 decoration: InputDecoration(
                   label: requiredLabel('Nama merchant'),
                   filled: !_editing,
-                  fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
+                  fillColor:
+                      _editing ? null : KaataTheme.disabledFillOf(context),
                 ),
                 inputFormatters: nameFormatters,
                 textCapitalization: TextCapitalization.words,
@@ -443,7 +462,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                 enabled: false,
                 decoration: InputDecoration(
                   labelText: 'ID merchant (dibuat otomatis)',
-                  helperText: 'Mengikuti nama merchant — dipakai internal, tidak bisa diubah',
+                  helperText:
+                      'Mengikuti nama merchant — dipakai internal, tidak bisa diubah',
                   filled: true,
                   fillColor: KaataTheme.disabledFillOf(context),
                 ),
@@ -462,7 +482,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                 decoration: InputDecoration(
                   label: requiredLabel('Alamat'),
                   filled: !_editing,
-                  fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
+                  fillColor:
+                      _editing ? null : KaataTheme.disabledFillOf(context),
                 ),
                 maxLines: 2,
               ),
@@ -480,7 +501,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                   helperText: 'Ditampilkan di struk, dan dipakai KaataGo '
                       'untuk menghubungi merchant',
                   filled: !_editing,
-                  fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
+                  fillColor:
+                      _editing ? null : KaataTheme.disabledFillOf(context),
                 ),
                 keyboardType: TextInputType.phone,
                 inputFormatters: phoneFormatters,
@@ -494,7 +516,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                   labelText: 'Email Merchant (opsional)',
                   helperText: 'Untuk mengirim tagihan langganan',
                   filled: !_editing,
-                  fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
+                  fillColor:
+                      _editing ? null : KaataTheme.disabledFillOf(context),
                 ),
                 keyboardType: TextInputType.emailAddress,
                 inputFormatters: emailFormatters,
@@ -506,12 +529,14 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                 decoration: InputDecoration(
                   labelText: 'Kategori (opsional)',
                   filled: !_editing,
-                  fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
+                  fillColor:
+                      _editing ? null : KaataTheme.disabledFillOf(context),
                 ),
                 items: kRestaurantCategories
                     .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                     .toList(),
-                onChanged: _editing ? (v) => setState(() => _category = v) : null,
+                onChanged:
+                    _editing ? (v) => setState(() => _category = v) : null,
               ),
               const SizedBox(height: 12),
               Row(
@@ -520,12 +545,15 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                     child: TextFormField(
                       controller: _ppnCtrl,
                       enabled: _editing,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
                       inputFormatters: rateFormatters,
                       decoration: InputDecoration(
                         labelText: 'PPN (%)',
                         filled: !_editing,
-                        fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
+                        fillColor: _editing
+                            ? null
+                            : KaataTheme.disabledFillOf(context),
                       ),
                       validator: (v) => validateRate(v, label: 'PPN'),
                     ),
@@ -535,12 +563,15 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                     child: TextFormField(
                       controller: _serviceCtrl,
                       enabled: _editing,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
                       inputFormatters: rateFormatters,
                       decoration: InputDecoration(
                         labelText: 'Service (%)',
                         filled: !_editing,
-                        fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
+                        fillColor: _editing
+                            ? null
+                            : KaataTheme.disabledFillOf(context),
                       ),
                       validator: (v) => validateRate(v, label: 'Biaya service'),
                     ),
@@ -551,7 +582,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
               Text(
                 'Harga menu ditampilkan sudah termasuk keduanya. Service hanya '
                 'dikenakan untuk Dine In.',
-                style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                style: TextStyle(
+                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
               ),
               const SizedBox(height: 20),
               RestoLocationField(
@@ -577,7 +609,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
               Text(
                 'Yang dimatikan tidak muncul sebagai pilihan saat checkout, '
                 'baik di kasir maupun di HP pelanggan.',
-                style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                style: TextStyle(
+                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -617,7 +650,9 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                       : 'Hilang dari daftar pelanggan, karyawannya tidak bisa masuk',
                   style: TextStyle(
                       fontSize: 11.5,
-                      color: _aktif ? KaataTheme.mutedOf(context) : Colors.red.shade400),
+                      color: _aktif
+                          ? KaataTheme.mutedOf(context)
+                          : Colors.red.shade400),
                 ),
                 value: _aktif,
                 onChanged: !_editing ? null : _ubahAktif,
@@ -629,7 +664,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                 decoration: InputDecoration(
                   labelText: 'ID Akun Xendit (opsional)',
                   filled: !_editing,
-                  fillColor: _editing ? null : KaataTheme.disabledFillOf(context),
+                  fillColor:
+                      _editing ? null : KaataTheme.disabledFillOf(context),
                   helperText: 'Sub-akun merchant ini di Xendit. Dana QRIS cair '
                       'langsung ke rekening yang terdaftar di sub-akun itu. '
                       'Kosongkan kalau belum dibuat.',
@@ -642,7 +678,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                 picked: _pickedLogo,
                 removed: _logoRemoved,
                 enabled: _editing,
-                onChanged: ({File? picked, bool removed = false}) => setState(() {
+                onChanged: ({File? picked, bool removed = false}) =>
+                    setState(() {
                   _pickedLogo = picked;
                   _logoRemoved = removed;
                 }),

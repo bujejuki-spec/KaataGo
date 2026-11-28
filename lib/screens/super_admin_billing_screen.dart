@@ -53,6 +53,7 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
     }
     return null;
   }
+
   Map<String, RestoBilling> _setelan = const {};
 
   /// Rekening KaataGo, untuk merchant yang ditagih lewat transfer.
@@ -127,6 +128,9 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
   Future<void> _atur(Restaurant resto) async {
     final hasil = await showDialog<RestoBilling>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _DialogSetelan(
         resto: resto,
         awal: _setelan[resto.id] ?? RestoBilling(restoId: resto.id),
@@ -148,6 +152,9 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
   Future<void> _aturPaket(Restaurant resto) async {
     final hasil = await showDialog<_PilihanPaket>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => _DialogPaket(resto: resto),
     );
     if (hasil == null || !mounted) return;
@@ -206,6 +213,9 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
     if (!terima) {
       alasan = await showDialog<String>(
         context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
         builder: (_) => const _DialogTolak(),
       );
       if (alasan == null) return;
@@ -255,8 +265,7 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
                       padding: const EdgeInsets.all(24),
                       child: Text('Gagal memuat: $_galat',
                           textAlign: TextAlign.center,
-                          style:
-                              TextStyle(color: KaataTheme.mutedOf(context))),
+                          style: TextStyle(color: KaataTheme.mutedOf(context))),
                     ),
                   )
                 : TabBarView(
@@ -313,11 +322,12 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
       ..sort((a, b) {
         // Yang punya tagihan menunggu diperiksa naik ke atas: itu
         // pekerjaan yang benar-benar menunggu seseorang.
-        int menunggu(String k) => hasil[k]!
-            .where((t) => t.status == InvoiceStatus.review)
-            .length;
+        int menunggu(String k) =>
+            hasil[k]!.where((t) => t.status == InvoiceStatus.review).length;
         final selisih = menunggu(b).compareTo(menunggu(a));
-        return selisih != 0 ? selisih : a.toLowerCase().compareTo(b.toLowerCase());
+        return selisih != 0
+            ? selisih
+            : a.toLowerCase().compareTo(b.toLowerCase());
       });
     return {for (final k in urut) k: hasil[k]!};
   }
@@ -340,61 +350,64 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
           else
             Expanded(
               child: RefreshIndicator(
-        onRefresh: _muat,
-        child: ResponsiveCenter(
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
-            itemCount: _restoTersaring.length,
-            itemBuilder: (_, i) {
-              final r = _restoTersaring[i];
-              final s = _setelan[r.id] ?? RestoBilling(restoId: r.id);
-              return Container(
-                margin: const EdgeInsets.only(bottom: 9),
-                decoration: BoxDecoration(
-                  color: KaataTheme.surfaceOf(context),
-                  borderRadius: BorderRadius.circular(13),
-                  border: Border.all(color: KaataTheme.borderOf(context)),
-                ),
-                child: ListTile(
-                  title: Text(r.name,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: Text(
-                    s.gratis || !s.active
-                        ? (s.active ? 'Gratis' : 'Langganan dimatikan')
-                        : '${_rupiah.format(s.monthlyPrice)} / bulan · '
-                            'tiap tanggal ${s.billingDay} · '
-                            'tenggang ${s.graceDays} hari · '
-                            '${s.tagihLewatTransfer ? 'Transfer' : 'VA'}',
-                    style: TextStyle(
-                        fontSize: 12, color: KaataTheme.mutedOf(context)),
+                onRefresh: _muat,
+                child: ResponsiveCenter(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
+                    itemCount: _restoTersaring.length,
+                    itemBuilder: (_, i) {
+                      final r = _restoTersaring[i];
+                      final s = _setelan[r.id] ?? RestoBilling(restoId: r.id);
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 9),
+                        decoration: BoxDecoration(
+                          color: KaataTheme.surfaceOf(context),
+                          borderRadius: BorderRadius.circular(13),
+                          border:
+                              Border.all(color: KaataTheme.borderOf(context)),
+                        ),
+                        child: ListTile(
+                          title: Text(r.name,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 14)),
+                          subtitle: Text(
+                            s.gratis || !s.active
+                                ? (s.active ? 'Gratis' : 'Langganan dimatikan')
+                                : '${_rupiah.format(s.monthlyPrice)} / bulan · '
+                                    'tiap tanggal ${s.billingDay} · '
+                                    'tenggang ${s.graceDays} hari · '
+                                    '${s.tagihLewatTransfer ? 'Transfer' : 'VA'}',
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: KaataTheme.mutedOf(context)),
+                          ),
+                          // Dua hal yang berbeda: harga dan tanggal tagihnya
+                          // (ketuk barisnya), dan paket berikut masa
+                          // percobaannya (tombol di kanan). Menggabungkannya
+                          // jadi satu dialog panjang membuat yang cuma ingin
+                          // memberi trial menggulir melewati enam kolom yang
+                          // tidak dia sentuh.
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _PenandaBaris(keadaan: _paket[r.id]),
+                              IconButton(
+                                icon: const Icon(
+                                    Icons.workspace_premium_outlined,
+                                    size: 19),
+                                tooltip: 'Paket & masa percobaan',
+                                onPressed: () => _aturPaket(r),
+                              ),
+                              const Icon(Icons.edit_outlined, size: 19),
+                            ],
+                          ),
+                          onTap: () => _atur(r),
+                        ),
+                      );
+                    },
                   ),
-                  // Dua hal yang berbeda: harga dan tanggal tagihnya
-                  // (ketuk barisnya), dan paket berikut masa
-                  // percobaannya (tombol di kanan). Menggabungkannya
-                  // jadi satu dialog panjang membuat yang cuma ingin
-                  // memberi trial menggulir melewati enam kolom yang
-                  // tidak dia sentuh.
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _PenandaBaris(keadaan: _paket[r.id]),
-                      IconButton(
-                        icon: const Icon(Icons.workspace_premium_outlined,
-                            size: 19),
-                        tooltip: 'Paket & masa percobaan',
-                        onPressed: () => _aturPaket(r),
-                      ),
-                      const Icon(Icons.edit_outlined, size: 19),
-                    ],
-                  ),
-                  onTap: () => _atur(r),
                 ),
-              );
-            },
-          ),
-        ),
-      ),
+              ),
             ),
         ],
       );
@@ -438,8 +451,8 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
                         // ada yang menunggu diperiksa — keduanya berarti
                         // isinya memang yang dicari orang.
                         awalTerbuka: _kataTagihan.isNotEmpty ||
-                            e.value.any(
-                                (t) => t.status == InvoiceStatus.review),
+                            e.value
+                                .any((t) => t.status == InvoiceStatus.review),
                         resto: _restoDari(e.value.first.restoId),
                         setelan: _setelan[e.value.first.restoId],
                         rekeningKaataGo: _rekeningKaataGo,
@@ -485,8 +498,7 @@ class _KelompokTagihan extends StatelessWidget {
   Widget build(BuildContext context) {
     final menunggu =
         tagihan.where((t) => t.status == InvoiceStatus.review).length;
-    final belum =
-        tagihan.where((t) => t.status == InvoiceStatus.unpaid).length;
+    final belum = tagihan.where((t) => t.status == InvoiceStatus.unpaid).length;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -686,8 +698,7 @@ class _KartuTagihanAdmin extends StatelessWidget {
                         fontWeight: FontWeight.bold, fontSize: 14)),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: warna.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(6),
@@ -750,6 +761,9 @@ class _KartuTagihanAdmin extends StatelessWidget {
             GestureDetector(
               onTap: () => showDialog<void>(
                 context: context,
+                // Dialognya dibuka di navigator yang SAMA dengan yang
+                // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+                useRootNavigator: false,
                 builder: (_) => Dialog(
                   child: InteractiveViewer(
                     child: Image.memory(base64Decode(invoice.proofBase64!)),
@@ -816,8 +830,8 @@ class _KartuTagihanAdmin extends StatelessWidget {
                     onPressed: onTerima,
                     icon: const Icon(Icons.check, size: 17),
                     label: const Text('Terima'),
-                    style: FilledButton.styleFrom(
-                        backgroundColor: Colors.green),
+                    style:
+                        FilledButton.styleFrom(backgroundColor: Colors.green),
                   ),
                 ),
                 const SizedBox(width: 9),
@@ -872,7 +886,6 @@ class _DialogSetelanState extends State<_DialogSetelan> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-
             // Tanggal 29–31 boleh dipilih, dan di bulan yang lebih
             // pendek jatuh di hari terakhirnya — 31 jadi 30 di April,
             // 28 di Februari biasa, 29 di Februari kabisat.
@@ -898,7 +911,8 @@ class _DialogSetelanState extends State<_DialogSetelan> {
                 for (var d = 1; d <= 31; d++)
                   DropdownMenuItem(
                     value: d,
-                    child: Text(d > 28 ? 'Tanggal $d (atau akhir bulan)'
+                    child: Text(d > 28
+                        ? 'Tanggal $d (atau akhir bulan)'
                         : 'Tanggal $d'),
                   ),
               ],
@@ -932,8 +946,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
                 helperMaxLines: 2,
               ),
               items: const [
-                DropdownMenuItem(
-                    value: 'va', child: Text('Virtual Account')),
+                DropdownMenuItem(value: 'va', child: Text('Virtual Account')),
                 DropdownMenuItem(
                     value: 'transfer', child: Text('Transfer Rekening')),
               ],
@@ -978,7 +991,8 @@ class _DialogSetelanState extends State<_DialogSetelan> {
               // dan yang membayar harga lama adalah merchant yang
               // nilainya kebetulan pernah diketik tangan di sini.
               billingDay: _tanggalTagih,
-              graceDays: (int.tryParse(_tenggang.text.trim()) ?? 1).clamp(0, 30),
+              graceDays:
+                  (int.tryParse(_tenggang.text.trim()) ?? 1).clamp(0, 30),
               active: _aktif,
               paymentMethod: _caraTagih,
             ),
@@ -1215,76 +1229,77 @@ class _DialogPaketState extends State<_DialogPaket> {
                             fontSize: 11.5, height: 1.4, color: muted),
                       ),
                     ] else ...[
-                    const SizedBox(height: 18),
-                    _Bagian(
-                      judul: 'Masa percobaan',
-                      keterangan:
-                          'Gratis sekian hari dengan akses paket yang dicoba. '
-                          'Dua hari sebelum habis, merchant diingatkan sendiri '
-                          'lewat aplikasinya.',
-                      anak: [
-                        _PilihPaketBaris(
-                          terpilih: _paketPercobaan,
-                          onPilih: (p) => setState(() => _paketPercobaan = p!),
-                          bolehKosong: false,
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            SizedBox(
-                              width: 90,
-                              child: TextField(
-                                controller: _hari,
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  labelText: 'Hari',
-                                  border: OutlineInputBorder(),
-                                  isDense: true,
-                                  contentPadding: EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 14),
+                      const SizedBox(height: 18),
+                      _Bagian(
+                        judul: 'Masa percobaan',
+                        keterangan:
+                            'Gratis sekian hari dengan akses paket yang dicoba. '
+                            'Dua hari sebelum habis, merchant diingatkan sendiri '
+                            'lewat aplikasinya.',
+                        anak: [
+                          _PilihPaketBaris(
+                            terpilih: _paketPercobaan,
+                            onPilih: (p) =>
+                                setState(() => _paketPercobaan = p!),
+                            bolehKosong: false,
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              SizedBox(
+                                width: 90,
+                                child: TextField(
+                                  controller: _hari,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Hari',
+                                    border: OutlineInputBorder(),
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 14),
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: FilledButton(
-                                style: FilledButton.styleFrom(
-                                    backgroundColor:
-                                        warnaPaket(_paketPercobaan)),
-                                onPressed: () {
-                                  final hari = int.tryParse(_hari.text) ?? 0;
-                                  if (hari < 1 || hari > 365) {
-                                    showAppToast(
-                                        context,
-                                        'Lama percobaannya antara 1 dan 365 '
-                                        'hari.',
-                                        isError: true);
-                                    return;
-                                  }
-                                  Navigator.pop(
-                                    context,
-                                    _PilihanPaket.percobaan(
-                                        hari, _paketPercobaan),
-                                  );
-                                },
-                                // Satu baris, tidak dipatahkan jadi
-                                // "Beri Percobaa / n" seperti dulu.
-                                child: const Text('Beri Percobaan',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: FilledButton(
+                                  style: FilledButton.styleFrom(
+                                      backgroundColor:
+                                          warnaPaket(_paketPercobaan)),
+                                  onPressed: () {
+                                    final hari = int.tryParse(_hari.text) ?? 0;
+                                    if (hari < 1 || hari > 365) {
+                                      showAppToast(
+                                          context,
+                                          'Lama percobaannya antara 1 dan 365 '
+                                          'hari.',
+                                          isError: true);
+                                      return;
+                                    }
+                                    Navigator.pop(
+                                      context,
+                                      _PilihanPaket.percobaan(
+                                          hari, _paketPercobaan),
+                                    );
+                                  },
+                                  // Satu baris, tidak dipatahkan jadi
+                                  // "Beri Percobaa / n" seperti dulu.
+                                  child: const Text('Beri Percobaan',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                        ],
+                      ),
+                      if (k?.dalamPercobaan == true) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          'Memberi percobaan lagi menimpa yang sedang berjalan.',
+                          style: TextStyle(fontSize: 11.5, color: muted),
                         ),
                       ],
-                    ),
-                    if (k?.dalamPercobaan == true) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        'Memberi percobaan lagi menimpa yang sedang berjalan.',
-                        style: TextStyle(fontSize: 11.5, color: muted),
-                      ),
-                    ],
                     ],
                   ],
                 ),
@@ -1412,8 +1427,7 @@ class _PilihPaketBaris extends StatelessWidget {
             child: _KotakPaket(
               paket: p,
               dipilih: terpilih == p,
-              onTap: () => onPilih(
-                  bolehKosong && terpilih == p ? null : p),
+              onTap: () => onPilih(bolehKosong && terpilih == p ? null : p),
             ),
           ),
         ],

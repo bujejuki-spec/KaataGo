@@ -33,8 +33,8 @@ class PaymentQrisStatisScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rp = NumberFormat.currency(
-        locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final rp =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
     return Scaffold(
       appBar: AppBar(title: const Text('QRIS Statis')),
@@ -111,6 +111,9 @@ class PaymentQrisStatisScreen extends StatelessWidget {
               onPressed: () async {
                 final batal = await showDialog<bool>(
                   context: context,
+                  // Dialognya dibuka di navigator yang SAMA dengan yang
+                  // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+                  useRootNavigator: false,
                   builder: (d) => AlertDialog(
                     title: const Text('Batalkan Pembayaran?'),
                     content: const Text(

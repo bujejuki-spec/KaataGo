@@ -51,8 +51,7 @@ class ProductBadgeChips extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 3),
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
               decoration: BoxDecoration(
                 color: kBadgeWarna[b],
                 borderRadius: BorderRadius.circular(5),
@@ -98,7 +97,8 @@ class ProductStatsLine extends StatelessWidget {
   final ProductStats? stats;
   final double fontSize;
 
-  const ProductStatsLine({super.key, required this.stats, this.fontSize = 10.5});
+  const ProductStatsLine(
+      {super.key, required this.stats, this.fontSize = 10.5});
 
   @override
   Widget build(BuildContext context) {

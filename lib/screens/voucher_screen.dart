@@ -48,11 +48,15 @@ class _VoucherScreenState extends State<VoucherScreen>
   /// Yang ditutup manual tetap di sini — ia bisa dibuka lagi, dan
   /// memindahkannya ke tab riwayat berarti menyembunyikan sesuatu yang
   /// masih bisa diubah.
-  List<Voucher> get _aktif =>
-      [for (final v in _items) if (!v.kedaluwarsa) v];
+  List<Voucher> get _aktif => [
+        for (final v in _items)
+          if (!v.kedaluwarsa) v
+      ];
 
-  List<Voucher> get _lampau =>
-      [for (final v in _items) if (v.kedaluwarsa) v];
+  List<Voucher> get _lampau => [
+        for (final v in _items)
+          if (v.kedaluwarsa) v
+      ];
 
   final _repo = VoucherRepository();
   final _restoRepo = RestaurantRepository();
@@ -105,6 +109,9 @@ class _VoucherScreenState extends State<VoucherScreen>
   Future<void> _hapus(Voucher v) async {
     final yakin = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (d) => AlertDialog(
         title: const Text('Hapus voucher ini?'),
         content: Text(
@@ -162,8 +169,7 @@ class _VoucherScreenState extends State<VoucherScreen>
 
   @override
   Widget build(BuildContext context) {
-    final menggantung =
-        _items.fold<int>(0, (s, v) => s + v.nilaiTertebus);
+    final menggantung = _items.fold<int>(0, (s, v) => s + v.nilaiTertebus);
 
     return Scaffold(
       backgroundColor: KaataTheme.backgroundOf(context),
@@ -212,73 +218,70 @@ class _VoucherScreenState extends State<VoucherScreen>
     required bool aktif,
   }) {
     return RefreshIndicator(
-                  onRefresh: _muat,
-                  child: ResponsiveCenter(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 88),
-                      children: [
-                        // Kartu ringkasannya hanya di tab yang berjalan:
-                        // yang menggantung selalu berasal dari voucher
-                        // yang belum hangus, jadi mengulangnya di tab
-                        // riwayat cuma menimbulkan pertanyaan.
-                        if (aktif && _items.isNotEmpty) ...[
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(colors: [
-                                Color(0xFFF59E0B),
-                                Color(0xFFB45309),
-                              ]),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('Menggantung di tangan pelanggan',
-                                    style: TextStyle(
-                                        color: Colors.white70, fontSize: 12)),
-                                const SizedBox(height: 4),
-                                Text(_rupiah.format(menggantung),
-                                    style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.bold)),
-                                const SizedBox(height: 4),
-                                const Text(
-                                  'Sudah ditebus, belum dipakai. Kembali ke '
-                                  'saldo kalau sampai hangus.',
-                                  style: TextStyle(
-                                      color: Colors.white70, fontSize: 11.5),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                        ],
-                        if (items.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.all(30),
-                            child: Text(
-                              aktif
-                                  ? 'Belum ada voucher yang berjalan.'
-                                  : 'Belum ada voucher yang kedaluwarsa.',
-                              textAlign: TextAlign.center,
-                              style:
-                                  TextStyle(color: KaataTheme.mutedOf(context)),
-                            ),
-                          ),
-                        for (final v in items)
-                          _Kartu(
-                            voucher: v,
-                            resto: _resto,
-                            onToggle: () => _tutupBuka(v),
-                            onHapus: () => _hapus(v),
-                            onPenebus: () => _lihatPenebus(v),
-                          ),
-                      ],
+      onRefresh: _muat,
+      child: ResponsiveCenter(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 88),
+          children: [
+            // Kartu ringkasannya hanya di tab yang berjalan:
+            // yang menggantung selalu berasal dari voucher
+            // yang belum hangus, jadi mengulangnya di tab
+            // riwayat cuma menimbulkan pertanyaan.
+            if (aktif && _items.isNotEmpty) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [
+                    Color(0xFFF59E0B),
+                    Color(0xFFB45309),
+                  ]),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Menggantung di tangan pelanggan',
+                        style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Text(_rupiah.format(menggantung),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Sudah ditebus, belum dipakai. Kembali ke '
+                      'saldo kalau sampai hangus.',
+                      style: TextStyle(color: Colors.white70, fontSize: 11.5),
                     ),
-                  ),
-                );
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            if (items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(30),
+                child: Text(
+                  aktif
+                      ? 'Belum ada voucher yang berjalan.'
+                      : 'Belum ada voucher yang kedaluwarsa.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: KaataTheme.mutedOf(context)),
+                ),
+              ),
+            for (final v in items)
+              _Kartu(
+                voucher: v,
+                resto: _resto,
+                onToggle: () => _tutupBuka(v),
+                onHapus: () => _hapus(v),
+                onPenebus: () => _lihatPenebus(v),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -373,8 +376,7 @@ class _Kartu extends StatelessWidget {
           Text(
             '${_rupiah.format(voucher.amount)} × ${voucher.quantity} = '
             '${_rupiah.format(voucher.totalAmount)}',
-            style:
-                TextStyle(fontSize: 13, color: KaataTheme.brandOf(context)),
+            style: TextStyle(fontSize: 13, color: KaataTheme.brandOf(context)),
           ),
           const SizedBox(height: 3),
           Text(
@@ -400,8 +402,8 @@ class _Kartu extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 'Sisa yang tidak ditebus sudah kembali ke saldo.',
-                style: TextStyle(
-                    fontSize: 11, color: KaataTheme.mutedOf(context)),
+                style:
+                    TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context)),
               ),
             ),
           const SizedBox(height: 6),
@@ -611,8 +613,8 @@ class _FormBatchState extends State<_FormBatch> {
               Text(
                 'Dananya keluar dari saldo KaataGo saat diterbitkan, dan '
                 'kembali lagi kalau tidak ditebus sampai kedaluwarsa.',
-                style:
-                    TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                style: TextStyle(
+                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
               ),
               const SizedBox(height: 10),
               Row(
@@ -767,8 +769,8 @@ class _FormBatchState extends State<_FormBatch> {
                               ? null
                               : IconButton(
                                   icon: const Icon(Icons.close, size: 16),
-                                  onPressed: () => setState(
-                                      () => _cariResto.clear()),
+                                  onPressed: () =>
+                                      setState(() => _cariResto.clear()),
                                 ),
                           contentPadding:
                               const EdgeInsets.symmetric(horizontal: 10),
@@ -781,8 +783,7 @@ class _FormBatchState extends State<_FormBatch> {
                   ),
                   const SizedBox(width: 8),
                   TextButton(
-                    onPressed:
-                        _restoTampil.isEmpty ? null : _pilihSemuaTampil,
+                    onPressed: _restoTampil.isEmpty ? null : _pilihSemuaTampil,
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       minimumSize: const Size(0, 40),
@@ -820,8 +821,8 @@ class _FormBatchState extends State<_FormBatch> {
                       CheckboxListTile(
                         dense: true,
                         value: _sasaran.contains(r.id),
-                        title:
-                            Text(r.name, style: const TextStyle(fontSize: 13.5)),
+                        title: Text(r.name,
+                            style: const TextStyle(fontSize: 13.5)),
                         onChanged: (v) => setState(() {
                           if (v == true) {
                             _sasaran.add(r.id);
@@ -862,8 +863,8 @@ class _FormBatchState extends State<_FormBatch> {
               if (_banner == null)
                 OutlinedButton.icon(
                   onPressed: _pilihBanner,
-                  icon: const Icon(Icons.add_photo_alternate_outlined,
-                      size: 18),
+                  icon:
+                      const Icon(Icons.add_photo_alternate_outlined, size: 18),
                   label: const Text('Pilih Gambar'),
                   style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(48)),
@@ -924,8 +925,8 @@ class _FormBatchState extends State<_FormBatch> {
               Text(
                 'Setelah terbit, umumkan kodenya ke pelanggan lewat Kirim '
                 'Pengumuman supaya mereka bisa menebusnya.',
-                style:
-                    TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                style: TextStyle(
+                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
               ),
             ],
           ),
@@ -1058,8 +1059,7 @@ class _PenebusScreenState extends State<_PenebusScreen> {
                             children: [
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(c.customerLabel,
                                         style: const TextStyle(
@@ -1121,9 +1121,7 @@ class _Angka extends StatelessWidget {
             children: [
               Text(nilai,
                   style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: warna)),
+                      fontSize: 20, fontWeight: FontWeight.bold, color: warna)),
               const SizedBox(height: 2),
               Text(label,
                   style: TextStyle(

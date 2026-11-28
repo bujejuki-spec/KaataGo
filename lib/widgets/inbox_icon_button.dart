@@ -51,7 +51,8 @@ class _InboxIconButtonState extends State<InboxIconButton> {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: _unread > 0 ? 'Kotak Masuk ($_unread belum dibaca)' : 'Kotak Masuk',
+      tooltip:
+          _unread > 0 ? 'Kotak Masuk ($_unread belum dibaca)' : 'Kotak Masuk',
       onPressed: () async {
         await Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const InboxScreen()),

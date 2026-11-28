@@ -20,10 +20,12 @@ class RestaurantManageListScreen extends StatefulWidget {
   const RestaurantManageListScreen({super.key});
 
   @override
-  State<RestaurantManageListScreen> createState() => _RestaurantManageListScreenState();
+  State<RestaurantManageListScreen> createState() =>
+      _RestaurantManageListScreenState();
 }
 
-class _RestaurantManageListScreenState extends State<RestaurantManageListScreen> {
+class _RestaurantManageListScreenState
+    extends State<RestaurantManageListScreen> {
   final _repo = RestaurantRepository();
   List<Restaurant> _restaurants = [];
 
@@ -65,6 +67,9 @@ class _RestaurantManageListScreenState extends State<RestaurantManageListScreen>
   Future<void> _hapus(Restaurant resto) async {
     final yakin = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Hapus merchant?', style: TextStyle(fontSize: 17)),
@@ -129,7 +134,8 @@ class _RestaurantManageListScreenState extends State<RestaurantManageListScreen>
 
   Future<void> _edit(Restaurant resto) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => RestaurantCreateScreen(existing: resto)),
+      MaterialPageRoute(
+          builder: (_) => RestaurantCreateScreen(existing: resto)),
     );
     _load();
   }
@@ -169,153 +175,166 @@ class _RestaurantManageListScreenState extends State<RestaurantManageListScreen>
           : _restaurants.isEmpty
               ? const Center(child: Text('Belum ada merchant terdaftar.'))
               : Column(
-                children: [
-                  KotakCari(
-                    controller: _cariCtrl,
-                    petunjuk: 'Cari nama, alamat, atau kategori merchant',
-                    onUbah: (v) => setState(() => _cari = v),
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                  ),
-                  if (_tersaring.isEmpty)
-                    Expanded(
-                      child: Center(
-                        child: Text('Tidak ada merchant yang cocok dengan '
-                            '"$_cari".'),
-                      ),
-                    )
-                  else
-                  Expanded(
-                  child: RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, kFabSafeBottom),
-                    itemCount: _tersaring.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (context, i) {
-                      final resto = _tersaring[i];
-                      return Card(
-                        clipBehavior: Clip.antiAlias,
-                        child: ListTile(
-                          leading: RestoLogoAvatar(
-                            logoBase64: resto.logoBase64,
-                            active: resto.active,
-                          ),
-                          title: Text(resto.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                          // Kontaknya tidak ditulis di sini.
-                          //
-                          // Yang dicari orang di daftar ini adalah
-                          // merchantnya, bukan nomornya — dan dua baris
-                          // tambahan berisi "belum diisi" membuat
-                          // daftarnya dua kali lebih panjang tanpa satu
-                          // pun keputusan yang jadi lebih mudah. Yang
-                          // benar-benar berguna cuma bisa-tidaknya
-                          // dihubungi, dan itu sudah dijawab ada
-                          // tidaknya ikon WhatsApp di sebelah kanan.
-                          subtitle: Text(
-                            [
-                              if (resto.category != null) resto.category!,
-                              resto.address.isEmpty
-                                  ? 'Alamat belum diisi'
-                                  : resto.address,
-                              if (resto.isDeleted)
-                                'Dihapus'
-                              else if (!resto.active)
-                                'Nonaktif',
-                            ].join(' • '),
-                            style: resto.active && !resto.isDeleted
-                                ? null
-                                : TextStyle(color: Colors.red.shade400),
-                          ),
-                          // Semua tindakan berkumpul di satu tombol.
-                          //
-                          // Sebelumnya ada empat kontrol berjejer di tiap
-                          // baris — chat, saklar aktif, ubah, hapus — dan
-                          // pada nama merchant yang panjang keempatnya
-                          // berdesakan sampai teksnya terpotong. Yang
-                          // lebih berbahaya: saklar aktif dan tombol
-                          // hapus bersebelahan, dua tindakan yang
-                          // akibatnya jauh berbeda dalam jarak satu ibu
-                          // jari.
-                          trailing: resto.isDeleted
-                              ? TextButton.icon(
-                                  onPressed: () => _kembalikan(resto),
-                                  icon: const Icon(Icons.restore, size: 18),
-                                  label: const Text('Kembalikan'),
-                                )
-                              : PopupMenuButton<String>(
-                                  tooltip: 'Tindakan',
-                                  icon: const Icon(Icons.more_vert),
-                                  onSelected: (pilihan) {
-                                    switch (pilihan) {
-                                      case 'wa':
-                                        bukaWhatsApp(
-                                          context,
-                                          resto.phone,
-                                          pesan: 'Halo ${resto.name}, '
-                                              'saya dari KaataGo.',
-                                        );
-                                      case 'ubah':
-                                        _edit(resto);
-                                      case 'hapus':
-                                        _hapus(resto);
-                                    }
-                                  },
-                                  itemBuilder: (context) => [
-                                    // Hanya muncul kalau nomornya benar-
-                                    // benar bisa dihubungi. Tombol yang
-                                    // membuka WhatsApp lalu berhenti di
-                                    // "nomor tidak valid" terlihat
-                                    // seperti WhatsApp-nya yang rusak,
-                                    // bukan datanya yang kosong.
-                                    if (punyaWhatsApp(resto.phone))
-                                      const PopupMenuItem(
-                                        value: 'wa',
-                                        child: ListTile(
-                                          contentPadding: EdgeInsets.zero,
-                                          dense: true,
-                                          leading: Icon(Icons.chat_outlined,
-                                              color: Color(0xFF25D366)),
-                                          title: Text('Chat WhatsApp'),
-                                        ),
-                                      ),
-                                    // Aktif/nonaktif ada di dalam sini:
-                                    // mematikan merchant membuat
-                                    // karyawannya tidak bisa masuk dan
-                                    // pelanggannya tidak bisa memesan,
-                                    // dan itu bukan tindakan sekali
-                                    // sentuh dari daftar.
-                                    const PopupMenuItem(
-                                      value: 'ubah',
-                                      child: ListTile(
-                                        contentPadding: EdgeInsets.zero,
-                                        dense: true,
-                                        leading: Icon(Icons.edit_outlined),
-                                        title: Text('Ubah'),
-                                        subtitle: Text('Termasuk aktif/nonaktif',
-                                            style: TextStyle(fontSize: 11)),
-                                      ),
-                                    ),
-                                    const PopupMenuItem(
-                                      value: 'hapus',
-                                      child: ListTile(
-                                        contentPadding: EdgeInsets.zero,
-                                        dense: true,
-                                        leading: Icon(Icons.delete_outline,
-                                            color: Colors.red),
-                                        title: Text('Hapus',
-                                            style: TextStyle(color: Colors.red)),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                  children: [
+                    KotakCari(
+                      controller: _cariCtrl,
+                      petunjuk: 'Cari nama, alamat, atau kategori merchant',
+                      onUbah: (v) => setState(() => _cari = v),
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                    ),
+                    if (_tersaring.isEmpty)
+                      Expanded(
+                        child: Center(
+                          child: Text('Tidak ada merchant yang cocok dengan '
+                              '"$_cari".'),
                         ),
-                      );
-                    },
-                  ),
-                  ),
-                  ),
-                ],
-              ),
+                      )
+                    else
+                      Expanded(
+                        child: RefreshIndicator(
+                          onRefresh: _load,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(
+                                12, 12, 12, kFabSafeBottom),
+                            itemCount: _tersaring.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, i) {
+                              final resto = _tersaring[i];
+                              return Card(
+                                clipBehavior: Clip.antiAlias,
+                                child: ListTile(
+                                  leading: RestoLogoAvatar(
+                                    logoBase64: resto.logoBase64,
+                                    active: resto.active,
+                                  ),
+                                  title: Text(resto.name,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold)),
+                                  // Kontaknya tidak ditulis di sini.
+                                  //
+                                  // Yang dicari orang di daftar ini adalah
+                                  // merchantnya, bukan nomornya — dan dua baris
+                                  // tambahan berisi "belum diisi" membuat
+                                  // daftarnya dua kali lebih panjang tanpa satu
+                                  // pun keputusan yang jadi lebih mudah. Yang
+                                  // benar-benar berguna cuma bisa-tidaknya
+                                  // dihubungi, dan itu sudah dijawab ada
+                                  // tidaknya ikon WhatsApp di sebelah kanan.
+                                  subtitle: Text(
+                                    [
+                                      if (resto.category != null)
+                                        resto.category!,
+                                      resto.address.isEmpty
+                                          ? 'Alamat belum diisi'
+                                          : resto.address,
+                                      if (resto.isDeleted)
+                                        'Dihapus'
+                                      else if (!resto.active)
+                                        'Nonaktif',
+                                    ].join(' • '),
+                                    style: resto.active && !resto.isDeleted
+                                        ? null
+                                        : TextStyle(color: Colors.red.shade400),
+                                  ),
+                                  // Semua tindakan berkumpul di satu tombol.
+                                  //
+                                  // Sebelumnya ada empat kontrol berjejer di tiap
+                                  // baris — chat, saklar aktif, ubah, hapus — dan
+                                  // pada nama merchant yang panjang keempatnya
+                                  // berdesakan sampai teksnya terpotong. Yang
+                                  // lebih berbahaya: saklar aktif dan tombol
+                                  // hapus bersebelahan, dua tindakan yang
+                                  // akibatnya jauh berbeda dalam jarak satu ibu
+                                  // jari.
+                                  trailing: resto.isDeleted
+                                      ? TextButton.icon(
+                                          onPressed: () => _kembalikan(resto),
+                                          icon: const Icon(Icons.restore,
+                                              size: 18),
+                                          label: const Text('Kembalikan'),
+                                        )
+                                      : PopupMenuButton<String>(
+                                          tooltip: 'Tindakan',
+                                          icon: const Icon(Icons.more_vert),
+                                          onSelected: (pilihan) {
+                                            switch (pilihan) {
+                                              case 'wa':
+                                                bukaWhatsApp(
+                                                  context,
+                                                  resto.phone,
+                                                  pesan: 'Halo ${resto.name}, '
+                                                      'saya dari KaataGo.',
+                                                );
+                                              case 'ubah':
+                                                _edit(resto);
+                                              case 'hapus':
+                                                _hapus(resto);
+                                            }
+                                          },
+                                          itemBuilder: (context) => [
+                                            // Hanya muncul kalau nomornya benar-
+                                            // benar bisa dihubungi. Tombol yang
+                                            // membuka WhatsApp lalu berhenti di
+                                            // "nomor tidak valid" terlihat
+                                            // seperti WhatsApp-nya yang rusak,
+                                            // bukan datanya yang kosong.
+                                            if (punyaWhatsApp(resto.phone))
+                                              const PopupMenuItem(
+                                                value: 'wa',
+                                                child: ListTile(
+                                                  contentPadding:
+                                                      EdgeInsets.zero,
+                                                  dense: true,
+                                                  leading: Icon(
+                                                      Icons.chat_outlined,
+                                                      color: Color(0xFF25D366)),
+                                                  title: Text('Chat WhatsApp'),
+                                                ),
+                                              ),
+                                            // Aktif/nonaktif ada di dalam sini:
+                                            // mematikan merchant membuat
+                                            // karyawannya tidak bisa masuk dan
+                                            // pelanggannya tidak bisa memesan,
+                                            // dan itu bukan tindakan sekali
+                                            // sentuh dari daftar.
+                                            const PopupMenuItem(
+                                              value: 'ubah',
+                                              child: ListTile(
+                                                contentPadding: EdgeInsets.zero,
+                                                dense: true,
+                                                leading:
+                                                    Icon(Icons.edit_outlined),
+                                                title: Text('Ubah'),
+                                                subtitle: Text(
+                                                    'Termasuk aktif/nonaktif',
+                                                    style: TextStyle(
+                                                        fontSize: 11)),
+                                              ),
+                                            ),
+                                            const PopupMenuItem(
+                                              value: 'hapus',
+                                              child: ListTile(
+                                                contentPadding: EdgeInsets.zero,
+                                                dense: true,
+                                                leading: Icon(
+                                                    Icons.delete_outline,
+                                                    color: Colors.red),
+                                                title: Text('Hapus',
+                                                    style: TextStyle(
+                                                        color: Colors.red)),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
     );
   }
 

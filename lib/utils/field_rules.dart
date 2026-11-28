@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 
 const kNameMaxLength = 40;
 const kPhoneMaxLength = 15;
+
 /// 40, bukan 25.
 ///
 /// Batas lamanya menolak alamat yang benar-benar dipakai orang —
@@ -37,10 +38,13 @@ List<TextInputFormatter> get nameFormatters => [
     ];
 
 /// [label] dipakai di pesan galatnya, mis. "Nama resto".
-String? validateName(String? value, {required String label, bool required = true}) {
+String? validateName(String? value,
+    {required String label, bool required = true}) {
   final text = (value ?? '').trim();
   if (text.isEmpty) return required ? '$label wajib diisi' : null;
-  if (text.length > kNameMaxLength) return '$label maksimal $kNameMaxLength karakter';
+  if (text.length > kNameMaxLength) {
+    return '$label maksimal $kNameMaxLength karakter';
+  }
   if (!text.split('').every(_nameAllowed.hasMatch)) {
     return '$label hanya boleh huruf, angka, dan tanda baca biasa';
   }
@@ -57,11 +61,14 @@ List<TextInputFormatter> get phoneFormatters => [
       LengthLimitingTextInputFormatter(kPhoneMaxLength),
     ];
 
-String? validatePhone(String? value, {bool required = true, String label = 'Nomor HP'}) {
+String? validatePhone(String? value,
+    {bool required = true, String label = 'Nomor HP'}) {
   final text = (value ?? '').trim();
   if (text.isEmpty) return required ? '$label wajib diisi' : null;
   if (!RegExp(r'^\d+$').hasMatch(text)) return '$label hanya boleh angka';
-  if (text.length > kPhoneMaxLength) return '$label maksimal $kPhoneMaxLength angka';
+  if (text.length > kPhoneMaxLength) {
+    return '$label maksimal $kPhoneMaxLength angka';
+  }
   if (text.length < 8) return '$label terlalu pendek';
   return null;
 }
@@ -97,7 +104,9 @@ List<TextInputFormatter> get emailFormatters => [
 String? validateGmail(String? value, {bool required = true}) {
   final text = (value ?? '').trim().toLowerCase();
   if (text.isEmpty) return required ? 'Email wajib diisi' : null;
-  if (text.length > kEmailMaxLength) return 'Email maksimal $kEmailMaxLength karakter';
+  if (text.length > kEmailMaxLength) {
+    return 'Email maksimal $kEmailMaxLength karakter';
+  }
   if (!text.endsWith('@gmail.com')) return 'Harus alamat @gmail.com';
 
   final local = text.substring(0, text.length - '@gmail.com'.length);
@@ -160,7 +169,9 @@ List<TextInputFormatter> get accountNumberFormatters => [
 String? validateAccountNumber(String? value, {bool required = true}) {
   final text = (value ?? '').trim();
   if (text.isEmpty) return required ? 'Nomor rekening wajib diisi' : null;
-  if (!RegExp(r'^\d+$').hasMatch(text)) return 'Nomor rekening hanya boleh angka';
+  if (!RegExp(r'^\d+$').hasMatch(text)) {
+    return 'Nomor rekening hanya boleh angka';
+  }
   if (text.length > 20) return 'Nomor rekening maksimal 20 angka';
   return null;
 }

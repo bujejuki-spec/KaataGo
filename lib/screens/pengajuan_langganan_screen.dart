@@ -113,6 +113,9 @@ class _PengajuanLanggananScreenState extends State<PengajuanLanggananScreen> {
   Future<void> _setujui(PengajuanLangganan p) async {
     final yakin = await showDialog<bool>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (c) => AlertDialog(
         title: Text('Setujui ${p.namaResto}?'),
         content: Text(
@@ -137,6 +140,9 @@ class _PengajuanLanggananScreenState extends State<PengajuanLanggananScreen> {
   Future<void> _tolak(PengajuanLangganan p) async {
     final alasan = await showDialog<String>(
       context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
       builder: (_) => const _DialogTolak(),
     );
     if (alasan == null || !mounted) return;
@@ -206,8 +212,8 @@ class _PengajuanLanggananScreenState extends State<PengajuanLanggananScreen> {
             icon: const Icon(Icons.sell_outlined),
             tooltip: 'Harga Paket',
             onPressed: () async {
-              await Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const HargaPaketScreen()));
+              await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const HargaPaketScreen()));
               if (mounted) _muat();
             },
           ),
@@ -435,7 +441,8 @@ class _KartuState extends State<_Kartu> {
                     Text(p.namaResto,
                         style: const TextStyle(
                             fontSize: 15, fontWeight: FontWeight.bold)),
-                    Text('${p.restoId} · ${waktu.format(p.diajukanAt.toLocal())}',
+                    Text(
+                        '${p.restoId} · ${waktu.format(p.diajukanAt.toLocal())}',
                         style: TextStyle(fontSize: 11.5, color: muted)),
                   ],
                 ),
@@ -471,8 +478,8 @@ class _KartuState extends State<_Kartu> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text('Ditolak: ${p.alasanTolak}',
-                  style: const TextStyle(
-                      fontSize: 12, color: Color(0xFFB91C1C))),
+                  style:
+                      const TextStyle(fontSize: 12, color: Color(0xFFB91C1C))),
             ),
           const SizedBox(height: 12),
           // Buktinya ditampilkan, bukan cuma ditautkan. Yang memeriksa

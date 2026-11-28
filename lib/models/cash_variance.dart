@@ -66,8 +66,7 @@ class CashVariance {
   bool get dibayarTransfer => settleMethod == 'transfer';
 
   String get caraSelesai => switch (resolution) {
-        'dibayar' =>
-          dibayarTransfer ? 'Dibayar transfer' : 'Dibayar tunai',
+        'dibayar' => dibayarTransfer ? 'Dibayar transfer' : 'Dibayar tunai',
         'input_penjualan' => 'Penjualannya sudah diinput',
         'pendapatan' => 'Diakui pendapatan lain-lain',
         _ => 'Belum diselesaikan',

@@ -321,8 +321,9 @@ class BillingState {
         daysLeft: (map['days_left'] as num?)?.toInt(),
         amount: (map['amount'] as num?)?.toInt(),
         invoiceId: map['invoice_id'] as String?,
-        invoiceStatus:
-            map['invoice_status'] == null ? null : _statusOf(map['invoice_status']),
+        invoiceStatus: map['invoice_status'] == null
+            ? null
+            : _statusOf(map['invoice_status']),
         monthlyPrice: (map['monthly_price'] as num?)?.toInt() ?? 0,
         billingDay: (map['billing_day'] as num?)?.toInt() ?? 1,
         active: map['active'] == true,
@@ -331,7 +332,6 @@ class BillingState {
             : DateTime.parse(map['next_due_date'].toString()),
       );
 }
-
 
 /// Potongan harga langganan untuk resto tertentu.
 ///
