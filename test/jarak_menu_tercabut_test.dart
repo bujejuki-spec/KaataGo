@@ -93,7 +93,11 @@ void main() {
   // itu kembali.
   test('beranda Owner tidak menuliskan jaraknya sendiri', () {
     final s = File('lib/screens/owner_home_screen.dart').readAsStringSync();
-    expect(s, contains('tileBerjarak(context, ['));
+    // Argumennya boleh daftar harfiah maupun variabel: daftar
+    // kartunya sekarang diangkat jadi `kartu` supaya sidebar
+    // cangkang memakai yang sama persis. Yang dijaga di sini
+    // PENYERAHANNYA ke tileBerjarak, bukan bentuk argumennya.
+    expect(s, contains('tileBerjarak(context,'));
     expect(s, isNot(contains('const SizedBox(height: 12),')),
         reason: 'jaraknya harus disisipkan tileBerjarak, sesudah menu yang '
             'dicabut UAM dibuang');

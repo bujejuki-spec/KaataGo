@@ -468,19 +468,30 @@ void main() {
         final hub = baca('lib/screens/${peran}_home_screen.dart');
         final i = hub.indexOf("title: 'Status Pesanan'");
         expect(i, greaterThan(0), reason: peran);
-        // Dari pembuka kartunya sampai penutupnya, bukan jendela
-        // sejumlah karakter: panjang komentar di atas tiap kartu
-        // berbeda-beda, dan jendela tetap akan memotong kartu yang
-        // komentarnya panjang tepat sebelum bagian yang diperiksa.
-        // Nama kelasnya utuh: pola 'HubTile(' saja ikut cocok dengan
-        // EKOR 'BadgedHubTile(', jadi bloknya dimulai sesudah kata
-        // 'Badged' dan pemeriksaan di bawah selalu gagal.
-        final buka = hub.lastIndexOf(RegExp(r'\b\w*HubTile\('), i);
-        final tutup = hub.indexOf('\n                    ),', i);
-        expect(buka, greaterThan(0), reason: peran);
-        expect(tutup, greaterThan(i), reason: peran);
-        final blok = hub.substring(buka, tutup);
-        expect(blok, contains('BadgedHubTile'), reason: peran);
+        // Yang diperiksa NAMA KELAS kartunya, bukan isi sebuah blok.
+        //
+        // Dua jangkar sebelumnya sama-sama lulus karena alasan yang
+        // salah. Jendela 500 karakter memotong kartu yang komentarnya
+        // panjang. Lalu pola `\b\w*HubTile\(` ternyata hanya cocok
+        // dengan `BadgedHubTile(` — `HubMenuTile(` tidak memuat teks
+        // "HubTile(" sama sekali — jadi pembukanya selalu mendarat di
+        // BadgedHubTile terdekat sebelumnya, dan `contains('BadgedHubTile')`
+        // jadi tautologi yang lulus apa pun isi kartunya.
+        //
+        // Nama kelas pada baris pembuka tepat di atas judulnya tidak
+        // bisa ditipu begitu.
+        final kelas = RegExp(r'(\w+)\(\s*$', multiLine: true)
+            .allMatches(hub.substring(0, i))
+            .last
+            .group(1);
+        expect(kelas, 'BadgedHubTile', reason: peran);
+
+        // Dan penghitungnya memang milik kartu ini — dibatasi sampai
+        // baris pembuka widget berikutnya, bukan sejumlah karakter.
+        final sisa = hub.substring(i);
+        final berikutnya = RegExp(r'\n\s*\w+\(\s*\n').firstMatch(sisa);
+        final blok =
+            berikutnya == null ? sisa : sisa.substring(0, berikutnya.start);
         expect(blok, contains('countSedangDisiapkan'), reason: peran);
       }
     });

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/table_session_provider.dart';
 import '../utils/tautan_meja.dart';
+import '../widgets/cangkang_menu.dart';
 import 'admin_home_screen.dart';
 import 'chef_home_screen.dart';
 import 'customer_home_screen.dart';
@@ -133,7 +134,18 @@ class _RootScreenState extends State<RootScreen> {
     //
     // Super Admin sengaja di luar — dialah yang membuka kuncinya.
     final home = switch (auth) {
-      _ when auth.isOwner => const OwnerHomeScreen(),
+      // Owner dibungkus cangkang menu: rel ikon di layar lebar,
+      // drawer di ponsel, dan navigator bersarang supaya layar fitur
+      // muncul DI DALAM cangkang alih-alih menimpanya.
+      //
+      // Dipasang di sini, bukan di dalam OwnerHomeScreen: berandanya
+      // harus dibangun DI DALAM navigator bersarang itu, dan berandanya
+      // tidak bisa membungkus dirinya sendiri dari dalam.
+      _ when auth.isOwner => CangkangMenu(
+          namaOrang: auth.employeeName?.isNotEmpty == true ? auth.employeeName! : 'Owner',
+          labelPeran: 'Owner',
+          beranda: (_) => const OwnerHomeScreen(),
+        ),
       _ when auth.isAdmin => const AdminHomeScreen(),
       _ when auth.isKasir => const KasirHomeScreen(),
       _ when auth.isChef => const ChefHomeScreen(),

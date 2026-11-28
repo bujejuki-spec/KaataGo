@@ -41,7 +41,11 @@ void main() {
   /// hasil yang benar setelah disaring.
   test('beranda Owner menyerahkan jaraknya ke tileBerjarak', () {
     final isi = File('lib/screens/owner_home_screen.dart').readAsStringSync();
-    expect(isi, contains('tileBerjarak(context, ['));
+    // Argumennya boleh daftar harfiah maupun variabel: daftar
+    // kartunya sekarang diangkat jadi `kartu` supaya sidebar
+    // cangkang memakai yang sama persis. Yang dijaga di sini
+    // PENYERAHANNYA ke tileBerjarak, bukan bentuk argumennya.
+    expect(isi, contains('tileBerjarak(context,'));
     expect(isi, isNot(contains('const SizedBox(height: 12),')),
         reason: 'jarak yang ditulis tangan tertinggal saat menunya dicabut '
             'UAM — pakai tileBerjarak');

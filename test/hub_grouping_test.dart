@@ -75,7 +75,14 @@ void main() {
         // Kalau ia berada di dalam `tiles: () => [` sebuah kelompok,
         // kurung itu belum tertutup di titik ini.
         final buka = 'tiles: () => ['.allMatches(sebelum).length;
-        final tutup = RegExp(r'^ {18,20}\],$', multiLine: true)
+        // Rentang indentasinya lebar, dan sengaja.
+        //
+        // Dulu ia dipatok 18-20 spasi persis. Begitu daftar kartunya
+        // diangkat keluar jadi variabel, seluruh isinya ter-dedent dan
+        // penjaga ini melapor setiap menu sebagai tertumpuk — padahal
+        // tidak ada satu pun yang pindah. Indentasi bukan jangkar yang
+        // sah; yang dijaga penutupnya ada, bukan di kolom berapa.
+        final tutup = RegExp(r'^ {4,24}\],$', multiLine: true)
             .allMatches(sebelum)
             .length;
         expect(buka, lessThanOrEqualTo(tutup), reason: peran);
