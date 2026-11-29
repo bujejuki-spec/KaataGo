@@ -11,6 +11,7 @@ import '../screens/billing_screen.dart';
 import '../screens/pilih_paket_screen.dart';
 import '../theme.dart';
 import '../utils/logout_confirm.dart';
+import '../widgets/resto_switcher.dart';
 import '../widgets/responsive.dart';
 
 final _rupiah =
@@ -53,9 +54,31 @@ class _BillingGateState extends State<BillingGate> {
   KeadaanLangganan _langganan = const KeadaanLangganan();
   bool _sudahMemeriksa = false;
 
+  /// Merchant yang keadaannya sedang dipegang [_state].
+  ///
+  /// Tanpa ini, gerbangnya memeriksa sekali di initState dan tidak
+  /// pernah lagi: berpindah dari merchant yang terkunci ke merchant
+  /// yang lunas akan tetap menampilkan layar kunci milik merchant
+  /// sebelumnya — dan sebaliknya, merchant yang menunggak terbuka
+  /// lebar hanya karena yang dibuka pertama kali tadi lunas.
+  String? _restoDiperiksa;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _periksa());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final sekarang = context.watch<AuthProvider>().restoId;
+    if (sekarang == _restoDiperiksa) return;
+    // Keadaan lama dibuang dulu. Dibiarkan, layar kunci merchant
+    // sebelumnya tetap tergambar selama pemeriksaan berjalan.
+    _state = BillingState.tenang;
+    _langganan = const KeadaanLangganan();
+    _sudahMemeriksa = false;
     WidgetsBinding.instance.addPostFrameCallback((_) => _periksa());
   }
 
@@ -64,6 +87,7 @@ class _BillingGateState extends State<BillingGate> {
     final restoId = auth.restoId;
 
     // Super Admin tidak pernah terkunci — dialah yang membuka kuncinya.
+    _restoDiperiksa = restoId;
     if (restoId == null || auth.isSuperAdmin) {
       if (mounted) setState(() => _sudahMemeriksa = true);
       return;
@@ -231,6 +255,40 @@ class _PitaPengingat extends StatelessWidget {
 /// Dua tombol saja, dan keduanya harus ada: membuka tagihan supaya bisa
 /// membayar, dan keluar akun supaya perangkat yang dipinjam tidak
 /// tersangkut di layar ini.
+/// Jalan keluar dari layar yang terkunci, selain Keluar.
+///
+/// Yang memegang dua merchant dan salah satunya terkunci dulu
+/// terperangkap di sini: layar kunci menggantikan SELURUH layar, jadi
+/// tidak ada sidebar, tidak ada header, dan satu-satunya tombol yang
+/// tersisa adalah Keluar. Masuk lagi pun mendarat di merchant yang sama,
+/// karena pilihan terakhirnya tersimpan. Satu merchant yang belum
+/// dibayar menyandera merchant lain yang lunas.
+class _JalanKeluarMerchant extends StatelessWidget {
+  const _JalanKeluarMerchant();
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    if (!auth.hasMultipleRestos) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(
+        children: [
+          Text(
+            'Merchant lain yang kamu pegang tetap bisa dibuka.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+          ),
+          const SizedBox(height: 8),
+          // diAtasGradien: false — latarnya permukaan biasa di sini,
+          // dan putih-di-atas-putih berarti tidak terlihat sama sekali.
+          const RestoSwitcher(diAtasGradien: false),
+        ],
+      ),
+    );
+  }
+}
+
 class _LayarTerkunci extends StatelessWidget {
   final BillingState state;
   final String restoId;
@@ -316,7 +374,9 @@ class _LayarTerkunci extends StatelessWidget {
                     label: const Text('Lihat & Bayar Tagihan'),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 16),
+                const _JalanKeluarMerchant(),
+                const SizedBox(height: 6),
                 TextButton.icon(
                   onPressed: () async {
                     if (!await confirmLogout(context)) return;
@@ -510,6 +570,8 @@ class _LayarPilihPaket extends StatelessWidget {
                     child: const Text('Lihat pengajuanku'),
                   ),
                 ],
+                const SizedBox(height: 16),
+                const _JalanKeluarMerchant(),
                 const SizedBox(height: 6),
                 TextButton.icon(
                   icon: const Icon(Icons.logout, size: 16),

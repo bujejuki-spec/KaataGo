@@ -539,10 +539,18 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
           child: ListView(
             children: [
               for (final item in cart.items)
+                // Harga barang TANPA PPN, karena PPN-nya kini berdiri
+                // sebagai barisnya sendiri di rincian di bawah.
+                //
+                // Dibiarkan berisi harga ber-PPN, kolom angkanya tidak
+                // bisa dijumlahkan ke bawah: baris 22.200, Subtotal
+                // 20.000, dan tidak ada yang menjelaskan selisihnya.
+                // Dengan harga dasar, layar ini terbaca persis sama
+                // dengan struk yang akan dia pegang sesudahnya.
                 CartLineTile(
                   item: item,
-                  unitPrice: cart.menuSubtotalOf(item) ~/ item.quantity,
-                  lineTotal: cart.menuSubtotalOf(item),
+                  unitPrice: item.effectiveUnitPrice,
+                  lineTotal: item.subtotal,
                   currency: currency,
                   onIncrement: () => cart.incrementLine(item.lineId),
                   onDecrement: () => cart.decrementLine(item.lineId),
@@ -641,7 +649,6 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
                     const SizedBox(height: 16),
                     ChargeSummary(
                       charges: cart.chargesFor(_orderType),
-                      menuSubtotal: cart.total,
                       ppnPercent: _ppnPercent,
                       servicePercent: _servicePercent,
                       serviceApplies: isDineIn,

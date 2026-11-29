@@ -264,10 +264,10 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data,
           rule(),
           kv('Subtotal', currency.format(data.subtotal), soft: true),
           if ((data.serviceAmount ?? 0) > 0)
-            kv('Biaya Service', currency.format(data.serviceAmount!),
+            kv(data.serviceLabel, currency.format(data.serviceAmount!),
                 soft: true),
           if ((data.ppnAmount ?? 0) > 0)
-            kv('PPN', currency.format(data.ppnAmount!), soft: true),
+            kv(data.ppnLabel, currency.format(data.ppnAmount!), soft: true),
           kv('${data.itemCount} item', '', soft: true),
           pw.Padding(
             padding: const pw.EdgeInsets.symmetric(vertical: 7),

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../db/employee_repository.dart';
 import '../db/menu_access_repository.dart';
 import '../models/menu_access.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -358,6 +359,12 @@ class AuthProvider extends ChangeNotifier {
     restoId = await _restoreSelectedResto(found.restoIds);
     employeeName = found.name;
     await muatAksesMenu();
+    // Dicap setelah semua pintu lolos, bukan sebelumnya: upaya masuk
+    // yang ditolak bukan "terakhir masuk".
+    //
+    // Tidak ditunggu — mencatat jamnya tidak boleh menahan orangnya di
+    // layar pemuatan, dan kalau gagal pun tidak ada yang berubah.
+    EmployeeRepository().capMasuk(email);
     return true;
   }
 
@@ -421,8 +428,16 @@ class AuthProvider extends ChangeNotifier {
     final email = rawEmail.toLowerCase();
     try {
       debugPrint('[Auth] Checking employee rows for: $email');
-      final rows =
-          await _supabase.from('employees').select().eq('email', email);
+      // Baris yang sudah ditandai terhapus tidak ikut terbaca.
+      //
+      // Tanpa saringan ini, karyawan yang dihapus dari layar admin
+      // tetap bisa masuk — penghapusannya hanya menyembunyikannya dari
+      // yang menghapusnya.
+      final rows = await _supabase
+          .from('employees')
+          .select()
+          .eq('email', email)
+          .eq('is_delete', 0);
       debugPrint('[Auth] Rows: $rows');
       if (rows.isEmpty) return const _EmployeeLookup();
 

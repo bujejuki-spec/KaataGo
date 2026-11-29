@@ -98,3 +98,19 @@ String formatPercent(double value) {
   final trimmed = value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
   return '$trimmed%';
 }
+
+/// Label pungutan beserta persentasenya — "Biaya Service 5%".
+///
+/// Persentasenya DIHITUNG dari [jumlah] terhadap [dasar], bukan diambil
+/// dari setelan resto. Dipakai di tempat yang menampilkan transaksi yang
+/// sudah lewat — struk, detail pembayaran tertunda — di mana setelan
+/// restonya bisa sudah berubah sejak tagihan itu dibuat. Persen yang
+/// tidak cocok dengan angka di sebelahnya lebih buruk daripada tidak ada
+/// persen sama sekali.
+///
+/// Mengembalikan [nama] saja kalau persentasenya tidak bisa dihitung.
+String labelPungutan(String nama, int? jumlah, int dasar) {
+  if (jumlah == null || jumlah == 0 || dasar <= 0) return nama;
+  final persen = jumlah / dasar * 100;
+  return '$nama ${formatPercent(persen)}';
+}

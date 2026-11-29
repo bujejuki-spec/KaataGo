@@ -47,10 +47,10 @@ class ReceiptView extends StatelessWidget {
             _dashed(),
             _row('Subtotal', currency.format(data.subtotal), soft: true),
             if ((data.serviceAmount ?? 0) > 0)
-              _row('Biaya Service', currency.format(data.serviceAmount!),
+              _row(data.serviceLabel, currency.format(data.serviceAmount!),
                   soft: true),
             if ((data.ppnAmount ?? 0) > 0)
-              _row('PPN', currency.format(data.ppnAmount!), soft: true),
+              _row(data.ppnLabel, currency.format(data.ppnAmount!), soft: true),
             _row('${data.itemCount} item', '', soft: true),
             const Divider(height: 18, thickness: 1, color: _ink),
             Row(

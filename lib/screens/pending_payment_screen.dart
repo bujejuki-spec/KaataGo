@@ -6,6 +6,8 @@ import '../models/metode_bayar.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../utils/tax_calculator.dart' show labelPungutan;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -768,12 +770,24 @@ class _OrderDetailDialog extends StatelessWidget {
               ),
             ),
             const Divider(height: 20),
+            // Harga barang, service, dan PPN masing-masing barisnya
+            // sendiri — persis seperti di struk dan di layar checkout.
+            if ((order.serviceAmount ?? 0) > 0 || (order.ppnAmount ?? 0) > 0)
+              _row(context, 'Subtotal', currency.format(_dasar),
+                  soft: true),
             if ((order.serviceAmount ?? 0) > 0)
-              _row(context, 'Biaya Service',
+              _row(
+                  context,
+                  labelPungutan(
+                      'Biaya Service', order.serviceAmount, _dasar),
                   currency.format(order.serviceAmount!),
                   soft: true),
             if ((order.ppnAmount ?? 0) > 0)
-              _row(context, 'PPN', currency.format(order.ppnAmount!),
+              _row(
+                  context,
+                  labelPungutan('PPN', order.ppnAmount,
+                      _dasar + (order.serviceAmount ?? 0)),
+                  currency.format(order.ppnAmount!),
                   soft: true),
             const SizedBox(height: 4),
             _row(context, 'TOTAL', currency.format(order.total), bold: true),
@@ -790,6 +804,10 @@ class _OrderDetailDialog extends StatelessWidget {
       ),
     );
   }
+
+  /// Harga barang sebelum service dan PPN dilepas darinya.
+  int get _dasar =>
+      order.total - (order.serviceAmount ?? 0) - (order.ppnAmount ?? 0);
 
   Widget _row(BuildContext context, String label, String value,
       {bool bold = false, bool soft = false}) {

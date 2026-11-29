@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 import 'package:provider/provider.dart';
 
@@ -206,6 +207,27 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
     for (final x in milikDia) {
       await _employeeRepo.delete(x.id);
     }
+    if (!mounted) return;
+    // Barisnya hanya ditandai, jadi membatalkannya benar-benar
+    // mengembalikan orang yang sama — beserta sejak kapan dia bekerja
+    // dan kapan terakhir masuk. Tanpa tawaran ini, penandaannya tidak
+    // berguna bagi siapa pun yang salah tekan, karena tidak ada satu
+    // pun layar yang bisa membukanya lagi.
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${e.email} dihapus.'),
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(
+          label: 'Batalkan',
+          onPressed: () async {
+            for (final x in milikDia) {
+              await _employeeRepo.kembalikan(x.id);
+            }
+            if (mounted) _load();
+          },
+        ),
+      ),
+    );
     _load();
   }
 
@@ -377,6 +399,18 @@ class _EmployeeRow extends StatelessWidget {
     required this.onDelete,
   });
 
+  /// Satu baris riwayat: sejak kapan terdaftar, kapan terakhir masuk.
+  String _jejak(Employee e) {
+    final fmt = DateFormat('d MMM yyyy', 'id_ID');
+    final bagian = <String>[
+      if (e.createdDate != null) 'Terdaftar ${fmt.format(e.createdDate!)}',
+      e.lastLogin == null
+          ? 'belum pernah masuk'
+          : 'masuk terakhir ${fmt.format(e.lastLogin!)}',
+    ];
+    return bagian.join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final e = employee;
@@ -446,10 +480,24 @@ class _EmployeeRow extends StatelessWidget {
                           TextStyle(color: Colors.red.shade400, fontSize: 12)),
               ],
             ),
+            // Kapan terakhir masuk, kalau pernah.
+            //
+            // "Belum pernah masuk" adalah satu-satunya cara melihat
+            // email yang salah ketik sebelum orangnya mengeluh — akun
+            // yang didaftarkan ke alamat yang tidak dia punya terlihat
+            // persis sama dengan akun yang baik-baik saja.
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                _jejak(e),
+                style:
+                    TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context)),
+              ),
+            ),
           ],
         ),
       ),
-      isThreeLine: e.name.isNotEmpty,
+      isThreeLine: true,
       trailing: PopupMenuButton<String>(
         onSelected: (v) {
           if (v == 'edit') onEdit();
@@ -601,6 +649,34 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
     return null;
   }
 
+  /// Menerjemahkan galat simpan jadi kalimat yang bisa ditindaklanjuti.
+  ///
+  /// Yang muncul sebelum ini adalah PostgrestException mentah beserta
+  /// nama indeksnya — kalimat yang benar secara teknis dan tidak
+  /// memberi tahu siapa pun apa yang harus dilakukan. Penyebabnya
+  /// selalu satu: email itu sudah terdaftar di merchant yang sama,
+  /// entah di baris milik orang lain atau baris lama yang belum
+  /// terhapus.
+  String _pesanGagal(Object e) {
+    final teks = e.toString();
+    if (teks.contains('employees_email_resto_uidx') ||
+        teks.contains('23505')) {
+      final nama = [
+        for (final b in _baris)
+          if (b.restoId != null)
+            widget.restaurants
+                .where((r) => r.id == b.restoId)
+                .map((r) => r.name)
+                .firstOrNull
+      ].whereType<String>().join(', ');
+      return '${_emailCtrl.text.trim()} sudah terdaftar di '
+          '${nama.isEmpty ? 'merchant ini' : nama}. '
+          'Satu email hanya boleh punya satu baris per merchant — '
+          'buka karyawan yang sudah ada itu untuk mengubahnya.';
+    }
+    return 'Gagal menyimpan: $e';
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final galat = _periksa();
@@ -649,7 +725,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menyimpan: $e', isError: true);
+      showAppToast(context, _pesanGagal(e), isError: true);
       setState(() => _saving = false);
     }
   }

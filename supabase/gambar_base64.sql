@@ -46,6 +46,26 @@ alter table orders add column if not exists bukti_bayar_base64 text;
 
 alter table subscription_requests add column if not exists bukti_base64 text;
 
+-- Kolom lamanya berhenti wajib.
+--
+-- `bukti_url` dideklarasikan `not null` saat buktinya memang berupa
+-- jalur berkas. Sejak buktinya pindah ke `bukti_base64`, tidak ada lagi
+-- yang mengisinya — dan `ajukan_langganan` di bawah menulis ke kolom
+-- baru saja. Keharusan yang tertinggal itu membuat SETIAP pengajuan
+-- langganan ditolak basis data:
+--
+--   null value in column "bukti_url" of relation "subscription_requests"
+--   violates not-null constraint
+--
+-- Yang terlihat merchant cuma kalimat itu, di layar yang sedang ia
+-- pakai untuk membayar. Tidak ada yang menyebut langganan, dan tidak
+-- ada yang bisa ia lakukan sendiri.
+--
+-- Kewajiban buktinya sendiri TIDAK hilang: `ajukan_langganan` menolak
+-- pengajuan tanpa bukti sebelum menyentuh tabelnya, dan itu penolakan
+-- yang kalimatnya bisa dibaca orang.
+alter table subscription_requests alter column bukti_url drop not null;
+
 alter table attendance
   add column if not exists masuk_foto_base64 text,
   add column if not exists pulang_foto_base64 text,

@@ -1,3 +1,5 @@
+import '../utils/tax_calculator.dart' show labelPungutan;
+
 /// One printed line on a receipt.
 class ReceiptLine {
   final String name;
@@ -88,6 +90,23 @@ class ReceiptData {
   int get subtotal => total - (serviceAmount ?? 0) - (ppnAmount ?? 0);
 
   bool get hasCharges => (serviceAmount ?? 0) > 0 || (ppnAmount ?? 0) > 0;
+
+  /// Label baris service, dengan persentasenya — "Biaya Service 5%".
+  ///
+  /// Persentasenya DIHITUNG dari angka yang tercetak di struk ini,
+  /// bukan diambil dari setelan resto. Setelan bisa berubah besok;
+  /// struk ini memotret satu transaksi yang sudah lewat, dan persen
+  /// yang tidak cocok dengan angka di sebelahnya lebih buruk daripada
+  /// tidak ada persen sama sekali.
+  String get serviceLabel =>
+      labelPungutan('Biaya Service', serviceAmount, subtotal);
+
+  /// Label baris PPN. Dasarnya subtotal DITAMBAH service, karena itulah
+  /// yang dikenai PPN — dihitung dari subtotal saja, 11% akan tercetak
+  /// sebagai 11,55%.
+  String get ppnLabel =>
+      labelPungutan('PPN', ppnAmount, subtotal + (serviceAmount ?? 0));
+
 
   int? get changeDue => cashReceived == null ? null : cashReceived! - total;
 

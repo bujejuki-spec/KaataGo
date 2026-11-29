@@ -37,6 +37,32 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.16.0
+
+- **Rincian pajak di layar bayar dan di struk sekarang sama persis.**
+  Harga barang, Biaya Service, dan PPN berdiri sebagai barisnya
+  masing-masing, lengkap dengan persentasenya — di layar checkout, di
+  struk, dan di detail pembayaran tertunda. Sebelumnya struk merinci
+  PPN sebagai baris tersendiri sementara layar bayar melipatnya ke
+  dalam harga, jadi tidak satu pun angka di struk cocok dengan yang
+  baru saja disetujui pelanggan. **Totalnya tidak berubah sama
+  sekali** — yang berubah cuma cara membacanya. Baris menu di layar
+  bayar ikut memakai harga sebelum PPN supaya kolomnya bisa
+  dijumlahkan ke bawah
+- **Waiters yang memegang lebih dari satu merchant bisa berpindah
+  cabang**, lewat tombol merchant di atas antrean. Sebelumnya hanya
+  antrean cabang pertamanya yang pernah terlihat
+- **Merchant yang terkunci tidak lagi mengunci merchant lain.** Yang
+  memegang dua merchant dan salah satunya belum dibayar sekarang bisa
+  pindah ke merchant yang lunas langsung dari layar kuncinya — tidak
+  perlu keluar akun dulu
+- **Karyawan yang terhapus bisa dikembalikan.** Salah hapus cukup
+  dibatalkan lewat tombol yang muncul sesudahnya, lengkap dengan
+  seluruh riwayatnya. Daftar karyawan juga menyebut **sejak kapan
+  terdaftar dan kapan terakhir masuk** — cara paling cepat menemukan
+  email yang salah ketik sebelum orangnya mengeluh
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.13.5
 
 - **Status Pesanan kini menyebut nama pelanggannya**, berikut mejanya

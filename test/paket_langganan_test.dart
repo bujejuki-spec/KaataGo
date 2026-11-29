@@ -225,7 +225,8 @@ void main() {
         'Kasir / Input Pesanan',
         'Layar Pelanggan',
         'Pending Payment',
-        'Riwayat Kasir',
+        // Riwayat Kasir dan Pesanan Masuk sudah dilebur jadi satu.
+        'Riwayat Pesanan',
         'Shift Kasir',
         'Saldo & Pengeluaran',
         'Setor Saldo Cash',

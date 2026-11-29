@@ -5,19 +5,20 @@ import 'package:intl/intl.dart';
 
 import '../utils/tax_calculator.dart';
 
-/// The bill summary above the pay buttons: what the items came to, what
-/// service adds, and the final total.
+/// Rincian tagihan di atas tombol bayar: harga barang, service, PPN,
+/// lalu totalnya.
 ///
-/// Menu prices already carry PPN, so [menuSubtotal] is what the customer
-/// saw while ordering. Service is a per-bill Dine In charge, so it shows
-/// up here for the first time — together with the PPN charged on it,
-/// folded into the same line so the figures add up without needing a
-/// separate "PPN atas service" row nobody would understand.
+/// Ketiganya dipisah, SAMA PERSIS dengan rincian di struk.
+///
+/// Dulu service dan PPN atas service dilipat jadi satu baris, dan PPN
+/// barangnya tidak disebut sama sekali — hanya diakui lewat catatan
+/// "harga sudah termasuk PPN" di bawah total. Yang membayar lalu
+/// memegang struk yang merinci PPN-nya sebagai barisnya sendiri, dengan
+/// angka yang tidak ada di layar mana pun yang baru saja dia setujui.
+/// Dua cara membaca satu tagihan, dan dia tidak punya cara tahu
+/// keduanya menjumlah ke angka yang sama.
 class ChargeSummary extends StatelessWidget {
   final TaxBreakdown charges;
-
-  /// Sum of the menu prices as displayed (original + PPN).
-  final int menuSubtotal;
 
   final double ppnPercent;
   final double servicePercent;
@@ -27,7 +28,6 @@ class ChargeSummary extends StatelessWidget {
   const ChargeSummary({
     super.key,
     required this.charges,
-    required this.menuSubtotal,
     required this.ppnPercent,
     required this.servicePercent,
     required this.serviceApplies,
@@ -36,23 +36,35 @@ class ChargeSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Whatever the total exceeds the menu subtotal by is the service
-    // charge plus its own PPN — derived rather than summed so the rows
-    // can never fail to reconcile with the total.
-    final serviceLine = charges.total - menuSubtotal;
-    final showService = serviceApplies && serviceLine > 0;
+    // Diambil dari TaxBreakdown, yang menjamin base + service + ppn =
+    // total. Diturunkan dari selisih (seperti sebelumnya), barisnya
+    // ikut menyerap diskon dan tercetak sebagai service negatif.
+    final showService = serviceApplies && charges.service > 0;
+    final showPpn = charges.ppn > 0;
 
     return Column(
       children: [
-        if (showService) ...[
-          _row(context, 'Subtotal', currency.format(menuSubtotal), muted: true),
-          const SizedBox(height: 4),
-          _row(
-            context,
-            'Biaya Service ${formatPercent(servicePercent)}',
-            currency.format(serviceLine),
-            muted: true,
-          ),
+        if (showService || showPpn) ...[
+          _row(context, 'Subtotal', currency.format(charges.base),
+              muted: true),
+          if (showService) ...[
+            const SizedBox(height: 4),
+            _row(
+              context,
+              'Biaya Service ${formatPercent(servicePercent)}',
+              currency.format(charges.service),
+              muted: true,
+            ),
+          ],
+          if (showPpn) ...[
+            const SizedBox(height: 4),
+            _row(
+              context,
+              'PPN ${formatPercent(ppnPercent)}',
+              currency.format(charges.ppn),
+              muted: true,
+            ),
+          ],
           const Divider(height: 16),
         ],
         Row(
@@ -65,17 +77,10 @@ class ChargeSummary extends StatelessWidget {
             ),
           ],
         ),
-        if (menuPriceNote(ppnPercent) != null) ...[
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              menuPriceNote(ppnPercent)!,
-              style:
-                  TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-            ),
-          ),
-        ],
+        // Catatan "harga sudah termasuk PPN" sengaja tidak ada lagi di
+        // sini. PPN-nya sudah berdiri sebagai barisnya sendiri di atas;
+        // mengatakannya sudah termasuk DAN menagihkannya terpisah
+        // adalah dua pernyataan yang bertentangan dalam satu kotak.
       ],
     );
   }

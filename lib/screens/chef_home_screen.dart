@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import '../db/order_repository.dart';
 import '../models/customer_order.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/resto_switcher.dart';
 import '../utils/id_time.dart';
 import '../widgets/inbox_icon_button.dart';
 import '../widgets/kitchen_checklist_dialog.dart';
@@ -149,7 +150,21 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
               ),
           ],
         ),
-        body: StreamBuilder<List<CustomerOrder>>(
+        // Pemindah merchant, untuk yang memegang lebih dari satu.
+        //
+        // Finance dan HR sudah punya sejak lama; Waiters terlewat —
+        // dan yang bekerja di dua cabang tidak punya satu pun cara
+        // berpindah, jadi antrean cabang kedua tidak pernah terlihat
+        // olehnya sama sekali.
+        //
+        // Ditaruh sebagai bilah tipis di atas isinya, bukan ikon di
+        // AppBar: barisan aksinya sudah berisi empat ikon, dan pil
+        // bernama merchant di sampingnya meluber di layar HP.
+        body: Column(
+          children: [
+            const _BilahMerchant(),
+            Expanded(
+              child: StreamBuilder<List<CustomerOrder>>(
           stream: _repo.watchAktif(restoId),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -232,6 +247,9 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
               }).toList(),
             );
           },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -565,6 +583,32 @@ class _AwaitingPaymentNote extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Bilah tipis bernama merchant yang sedang dibuka, untuk Waiters yang
+/// memegang lebih dari satu.
+///
+/// Menghilang sepenuhnya bagi yang hanya punya satu — bilah yang
+/// menyebutkan satu-satunya pilihan cuma memakan tinggi layar yang
+/// dipakai membaca antrean.
+class _BilahMerchant extends StatelessWidget {
+  const _BilahMerchant();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!context.watch<AuthProvider>().hasMultipleRestos) {
+      return const SizedBox.shrink();
+    }
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        // diAtasGradien: false — latarnya permukaan biasa di sini, dan
+        // putih-di-atas-putih di tema terang berarti tidak terlihat.
+        child: RestoSwitcher(diAtasGradien: false),
       ),
     );
   }

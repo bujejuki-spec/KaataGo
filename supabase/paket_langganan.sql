@@ -203,13 +203,22 @@ as $$
     'Kasir / Input Pesanan',
     'Layar Pelanggan',
     'Pending Payment',
-    'Riwayat Kasir',
-    'Pesanan Masuk',
+    -- Riwayat Kasir dan Pesanan Masuk sudah dilebur jadi satu layar.
+    'Riwayat Pesanan',
     -- Shift kasir
     'Shift Kasir',
     -- Keuangan harian
     'Saldo & Pengeluaran',
     'Setor Saldo Cash',
+    -- Penerus ketiganya, sejak saldo merchant berdiri sendiri.
+    -- Ditinggalkan di luar, Basic kehilangan kemampuan yang sudah
+    -- dipakainya selama ini hanya karena menunya berganti nama.
+    'Total Saldo',
+    'Transfer Saldo Cash',
+    'Pengeluaran',
+    -- Setelan dasar: tanpa ini tidak ada cara mengganti tema atau
+    -- membaca versi aplikasinya.
+    'Pengaturan',
     -- Info merchant dan info pembayaran
     'Info Merchant',
     'Pengaturan Pembayaran',
@@ -276,8 +285,9 @@ immutable
 as $$
   select array[
     'Shift Kasir', 'Kasir / Input Pesanan', 'Layar Pelanggan',
-    'Pending Payment', 'Riwayat Kasir', 'Pesanan Masuk', 'Status Pesanan',
+    'Pending Payment', 'Riwayat Pesanan', 'Status Pesanan',
     'Laporan Penjualan', 'Pemasukan', 'Saldo & Pengeluaran',
+    'Total Saldo', 'Transfer Saldo Cash', 'Pengeluaran', 'Pengaturan',
     'Setor Saldo Cash', 'Terima Cash Pickup', 'Saldo Perusahaan',
     'Pembayaran dari KaataGo', 'Periksa Pembukuan', 'Tutup Buku',
     'Rekonsiliasi Bank', 'Mapping GL Account', 'Jurnal GL',
