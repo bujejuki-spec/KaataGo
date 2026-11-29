@@ -34,18 +34,42 @@ void main() {
     expect(layar, isNot(contains('final String restoName;')));
   });
 
-  test('formulir menyebut seluruh merchantnya saat mengedit', () {
-    expect(layar, contains('final List<String> merchantLain;'));
-    expect(layar, contains('widget.merchantLain.length > 1'));
-    expect(layar, contains("'Bekerja di \${widget.merchantLain.length} merchant'"));
+  test('formulir menyunting SELURUH penempatan, bukan satu', () {
+    // Formulir yang hanya menampilkan satu memaksa orang membukanya
+    // sekali per merchant — tanpa pernah menunjukkan bahwa penempatan
+    // lainnya ada.
+    expect(layar, contains('final List<Employee> penempatan;'));
+    expect(layar, contains('late List<_Penempatan> _baris;'));
+    expect(layar, contains("Text('Penempatan (\${_baris.length})'"));
   });
 
-  test('ganti merchant MENAMBAH penempatan, bukan memindahkan', () {
-    // Memperbarui baris lamanya akan mengeluarkan orang itu dari
-    // merchant tempat ia masih bekerja — tanpa diminta, dan tanpa
-    // terlihat sampai ada yang mencarinya di daftar merchant lama.
-    expect(layar, contains('final pindahMerchant ='));
-    expect(layar, contains("id: pindahMerchant ? '' : (lama?.id ?? '')"));
+  test('satu penempatan wajib, sisanya bisa dihapus', () {
+    // Orang tanpa penempatan sama sekali tidak bisa masuk ke mana pun,
+    // dan barisnya tinggal sebagai data yang tidak berguna.
+    expect(layar, contains('final bolehHapus = _baris.length > 1;'));
+    expect(layar, contains("'Minimal satu penempatan'"));
+  });
+
+  test('yang dihapus dari layar ikut dihapus dari basis data', () {
+    // Tanpa ini, menghapus sebuah baris cuma menghilangkannya dari
+    // layar — dan orangnya tetap terdaftar di merchant itu.
+    expect(layar, contains('late final Set<String> _idAwal;'));
+    expect(layar, contains('if (id.isNotEmpty && !tersisa.contains(id))'));
+  });
+
+  test('dua penempatan di merchant yang sama dicegah', () {
+    // Baris kembar yang tidak berarti apa-apa — dan yang menghapus
+    // salah satunya nanti akan mengira orangnya sudah keluar.
+    expect(layar, contains('List<Restaurant> _pilihanUntuk('));
+    expect(layar, contains('if (!dipakai.contains(r.id) || r.id == b.restoId) r'));
+  });
+
+  test('Hapus di daftar mencabut SELURUH penempatannya', () {
+    // Barisnya mewakili orang. Mencabut satu saja akan membuat orangnya
+    // tetap muncul sesudah "Hapus" ditekan, dan yang melihatnya menekan
+    // Hapus lagi.
+    expect(layar, contains('for (final x in milikDia) {'));
+    expect(layar, contains('akan dikeluarkan dari '));
   });
 
   test('sisi merchant tidak ikut dikumpulkan', () {

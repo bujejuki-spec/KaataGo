@@ -144,22 +144,38 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
       // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
       useRootNavigator: false,
       builder: (_) => _EmployeeFormDialog(
-        existing: existing,
+        // SELURUH penempatan milik email ini, bukan satu baris.
+        //
+        // Formulir yang hanya menampilkan satu memaksa orang
+        // membukanya sekali per merchant — tanpa pernah menunjukkan
+        // bahwa penempatan lainnya ada.
+        penempatan: existing == null
+            ? const []
+            : [
+                for (final e in _employees)
+                  if (e.email.toLowerCase() == existing.email.toLowerCase()) e
+              ],
         restaurants: _restaurants,
         bolehSuperAdmin: _semuaMerchant,
-        // Merchant lain tempat orang ini juga bekerja. Tanpa ini, yang
-        // mengedit satu penempatan tidak punya cara tahu ada
-        // penempatan lain — lalu mengubah perannya di sini dan
-        // mengira perannya berubah di mana-mana.
-        merchantLain: existing == null
-            ? const []
-            : (_merchantPerEmail[existing.email.toLowerCase()] ?? const []),
       ),
     );
     if (saved == true) _load();
   }
 
   Future<void> _delete(Employee e) async {
+    // Barisnya mewakili ORANG, bukan satu penempatan — jadi
+    // menghapusnya mencabut seluruh penempatannya.
+    //
+    // Mencabut satu saja akan membuat orangnya tetap muncul di daftar
+    // sesudah "Hapus" ditekan, dan yang melihatnya menekan Hapus lagi.
+    // Kalau yang dimaksud cuma satu merchant, tempatnya di formulir
+    // Edit — di sana tiap penempatan punya tombol hapusnya sendiri.
+    final milikDia = [
+      for (final x in _employees)
+        if (x.email.toLowerCase() == e.email.toLowerCase()) x
+    ];
+    final merchant = _merchantPerEmail[e.email.toLowerCase()] ?? const [];
+
     final confirm = await showDialog<bool>(
       context: context,
       // Dialognya dibuka di navigator yang SAMA dengan yang
@@ -167,7 +183,14 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
       useRootNavigator: false,
       builder: (_) => AlertDialog(
         title: const Text('Hapus karyawan?'),
-        content: Text('${e.email} akan kehilangan akses staff sepenuhnya.'),
+        content: Text(
+          milikDia.length > 1
+              ? '${e.email} akan dikeluarkan dari '
+                  '${milikDia.length} merchant sekaligus'
+                  '${merchant.isEmpty ? '' : ' (${merchant.join(', ')})'}.\n\n'
+                  'Untuk mencabut satu merchant saja, pakai Edit.'
+              : '${e.email} akan kehilangan akses staff sepenuhnya.',
+        ),
         actionsAlignment: MainAxisAlignment.center,
         actions: [
           DialogActions(
@@ -179,7 +202,9 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
       ),
     );
     if (confirm != true) return;
-    await _employeeRepo.delete(e.id);
+    for (final x in milikDia) {
+      await _employeeRepo.delete(x.id);
+    }
     _load();
   }
 
@@ -438,8 +463,33 @@ class _EmployeeRow extends StatelessWidget {
   }
 }
 
+/// Satu penempatan yang sedang disunting.
+///
+/// Bukan [Employee] langsung: baris yang belum tersimpan tidak punya
+/// id, dan yang dihapus harus tetap diingat id-nya sampai disimpan.
+class _Penempatan {
+  /// Kosong berarti penempatan baru yang belum pernah tersimpan.
+  final String id;
+  String? restoId;
+  String role;
+  bool active;
+
+  _Penempatan({
+    this.id = '',
+    this.restoId,
+    this.role = 'kasir',
+    this.active = true,
+  });
+}
+
 class _EmployeeFormDialog extends StatefulWidget {
-  final Employee? existing;
+  /// SELURUH penempatan milik satu email, bukan satu baris.
+  ///
+  /// Orang yang bekerja di tiga merchant punya tiga baris data, dan
+  /// formulir yang hanya menampilkan satu memaksa orang membukanya tiga
+  /// kali — tanpa pernah menunjukkan bahwa dua lainnya ada.
+  final List<Employee> penempatan;
+
   final List<Restaurant> restaurants;
 
   /// Hanya KaataGo Admin yang boleh mengangkat KaataGo Admin baru.
@@ -449,19 +499,10 @@ class _EmployeeFormDialog extends StatefulWidget {
   /// yang berhak memutuskan itu untuk merchant orang lain.
   final bool bolehSuperAdmin;
 
-  /// Seluruh merchant tempat email ini bekerja.
-  ///
-  /// Satu baris data berarti satu penempatan. Orang yang bekerja di dua
-  /// merchant punya dua baris, dan formulir ini mengubah SATU di
-  /// antaranya — yang tidak tahu itu akan mengira perubahannya berlaku
-  /// di keduanya.
-  final List<String> merchantLain;
-
   const _EmployeeFormDialog({
-    this.existing,
+    this.penempatan = const [],
     required this.restaurants,
     required this.bolehSuperAdmin,
-    this.merchantLain = const [],
   });
 
   @override
@@ -473,28 +514,53 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
   late final TextEditingController _emailCtrl;
   late final TextEditingController _nameCtrl;
   late final TextEditingController _nipCtrl;
-  late String _role;
-  String? _restoId;
-  late bool _active;
+
+  /// Penempatan yang sedang tampil di layar.
+  late List<_Penempatan> _baris;
+
+  /// Id penempatan yang ada SAAT DIBUKA.
+  ///
+  /// Yang hilang dari [_baris] saat disimpan adalah yang dihapus. Tanpa
+  /// daftar ini, menghapus sebuah baris cuma menghilangkannya dari
+  /// layar — dan orangnya tetap terdaftar di merchant itu.
+  late final Set<String> _idAwal;
+
   final _repo = EmployeeRepository();
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    final e = widget.existing;
-    _emailCtrl = TextEditingController(text: e?.email ?? '');
-    _nameCtrl = TextEditingController(text: e?.name ?? '');
-    _nipCtrl = TextEditingController(text: e?.nip ?? '');
-    _role = e?.role ?? 'kasir';
-    _restoId = e?.restoId;
-    // Satu merchant berarti tidak ada yang perlu dipilih. Dropdown
-    // berisi satu pilihan yang wajib diisi cuma satu ketukan tambahan
-    // yang jawabannya sudah pasti.
-    if (_restoId == null && widget.restaurants.length == 1) {
-      _restoId = widget.restaurants.first.id;
+    final ada = widget.penempatan;
+    final pertama = ada.isEmpty ? null : ada.first;
+
+    _emailCtrl = TextEditingController(text: pertama?.email ?? '');
+    _nameCtrl = TextEditingController(text: pertama?.name ?? '');
+    _nipCtrl = TextEditingController(text: pertama?.nip ?? '');
+    _idAwal = {for (final e in ada) e.id};
+
+    _baris = [
+      for (final e in ada)
+        _Penempatan(
+          id: e.id,
+          restoId: e.restoId,
+          role: e.role,
+          active: e.active,
+        ),
+    ];
+
+    if (_baris.isEmpty) {
+      // Satu merchant berarti tidak ada yang perlu dipilih. Dropdown
+      // berisi satu pilihan yang wajib diisi cuma satu ketukan tambahan
+      // yang jawabannya sudah pasti.
+      _baris = [
+        _Penempatan(
+          restoId: widget.restaurants.length == 1
+              ? widget.restaurants.first.id
+              : null,
+        ),
+      ];
     }
-    _active = e?.active ?? true;
   }
 
   @override
@@ -505,44 +571,72 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
     super.dispose();
   }
 
+  bool get _isEditing => widget.penempatan.isNotEmpty;
+
+  /// Merchant yang belum dipakai baris lain.
+  ///
+  /// Dua penempatan di merchant yang sama adalah baris kembar yang
+  /// tidak berarti apa-apa — dan yang menghapus salah satunya nanti
+  /// akan mengira orangnya sudah keluar.
+  List<Restaurant> _pilihanUntuk(_Penempatan b) {
+    final dipakai = {
+      for (final x in _baris)
+        if (x != b && x.restoId != null) x.restoId!,
+    };
+    return [
+      for (final r in widget.restaurants)
+        if (!dipakai.contains(r.id) || r.id == b.restoId) r,
+    ];
+  }
+
+  String? _periksa() {
+    if (_baris.isEmpty) return 'Minimal satu merchant.';
+    for (final b in _baris) {
+      if (b.role != 'super_admin' && b.restoId == null) {
+        return 'Pilih merchant untuk tiap penempatan.';
+      }
+    }
+    return null;
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    // super_admin isn't scoped to a resto — every other role requires one.
-    if (_role != 'super_admin' && _restoId == null) {
-      showAppToast(context, 'Pilih merchant untuk role ini.');
+    final galat = _periksa();
+    if (galat != null) {
+      showAppToast(context, galat);
       return;
     }
 
     setState(() => _saving = true);
     try {
-      // Mengganti merchant pada karyawan yang sudah ada berarti
-      // MENAMBAH penempatan, bukan memindahkannya.
-      //
-      // Satu baris data = satu penempatan. Memperbarui baris lamanya
-      // akan mengeluarkan orang itu dari merchant tempat ia masih
-      // bekerja — tanpa diminta, dan tanpa terlihat di mana pun sampai
-      // ada yang mencarinya di daftar merchant lama.
-      //
-      // Penempatan yang memang hendak dicabut dihapus lewat menu Hapus,
-      // yang menyebut satu baris dengan jelas.
-      final lama = widget.existing;
-      final pindahMerchant = lama != null &&
-          lama.restoId != null &&
-          _restoId != null &&
-          lama.restoId != _restoId;
+      final email = _emailCtrl.text.trim().toLowerCase();
+      final nama = _nameCtrl.text.trim();
+      final nip = _nipCtrl.text.trim().isEmpty ? null : _nipCtrl.text.trim();
 
-      await _repo.upsert(Employee(
-        // Baris yang sudah ada dikenali dari id-nya, jadi emailnya boleh
-        // ikut berubah tanpa membuat orang baru. Kosong berarti baris
-        // baru — termasuk saat menambahkan penempatan kedua.
-        id: pindahMerchant ? '' : (lama?.id ?? ''),
-        email: _emailCtrl.text.trim().toLowerCase(),
-        name: _nameCtrl.text.trim(),
-        nip: _nipCtrl.text.trim().isEmpty ? null : _nipCtrl.text.trim(),
-        role: _role,
-        restoId: _role == 'super_admin' ? null : _restoId,
-        active: _active,
-      ));
+      for (final b in _baris) {
+        await _repo.upsert(Employee(
+          // Kosong berarti baris baru — termasuk penempatan kedua yang
+          // baru ditambahkan di sini.
+          id: b.id,
+          email: email,
+          name: nama,
+          nip: nip,
+          role: b.role,
+          restoId: b.role == 'super_admin' ? null : b.restoId,
+          active: b.active,
+        ));
+      }
+
+      // Yang hilang dari layar dihapus dari basis data — sesudah yang
+      // lain tersimpan, supaya kegagalan di tengah jalan tidak
+      // menyisakan orang tanpa satu pun penempatan.
+      final tersisa = {for (final b in _baris) b.id};
+      for (final id in _idAwal) {
+        if (id.isNotEmpty && !tersisa.contains(id)) {
+          await _repo.delete(id);
+        }
+      }
+
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
@@ -554,63 +648,17 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isEditing = widget.existing != null;
+    final muted = KaataTheme.mutedOf(context);
+
     return AlertDialog(
-      title: Text(isEditing ? 'Edit Karyawan' : 'Tambah Karyawan'),
+      title: Text(_isEditing ? 'Edit Karyawan' : 'Tambah Karyawan'),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (widget.merchantLain.length > 1) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: KaataTheme.softFillOf(context),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Bekerja di ${widget.merchantLain.length} merchant',
-                          style: const TextStyle(
-                              fontSize: 12.5, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          for (final m in widget.merchantLain)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: KaataTheme.surfaceOf(context),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(m,
-                                  style: const TextStyle(fontSize: 11)),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Yang diubah di sini hanya penempatan di merchant '
-                        'yang dipilih di bawah. Memilih merchant lain lalu '
-                        'menyimpan akan MENAMBAH penempatan, bukan '
-                        'memindahkannya.',
-                        style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.4,
-                            color: KaataTheme.mutedOf(context)),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
               TextFormField(
                 controller: _nameCtrl,
                 decoration: InputDecoration(label: requiredLabel('Nama')),
@@ -631,7 +679,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                 controller: _emailCtrl,
                 decoration: InputDecoration(
                   label: requiredLabel('Email Gmail'),
-                  helperText: isEditing
+                  helperText: _isEditing
                       ? 'Mengubahnya juga mengubah akun yang bisa login'
                       : 'Harus @gmail.com — login aplikasi lewat Google',
                 ),
@@ -639,36 +687,32 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                 inputFormatters: emailFormatters,
                 validator: (v) => validateGmail(v),
               ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                value: _role,
-                decoration: InputDecoration(label: requiredLabel('Role')),
-                items: _roleLabels.entries
-                    .where(
-                        (e) => widget.bolehSuperAdmin || e.key != 'super_admin')
-                    .map((e) =>
-                        DropdownMenuItem(value: e.key, child: Text(e.value)))
-                    .toList(),
-                onChanged: (v) => setState(() => _role = v!),
+              const SizedBox(height: 18),
+
+              // ── Penempatan ───────────────────────────────────────
+              //
+              // Satu kartu per merchant, masing-masing dengan perannya
+              // sendiri: satu orang bisa Kasir di satu cabang dan Admin
+              // di cabang lain, dan datanya memang menyimpannya begitu.
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Penempatan (${_baris.length})',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13)),
+                  ),
+                  if (widget.restaurants.length > _baris.length)
+                    TextButton.icon(
+                      onPressed: _saving
+                          ? null
+                          : () => setState(() => _baris.add(_Penempatan())),
+                      icon: const Icon(Icons.add, size: 17),
+                      label: const Text('Tambah'),
+                    ),
+                ],
               ),
-              const SizedBox(height: 12),
-              if (_role != 'super_admin')
-                DropdownButtonFormField<String>(
-                  value: _restoId,
-                  decoration: InputDecoration(label: requiredLabel('Merchant')),
-                  items: widget.restaurants
-                      .map((r) =>
-                          DropdownMenuItem(value: r.id, child: Text(r.name)))
-                      .toList(),
-                  onChanged: (v) => setState(() => _restoId = v),
-                ),
               const SizedBox(height: 4),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Aktif'),
-                value: _active,
-                onChanged: (v) => setState(() => _active = v),
-              ),
+              for (final b in _baris) _kartuPenempatan(b, muted),
             ],
           ),
         ),
@@ -682,6 +726,88 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
           onCancel: () => Navigator.of(context).pop(false),
         ),
       ],
+    );
+  }
+
+  Widget _kartuPenempatan(_Penempatan b, Color muted) {
+    // Satu penempatan tidak bisa dihapus: orang tanpa penempatan sama
+    // sekali tidak bisa masuk ke mana pun, dan barisnya tinggal sebagai
+    // data yang tidak berguna bagi siapa pun. Yang memang hendak
+    // mengeluarkannya memakai Hapus di daftarnya.
+    final bolehHapus = _baris.length > 1;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: KaataTheme.softFillOf(context),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  value: b.role,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                      labelText: 'Role', isDense: true),
+                  items: _roleLabels.entries
+                      .where((e) =>
+                          widget.bolehSuperAdmin || e.key != 'super_admin')
+                      .map((e) =>
+                          DropdownMenuItem(value: e.key, child: Text(e.value)))
+                      .toList(),
+                  onChanged: _saving
+                      ? null
+                      : (v) => setState(() => b.role = v ?? b.role),
+                ),
+              ),
+              IconButton(
+                tooltip: bolehHapus
+                    ? 'Hapus penempatan ini'
+                    : 'Minimal satu penempatan',
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: bolehHapus && !_saving
+                    ? () => setState(() => _baris.remove(b))
+                    : null,
+              ),
+            ],
+          ),
+          if (b.role != 'super_admin') ...[
+            const SizedBox(height: 6),
+            DropdownButtonFormField<String>(
+              value: b.restoId,
+              isExpanded: true,
+              decoration:
+                  InputDecoration(label: requiredLabel('Merchant')),
+              items: _pilihanUntuk(b)
+                  .map((r) =>
+                      DropdownMenuItem(value: r.id, child: Text(r.name)))
+                  .toList(),
+              onChanged:
+                  _saving ? null : (v) => setState(() => b.restoId = v),
+            ),
+          ] else
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
+              child: Text(
+                'KaataGo Admin tidak terikat merchant mana pun.',
+                style: TextStyle(fontSize: 11.5, color: muted),
+              ),
+            ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text('Aktif', style: TextStyle(fontSize: 13)),
+            value: b.active,
+            onChanged:
+                _saving ? null : (v) => setState(() => b.active = v),
+          ),
+        ],
+      ),
     );
   }
 }
