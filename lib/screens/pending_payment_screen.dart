@@ -50,10 +50,64 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
   /// Metode yang dinyalakan merchant, berikut QR statisnya.
   MetodeBayarMerchant _metode = const MetodeBayarMerchant();
 
+  /// Alirannya dipegang di sini, BUKAN dibuat ulang tiap build.
+  ///
+  /// Sebelumnya `stream:` memanggil watchPendingCashPayments() langsung
+  /// di dalam build, jadi setiap setState — termasuk saat satu pesanan
+  /// dilunasi — membongkar langganannya lalu memasang yang baru. Kanal
+  /// yang terus dibongkar-pasang tidak pernah sempat menerima apa pun,
+  /// dan yang terlihat kasir: daftar yang hanya berubah kalau layarnya
+  /// ditinggalkan lalu dibuka lagi.
+  Stream<List<CustomerOrder>>? _aliran;
+
+  /// Detak penjaga, kalau alirannya tersendat.
+  ///
+  /// Realtime Supabase sudah beberapa kali terbukti tidak sampai di
+  /// aplikasi ini — layar QRIS pelanggan dan layar tagihan kasir
+  /// keduanya memasang penjaga yang sama. Di sini taruhannya lebih
+  /// besar: pesanan yang tidak muncul adalah pelanggan yang berdiri di
+  /// depan kasir sementara kasirnya tidak tahu ada yang harus ditagih.
+  ///
+  /// Yang ditanyakan cuma JUMLAHNYA, bukan seluruh daftarnya. Daftar
+  /// penuhnya menarik sampai tiga ratus baris; menanyakannya tiap
+  /// sepuluh detik sepanjang hari berarti membayar mahal untuk jawaban
+  /// yang hampir selalu "tidak ada yang berubah".
+  Timer? _detak;
+
+  /// Jumlah yang sedang tampil, untuk dibandingkan dengan detaknya.
+  int _jumlahTampil = -1;
+
   @override
   void initState() {
     super.initState();
     _muatMetodeBayar();
+    _detak = Timer.periodic(const Duration(seconds: 10), (_) => _periksa());
+  }
+
+  @override
+  void dispose() {
+    _detak?.cancel();
+    super.dispose();
+  }
+
+  /// Menanyakan jumlahnya; memuat ulang hanya kalau berbeda.
+  Future<void> _periksa() async {
+    if (!mounted) return;
+    final restoId = context.read<AuthProvider>().restoId;
+    if (restoId == null) return;
+    try {
+      final jumlah = await _repo.pendingCashPaymentCount(restoId);
+      if (!mounted || jumlah == _jumlahTampil) return;
+      // Langganan baru membawa potret awalnya sendiri — cara yang sama
+      // dengan yang selama ini dipakai orang tanpa sadar: meninggalkan
+      // layarnya lalu kembali.
+      setState(() {
+        _jumlahTampil = jumlah;
+        _aliran = _repo.watchPendingCashPayments(restoId);
+      });
+    } catch (_) {
+      // Sedang luring. Detak berikutnya sepuluh detik lagi.
+    }
   }
 
   Future<void> _muatMetodeBayar() async {
@@ -217,7 +271,7 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
         title: const Text('Pending Payment'),
       ),
       body: StreamBuilder<List<CustomerOrder>>(
-        stream: _repo.watchPendingCashPayments(restoId),
+        stream: _aliran ??= _repo.watchPendingCashPayments(restoId),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(
@@ -233,6 +287,15 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
           }
 
           final orders = snapshot.data!;
+          // Dicatat supaya detaknya tahu kapan ada yang berubah.
+          // Pasca-bingkai: ini dibaca saat menggambar, dan menulis
+          // keadaan di tengah gambar adalah cara paling mudah membuat
+          // bingkai berikutnya salah.
+          if (orders.length != _jumlahTampil) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _jumlahTampil = orders.length;
+            });
+          }
           if (orders.isEmpty) return const _EmptyState();
 
           return ResponsiveCenter(
