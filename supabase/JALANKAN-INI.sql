@@ -15633,13 +15633,22 @@ as $$
     'Kasir / Input Pesanan',
     'Layar Pelanggan',
     'Pending Payment',
-    'Riwayat Kasir',
-    'Pesanan Masuk',
+    -- Riwayat Kasir dan Pesanan Masuk sudah dilebur jadi satu layar.
+    'Riwayat Pesanan',
     -- Shift kasir
     'Shift Kasir',
     -- Keuangan harian
     'Saldo & Pengeluaran',
     'Setor Saldo Cash',
+    -- Penerus ketiganya, sejak saldo merchant berdiri sendiri.
+    -- Ditinggalkan di luar, Basic kehilangan kemampuan yang sudah
+    -- dipakainya selama ini hanya karena menunya berganti nama.
+    'Total Saldo',
+    'Transfer Saldo Cash',
+    'Pengeluaran',
+    -- Setelan dasar: tanpa ini tidak ada cara mengganti tema atau
+    -- membaca versi aplikasinya.
+    'Pengaturan',
     -- Info merchant dan info pembayaran
     'Info Merchant',
     'Pengaturan Pembayaran',
@@ -15706,8 +15715,9 @@ immutable
 as $$
   select array[
     'Shift Kasir', 'Kasir / Input Pesanan', 'Layar Pelanggan',
-    'Pending Payment', 'Riwayat Kasir', 'Pesanan Masuk', 'Status Pesanan',
+    'Pending Payment', 'Riwayat Pesanan', 'Status Pesanan',
     'Laporan Penjualan', 'Pemasukan', 'Saldo & Pengeluaran',
+    'Total Saldo', 'Transfer Saldo Cash', 'Pengeluaran', 'Pengaturan',
     'Setor Saldo Cash', 'Terima Cash Pickup', 'Saldo Perusahaan',
     'Pembayaran dari KaataGo', 'Periksa Pembukuan', 'Tutup Buku',
     'Rekonsiliasi Bank', 'Mapping GL Account', 'Jurnal GL',
@@ -18329,6 +18339,16 @@ as $fn$
 declare
   v_b record;
   v_hari integer;
+  -- Tanggal di dalam bulannya, sebagai ANGKA.
+  --
+  -- Variabel tersendiri, bukan menumpang v_sampai. Versi sebelumnya
+  -- menaruh angka hari ke dalam v_sampai yang bertipe date — Postgres
+  -- mencoba mengubah "10" jadi tanggal dan menolaknya dengan "invalid
+  -- input syntax for type date". Setiap merchant yang tanggal tagihnya
+  -- bukan tanggal 1 gagal berhenti berlangganan, dan pesannya tidak
+  -- menyebut-nyebut langganan sama sekali.
+  v_tgl integer;
+  v_bulan date;
   v_ini date := (now() at time zone 'Asia/Jakarta')::date;
   v_sampai date;
 begin
@@ -18365,20 +18385,21 @@ begin
   -- sehari.
   v_hari := coalesce(v_b.billing_day, 1);
 
-  v_sampai := least(
+  v_tgl := least(
     v_hari,
     extract(day from (date_trunc('month', v_ini)
                       + interval '1 month - 1 day'))::integer
   );
-  v_sampai := date_trunc('month', v_ini)::date + (v_sampai - 1);
+  v_sampai := date_trunc('month', v_ini)::date + (v_tgl - 1);
 
   if v_sampai <= v_ini then
-    v_sampai := date_trunc('month', v_ini) + interval '1 month';
-    v_sampai := v_sampai + (least(
+    v_bulan := (date_trunc('month', v_ini) + interval '1 month')::date;
+    v_tgl := least(
       v_hari,
-      extract(day from (date_trunc('month', v_sampai)
+      extract(day from (date_trunc('month', v_bulan)
                         + interval '1 month - 1 day'))::integer
-    ) - 1);
+    );
+    v_sampai := v_bulan + (v_tgl - 1);
   end if;
 
   update resto_billing
@@ -18719,7 +18740,8 @@ grant insert, update, delete on setelan_platform to authenticated;
 -- Setelan Platform, dan berkas migrasi tidak boleh menimpa pilihan
 -- orang hanya karena ia dijalankan ulang.
 --
--- Akibatnya, pindah domain perlu satu perintah terpisah:
+-- Akibatnya, saat pindah ke kaatago.app nanti, mengubah berkas ini
+-- TIDAK cukup. Perlu satu perintah terpisah:
 --
 --   update setelan_platform
 --   set nilai = 'https://kaatago.app/KaataGo-LandingPage/'
@@ -18728,7 +18750,7 @@ grant insert, update, delete on setelan_platform to authenticated;
 -- Atau diubah dari Superadmin → Setelan Platform, yang justru alasan
 -- nilai ini diparameterisasi sejak awal.
 insert into setelan_platform (kunci, nilai)
-values ('tautan_situs', 'https://kaatago.app/KaataGo-LandingPage/')
+values ('tautan_situs', 'https://bujejuki-spec.github.io/KaataGo-LandingPage/')
 on conflict (kunci) do nothing;
 
 commit;
@@ -18936,6 +18958,26 @@ begin;
 alter table orders add column if not exists bukti_bayar_base64 text;
 
 alter table subscription_requests add column if not exists bukti_base64 text;
+
+-- Kolom lamanya berhenti wajib.
+--
+-- `bukti_url` dideklarasikan `not null` saat buktinya memang berupa
+-- jalur berkas. Sejak buktinya pindah ke `bukti_base64`, tidak ada lagi
+-- yang mengisinya — dan `ajukan_langganan` di bawah menulis ke kolom
+-- baru saja. Keharusan yang tertinggal itu membuat SETIAP pengajuan
+-- langganan ditolak basis data:
+--
+--   null value in column "bukti_url" of relation "subscription_requests"
+--   violates not-null constraint
+--
+-- Yang terlihat merchant cuma kalimat itu, di layar yang sedang ia
+-- pakai untuk membayar. Tidak ada yang menyebut langganan, dan tidak
+-- ada yang bisa ia lakukan sendiri.
+--
+-- Kewajiban buktinya sendiri TIDAK hilang: `ajukan_langganan` menolak
+-- pengajuan tanpa bukti sebelum menyentuh tabelnya, dan itu penolakan
+-- yang kalimatnya bisa dibaca orang.
+alter table subscription_requests alter column bukti_url drop not null;
 
 alter table attendance
   add column if not exists masuk_foto_base64 text,

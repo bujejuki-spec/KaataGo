@@ -37,6 +37,25 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.17.0
+
+- **Harga menu kini ditampilkan tanpa PPN, dan PPN jadi barisnya
+  sendiri saat membayar.** Harga barang, Biaya Service, dan PPN berdiri
+  masing-masing lengkap dengan persentasenya — di kartu menu, keranjang,
+  layar bayar, layar pelanggan, dan struk. **Totalnya tidak berubah sama
+  sekali**; yang berubah cara membacanya. Sebelumnya PPN dilipat ke
+  dalam harga menu, jadi angka di kartu tidak pernah cocok dengan satu
+  baris pun di struknya
+- **Struk menulis cara bayar yang benar-benar dipakai.** Pesanan
+  pelanggan yang dibayar tunai di kasir dulu tetap tercetak QRIS di
+  struknya — sekarang mengikuti yang dipilih kasir saat menerima
+  pembayarannya
+- **Struk langsung terbuka begitu pembayaran diterima** di Pending
+  Payment, siap dicetak, tanpa perlu dicari lagi di Riwayat Pesanan
+- **Formulir karyawan bisa digulir.** Karyawan dengan banyak merchant
+  dulu membuat judul dan saklar Aktif terdorong ke luar layar
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.16.0
 
 - **Rincian pajak di layar bayar dan di struk sekarang sama persis.**

@@ -16,7 +16,6 @@ class ProductCategoryList extends StatefulWidget {
   final List<Product> products;
   final int Function(String productId) quantityOf;
   final void Function(Product product) onTapProduct;
-  final double ppnPercent;
 
   /// Diteruskan ke kartunya — mati untuk layar pelanggan.
   final bool showStock;
@@ -44,7 +43,6 @@ class ProductCategoryList extends StatefulWidget {
     required this.products,
     required this.quantityOf,
     required this.onTapProduct,
-    this.ppnPercent = 0,
     this.showStock = false,
     this.header,
     this.diskonProductIds = const {},
@@ -280,7 +278,6 @@ class _ProductCategoryListState extends State<ProductCategoryList> {
                     return ProductGridCard(
                       product: product,
                       quantityInCart: widget.quantityOf(product.id),
-                      ppnPercent: widget.ppnPercent,
                       showStock: widget.showStock,
                       sedangDiskon:
                           widget.diskonProductIds.contains(product.id),

@@ -513,7 +513,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       context: context,
       builder: (_) => QuantityDialog(
         product: product,
-        ppnPercent: cart.ppnPercent,
         stats: _meta.stats[product.id],
         sedangDiskon: _meta.diskonProductIds.contains(product.id),
         diskon: _meta.diskonUntuk(product.id),
@@ -543,7 +542,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         initialLevels: line.selectedLevels,
         initialToppings: line.selectedToppings,
         initialNotes: line.notes,
-        ppnPercent: cart.ppnPercent,
         editing: true,
         stats: _meta.stats[line.product.id],
         sedangDiskon: _meta.diskonProductIds.contains(line.product.id),
@@ -585,8 +583,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           return ProductLinesSheet(
             product: product,
             lines: lines,
-            unitPriceOf: (l) => cart.menuSubtotalOf(l) ~/ l.quantity,
-            lineTotalOf: cart.menuSubtotalOf,
+            unitPriceOf: (l) => l.effectiveUnitPrice,
+            lineTotalOf: (l) => l.subtotal,
             onIncrement: cart.incrementLine,
             onDecrement: cart.decrementLine,
             onDelete: cart.removeLine,
@@ -1036,7 +1034,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         return ProductCategoryList(
                           products: products,
                           quantityOf: cart.quantityOf,
-                          ppnPercent: cart.ppnPercent,
                           onTapProduct: (p) => _onTapProduct(context, cart, p),
                           diskonProductIds: _meta.diskonProductIds,
                           stats: _meta.stats,
@@ -1061,7 +1058,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 builder: (context, cart, _) {
                   return CartBottomBar(
                     itemCount: cart.itemCount,
-                    total: cart.total,
+                    total: cart.baseTotal,
                     actionLabel: 'Keranjang',
                     actionIcon: Icons.shopping_cart_outlined,
                     onPressed: cart.items.isEmpty

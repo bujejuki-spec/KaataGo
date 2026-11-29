@@ -697,6 +697,31 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
           ? [_Penempatan(id: _baris.isEmpty ? '' : _baris.first.id)]
           : _baris;
 
+      // Yang hilang dari layar dihapus LEBIH DULU, sebelum yang lain
+      // disimpan.
+      //
+      // Dulu urutannya terbalik, dengan alasan supaya kegagalan di
+      // tengah jalan tidak menyisakan orang tanpa satu pun penempatan.
+      // Tapi urutan itu memblokir hal yang paling wajar dilakukan di
+      // formulir ini: menukar merchant.
+      //
+      // Orang yang memegang Warung A dan Kopi B, lalu menghapus baris
+      // Kopi B dan mengubah baris Warung A jadi Kopi B — satu-satunya
+      // cara memindahkannya — akan ditolak sebagai duplikat, karena
+      // baris Kopi B yang mau dibuang masih memegang tempatnya saat
+      // baris Warung A diubah ke sana.
+      //
+      // Membuangnya duluan aman: penghapusannya cuma penanda
+      // (is_delete), barisnya tetap ada dan bisa dikembalikan, dan
+      // keunikan email+merchant hanya berlaku untuk baris yang hidup —
+      // jadi tempatnya langsung bebas.
+      final tersisa = {for (final b in disimpan) b.id};
+      for (final id in _idAwal) {
+        if (id.isNotEmpty && !tersisa.contains(id)) {
+          await _repo.delete(id);
+        }
+      }
+
       for (final b in disimpan) {
         await _repo.upsert(Employee(
           // Kosong berarti baris baru — termasuk merchant kedua yang
@@ -709,16 +734,6 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
           restoId: _role == 'super_admin' ? null : b.restoId,
           active: _active,
         ));
-      }
-
-      // Yang hilang dari layar dihapus dari basis data — sesudah yang
-      // lain tersimpan, supaya kegagalan di tengah jalan tidak
-      // menyisakan orang tanpa satu pun penempatan.
-      final tersisa = {for (final b in disimpan) b.id};
-      for (final id in _idAwal) {
-        if (id.isNotEmpty && !tersisa.contains(id)) {
-          await _repo.delete(id);
-        }
       }
 
       if (!mounted) return;
@@ -735,10 +750,30 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
     final muted = KaataTheme.mutedOf(context);
 
     return AlertDialog(
+      // Judul ikut digulir bersama isinya.
+      //
+      // SingleChildScrollView di dalam `content` saja tidak cukup:
+      // yang digulir hanya isinya, sementara dialognya sendiri tetap
+      // tumbuh melebihi layar begitu merchantnya ditambah beberapa
+      // baris. Judulnya lalu tertimpa kolom pertama, dan saklar Aktif
+      // di bawah terdorong keluar layar — ada, tapi tidak bisa dicapai
+      // siapa pun.
+      //
+      // Dengan scrollable, judul dan isinya duduk dalam satu penggulir
+      // yang dibatasi tinggi layar. Ikut menyelamatkan keadaan yang
+      // lebih sering terjadi: papan ketik terbuka dan memakan separuh
+      // layar saat orangnya mengetik nama.
+      scrollable: true,
       title: Text(_isEditing ? 'Edit Karyawan' : 'Tambah Karyawan'),
       content: Form(
         key: _formKey,
-        child: SingleChildScrollView(
+        child: SizedBox(
+          // Lebarnya dipatok supaya dialognya tidak melar mengikuti
+          // kolom terpanjang di layar tablet — tapi tidak pernah
+          // melebihi ruang yang benar-benar ada: dikurangi jarak tepi
+          // dialog (40 tiap sisi) dan jarak isinya (24 tiap sisi),
+          // supaya di ponsel sempit ia tidak meluber ke samping.
+          width: (MediaQuery.sizeOf(context).width - 128).clamp(240.0, 380.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -6,7 +6,6 @@ import 'foto_menu.dart';
 import '../models/product_badge.dart';
 import '../models/product_review.dart';
 import '../theme.dart';
-import '../utils/tax_calculator.dart';
 import 'product_badge_chips.dart';
 
 /// One product tile in the ordering grid — used by Kasir/Admin and
@@ -22,11 +21,6 @@ class ProductGridCard extends StatelessWidget {
   final Product product;
   final int quantityInCart;
   final VoidCallback? onTap;
-
-  /// Resto's PPN rate. Menu prices are shown inclusive of it, so this is
-  /// what turns the product's stored original price into the figure the
-  /// customer is quoted.
-  final double ppnPercent;
 
   /// Angka sisa stok ditampilkan atau tidak.
   ///
@@ -53,7 +47,6 @@ class ProductGridCard extends StatelessWidget {
     required this.product,
     required this.quantityInCart,
     required this.onTap,
-    this.ppnPercent = 0,
     this.showStock = false,
     this.sedangDiskon = false,
     this.stats,
@@ -231,9 +224,14 @@ class ProductGridCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              currency.format(menuPrice(product.price,
-                                  ppnPercent: ppnPercent,
-                                  ppnExempt: product.ppnExempt)),
+                              // Harga dasar, BELUM termasuk PPN.
+                              //
+                              // PPN-nya berdiri sebagai barisnya
+                              // sendiri di rincian saat membayar. Harga
+                              // menu yang sudah ber-PPN membuat angka
+                              // di kartu ini tidak pernah cocok dengan
+                              // satu baris pun di struknya.
+                              currency.format(product.price),
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,

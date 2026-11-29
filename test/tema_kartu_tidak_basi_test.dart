@@ -21,7 +21,6 @@ void main() {
             body: ProductCategoryList(
               products: produk,
               quantityOf: (_) => 0,
-              ppnPercent: 11,
               onTapProduct: (_) {},
             ),
           ),

@@ -14,12 +14,17 @@ void main() {
       File('supabase/layar_pelanggan_rincian_biaya.sql').readAsStringSync();
 
   group('rinciannya', () {
-    // PPN sudah menempel di harga tiap menu. Menyebutnya lagi sebagai
-    // baris tersendiri berarti menjumlahkannya dua kali di mata orang
-    // yang membacanya — jadi ia jadi catatan, bukan baris.
-    test('PPN tidak jadi baris tambahan', () {
-      const r = RincianBiaya(subtotal: 111000, ppn: 11000, ppnPercent: 11);
-      expect(r.adaBaris, isFalse);
+    // PPN kini BARIS, bukan catatan.
+    //
+    // Harga menunya sudah dasar di mana-mana — kartu menu, keranjang,
+    // layar bayar, struk — jadi PPN tidak menempel di mana pun lagi.
+    // Dikecualikan dari rincian, pesanan Take Away ber-PPN (tanpa
+    // service, tanpa diskon) sama sekali tidak menampilkan rincian, dan
+    // totalnya terbaca lebih besar daripada jumlah barisnya tanpa
+    // penjelasan apa pun.
+    test('PPN jadi barisnya sendiri', () {
+      const r = RincianBiaya(subtotal: 100000, ppn: 11000, ppnPercent: 11);
+      expect(r.adaBaris, isTrue);
       expect(r.kosong, isFalse);
     });
 
@@ -60,15 +65,25 @@ void main() {
     // Yang sebelum pajak tidak pernah dilihat pelanggan di mana pun.
     // Menaruhnya di baris "Subtotal" membuat tidak satu pun angka di
     // layar ini bisa dijumlahkan ke bawah.
-    test('subtotalnya harga menu, bukan nilai sebelum pajak', () {
-      expect(checkout, contains('subtotal: cart.total,'));
-      expect(checkout, isNot(contains('subtotal: biaya.base')));
+    test('subtotalnya harga barang saja, belum ber-PPN', () {
+      // Sama dengan baris pesanannya di layar yang sama, yang juga
+      // harga dasar — jadi kolom angkanya bisa dijumlahkan ke bawah.
+      expect(checkout, contains('subtotal: cart.baseTotal,'));
+      expect(checkout, isNot(contains('subtotal: cart.total,')));
+      expect(checkout, contains('total: i.subtotal,'));
     });
 
-    // Service membawa PPN-nya sendiri; barisan yang dijumlahkan maju
-    // meleset dari totalnya persis sebesar pajak itu.
-    test('baris service dihitung mundur dari totalnya', () {
-      expect(layar, contains('total + rincian.discount - subtotal'));
+    // Dulu baris service diturunkan dari selisih total dan subtotal,
+    // supaya ikut membawa PPN atas service yang tidak punya barisnya
+    // sendiri. Sekarang PPN punya barisnya, dan ketiganya datang apa
+    // adanya dari TaxBreakdown — yang menjamin base + service + ppn =
+    // total, jadi tidak ada yang perlu diturunkan dari selisih.
+    //
+    // Diturunkan dari selisih, barisnya ikut menyerap diskon dan
+    // tercetak sebagai service negatif.
+    test('baris service datang apa adanya, bukan dari selisih', () {
+      expect(layar, contains('final service = rincian.service;'));
+      expect(layar, isNot(contains('total + rincian.discount - subtotal')));
     });
   });
 

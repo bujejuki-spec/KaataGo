@@ -77,6 +77,13 @@ class DaftarRiwayatPesanan extends StatelessWidget {
   }
 }
 
+/// Separuh tinggi subjudul: ukuran huruf 12 × tinggi baris bawaan 1,2,
+/// ditambah 3 piksel jaraknya dari judul, lalu dibagi dua.
+///
+/// Diturunkan sebanyak ini, harganya duduk tepat di tengah blok dua
+/// barisnya — sejajar dengan panah di sebelahnya.
+const double _turunHarga = (12 * 1.2 + 3) / 2;
+
 class _KartuPesanan extends StatelessWidget {
   final CustomerOrder pesanan;
   final void Function(CustomerOrder)? onKetuk;
@@ -119,8 +126,24 @@ class _KartuPesanan extends StatelessWidget {
                     const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
               ),
             ),
-            Text(rp.format(pesanan.total),
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+            // Diturunkan setinggi separuh subjudulnya.
+            //
+            // Harganya duduk di dalam `title`, jadi ia rata dengan
+            // BARIS JUDUL saja — sementara yang terlihat orang adalah
+            // blok dua baris, judul berikut subjudulnya. Hasilnya
+            // harganya tampak terlalu tinggi, tidak sejajar dengan
+            // panah di sebelahnya yang memang terpusat ke seluruh
+            // kartu.
+            //
+            // Transform, bukan Padding: padding akan menambah tinggi
+            // barisnya, dan judul di sebelah kiri ikut turun mengejar
+            // tengah yang baru — persis yang sedang diperbaiki, cuma
+            // pindah ke sebelah.
+            Transform.translate(
+              offset: const Offset(0, _turunHarga),
+              child: Text(rp.format(pesanan.total),
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
           ],
         ),
         subtitle: Padding(

@@ -10,7 +10,6 @@ import 'foto_menu.dart';
 import '../models/product_badge.dart';
 import '../models/product_review.dart';
 import '../utils/deskripsi_diskon.dart';
-import '../utils/tax_calculator.dart';
 import 'dialog_actions.dart';
 import 'product_badge_chips.dart';
 
@@ -47,10 +46,6 @@ class QuantityDialog extends StatefulWidget {
   final List<String>? initialToppings;
   final String? initialNotes;
 
-  /// Resto's PPN rate — figures here must match the menu prices the
-  /// customer just tapped, which are shown inclusive of PPN.
-  final double ppnPercent;
-
   /// Menampilkan sisa stok. Mati untuk pelanggan — lihat
   /// [ProductGridCard.showStock].
   final bool showStock;
@@ -86,7 +81,6 @@ class QuantityDialog extends StatefulWidget {
     this.initialLevels,
     this.initialToppings,
     this.initialNotes,
-    this.ppnPercent = 0,
     this.editing = false,
     this.showStock = false,
     this.stats,
@@ -163,11 +157,13 @@ class _QuantityDialogState extends State<QuantityDialog> {
     });
   }
 
-  int _withPpn(int amount) => menuPrice(
-        amount,
-        ppnPercent: widget.ppnPercent,
-        ppnExempt: widget.product.ppnExempt,
-      );
+  /// Harga yang ditampilkan: dasar, belum termasuk PPN.
+  ///
+  /// Dulu ia menambahkan PPN supaya cocok dengan kartu menunya. Kartu
+  /// menunya kini menampilkan harga dasar, dan PPN berdiri sebagai
+  /// barisnya sendiri saat membayar — jadi di sini pun tidak ada yang
+  /// perlu ditambahkan.
+  int _hargaTampil(int amount) => amount;
 
   @override
   Widget build(BuildContext context) {
@@ -192,8 +188,8 @@ class _QuantityDialogState extends State<QuantityDialog> {
     // the grid card the customer tapped.
     // Rounded on the combined figure, exactly as the cart does it, so
     // the subtotal shown here can't be a rupiah off what gets added.
-    final unitPrice = _withPpn(widget.product.price + priceDelta);
-    final shownBase = _withPpn(widget.product.price);
+    final unitPrice = _hargaTampil(widget.product.price + priceDelta);
+    final shownBase = _hargaTampil(widget.product.price);
     final shownDelta = unitPrice - shownBase;
     final subtotal = unitPrice * _quantity;
 
@@ -347,7 +343,7 @@ class _QuantityDialogState extends State<QuantityDialog> {
                     FilterChip(
                       label: Text(t.price == 0
                           ? t.name
-                          : '${t.name} +${currency.format(_withPpn(t.price))}'),
+                          : '${t.name} +${currency.format(_hargaTampil(t.price))}'),
                       selected: _selectedToppings.contains(t.name),
                       // Yang sudah dipilih tetap bisa dilepas walau
                       // batasnya tercapai — kalau ikut mati, satu-satunya

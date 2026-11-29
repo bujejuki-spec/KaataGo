@@ -958,9 +958,17 @@ class _SellingPricePreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final currency =
         NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-    final selling =
-        menuPrice(basePrice, ppnPercent: ppnPercent, ppnExempt: ppnExempt);
-    final ppn = selling - basePrice;
+    // Yang dilihat pelanggan di menu adalah harga dasar ini apa adanya.
+    //
+    // PPN tidak lagi dilipat ke dalamnya: ia berdiri sebagai barisnya
+    // sendiri saat membayar. Jadi kotak ini menyebut harga menunya,
+    // lalu memberi tahu berapa PPN yang akan ditambahkan di atasnya —
+    // bukan menampilkan angka yang tidak akan pernah muncul di layar
+    // pelanggan mana pun.
+    final selling = basePrice;
+    final ppn =
+        menuPrice(basePrice, ppnPercent: ppnPercent, ppnExempt: ppnExempt) -
+            basePrice;
 
     final String note;
     if (ppnExempt) {
@@ -968,8 +976,8 @@ class _SellingPricePreview extends StatelessWidget {
     } else if (ppnPercent <= 0) {
       note = 'Merchant belum mengatur PPN';
     } else {
-      note =
-          'Termasuk PPN ${formatPercent(ppnPercent)} (${currency.format(ppn)})';
+      note = 'PPN ${formatPercent(ppnPercent)} (${currency.format(ppn)}) '
+          'ditambahkan saat checkout';
     }
 
     return Container(
@@ -987,7 +995,7 @@ class _SellingPricePreview extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'Harga Jual ke Customer',
+                'Harga di Menu',
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
               ),
               Text(

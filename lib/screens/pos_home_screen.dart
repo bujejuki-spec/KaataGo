@@ -109,7 +109,6 @@ class _PosHomeScreenState extends State<PosHomeScreen> {
       context: context,
       builder: (_) => QuantityDialog(
         product: product,
-        ppnPercent: cart.ppnPercent,
         showStock: true,
         stats: _meta.stats[product.id],
         sedangDiskon: _meta.diskonProductIds.contains(product.id),
@@ -138,7 +137,6 @@ class _PosHomeScreenState extends State<PosHomeScreen> {
         initialLevels: line.selectedLevels,
         initialToppings: line.selectedToppings,
         initialNotes: line.notes,
-        ppnPercent: cart.ppnPercent,
         editing: true,
         stats: _meta.stats[line.product.id],
         sedangDiskon: _meta.diskonProductIds.contains(line.product.id),
@@ -180,8 +178,8 @@ class _PosHomeScreenState extends State<PosHomeScreen> {
           return ProductLinesSheet(
             product: product,
             lines: lines,
-            unitPriceOf: (l) => cart.menuSubtotalOf(l) ~/ l.quantity,
-            lineTotalOf: cart.menuSubtotalOf,
+            unitPriceOf: (l) => l.effectiveUnitPrice,
+            lineTotalOf: (l) => l.subtotal,
             onIncrement: cart.incrementLine,
             onDecrement: cart.decrementLine,
             onDelete: cart.removeLine,
@@ -239,7 +237,6 @@ class _PosHomeScreenState extends State<PosHomeScreen> {
                 showStock: true,
                 products: products,
                 quantityOf: cart.quantityOf,
-                ppnPercent: cart.ppnPercent,
                 diskonProductIds: _meta.diskonProductIds,
                 stats: _meta.stats,
                 onTapProduct: (p) => _onTapProduct(context, p),
@@ -277,7 +274,7 @@ class _PosHomeScreenState extends State<PosHomeScreen> {
                   builder: (context, cart, _) {
                     return CartBottomBar(
                       itemCount: cart.itemCount,
-                      total: cart.total,
+                      total: cart.baseTotal,
                       actionLabel: 'Bayar',
                       actionIcon: Icons.point_of_sale_outlined,
                       onPressed: cart.items.isEmpty
@@ -354,8 +351,8 @@ class _CartPanel extends StatelessWidget {
                         final item = cart.items[index];
                         return CartLineTile(
                           item: item,
-                          unitPrice: cart.menuSubtotalOf(item) ~/ item.quantity,
-                          lineTotal: cart.menuSubtotalOf(item),
+                          unitPrice: item.effectiveUnitPrice,
+                          lineTotal: item.subtotal,
                           currency: currency,
                           onIncrement: () => cart.incrementLine(item.lineId),
                           onDecrement: () => cart.decrementLine(item.lineId),
@@ -376,7 +373,7 @@ class _CartPanel extends StatelessWidget {
                       Text('${cart.itemCount} item',
                           style: TextStyle(color: KaataTheme.mutedOf(context))),
                       Text(
-                        currency.format(cart.total),
+                        currency.format(cart.baseTotal),
                         style: const TextStyle(
                             fontSize: 19, fontWeight: FontWeight.bold),
                       ),

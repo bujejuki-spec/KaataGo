@@ -35,7 +35,6 @@ void main() {
         body: ProductCategoryList(
           products: menu(),
           quantityOf: (_) => 0,
-          ppnPercent: 11,
           onTapProduct: (_) {},
         ),
       ),
