@@ -61,6 +61,11 @@ hanya pengumumannya memakai kalimat umum.
   seluruh riwayatnya. Daftar karyawan juga menyebut **sejak kapan
   terdaftar dan kapan terakhir masuk** — cara paling cepat menemukan
   email yang salah ketik sebelum orangnya mengeluh
+- **Kotak masuk yang baru mendaftar dimulai dari kosong.** Pengumuman
+  yang terbit sebelum akunnya dibuat tidak lagi ikut masuk — versi yang
+  sudah lama terpasang, promo yang sudah lewat, dan gangguan yang sudah
+  selesai sebelum dia mengenal KaataGo. Akun yang sudah lama memakai
+  aplikasinya tetap melihat seluruh riwayatnya
 - Perbaikan bug dan penyempurnaan tampilan
 
 ## 3.13.5

@@ -5,6 +5,32 @@ import '../models/announcement.dart';
 class AnnouncementRepository {
   final _client = Supabase.instance.client;
 
+  /// Sejak kapan orang ini punya akun.
+  ///
+  /// Pengumuman yang terbit SEBELUM itu bukan miliknya. Yang baru
+  /// mendaftar hari ini tidak perlu membuka kotak masuk berisi puluhan
+  /// kabar tentang versi yang sudah lama terpasang, promo yang sudah
+  /// lewat, dan gangguan yang sudah selesai sebelum dia mengenal
+  /// aplikasi ini — kotak masuk yang isinya sudah basi sejak detik
+  /// pertama adalah kotak masuk yang tidak pernah dibuka lagi.
+  ///
+  /// Dibaca dari akunnya sendiri, bukan dari tabel mana pun: tidak ada
+  /// kolom yang perlu ditambahkan, dan tidak ada yang bisa terlewat
+  /// diisi.
+  ///
+  /// Null berarti tamu — tidak punya akun, jadi tidak ada yang
+  /// disaring. Menyembunyikan semuanya dari tamu akan mengosongkan
+  /// kotak masuk setiap pelanggan yang memang tidak login.
+  DateTime? get _sejakPunyaAkun {
+    final dibuat = _client.auth.currentUser?.createdAt;
+    if (dibuat == null) return null;
+    return DateTime.tryParse(dibuat)?.toUtc();
+  }
+
+  /// Menyaring pengumuman yang terbit sebelum akunnya ada.
+  List<Map<String, dynamic>> _sejakDaftar(List<Map<String, dynamic>> rows) =>
+      saringSejakDaftar(rows, _sejakPunyaAkun);
+
   /// Inbox seseorang: seluruh pengumuman yang belum dia hapus.
   ///
   /// Penghapusan dicatat per orang, bukan dengan membuang pengumumannya —
@@ -17,10 +43,10 @@ class AnnouncementRepository {
   /// resto_id-nya kosong, yang paling mudah terlewat kalau ditulis
   /// sebagai kondisi SQL.
   Future<List<Announcement>> inboxFor(String email, {String? restoId}) async {
-    final rows = await _client
+    final rows = _sejakDaftar(await _client
         .from('app_announcements')
         .select()
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false));
 
     final states =
         await _client.from('inbox_states').select().eq('email', email);
@@ -59,11 +85,11 @@ class AnnouncementRepository {
     String? email,
     required Set<String> restoIds,
   }) async {
-    final rows = await _client
+    final rows = _sejakDaftar(await _client
         .from('app_announcements')
         .select()
         .order('created_at', ascending: false)
-        .limit(100);
+        .limit(100));
 
     // Tamu tidak punya email, jadi tidak punya penanda sudah dibaca.
     // Bukan alasan untuk menyembunyikan pengumumannya — sebagian besar
@@ -125,7 +151,11 @@ class AnnouncementRepository {
         .not('version', 'is', null)
         .order('created_at', ascending: false)
         .limit(1);
-    return rows.isEmpty ? null : Announcement.fromMap(rows.first);
+    // Yang baru memasang aplikasinya hari ini sudah memegang versi
+    // terbaru — memberitahunya ada versi baru hanya membuatnya mencari
+    // pembaruan yang tidak ada.
+    final segar = _sejakDaftar(rows);
+    return segar.isEmpty ? null : Announcement.fromMap(segar.first);
   }
 
   Future<void> markRead(String email, String announcementId) async {
@@ -194,4 +224,33 @@ class AnnouncementRepository {
       'created_by': createdBy,
     });
   }
+}
+
+/// Membuang pengumuman yang terbit sebelum [sejak].
+///
+/// Berdiri di luar kelasnya supaya bisa diuji tanpa Supabase — aturan
+/// siapa melihat apa adalah hal yang paling tidak boleh ditebak-tebak,
+/// dan satu-satunya cara memastikannya adalah menjalankannya.
+///
+/// [sejak] null berarti tamu: tidak punya akun, jadi tidak ada yang
+/// disaring.
+List<Map<String, dynamic>> saringSejakDaftar(
+  List<Map<String, dynamic>> rows,
+  DateTime? sejak,
+) {
+  if (sejak == null) return rows;
+  return [
+    for (final r in rows)
+      // Baris tanpa waktu terbit dianggap selalu terlihat.
+      // Menyembunyikannya diam-diam lebih buruk daripada menampilkan
+      // satu kabar lama: yang hilang tidak akan pernah dicari.
+      if (waktuTerbit(r)?.isBefore(sejak) != true) r,
+  ];
+}
+
+/// Kapan satu baris pengumuman terbit.
+DateTime? waktuTerbit(Map<String, dynamic> row) {
+  final nilai = row['created_at'];
+  if (nilai == null) return null;
+  return DateTime.tryParse(nilai.toString())?.toUtc();
 }

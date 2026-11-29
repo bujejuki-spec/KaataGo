@@ -492,7 +492,24 @@ class _FormDiskonState extends State<_FormDiskon> {
               ),
               const SizedBox(height: 8),
               Container(
-                constraints: const BoxConstraints(maxHeight: 300),
+                // Tingginya ikut tinggi layar, bukan dipaku 300.
+                //
+                // Di tablet yang dipegang mendatar, isinya tinggal
+                // sekitar 600px — kotak 300px memakan separuhnya, dan
+                // bagian "Masa Berlaku" di bawahnya tinggal terlihat
+                // satu baris di tepi layar.
+                //
+                // Yang membuatnya buntu bukan cuma tingginya: daftar
+                // di dalam kotak ini adalah penggulir tersendiri, dan
+                // seretan yang mendarat di atasnya TIDAK diteruskan ke
+                // formulir di luarnya. Kotak yang memenuhi layar
+                // berarti nyaris tidak ada tempat tersisa untuk
+                // menyeret formulirnya — jadi bagian di bawahnya tidak
+                // bisa dicapai sama sekali, bukan sekadar sempit.
+                constraints: BoxConstraints(
+                  maxHeight:
+                      (MediaQuery.sizeOf(context).height * 0.32).clamp(160, 300),
+                ),
                 decoration: BoxDecoration(
                   border: Border.all(color: KaataTheme.borderOf(context)),
                   borderRadius: BorderRadius.circular(12),

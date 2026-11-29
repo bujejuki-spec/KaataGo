@@ -797,7 +797,15 @@ class _FormBatchState extends State<_FormBatch> {
               ),
               const SizedBox(height: 8),
               Container(
-                constraints: const BoxConstraints(maxHeight: 240),
+                // Tingginya ikut tinggi layar — lihat catatan yang sama
+                // di billing_discount_screen.dart. Dipaku 240, di
+                // tablet mendatar kotak ini memenuhi layar, dan karena
+                // seretan di atas daftar tidak diteruskan ke formulir
+                // di luarnya, bagian di bawahnya tidak bisa dicapai.
+                constraints: BoxConstraints(
+                  maxHeight:
+                      (MediaQuery.sizeOf(context).height * 0.32).clamp(160, 240),
+                ),
                 decoration: BoxDecoration(
                   border: Border.all(color: KaataTheme.borderOf(context)),
                   borderRadius: BorderRadius.circular(12),
