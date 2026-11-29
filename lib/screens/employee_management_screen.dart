@@ -15,6 +15,7 @@ import '../widgets/kotak_cari.dart';
 import '../utils/field_rules.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/responsive.dart';
+import '../widgets/pemilih_merchant.dart';
 import '../widgets/required_label.dart';
 
 const _roleLabels = {
@@ -787,15 +788,17 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: DropdownButtonFormField<String>(
-              value: b.restoId,
-              isExpanded: true,
-              decoration: InputDecoration(label: requiredLabel(label)),
-              items: _pilihanUntuk(b)
-                  .map((r) =>
-                      DropdownMenuItem(value: r.id, child: Text(r.name)))
-                  .toList(),
-              onChanged:
+            // Bisa dicari, bukan dropdown.
+            //
+            // Dropdown menampilkan seluruh merchant sebagai satu
+            // gulungan panjang. Dengan ratusan merchant — yang memang
+            // jadi tujuan KaataGo — menemukan satu nama berarti
+            // menggulir melewati semuanya.
+            child: PemilihMerchant(
+              label: label,
+              pilihan: _pilihanUntuk(b),
+              terpilih: b.restoId,
+              onPilih:
                   _saving ? null : (v) => setState(() => b.restoId = v),
             ),
           ),
