@@ -142,6 +142,11 @@ FILES=(
   akun_gl_perusahaan_lengkap.sql
   lunas_langsung_disiapkan.sql
   push_pending_payment_qris.sql
+  uam_paket.sql
+  transfer_saldo_cash.sql
+  employee_jejak_audit.sql
+  menu_paket_segar.sql
+  resto_uuid_employee_resto.sql
 )
 
 {

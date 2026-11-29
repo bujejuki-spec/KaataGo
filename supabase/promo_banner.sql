@@ -10,7 +10,7 @@ begin;
 
 create table if not exists promo_banners (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
 
   -- Gambar disimpan langsung sebagai base64 di barisnya, sama seperti
   -- logo resto dan foto produk. Tidak ada storage bucket baru yang perlu

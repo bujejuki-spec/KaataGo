@@ -28,13 +28,14 @@ class BarisTampilan {
 /// melainkan yang TIDAK terlihat di baris mana pun: service yang
 /// ditambahkan per tagihan, dan potongan yang dikurangkan dari totalnya.
 class RincianBiaya {
-  /// Jumlah harga menunya seperti yang tertulis di daftar — sudah
-  /// termasuk PPN, persis seperti yang dijumlahkan pelanggan sendiri
-  /// dari baris-baris pesanannya.
+  /// Jumlah harga menunya seperti yang tertulis di daftar — harga
+  /// dasar, belum ber-PPN, persis seperti yang dijumlahkan pelanggan
+  /// sendiri dari baris-baris pesanannya.
   ///
-  /// Bukan nilai sebelum pajak. Yang sebelum pajak tidak pernah dilihat
-  /// pelanggan di mana pun, dan menaruhnya di baris "Subtotal" membuat
-  /// tidak satu pun angka di layar ini bisa dijumlahkan ke bawah.
+  /// Harga menu kini memang dasar di mana-mana: di kartu menu, di
+  /// keranjang, di layar bayar, dan di struk. PPN-nya berdiri sebagai
+  /// barisnya sendiri di bawah, jadi kolom angkanya tetap bisa
+  /// dijumlahkan ke bawah.
   final int subtotal;
   final int service;
   final int ppn;
@@ -65,10 +66,15 @@ class RincianBiaya {
   /// atasnya cuma menambah yang harus dibaca.
   bool get kosong => service == 0 && ppn == 0 && discount == 0;
 
-  /// Yang perlu diuraikan baris per baris. PPN tidak termasuk: ia sudah
-  /// menempel di harga tiap menu, dan menyebutnya lagi sebagai baris
-  /// tersendiri berarti menjumlahkannya dua kali di mata pembacanya.
-  bool get adaBaris => service > 0 || discount > 0;
+  /// Yang perlu diuraikan baris per baris — PPN termasuk.
+  ///
+  /// Dulu PPN dikecualikan karena sudah menempel di harga tiap menu.
+  /// Sekarang harga menunya dasar dan PPN berdiri sendiri, jadi
+  /// mengecualikannya berarti pesanan Take Away ber-PPN — yang tidak
+  /// kena service dan tanpa diskon — sama sekali tidak menampilkan
+  /// rincian, dan totalnya terbaca lebih besar daripada jumlah
+  /// barisnya tanpa penjelasan apa pun.
+  bool get adaBaris => service > 0 || ppn > 0 || discount > 0;
 
   Map<String, dynamic> toMap() => {
         'subtotal': subtotal,

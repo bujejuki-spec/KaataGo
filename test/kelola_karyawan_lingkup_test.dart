@@ -32,14 +32,18 @@ void main() {
       // karyawan cabang dua di daftar yang sama tidak punya cara tahu
       // yang mana milik mana — dan menghapus orang dari cabang yang
       // salah tidak bisa dibatalkan.
-      expect(blok, contains('e.restoId == aktif'));
+      // Disaring lewat penempatannya di employee_resto, bukan lewat
+      // kolom resto_id di employees — kolom itu sudah tidak ada.
+      expect(blok, contains('e.restoIds.contains(aktif)'));
       expect(blok, contains('final aktif = auth.restoId;'));
     });
 
     test('KaataGo Admin tidak tampil di sisi merchant', () {
       final blok = layar.substring(
           layar.indexOf('Future<void> _load()'), layar.indexOf('String _restoName'));
-      expect(blok, contains('e.restoId != null'));
+      // KaataGo Admin tidak punya penempatan sama sekali, jadi ia
+      // tidak pernah lolos saringan merchantnya.
+      expect(blok, contains('aktif != null && e.restoIds.contains(aktif)'));
     });
 
     test('hanya KaataGo Admin yang bisa mengangkat KaataGo Admin', () {

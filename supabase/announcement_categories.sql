@@ -26,7 +26,7 @@ alter table app_announcements
 -- Null berarti untuk semua resto — itulah pengumuman dari Super Admin.
 -- Terisi berarti hanya untuk resto itu.
 alter table app_announcements
-  add column if not exists resto_id text references restaurants (id) on delete cascade;
+  add column if not exists resto_id uuid references restaurants (id) on delete cascade;
 
 -- Gambar promo sebagai base64, sependekatan dengan banner promo dan logo
 -- resto. Menyimpannya di kolom, bukan di object storage, membuat satu

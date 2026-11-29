@@ -20,7 +20,7 @@
 begin;
 
 create table if not exists resto_payment_accounts (
-  resto_id text primary key references restaurants (id) on delete cascade,
+  resto_id uuid primary key references restaurants (id) on delete cascade,
 
   provider text not null default 'xendit',
 

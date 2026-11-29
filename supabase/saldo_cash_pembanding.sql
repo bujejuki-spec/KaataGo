@@ -30,7 +30,7 @@
 
 begin;
 
-create or replace function saldo_cash_laci(p_resto_id text)
+create or replace function saldo_cash_laci(p_resto_id uuid)
 returns bigint
 language sql
 stable

@@ -25,7 +25,7 @@ begin;
 
 create table if not exists cash_transfers (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
   amount integer not null check (amount > 0),
 
   -- Bukti transfernya OPSIONAL.

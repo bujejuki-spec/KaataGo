@@ -47,7 +47,7 @@ $$ select 0.90::double precision $$;
 revoke all on function _ambang_kembar() from public, anon;
 
 create or replace function daftar_wajah(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_model text default 'mobilefacenet-192',
   p_foto_url text default null)

@@ -1,6 +1,7 @@
 import 'payment_qris_statis_screen.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 import '../db/metode_bayar_repository.dart';
+import 'customer_receipt_screen.dart';
 import '../utils/akses_menu.dart';
 import '../models/metode_bayar.dart';
 import 'dart:async';
@@ -230,11 +231,37 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
                 ? 'Pesanan #${refOf(order.id)} lunas. Kembalian ${_currency.format(change)}.'
                 : 'Pesanan #${refOf(order.id)} lunas — uang pas.',
       );
+      await _bukaStruk(order.id);
     } catch (e) {
       if (!mounted) return;
       showAppToast(context, 'Gagal menyimpan pembayaran: $e', isError: true);
     } finally {
       if (mounted) setState(() => _settling = null);
+    }
+  }
+
+  /// Membuka struk pesanan yang baru saja lunas.
+  ///
+  /// Diambil ulang dari server, bukan memakai pesanan yang dipegang
+  /// layar ini: yang itu masih versi sebelum pembayarannya diterima —
+  /// belum lunas, dan cara bayarnya belum yang baru saja dipilih
+  /// kasir. Mencetaknya akan mencetak keadaan sebelum uangnya
+  /// berpindah tangan.
+  ///
+  /// Gagal mengambilnya tidak dianggap gagal membayar: uangnya sudah
+  /// tercatat lunas, dan struknya masih bisa dibuka dari Riwayat
+  /// Pesanan. Yang muncul cuma pemberitahuan, bukan galat merah.
+  Future<void> _bukaStruk(String orderId) async {
+    try {
+      final segar = await _repo.satu(orderId);
+      if (!mounted || segar == null) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => CustomerReceiptScreen(order: segar)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      showAppToast(context,
+          'Pembayarannya tersimpan. Struknya bisa dibuka dari Riwayat Pesanan.');
     }
   }
 

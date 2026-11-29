@@ -16,8 +16,18 @@ class Employee {
   final String name;
   final String? nip; // Nomor Induk Pegawai — internal employee ID number
   final String role; // 'super_admin' | 'admin' | 'kasir' | 'chef' | 'finance'
-  final String? restoId;
   final bool active;
+
+  /// Merchant tempat orang ini ditempatkan.
+  ///
+  /// TIDAK tersimpan di baris employees — tabel itu kini murni data
+  /// orang. Penempatannya ada di `employee_resto`, dan daftar ini diisi
+  /// repositori saat membacanya.
+  ///
+  /// Kosong berarti belum ditempatkan di mana pun, atau barisnya dibaca
+  /// tanpa penempatannya — dua hal yang berbeda, dan yang memakainya
+  /// harus tahu mana yang sedang dipegangnya.
+  final List<String> restoIds;
 
   /// Kapan barisnya dibuat dan terakhir diubah, dan kapan orangnya
   /// terakhir masuk. Ketiganya diisi database, tidak pernah dikirim
@@ -38,7 +48,7 @@ class Employee {
     required this.name,
     this.nip,
     required this.role,
-    required this.restoId,
+    this.restoIds = const [],
     this.active = true,
     this.createdDate,
     this.updatedDate,
@@ -46,12 +56,15 @@ class Employee {
     this.isDeleted = false,
   });
 
+  /// Merchant pertamanya, kalau ada — untuk layar yang memang hanya
+  /// menampilkan satu.
+  String? get restoId => restoIds.isEmpty ? null : restoIds.first;
+
   Map<String, dynamic> toMap() => {
         'email': email,
         'name': name,
         'nip': nip,
         'role': role,
-        'resto_id': restoId,
         'active': active,
         'is_delete': isDeleted ? 1 : 0,
         // created_date, updated_date, dan last_login sengaja TIDAK
@@ -62,14 +75,17 @@ class Employee {
         // mundur akan menulis riwayat di masa lalu.
       };
 
-  factory Employee.fromMap(Map<String, dynamic> map) {
+  /// [restoIds] dioper terpisah karena memang tidak ada di barisnya —
+  /// ia datang dari `employee_resto`, yang dibaca repositori sekaligus
+  /// untuk seluruh daftar, bukan satu panggilan per orang.
+  factory Employee.fromMap(Map<String, dynamic> map, {List<String>? restoIds}) {
     return Employee(
       id: map['id'] as String? ?? '',
       email: map['email'] as String,
       name: map['name'] as String? ?? '',
       nip: map['nip'] as String?,
       role: map['role'] as String,
-      restoId: map['resto_id'] as String?,
+      restoIds: restoIds ?? const [],
       active: map['active'] as bool? ?? true,
       createdDate: _waktu(map['created_date']),
       updatedDate: _waktu(map['updated_date']),

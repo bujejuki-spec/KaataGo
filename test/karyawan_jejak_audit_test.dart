@@ -23,7 +23,6 @@ void main() {
       'email': 'budi@contoh.id',
       'name': 'Budi',
       'role': 'kasir',
-      'resto_id': 'r1',
       'created_date': '2026-01-05T03:00:00Z',
       'updated_date': '2026-11-20T03:00:00Z',
       'last_login': '2026-11-28T03:00:00Z',
@@ -43,8 +42,7 @@ void main() {
       final d = Employee.fromMap({
         'email': 'a@b.c',
         'role': 'kasir',
-        'resto_id': 'r1',
-        'is_delete': 1,
+          'is_delete': 1,
       });
       expect(d.isDeleted, isTrue);
     });
@@ -70,7 +68,7 @@ void main() {
       email: 'a@b.c',
       name: 'A',
       role: 'kasir',
-      restoId: 'r1',
+      restoIds: const ['r1'],
       createdDate: DateTime(2020),
       lastLogin: DateTime(2020),
     ).toMap();
@@ -88,7 +86,7 @@ void main() {
                   email: 'a@b.c',
                   name: 'A',
                   role: 'kasir',
-                  restoId: 'r1',
+                  restoIds: const ['r1'],
                   isDeleted: true)
               .toMap()['is_delete'],
           1);

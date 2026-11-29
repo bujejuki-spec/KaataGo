@@ -19,7 +19,7 @@ begin;
 
 create table if not exists level_groups (
   id text primary key,
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- Namanya yang mengikat produk ke kelompok ini, jadi tidak boleh
   -- kembar di dalam satu resto.

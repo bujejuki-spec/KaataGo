@@ -77,7 +77,7 @@ $$;
 
 drop function if exists resto_billing_state(text);
 
-create or replace function resto_billing_state(p_resto_id text)
+create or replace function resto_billing_state(p_resto_id uuid)
 returns table (
   locked boolean,
   due_date date,

@@ -73,7 +73,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           BarisTampilan(
             nama: i.product.name,
             qty: i.quantity,
-            total: cart.menuSubtotalOf(i),
+            // Harga dasar, sama seperti yang dilihat pelanggan di
+            // menu dan di keranjangnya.
+            total: i.subtotal,
           ),
       ];
 
@@ -85,12 +87,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final biaya = cart.chargesFor(_orderType);
       final potongan = cart.discountFor(_orderType);
       final rincian = RincianBiaya(
-        subtotal: cart.total,
+        // Harga barang saja, belum ber-PPN — PPN-nya dikirim di
+        // barisnya sendiri di bawah, persis seperti di struk.
+        subtotal: cart.baseTotal,
         service: biaya.service,
         ppn: biaya.ppn,
         discount: potongan?.amount ?? 0,
         discountName: potongan?.discount.name,
-        ppnPercent: cart.ppnPercent,
         servicePercent: cart.servicePercent,
       );
 
@@ -237,7 +240,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         initialLevels: item.selectedLevels,
         initialToppings: item.selectedToppings,
         initialNotes: item.notes,
-        ppnPercent: cart.ppnPercent,
         editing: true,
       ),
     );

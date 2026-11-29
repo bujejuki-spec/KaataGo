@@ -73,11 +73,27 @@ class RestaurantRepository {
   /// an upsert is an INSERT ... ON CONFLICT, and Postgres checks the
   /// insert policy first — which rejects them before the update policy
   /// is ever consulted.
-  Future<void> save(Restaurant restaurant) async {
+  /// Menyimpan merchant, dan mengembalikan id-nya.
+  ///
+  /// Merchant baru ([Restaurant.id] kosong) TIDAK membawa id: sejak id
+  /// resto jadi uuid, database yang membuatnya. Dibuat dari sisi
+  /// aplikasi, dua merchant yang didaftarkan bersamaan bisa menerima
+  /// nilai yang sama — dan yang kedua menimpa yang pertama tanpa
+  /// satu pun galat.
+  Future<String> save(Restaurant restaurant) async {
+    if (restaurant.id.isEmpty) {
+      final baris = await _client
+          .from('restaurants')
+          .insert(restaurant.toMap())
+          .select('id')
+          .single();
+      return baris['id'] as String;
+    }
     await _client.from('restaurants').upsert({
       'id': restaurant.id,
       ...restaurant.toMap(),
     });
+    return restaurant.id;
   }
 
   /// Edits an existing restaurant. Allowed for that resto's Admin as

@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 import '../db/customer_display_repository.dart';
 import '../db/metode_bayar_repository.dart';
 import '../widgets/gambar_tersimpan.dart';
-import '../utils/tax_calculator.dart' show formatPercent, menuPriceNote;
+import '../utils/tax_calculator.dart' show formatPercent;
 import '../db/restaurant_repository.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
@@ -247,17 +247,17 @@ class _RincianBiaya extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = KaataTheme.mutedOf(context);
-    final catatan = menuPriceNote(rincian.ppnPercent);
 
-    // Baris service dihitung mundur dari totalnya, bukan dijumlahkan
-    // maju — sama seperti di layar kasir. Service membawa PPN-nya
-    // sendiri, dan barisan yang dijumlahkan maju meleset dari totalnya
-    // persis sebesar pajak itu.
+    // Harga barang, service, dan PPN masing-masing barisnya sendiri —
+    // sama persis dengan layar bayar kasir dan dengan struknya.
+    //
+    // Dulu subtotalnya sudah ber-PPN dan baris service dihitung mundur
+    // dari totalnya supaya ikut membawa PPN atas service. Sekarang
+    // ketiganya dikirim apa adanya dari TaxBreakdown, yang menjamin
+    // base + service + ppn = total — jadi tidak ada lagi yang perlu
+    // diturunkan dari selisih.
     final subtotal = rincian.subtotal;
-    final service =
-        total + rincian.discount - subtotal >= 0 && rincian.service > 0
-            ? total + rincian.discount - subtotal
-            : 0;
+    final service = rincian.service;
 
     final baris = <(String, int, bool)>[
       ('Subtotal', subtotal, false),
@@ -267,6 +267,8 @@ class _RincianBiaya extends StatelessWidget {
           service,
           false
         ),
+      if (rincian.ppn > 0)
+        ('PPN ${formatPercent(rincian.ppnPercent)}', rincian.ppn, false),
       if (rincian.discount > 0)
         (
           rincian.discountName?.isNotEmpty == true
@@ -323,10 +325,10 @@ class _RincianBiaya extends StatelessWidget {
               ],
             ),
           ],
-          if (catatan != null) ...[
-            if (rincian.adaBaris) const SizedBox(height: 6),
-            Text(catatan, style: TextStyle(fontSize: 12.5, color: muted)),
-          ],
+          // Catatan "harga sudah termasuk PPN" dibuang: PPN-nya kini
+          // ditagihkan sebagai barisnya sendiri di atas. Mengatakannya
+          // sudah termasuk DAN menagihkannya terpisah adalah dua
+          // pernyataan yang bertentangan dalam satu kotak.
         ],
       ),
     );

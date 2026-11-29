@@ -35,7 +35,7 @@
 begin;
 
 create table if not exists employee_faces (
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   employee_email text not null,
 
   -- Keluaran model pengenal wajah di perangkat. Panjangnya ikut
@@ -83,7 +83,7 @@ begin;
 
 create table if not exists attendance (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   employee_email text not null,
 
   -- Tanggal WIB, bukan UTC. Absen jam tujuh pagi WIB adalah hari itu;
@@ -176,7 +176,7 @@ commit;
 begin;
 
 create table if not exists payroll_settings (
-  resto_id text primary key references restaurants (id) on delete cascade,
+  resto_id uuid primary key references restaurants (id) on delete cascade,
 
   -- Tanggal gajian. Periodenya berakhir sehari sebelum tanggal ini di
   -- bulan berikutnya: gajian tanggal 25 berarti periode 26 Mei - 25 Juni.
@@ -233,7 +233,7 @@ create policy "payroll_settings: ubah" on payroll_settings
   );
 
 create table if not exists employee_payroll (
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   employee_email text not null,
 
   gaji_pokok bigint not null default 0 check (gaji_pokok >= 0),
@@ -337,7 +337,7 @@ begin;
 
 -- Sudah terdaftar atau belum. Ini satu-satunya hal tentang sidiknya yang
 -- boleh diketahui aplikasi.
-create or replace function wajah_terdaftar(p_resto_id text)
+create or replace function wajah_terdaftar(p_resto_id uuid)
 returns boolean
 language sql
 stable
@@ -358,7 +358,7 @@ $$;
 -- mendaftar ulang dengan wajah temannya pagi itu lalu mengembalikannya
 -- sore hari. Yang bisa membuka kuncinya cuma Owner dan Admin.
 create or replace function daftar_wajah(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_model text default 'mobilefacenet-192',
   p_foto_url text default null)
@@ -400,7 +400,7 @@ $fn$;
 -- Jejak siapa yang pernah membuka kuncinya.
 create table if not exists employee_face_resets (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null,
+  resto_id uuid not null,
   employee_email text not null,
   oleh text,
   created_at timestamptz not null default now()
@@ -416,7 +416,7 @@ create policy "face_resets: atasan" on employee_face_resets
   );
 
 -- Membuka kuncinya. Owner dan Admin saja.
-create or replace function reset_wajah(p_resto_id text, p_email text)
+create or replace function reset_wajah(p_resto_id uuid, p_email text)
 returns void
 language plpgsql
 security definer
@@ -457,7 +457,7 @@ create or replace function _ambang_wajah()
 returns double precision language sql immutable as $$ select 0.75::double precision $$;
 
 create or replace function _absen(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -572,7 +572,7 @@ end;
 $fn$;
 
 create or replace function absen_masuk(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -586,7 +586,7 @@ as $$
 $$;
 
 create or replace function absen_pulang(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -606,7 +606,7 @@ $$;
 -- menuntut orang sakit datang hanya untuk menyatakan dirinya tidak
 -- datang.
 create or replace function ajukan_tidak_masuk(
-  p_resto_id text,
+  p_resto_id uuid,
   p_tanggal date,
   p_status text,
   p_alasan text,
@@ -698,7 +698,7 @@ commit;
 begin;
 
 create or replace function rekap_payroll(
-  p_resto_id text,
+  p_resto_id uuid,
   p_mulai date,
   p_akhir date)
 returns table (
@@ -817,7 +817,7 @@ $fn$;
 -- karyawan bisa masuk berarti melonggarkannya untuk seluruh baris
 -- sekaligus.
 create or replace function slip_gaji_saya(
-  p_resto_id text,
+  p_resto_id uuid,
   p_mulai date,
   p_akhir date)
 returns table (

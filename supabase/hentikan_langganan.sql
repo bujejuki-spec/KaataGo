@@ -63,7 +63,7 @@ commit;
 begin;
 
 create or replace function hentikan_langganan(
-  p_resto_id text,
+  p_resto_id uuid,
   p_alasan text)
 returns date
 language plpgsql
@@ -156,7 +156,7 @@ grant execute on function hentikan_langganan(text, text) to authenticated;
 -- kembali keesokan harinya — dan tanpa jalan pulang, yang tersisa cuma
 -- menghubungi KaataGo dan menunggu seseorang membetulkannya dari sisi
 -- sana.
-create or replace function lanjutkan_langganan(p_resto_id text)
+create or replace function lanjutkan_langganan(p_resto_id uuid)
 returns void
 language plpgsql
 security definer
@@ -203,7 +203,7 @@ begin;
 
 drop function if exists keadaan_langganan(text);
 
-create or replace function keadaan_langganan(p_resto_id text)
+create or replace function keadaan_langganan(p_resto_id uuid)
 returns table (
   paket text,
   nama_paket text,
@@ -300,7 +300,7 @@ drop function if exists keadaan_langganan_semua();
 
 create or replace function keadaan_langganan_semua()
 returns table (
-  resto_id text,
+  resto_id uuid,
   paket text,
   trial_until date,
   trial_days integer,

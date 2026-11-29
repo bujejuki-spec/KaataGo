@@ -9,6 +9,7 @@ import '../models/receipt_data.dart';
 import '../models/restaurant.dart';
 import '../utils/id_time.dart';
 import '../utils/receipt_image.dart';
+import '../widgets/daftar_riwayat_pesanan.dart' show labelMetodeDari;
 import '../widgets/receipt_view.dart';
 
 /// Itemized receipt for one customer order, which can be saved to the
@@ -53,9 +54,25 @@ class _CustomerReceiptScreenState extends State<CustomerReceiptScreen> {
     }
   }
 
+  /// Cara bayar yang BENAR-BENAR dipakai, bukan ditebak dari asal
+  /// pesanannya.
+  ///
+  /// Dulu pesanan yang datang dari pelanggan selalu dicap QRIS, karena
+  /// begitulah pelanggan membayar sendiri. Tapi pesanan tunai menunggu
+  /// di Pending Payment sampai kasir menerima uangnya — dan saat itu
+  /// kasir memilih caranya, yang tersimpan di pesanan itu juga.
+  /// Struknya tetap menulis QRIS, bertentangan dengan uang tunai yang
+  /// baru saja berpindah tangan di depan orangnya.
+  ///
+  /// Dibaca dari yang tersimpan, dan hanya jatuh ke QRIS kalau memang
+  /// tidak ada yang tercatat — pesanan yang lunas lewat gerbang
+  /// pembayaran tanpa sempat menyebut caranya.
   String _paymentLabel(CustomerOrder order) {
-    if (order.source == OrderSource.kasir) return order.paymentMethod ?? '-';
-    return 'QRIS';
+    final tersimpan = order.paymentMethod;
+    if (tersimpan != null && tersimpan.isNotEmpty) {
+      return labelMetodeDari(tersimpan);
+    }
+    return order.source == OrderSource.kasir ? '-' : 'QRIS';
   }
 
   ReceiptData get _data {

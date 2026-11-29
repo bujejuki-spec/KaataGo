@@ -85,7 +85,7 @@ begin;
 
 create table if not exists product_photos (
   product_id text primary key,
-  resto_id text not null,
+  resto_id uuid not null,
   base64 text not null,
   updated_at timestamptz not null default now()
 );
@@ -208,7 +208,7 @@ commit;
 begin;
 
 create or replace function ajukan_tidak_masuk(
-  p_resto_id text,
+  p_resto_id uuid,
   p_tanggal date,
   p_status text,
   p_alasan text,
@@ -265,7 +265,7 @@ end;
 $fn$;
 
 create or replace function ajukan_langganan(
-  p_resto_id text,
+  p_resto_id uuid,
   p_paket text,
   p_bukti_url text,
   p_catatan text default null)

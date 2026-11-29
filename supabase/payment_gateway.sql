@@ -25,7 +25,7 @@ create table if not exists payment_charges (
   id uuid primary key default gen_random_uuid(),
 
   order_id uuid not null references orders (id) on delete cascade,
-  resto_id text references restaurants (id) on delete cascade,
+  resto_id uuid references restaurants (id) on delete cascade,
 
   provider text not null default 'xendit',
 

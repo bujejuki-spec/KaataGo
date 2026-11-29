@@ -72,10 +72,27 @@ class GrafikTren extends StatelessWidget {
     // penanda di mana awal dan akhirnya, bukan tiap titiknya.
     final langkah = (nilai.length / 6).ceil().clamp(1, 999);
 
+    // Ruang kosong di kiri dan kanan sumbu, supaya label tanggalnya
+    // tidak menggantung ke luar grafik.
+    //
+    // Label digambar TERPUSAT di bawah titiknya. Titik pertama dan
+    // terakhir duduk persis di tepi, jadi separuh tulisannya jatuh di
+    // luar area grafik — paling terlihat pada rentang pendek berisi
+    // dua titik, di mana kedua labelnya mepet ke tepi kartu.
+    //
+    // Lebarnya mengikuti panjang deretnya, bukan dipaku: 6% dari
+    // rentang supaya tetap sepadan pada deret panjang, dengan lantai
+    // 0,25 satuan supaya deret dua titik — yang justru paling parah —
+    // tetap kebagian ruang.
+    final rentang = (nilai.length - 1).toDouble();
+    final ruang = rentang * 0.06 < 0.25 ? 0.25 : rentang * 0.06;
+
     return LineChart(
       LineChartData(
         minY: 0,
         maxY: atap,
+        minX: -ruang,
+        maxX: rentang + ruang,
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
@@ -97,6 +114,18 @@ class GrafikTren extends StatelessWidget {
               reservedSize: 26,
               interval: 1,
               getTitlesWidget: (v, meta) {
+                // Hanya tanda centang yang jatuh TEPAT di titik data.
+                //
+                // Sumbunya kini punya ruang kosong di kedua ujung, jadi
+                // fl_chart ikut menaruh centang di -0,25 dan di
+                // ujung+0,25. Dibulatkan, keduanya menunjuk indeks yang
+                // sama dengan titik pertama dan terakhir — dan
+                // labelnya tergambar DUA KALI: satu di tempatnya, satu
+                // lagi persis di tepi grafik, menggantung keluar.
+                // Itulah tulisan yang terlihat keluar jalur.
+                if ((v - v.round()).abs() > 0.01) {
+                  return const SizedBox.shrink();
+                }
                 final i = v.round();
                 if (i < 0 || i >= label.length) return const SizedBox.shrink();
                 if (i % langkah != 0 && i != label.length - 1) {

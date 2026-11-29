@@ -42,7 +42,7 @@
 -- menghilangkannya akan menyebut omzet yang lebih kecil daripada yang
 -- benar-benar diterima.
 create or replace function report_menu_sales(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date,
   p_limit integer default 10)
@@ -85,7 +85,7 @@ $$;
 -- Dibaca dari katalog, bukan dari pesanan: menu yang tidak pernah
 -- terjual memang tidak punya baris di `orders` sama sekali.
 create or replace function report_idle_menus(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date)
 returns table (
@@ -128,7 +128,7 @@ $$;
 -- shift yang salah, dan yang menanggungnya kasir yang datang di jam
 -- sepi lalu pulang saat antreannya mulai.
 create or replace function report_busy_hours(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date)
 returns table (
@@ -162,7 +162,7 @@ $$;
 -- pembanding, "Nasi Goreng terjual 43" adalah angka yang tidak bisa
 -- dinilai bagus atau buruk oleh siapa pun.
 create or replace function report_sales_summary(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date)
 returns table (

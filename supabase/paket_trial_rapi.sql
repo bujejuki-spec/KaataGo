@@ -46,7 +46,7 @@ begin;
 drop function if exists set_trial_resto(text, integer);
 
 create or replace function set_trial_resto(
-  p_resto_id text,
+  p_resto_id uuid,
   p_hari integer,
   p_paket text default 'premium')
 returns date
@@ -124,7 +124,7 @@ begin;
 -- Tipe kembaliannya bertambah satu kolom, jadi dibuang dulu.
 drop function if exists keadaan_langganan(text);
 
-create or replace function keadaan_langganan(p_resto_id text)
+create or replace function keadaan_langganan(p_resto_id uuid)
 returns table (
   paket text,
   nama_paket text,
@@ -212,7 +212,7 @@ begin;
 
 create or replace function keadaan_langganan_semua()
 returns table (
-  resto_id text,
+  resto_id uuid,
   paket text,
   trial_until date,
   trial_days integer,

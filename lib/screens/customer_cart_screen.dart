@@ -496,7 +496,6 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
         initialLevels: item.selectedLevels,
         initialToppings: item.selectedToppings,
         initialNotes: item.notes,
-        ppnPercent: cart.ppnPercent,
         editing: true,
       ),
     );

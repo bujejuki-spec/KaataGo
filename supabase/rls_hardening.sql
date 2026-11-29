@@ -21,7 +21,7 @@
 -- ── [p_resto_id] with one of [p_roles]? SECURITY DEFINER so it can read
 -- ── the employees table internally without re-triggering that table's
 -- ── own RLS policy (which would otherwise recurse).
-create or replace function is_resto_employee(p_resto_id text, p_roles text[] default array['admin','kasir','chef'])
+create or replace function is_resto_employee(p_resto_id uuid, p_roles text[] default array['admin','kasir','chef'])
 returns boolean
 language sql
 security definer

@@ -38,7 +38,7 @@ alter table billing_invoices add constraint billing_invoices_status_check
   check (status in ('unpaid', 'review', 'paid', 'waived', 'cancelled'));
 
 create or replace function _bersihkan_tagihan_tak_berlaku(
-  p_resto_id text,
+  p_resto_id uuid,
   p_billing_day smallint,
   p_active boolean,
   p_monthly_price bigint)

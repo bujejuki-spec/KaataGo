@@ -73,7 +73,7 @@ commit;
 begin;
 
 create or replace function setel_saldo_awal(
-  p_resto_id text,
+  p_resto_id uuid,
   p_kantong text,
   p_saldo bigint,
   p_tanggal date,

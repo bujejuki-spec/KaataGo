@@ -47,7 +47,7 @@
 begin;
 
 create or replace function cocokkan_wajah(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_model text)
 returns boolean

@@ -433,50 +433,55 @@ class AuthProvider extends ChangeNotifier {
       // Tanpa saringan ini, karyawan yang dihapus dari layar admin
       // tetap bisa masuk — penghapusannya hanya menyembunyikannya dari
       // yang menghapusnya.
+      //
+      // Satu baris per orang sekarang, bukan satu per merchant.
+      // Merchant yang dipegangnya dibaca dari employee_resto.
       final rows = await _supabase
           .from('employees')
           .select()
           .eq('email', email)
-          .eq('is_delete', 0);
+          .eq('is_delete', 0)
+          .limit(1);
       debugPrint('[Auth] Rows: $rows');
       if (rows.isEmpty) return const _EmployeeLookup();
 
+      final row = rows.first;
+      if (row['active'] == false) return const _EmployeeLookup();
+      final roleStr = row['role'] as String?;
+      if (roleStr == null) return const _EmployeeLookup();
+
+      // Peran yang tidak dikenal (mis. baris lama dari versi
+      // berikutnya) dilewati diam-diam, bukan melempar galat yang akan
+      // mengunci seluruh akun dari aplikasi.
       EmployeeRole? role;
-      String? name;
-      final restoIds = <String>[];
-
-      for (final row in rows) {
-        final active = row['active'] != false;
-        final roleStr = row['role'] as String?;
-        final restoIdValue = row['resto_id'] as String?;
-        if (!active || roleStr == null) continue;
-
-        // Peran yang tidak dikenal (mis. baris lama dari versi
-        // berikutnya) dilewati diam-diam, bukan melempar galat yang akan
-        // mengunci seluruh akun dari aplikasi.
-        EmployeeRole? parsed;
-        for (final entry in _roleDbValues.entries) {
-          if (entry.value == roleStr) {
-            parsed = entry.key;
-            break;
-          }
+      for (final entry in _roleDbValues.entries) {
+        if (entry.value == roleStr) {
+          role = entry.key;
+          break;
         }
-        if (parsed == null) continue;
+      }
+      if (role == null) return const _EmployeeLookup();
 
-        // super_admin tidak terikat satu resto, jadi resto_id-nya boleh
-        // kosong — untuk peran lain, baris tanpa resto tidak berarti apa
-        // pun dan dilewati.
-        if (parsed == EmployeeRole.superAdmin) {
-          return _EmployeeLookup(role: parsed, name: row['name'] as String?);
-        }
-        if (restoIdValue == null) continue;
+      final name = row['name'] as String?;
 
-        role ??= parsed;
-        name ??= row['name'] as String?;
-        if (!restoIds.contains(restoIdValue)) restoIds.add(restoIdValue);
+      // KaataGo Admin tidak terikat merchant mana pun — dialah yang
+      // mengurus semuanya, jadi penempatan tidak berarti apa-apa
+      // baginya.
+      if (role == EmployeeRole.superAdmin) {
+        return _EmployeeLookup(role: role, name: name);
       }
 
-      if (role == null || restoIds.isEmpty) return const _EmployeeLookup();
+      final penempatan = await _supabase
+          .from('employee_resto')
+          .select('resto_uuid')
+          .eq('employee_uuid', row['id'] as String)
+          .eq('is_delete', 0);
+      final restoIds = <String>[
+        for (final p in penempatan)
+          if (p['resto_uuid'] != null) p['resto_uuid'] as String,
+      ];
+
+      if (restoIds.isEmpty) return const _EmployeeLookup();
 
       // Resto yang dinonaktifkan Super Admin disaring, bukan memblokir
       // seluruh akun: pemilik dua cabang yang satu cabangnya ditutup

@@ -92,7 +92,7 @@ as $$
     ('2101009', 'GL Biaya Lain-lain');
 $$;
 
-create or replace function seed_gl_accounts(p_resto_id text)
+create or replace function seed_gl_accounts(p_resto_id uuid)
 returns void
 language plpgsql
 security definer

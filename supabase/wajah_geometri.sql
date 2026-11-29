@@ -132,7 +132,7 @@ alter table attendance add column if not exists pulang_ragu boolean
   not null default false;
 
 create or replace function _absen(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -281,7 +281,7 @@ commit;
 begin;
 
 create or replace function daftar_wajah(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_model text default 'geometri-mlkit-v1',
   p_foto_url text default null)
@@ -352,7 +352,7 @@ grant execute on function daftar_wajah(text, double precision[], text, text)
 -- bisa dikirim balik sebagai hasil pemindaian. Yang dibuka di sini cuma
 -- URL fotonya, dan cuma untuk yang memang memeriksa absensi.
 drop function if exists foto_acuan_wajah(text);
-create or replace function foto_acuan_wajah(p_resto_id text)
+create or replace function foto_acuan_wajah(p_resto_id uuid)
 returns table (
   employee_email text,
   foto_url text,

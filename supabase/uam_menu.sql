@@ -28,7 +28,7 @@
 begin;
 
 create table if not exists menu_access (
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- 'owner' | 'admin' | 'finance' | 'kasir' | 'chef'
   --

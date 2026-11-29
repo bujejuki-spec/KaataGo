@@ -204,6 +204,18 @@ class OrderRepository {
   /// tanpa perlu menanyakannya berulang. Dengan gateway sungguhan,
   /// yang menyatakan lunas adalah webhook penyedia — jadi HP-nya
   /// memang harus menunggu kabar, bukan memutuskan sendiri.
+  /// Satu pesanan, sekali ambil.
+  ///
+  /// Dipakai sesudah pembayarannya diterima: pesanan yang dipegang
+  /// layar itu masih versi lama — belum lunas, belum punya cara bayar
+  /// — dan mencetak struk dari situ akan mencetak keadaan sebelum uang
+  /// berpindah tangan.
+  Future<CustomerOrder?> satu(String orderId) async {
+    final rows =
+        await _client.from('orders').select().eq('id', orderId).limit(1);
+    return rows.isEmpty ? null : CustomerOrder.fromMap(rows.first);
+  }
+
   Stream<CustomerOrder?> watchOne(String orderId) {
     return _client
         .from('orders')

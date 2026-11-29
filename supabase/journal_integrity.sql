@@ -94,7 +94,7 @@ alter table expenses add constraint expenses_gl_code_fkey
 
 -- Income/petty-cash/total GLs live in gl_accounts keyed by "payment
 -- method"; expense GLs live in their own chart. Two lookups, one shape.
-create or replace function _gl_account_for(p_resto_id text, p_payment_method text)
+create or replace function _gl_account_for(p_resto_id uuid, p_payment_method text)
 returns table (gl_code text, gl_name text)
 language sql
 stable
@@ -105,7 +105,7 @@ as $$
   limit 1;
 $$;
 
-create or replace function _expense_gl_account_for(p_resto_id text, p_gl_code text)
+create or replace function _expense_gl_account_for(p_resto_id uuid, p_gl_code text)
 returns table (gl_code text, gl_name text)
 language sql
 stable

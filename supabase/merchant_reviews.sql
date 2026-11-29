@@ -29,7 +29,7 @@ alter table restaurants
 
 create table if not exists merchant_reviews (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- Email pelanggan. Penilaian menempel pada orang, bukan pada
   -- perangkat: yang menilai di HP lama harus tetap menemukannya di HP
@@ -88,7 +88,7 @@ commit;
 -- pilih merchant menarik ribuan baris tiap kali dibuka.
 
 create or replace function merchant_rating_summary()
-returns table (resto_id text, rata numeric, jumlah bigint)
+returns table (resto_id uuid, rata numeric, jumlah bigint)
 language sql
 stable
 as $$

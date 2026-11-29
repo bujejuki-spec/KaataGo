@@ -48,7 +48,7 @@ void main() {
     test('satu baris per merchant, ditimpa bukan ditumpuk', () {
       // Dua kasir yang menekan Bayar bersamaan tidak boleh meninggalkan
       // dua baris.
-      expect(sql, contains('resto_id text primary key'));
+      expect(sql, contains('resto_id uuid primary key'));
       expect(sql, contains('on conflict (resto_id) do update'));
     });
 

@@ -1,5 +1,5 @@
 -- Seeds realistic Indonesian F&B categories + products.
--- IMPORTANT: replace 'resto-1' below with YOUR actual resto_id
+-- PENTING: ganti uuid di bawah dengan id merchantmu yang sebenarnya.
 -- (the same value used in your employees table's resto_id column)
 -- before running this in Supabase SQL Editor.
 --
@@ -10,7 +10,10 @@
 
 do $$
 declare
-  v_resto_id text := 'resto-1'; -- <-- change this
+  -- Tempel uuid merchantnya di sini. Sejak id resto jadi uuid, ia
+  -- dibuat database saat merchantnya didaftarkan — salin dari kolom
+  -- id di tabel restaurants, bukan dikarang.
+  v_resto_id uuid := '00000000-0000-0000-0000-000000000000'; -- <-- ganti ini
 begin
 
 insert into categories (id, resto_id, name) values

@@ -60,7 +60,7 @@ create index if not exists idx_employees_email on employees(email);
 -- bentuknya adalah Owner yang tiba-tiba kehilangan akses ke satu layar
 -- tanpa sebab yang jelas.
 create or replace function is_resto_employee(
-  p_resto_id text,
+  p_resto_id uuid,
   p_roles text[] default array['admin','kasir','chef']
 )
 returns boolean

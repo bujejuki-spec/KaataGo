@@ -112,7 +112,7 @@ create table if not exists voucher_claims (
     check (status in ('claimed', 'used', 'expired')),
 
   order_id uuid,
-  resto_id text references restaurants (id) on delete set null,
+  resto_id uuid references restaurants (id) on delete set null,
   used_at timestamptz,
   expired_at timestamptz,
   created_at timestamptz not null default now(),

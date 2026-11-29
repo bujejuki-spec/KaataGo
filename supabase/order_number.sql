@@ -34,7 +34,7 @@ create unique index if not exists orders_no_harian_idx
 
 -- Pencacahnya. Satu baris per resto per hari.
 create table if not exists order_counters (
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   order_date date not null,
   last_no integer not null default 0,
   primary key (resto_id, order_date)

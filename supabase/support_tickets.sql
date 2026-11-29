@@ -29,7 +29,7 @@ create table if not exists support_tickets (
     check (reporter_kind in ('customer', 'merchant')),
 
   -- Diisi kalau yang mengadu pegawai merchant.
-  resto_id text references restaurants (id) on delete set null,
+  resto_id uuid references restaurants (id) on delete set null,
 
   subject text not null,
 
@@ -212,7 +212,7 @@ create or replace function open_support_ticket(
   p_subject text,
   p_body text,
   p_kind text default 'customer',
-  p_resto_id text default null,
+  p_resto_id uuid default null,
   p_name text default null,
   p_photo text default null)
 returns support_tickets

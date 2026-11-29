@@ -36,7 +36,7 @@ create index if not exists idx_restaurants_hidup
 -- permissive digabung dengan OR, jadi menambah satu justru
 -- melonggarkan. Yang restrictive digabung dengan AND.
 
-create or replace function is_resto_deleted(p_resto_id text)
+create or replace function is_resto_deleted(p_resto_id uuid)
 returns boolean
 language sql
 security definer
@@ -120,7 +120,7 @@ $$;
 -- Resto terhapus juga tidak dikunci karena tagihan: layar penguncian
 -- menawarkan membayar, dan tidak ada gunanya menagih resto yang sudah
 -- kita hentikan sendiri.
-create or replace function is_resto_billing_locked(p_resto_id text)
+create or replace function is_resto_billing_locked(p_resto_id uuid)
 returns boolean
 language sql
 security definer
@@ -143,7 +143,7 @@ $$;
 -- pertanyaan yang tidak akan pernah terjawab saat ada yang menanyakannya
 -- enam bulan kemudian.
 
-create or replace function set_resto_deleted(p_resto_id text, p_deleted boolean)
+create or replace function set_resto_deleted(p_resto_id uuid, p_deleted boolean)
 returns void
 language plpgsql
 security definer
