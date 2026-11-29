@@ -3,10 +3,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../db/menu_access_repository.dart';
-import '../db/paket_langganan_repository.dart';
-import '../db/paket_menu_access_repository.dart';
 import '../models/menu_access.dart';
-import '../models/paket_langganan.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/push_service.dart';
@@ -144,52 +141,20 @@ class AuthProvider extends ChangeNotifier {
       return;
     }
     try {
-      final perPeran = await MenuAccessRepository().untukPeran(r, peran.dbValue);
-
-      // Digabung dengan menu yang DIBELI paketnya.
+      // Yang BERLAKU adalah UAM per merchant, titik.
       //
-      // Yang berlaku yang paling membatasi di antara keduanya. Paket
-      // Basic yang tidak membeli Jurnal GL berarti tidak ada seorang
-      // pun di merchant itu yang melihatnya, setinggi apa pun
-      // perannya — owner yang bisa menembus batas paketnya membuat
-      // paket berhenti berarti.
+      // UAM per paket bukan batas atas melainkan nilai awal: isinya
+      // disalin ke sini saat merchantnya dibuat (lihat SemaiUamPaket),
+      // lalu boleh dilonggarkan maupun diperketat per merchant.
       //
-      // Sebaliknya juga: paket yang membuka sebuah menu tidak
-      // membatalkan pembatasan per-peran yang dipasang KaataGo Admin.
-      final perPaket = await _aksesPaket(r);
-
-      if (perPaket.isEmpty) {
-        aksesMenu = perPeran;
-        return;
-      }
-
-      final gabungan = <String, TingkatAkses>{...perPeran};
-      for (final e in perPaket.entries) {
-        final adaDariPeran = gabungan[e.key] ?? TingkatAkses.ubah;
-        gabungan[e.key] = adaDariPeran.palingSempit(e.value);
-      }
-      aksesMenu = gabungan;
+      // Menggabungkan keduanya di sini sempat dicoba dan dibuang:
+      // dengan "yang paling membatasi yang menang", pengecualian yang
+      // sudah disetel KaataGo Admin di layar UAM diam-diam tidak
+      // berlaku — dan yang menyetelnya melihat setelannya tersimpan
+      // lalu tetap tidak terjadi apa-apa.
+      aksesMenu = await MenuAccessRepository().untukPeran(r, peran.dbValue);
     } catch (_) {
       aksesMenu = const {};
-    }
-  }
-
-  /// Menu yang dibeli paket aktif merchant ini.
-  ///
-  /// Gagal dibaca berarti peta kosong, bukan peta yang menutup
-  /// segalanya: merchant yang kehilangan seluruh menunya karena satu
-  /// query gagal jauh lebih buruk daripada merchant yang sesaat
-  /// melihat menu yang belum dibelinya.
-  Future<Map<String, TingkatAkses>> _aksesPaket(String restoId) async {
-    try {
-      final keadaan = await PaketLanggananRepository().keadaan(restoId);
-      // Yang sedang percobaan dinilai dari paket yang dicobanya — itu
-      // memang paket yang sedang ia pakai.
-      final paket = keadaan.paket ?? keadaan.trialPaket;
-      if (paket == null) return const {};
-      return await PaketMenuAccessRepository().untukPaket(paket.kode);
-    } catch (_) {
-      return const {};
     }
   }
 

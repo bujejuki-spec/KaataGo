@@ -7,6 +7,7 @@ import '../theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../db/restaurant_repository.dart';
+import '../models/paket_langganan.dart';
 import '../models/restaurant.dart';
 import '../utils/resto_location.dart';
 import '../widgets/dialog_actions.dart';
@@ -14,6 +15,7 @@ import '../widgets/edit_action_bar.dart';
 import '../widgets/resto_location_field.dart';
 import '../widgets/logo_picker.dart';
 import '../utils/field_rules.dart';
+import '../utils/semai_uam_paket.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
 
@@ -390,6 +392,33 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
       // restaurants(id), dan menulisnya lebih dulu akan ditolak kunci
       // asingnya saat resto baru dibuat.
       await _saveGatewayAccount(id);
+
+      // Merchant BARU mulai dengan akses bawaan paketnya.
+      //
+      // Hanya saat dibuat, bukan tiap kali disimpan: menyemai ulang
+      // pada setiap penyuntingan akan mengembalikan pengecualian yang
+      // sudah disetel KaataGo Admin ke nilai paketnya, dan yang
+      // menyetelnya tidak akan tahu sampai merchantnya menelepon.
+      //
+      // Kegagalannya tidak membatalkan pembuatan merchantnya: restonya
+      // sudah jadi, dan akses yang belum tersemai tinggal ditekan
+      // sekali dari layar UAM. Merchant yang gagal dibuat karena
+      // penyemaian aksesnya jauh lebih mahal.
+      if (!_isEditing) {
+        try {
+          // Merchant baru selalu mulai dari Basic — itu paket
+          // bawaannya sampai ada langganan yang disetujui. Paket yang
+          // berubah kemudian diterapkan dari layar UAM, lewat tombol
+          // "Isi dari paket".
+          await SemaiUamPaket().semai(
+            restoId: id,
+            paketKode: Paket.basic.kode,
+            oleh: Supabase.instance.client.auth.currentUser?.email,
+          );
+        } catch (_) {
+          // Didiamkan — lihat alasannya di atas.
+        }
+      }
 
       if (!mounted) return;
       showAppToast(

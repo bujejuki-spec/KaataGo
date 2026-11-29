@@ -73,6 +73,16 @@ as $fn$
 declare
   v_b record;
   v_hari integer;
+  -- Tanggal di dalam bulannya, sebagai ANGKA.
+  --
+  -- Variabel tersendiri, bukan menumpang v_sampai. Versi sebelumnya
+  -- menaruh angka hari ke dalam v_sampai yang bertipe date — Postgres
+  -- mencoba mengubah "10" jadi tanggal dan menolaknya dengan "invalid
+  -- input syntax for type date". Setiap merchant yang tanggal tagihnya
+  -- bukan tanggal 1 gagal berhenti berlangganan, dan pesannya tidak
+  -- menyebut-nyebut langganan sama sekali.
+  v_tgl integer;
+  v_bulan date;
   v_ini date := (now() at time zone 'Asia/Jakarta')::date;
   v_sampai date;
 begin
@@ -109,20 +119,21 @@ begin
   -- sehari.
   v_hari := coalesce(v_b.billing_day, 1);
 
-  v_sampai := least(
+  v_tgl := least(
     v_hari,
     extract(day from (date_trunc('month', v_ini)
                       + interval '1 month - 1 day'))::integer
   );
-  v_sampai := date_trunc('month', v_ini)::date + (v_sampai - 1);
+  v_sampai := date_trunc('month', v_ini)::date + (v_tgl - 1);
 
   if v_sampai <= v_ini then
-    v_sampai := date_trunc('month', v_ini) + interval '1 month';
-    v_sampai := v_sampai + (least(
+    v_bulan := (date_trunc('month', v_ini) + interval '1 month')::date;
+    v_tgl := least(
       v_hari,
-      extract(day from (date_trunc('month', v_sampai)
+      extract(day from (date_trunc('month', v_bulan)
                         + interval '1 month - 1 day'))::integer
-    ) - 1);
+    );
+    v_sampai := v_bulan + (v_tgl - 1);
   end if;
 
   update resto_billing

@@ -4,11 +4,13 @@ import 'package:provider/provider.dart';
 import '../db/menu_access_repository.dart';
 import '../db/restaurant_repository.dart';
 import '../models/menu_access.dart';
+import '../models/paket_langganan.dart';
 import '../models/restaurant.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
 import '../utils/katalog_menu.dart';
 import '../utils/pesan_galat.dart';
+import '../utils/semai_uam_paket.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/kotak_cari.dart';
 import '../widgets/responsive.dart';
@@ -77,6 +79,78 @@ class _SuperAdminUamScreenState extends State<SuperAdminUamScreen> {
     }
   }
 
+  /// Mengisi UAM merchant ini dari UAM paketnya.
+  ///
+  /// Dipakai saat paketnya berubah. Penyemaian otomatis hanya terjadi
+  /// sekali, saat merchantnya dibuat — menyemai ulang tiap kali paket
+  /// berubah akan mengembalikan pengecualian yang sudah disetel di
+  /// layar ini, dan yang menyetelnya tidak akan tahu sampai
+  /// merchantnya menelepon.
+  ///
+  /// Karena itu tombolnya ada di sini, bukan di tempat paketnya
+  /// diubah: yang menekannya tahu apa yang sedang ia timpa.
+  Future<void> _isiDariPaket() async {
+    final r = _dipilih;
+    if (r == null) return;
+
+    final paket = await showDialog<Paket>(
+      context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
+      builder: (d) => AlertDialog(
+        title: const Text('Isi dari paket'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Pembatasan paket akan disalin ke ${r.name}. Pengaturan '
+              'yang sudah ada di sini TIDAK ditimpa — yang sudah '
+              'disetel manual tetap seperti adanya.',
+              style: TextStyle(
+                  fontSize: 13, height: 1.45, color: KaataTheme.mutedOf(d)),
+            ),
+            const SizedBox(height: 14),
+            for (final p in Paket.values)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.workspace_premium_outlined),
+                title: Text(p.label),
+                onTap: () => Navigator.pop(d, p),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d),
+            child: const Text('Batal'),
+          ),
+        ],
+      ),
+    );
+    if (paket == null || !mounted) return;
+
+    try {
+      final ditulis = await SemaiUamPaket().semai(
+        restoId: r.id,
+        paketKode: paket.kode,
+        oleh: context.read<AuthProvider>().user?.email,
+      );
+      if (!mounted) return;
+      showAppToast(
+        context,
+        ditulis == 0
+            ? 'Paket ${paket.label} tidak membatasi menu apa pun, '
+                'atau semuanya sudah disetel di sini.'
+            : '$ditulis pembatasan disalin dari paket ${paket.label}.',
+      );
+      await _pilih(r);
+    } catch (e) {
+      if (mounted) showAppToast(context, pesanGalat(e), isError: true);
+    }
+  }
+
   Future<void> _pilih(Restaurant r) async {
     setState(() {
       _dipilih = r;
@@ -140,6 +214,14 @@ class _SuperAdminUamScreenState extends State<SuperAdminUamScreen> {
         backgroundColor: KaataTheme.backgroundOf(context),
         appBar: AppBar(
           title: const Text('Akses Menu (UAM)'),
+          actions: [
+            IconButton(
+              tooltip: 'Isi dari paket',
+              icon: const Icon(Icons.download_outlined),
+              onPressed:
+                  _memuat || _dipilih == null ? null : _isiDariPaket,
+            ),
+          ],
           bottom: TabBar(
             isScrollable: true,
             tabs: [
