@@ -27,10 +27,16 @@ class Expense {
   final String createdBy;
   final DateTime createdAt;
 
+  /// Nama kantongnya — sama dengan yang dipakai Total Saldo.
+  ///
+  /// Dulu "Saldo Cash Perusahaan" dan "Saldo Bank Perusahaan",
+  /// sementara layar yang menampilkan angkanya menyebut keduanya
+  /// "Saldo Cash" dan "Saldo Non-Cash". Dua nama untuk satu kantong
+  /// membuat orang mengira itu dua uang yang berbeda.
   static const labelSumber = {
     'petty': 'Petty Cash',
-    'cash': 'Saldo Cash Perusahaan',
-    'bank': 'Saldo Bank Perusahaan',
+    'cash': 'Saldo Cash',
+    'bank': 'Saldo Non-Cash',
   };
 
   String get labelSumberDana => labelSumber[fundSource] ?? fundSource;

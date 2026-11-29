@@ -27,11 +27,13 @@ void main() {
     expect(layar, contains('for (final e in _terlihat)'));
   });
 
-  test('nama merchantnya tetap disebut di tiap baris', () {
-    // Tanpa kelompoknya, baris itu satu-satunya tempat keterangan itu
-    // tinggal — dan di sisi KaataGo Admin ia yang membedakan dua orang
-    // bernama sama di dua merchant.
-    expect(layar, contains('restoName: _restoName(e.restoId)'));
+  test('nama merchantnya benar-benar digambar di tiap baris', () {
+    // Versi pertama penjaga ini memeriksa parameternya DIOPER —
+    // `restoName: _restoName(e.restoId)` — dan lolos selama
+    // berbulan-bulan padahal barisnya tidak pernah menggambarnya.
+    // Yang diperiksa sekarang: ada widget yang memakai nilainya.
+    expect(layar, contains('for (final m in merchants)'));
+    expect(layar, contains('child: Text(m,'));
   });
 
   test('pencariannya masih mencakup nama merchant', () {

@@ -150,10 +150,17 @@ class _RootScreenState extends State<RootScreen> {
         namaOrang:
             auth.employeeName?.isNotEmpty == true ? auth.employeeName! : peran,
         labelPeran: peran,
-        // Tanpa aksiKepala: header hub Admin dan Kasir sudah membawa
-        // pemindah merchant, lencana paket, dan tombol tema. Menaruhnya
-        // lagi di sidebar berarti dua tempat untuk satu setelan, dan
-        // dua pemindah merchant di layar yang sama.
+        // Ketiganya pindah ke sidebar bersama hilangnya header hub.
+        //
+        // Beranda Admin dan Kasir kini layar Kasir, yang tidak punya
+        // header itu. Tanpa dipindahkan ke sini, admin dua cabang
+        // kehilangan satu-satunya cara berpindah merchant — dan tidak
+        // ada satu pun tempat lain untuk mengganti tema.
+        aksiKepala: const [
+          RestoSwitcher(diAtasGradien: false),
+          ThemeToggle(),
+        ],
+        lencanaKepala: const LencanaPaketAktif(),
         menuSupport: const SupportFab(sebagaiBaris: true),
         keluar: _keluarAkun,
         beranda: beranda,

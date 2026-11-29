@@ -9,15 +9,11 @@ import '../db/cash_deposit_repository.dart';
 import '../db/order_repository.dart';
 import '../db/petty_cash_repository.dart';
 import '../providers/auth_provider.dart';
-import '../theme.dart';
 import '../widgets/badged_hub_tile.dart';
 import '../widgets/hub_group_tile.dart';
 import '../widgets/hub_menu_tile.dart';
 import 'discount_screen.dart';
 import '../widgets/inbox_tile.dart';
-import '../widgets/responsive.dart';
-import '../widgets/resto_switcher.dart';
-import '../widgets/kaata_logo.dart';
 import 'pending_payment_screen.dart';
 import 'pos_home_screen.dart';
 import 'publish_announcement_screen.dart';
@@ -42,36 +38,15 @@ class AdminHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final name =
-        auth.employeeName?.isNotEmpty == true ? auth.employeeName! : 'Admin';
-    final email = auth.user?.email;
     final restoId = auth.restoId;
 
-    return Scaffold(
-      backgroundColor: KaataTheme.backgroundOf(context),
-      // Mengambang di beranda, bukan jadi satu tombol lagi di daftar.
-      //
-      // Yang mencarinya sedang kesulitan — dan orang yang sedang
-      // kesulitan tidak menggulir daftar menu mencari jalan mengadu.
-      // Fixed header + scrolling menu, rather than a SliverAppBar: with
-      // enough entries to scroll, a collapsing app bar took the logo,
-      // name and email away with it. Only the menu should move.
-      body: Column(
-        children: [
-          HubHeader(
-            logo: const KaataLogo(size: 64),
-            title: name,
-            subtitle: email == null ? 'Admin' : 'Admin • $email',
-            colorA: KaataTheme.brand,
-            colorB: KaataTheme.brandDark,
-            tampilkanTema: true,
-            tampilkanPaket: true,
-            trailing: const RestoSwitcher(),
-          ),
-          Expanded(
-            child: HubMenuLayout(
-              tiles: daftarkanKartu(context, [
-                // Dibuka dua kali sehari pada dua saat tersibuk: awal shift
+    // Daftar kartu diangkat jadi satu variabel supaya cangkang
+
+    // menu bisa membacanya — beranda dan sidebar harus selalu
+
+    // menampilkan menu yang sama.
+
+    final kartu = <Widget>[                // Dibuka dua kali sehari pada dua saat tersibuk: awal shift
                 // ketika antrean mulai, dan akhir shift ketika sudah ingin
                 // pulang. Menu yang harus dicari di dalam grup pada dua saat
                 // itu adalah menu yang dilewati — dan shift yang tidak pernah
@@ -303,12 +278,23 @@ class AdminHomeScreen extends StatelessWidget {
                   ),
                   destination: () => const SettingsMenuScreen(),
                 ),
-              ]),
-            ),
-          ),
-        ],
-      ),
-    );
+              ];
+
+
+    CangkangMenu.of(context)?.pakaiKartu(kartu);
+
+
+    // Berandanya layar Kasir, bukan daftar menu.
+
+    //
+
+    // Menunya sudah ada di sidebar, jadi satu halaman penuh
+
+    // kartu yang mengulang sidebar cuma satu ketukan tambahan
+
+    // sebelum pekerjaan sebenarnya. Sama dengan Owner.
+
+    return const PosHomeScreen();
   }
 }
 

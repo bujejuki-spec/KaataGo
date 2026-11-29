@@ -204,7 +204,30 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
       // Diperiksa dulu: di konsol web layar ini TIDAK didorong ke
       // atas apa pun — ia duduk langsung di body shell-nya. pop() di
       // sana mencabut satu-satunya rute dan menyisakan layar putih.
+      final tertutup = navigator.canPop();
       tutupLayarDari(navigator);
+
+      // Layarnya tidak tertutup — di konsol web memang tidak bisa.
+      //
+      // Tanpa baris ini tombolnya berputar selamanya: keadaan "sedang
+      // mengirim" dulu tidak pernah dipulihkan karena layarnya selalu
+      // hilang bersama keadaannya. Yang terlihat orang: pengumumannya
+      // terkirim, tapi tombolnya tidak pernah selesai — jadi ia
+      // menekannya lagi, dan terkirim dua kali.
+      //
+      // Kolomnya ikut dikosongkan: formulir yang masih berisi
+      // pengumuman yang BARU SAJA terkirim mengundang pengiriman
+      // kedua yang sama persis.
+      if (!tertutup && mounted) {
+        _titleCtrl.clear();
+        _bodyCtrl.clear();
+        _versionCtrl.clear();
+        _urlCtrl.clear();
+        setState(() {
+          _imageBase64 = null;
+          _saving = false;
+        });
+      }
     } catch (e) {
       toast.show('Gagal mengirim: $e', isError: true);
       if (mounted) setState(() => _saving = false);

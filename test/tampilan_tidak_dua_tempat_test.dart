@@ -21,9 +21,10 @@ void main() {
     final akar = File('lib/screens/root_screen.dart').readAsStringSync();
     expect(akar, contains('ThemeToggle()'));
 
+    // Admin dan Kasir lewat bilah sidebar cangkang — berandanya kini
+    // layar Kasir, yang tidak punya header hub. Sisanya lewat header
+    // hub masing-masing.
     for (final peran in [
-      'admin',
-      'kasir',
       'finance',
       'hr',
       'super_admin',

@@ -70,6 +70,21 @@ void main() {
     expect(find.text('Selesai'), findsNothing);
   });
 
+  test('tombolnya berhenti berputar saat layarnya tidak bisa ditutup', () {
+    // Keadaan "sedang mengirim" dulu tidak pernah dipulihkan karena
+    // layarnya selalu hilang bersama keadaannya. Di konsol web layarnya
+    // tinggal — dan tombol yang berputar selamanya membuat orang
+    // menekannya lagi, lalu pengumumannya terkirim dua kali.
+    final isi =
+        File('lib/screens/publish_announcement_screen.dart').readAsStringSync();
+    expect(isi, contains('final tertutup = navigator.canPop();'));
+    expect(isi, contains('if (!tertutup && mounted)'));
+    // Dan kolomnya dikosongkan: formulir yang masih berisi pengumuman
+    // yang baru saja terkirim mengundang pengiriman kedua yang sama.
+    expect(isi, contains('_titleCtrl.clear()'));
+    expect(isi, contains('_bodyCtrl.clear()'));
+  });
+
   test('layar pengumuman memakainya', () {
     // Inilah yang dilaporkan: mengirim pengumuman dari KaataGo Admin di
     // web membuat layarnya putih.

@@ -147,6 +147,13 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
         existing: existing,
         restaurants: _restaurants,
         bolehSuperAdmin: _semuaMerchant,
+        // Merchant lain tempat orang ini juga bekerja. Tanpa ini, yang
+        // mengedit satu penempatan tidak punya cara tahu ada
+        // penempatan lain — lalu mengubah perannya di sini dan
+        // mengira perannya berubah di mana-mana.
+        merchantLain: existing == null
+            ? const []
+            : (_merchantPerEmail[existing.email.toLowerCase()] ?? const []),
       ),
     );
     if (saved == true) _load();
@@ -223,7 +230,11 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                                   for (final e in _terlihat)
                                     _EmployeeRow(
                                       employee: e,
-                                      restoName: _restoName(e.restoId),
+                                      merchants: e.restoId == null
+                                          ? const []
+                                          : (_merchantPerEmail[
+                                                  e.email.toLowerCase()] ??
+                                              [_restoName(e.restoId)]),
                                       onEdit: () => _openForm(existing: e),
                                       onDelete: () => _delete(e),
                                     ),
@@ -248,6 +259,26 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
     super.dispose();
   }
 
+  /// Merchant tempat satu email bekerja, menurut namanya.
+  ///
+  /// Satu orang bisa punya baris di beberapa merchant — datanya memang
+  /// satu baris per (email, resto). Dikumpulkan lewat EMAIL, bukan
+  /// nama: dua orang bisa bernama sama, dan satu orang bisa berganti
+  /// nama di salah satu merchant tanpa yang lain ikut.
+  Map<String, List<String>> get _merchantPerEmail {
+    final hasil = <String, List<String>>{};
+    for (final e in _employees) {
+      if (e.restoId == null) continue;
+      final nama = _restoName(e.restoId);
+      final daftar = hasil.putIfAbsent(e.email.toLowerCase(), () => []);
+      if (!daftar.contains(nama)) daftar.add(nama);
+    }
+    for (final d in hasil.values) {
+      d.sort();
+    }
+    return hasil;
+  }
+
   /// Karyawan yang terlihat — satu daftar rata, urut nama.
   ///
   /// Dulu dikelompokkan per merchant di balik pintu yang harus diketuk.
@@ -260,8 +291,18 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
   /// Nama merchantnya tetap disebut di tiap baris, jadi tidak ada
   /// keterangan yang hilang bersama kelompoknya.
   List<Employee> get _terlihat {
+    // Satu baris per ORANG, bukan per penempatan.
+    //
+    // Di sisi KaataGo Admin, orang yang bekerja di dua merchant punya
+    // dua baris yang terlihat kembar — nama, email, dan perannya sama
+    // persis. Yang mengubah salah satunya mengira yang lain baris
+    // orang lain, lalu mengubahnya juga.
+    //
+    // Merchantnya tidak hilang: keduanya disebut sebagai keping di
+    // barisnya.
+    final sumber = _semuaMerchant ? _satuPerEmail(_employees) : _employees;
     final hasil = [
-      for (final e in _employees)
+      for (final e in sumber)
         // Nama, email, NIP, peran, dan nama restonya sekaligus. Yang
         // mencari seorang karyawan kadang cuma ingat emailnya, kadang
         // cuma ingat dia kasir di cabang mana.
@@ -278,17 +319,34 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
         (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return hasil;
   }
+
+  /// Satu baris per email — yang aktif didahulukan.
+  ///
+  /// Kalau salah satu penempatannya nonaktif dan yang lain aktif, yang
+  /// ditampilkan yang aktif: menampilkan "nonaktif" untuk orang yang
+  /// masih bekerja di merchant lain adalah keterangan yang salah.
+  List<Employee> _satuPerEmail(List<Employee> semua) {
+    final pilihan = <String, Employee>{};
+    for (final e in semua) {
+      final kunci = e.email.toLowerCase();
+      final ada = pilihan[kunci];
+      if (ada == null || (!ada.active && e.active)) pilihan[kunci] = e;
+    }
+    return pilihan.values.toList();
+  }
 }
 
 class _EmployeeRow extends StatelessWidget {
   final Employee employee;
-  final String restoName;
+  /// Merchant tempat orang ini bekerja. Kosong untuk KaataGo Admin,
+  /// yang memang tidak terikat merchant mana pun.
+  final List<String> merchants;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   const _EmployeeRow({
     required this.employee,
-    required this.restoName,
+    required this.merchants,
     required this.onEdit,
     required this.onDelete,
   });
@@ -339,6 +397,23 @@ class _EmployeeRow extends StatelessWidget {
                         fontSize: 11),
                   ),
                 ),
+                // Merchantnya disebut di barisnya, bukan cuma dioper
+                // ke widget lalu tidak digambar — itu yang terjadi
+                // sebelum ini, dan daftarnya sama sekali tidak
+                // menyebutkan siapa bekerja di mana.
+                for (final m in merchants)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: KaataTheme.softFillOf(context),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(m,
+                        style: TextStyle(
+                            fontSize: 11,
+                            color: KaataTheme.textOf(context))),
+                  ),
                 if (!e.active)
                   Text('nonaktif',
                       style:
@@ -374,10 +449,19 @@ class _EmployeeFormDialog extends StatefulWidget {
   /// yang berhak memutuskan itu untuk merchant orang lain.
   final bool bolehSuperAdmin;
 
+  /// Seluruh merchant tempat email ini bekerja.
+  ///
+  /// Satu baris data berarti satu penempatan. Orang yang bekerja di dua
+  /// merchant punya dua baris, dan formulir ini mengubah SATU di
+  /// antaranya — yang tidak tahu itu akan mengira perubahannya berlaku
+  /// di keduanya.
+  final List<String> merchantLain;
+
   const _EmployeeFormDialog({
     this.existing,
     required this.restaurants,
     required this.bolehSuperAdmin,
+    this.merchantLain = const [],
   });
 
   @override
@@ -431,10 +515,27 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
 
     setState(() => _saving = true);
     try {
+      // Mengganti merchant pada karyawan yang sudah ada berarti
+      // MENAMBAH penempatan, bukan memindahkannya.
+      //
+      // Satu baris data = satu penempatan. Memperbarui baris lamanya
+      // akan mengeluarkan orang itu dari merchant tempat ia masih
+      // bekerja — tanpa diminta, dan tanpa terlihat di mana pun sampai
+      // ada yang mencarinya di daftar merchant lama.
+      //
+      // Penempatan yang memang hendak dicabut dihapus lewat menu Hapus,
+      // yang menyebut satu baris dengan jelas.
+      final lama = widget.existing;
+      final pindahMerchant = lama != null &&
+          lama.restoId != null &&
+          _restoId != null &&
+          lama.restoId != _restoId;
+
       await _repo.upsert(Employee(
         // Baris yang sudah ada dikenali dari id-nya, jadi emailnya boleh
-        // ikut berubah tanpa membuat orang baru.
-        id: widget.existing?.id ?? '',
+        // ikut berubah tanpa membuat orang baru. Kosong berarti baris
+        // baru — termasuk saat menambahkan penempatan kedua.
+        id: pindahMerchant ? '' : (lama?.id ?? ''),
         email: _emailCtrl.text.trim().toLowerCase(),
         name: _nameCtrl.text.trim(),
         nip: _nipCtrl.text.trim().isEmpty ? null : _nipCtrl.text.trim(),
@@ -462,6 +563,54 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (widget.merchantLain.length > 1) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: KaataTheme.softFillOf(context),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Bekerja di ${widget.merchantLain.length} merchant',
+                          style: const TextStyle(
+                              fontSize: 12.5, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          for (final m in widget.merchantLain)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: KaataTheme.surfaceOf(context),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(m,
+                                  style: const TextStyle(fontSize: 11)),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Yang diubah di sini hanya penempatan di merchant '
+                        'yang dipilih di bawah. Memilih merchant lain lalu '
+                        'menyimpan akan MENAMBAH penempatan, bukan '
+                        'memindahkannya.',
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.4,
+                            color: KaataTheme.mutedOf(context)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
               TextFormField(
                 controller: _nameCtrl,
                 decoration: InputDecoration(label: requiredLabel('Nama')),

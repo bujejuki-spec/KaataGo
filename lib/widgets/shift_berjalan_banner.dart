@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../services/notification_router.dart' show navigatorKey;
 import '../providers/auth_provider.dart';
 import '../screens/cashier_shift_screen.dart';
+import '../models/menu_access.dart';
 import '../utils/shift_berjalan.dart';
 import 'penanda_mengambang.dart';
 
@@ -55,7 +56,23 @@ class _ShiftBerjalanBannerState extends State<ShiftBerjalanBanner> {
       });
     }
 
-    final kasir = auth.isKasir;
+    // Kasir yang MEMANG memegang Shift Kasir.
+    //
+    // Pil "belum buka shift" adalah perintah: ia menyuruh orangnya
+    // membuka layar Shift Kasir. Kalau UAM mencabut menu itu, layarnya
+    // tidak bisa dibuka sama sekali — dan pil yang menyuruh melakukan
+    // sesuatu yang tidak mungkin dilakukan cuma menuduh orang lalai
+    // atas sesuatu yang bukan urusannya.
+    //
+    // Dibaca dari AuthProvider, bukan AksesMenu.of(context): widget ini
+    // dipasang DI ATAS AksesMenu di pohon widget, jadi context-nya
+    // tidak pernah menemukannya.
+    //
+    // Yang tidak dipetakan tetap dianggap boleh, sama dengan seluruh
+    // fitur akses menu.
+    final bolehShift =
+        (auth.aksesMenu['Shift Kasir'] ?? TingkatAkses.ubah).bolehLihat;
+    final kasir = auth.isKasir && bolehShift;
 
     return Stack(
       children: [

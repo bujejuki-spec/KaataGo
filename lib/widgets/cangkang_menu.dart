@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../screens/customer_inbox_screen.dart';
 import '../screens/inbox_screen.dart';
@@ -403,6 +404,14 @@ class CangkangMenuState extends State<CangkangMenu> {
                   const SizedBox(height: 4),
                   widget.menuSupport!,
                 ],
+                // Versi aplikasinya, kecil, di bawah pintu bantuan.
+                //
+                // Di sinilah ia dibutuhkan: pertanyaan pertama saat
+                // melapor masalah selalu "versinya berapa", dan
+                // menyuruh orang membuka Tentang KaataGo untuk
+                // menjawabnya berarti menutup layar yang sedang
+                // bermasalah.
+                const _VersiKecil(),
               ],
             ),
           ),
@@ -891,4 +900,42 @@ class _PenandaState extends State<_Penanda> {
 List<Widget> daftarkanKartu(BuildContext context, List<Widget> kartu) {
   CangkangMenu.of(context)?.pakaiKartu(kartu);
   return kartu;
+}
+
+
+/// Nomor versi aplikasi, sekecil mungkin.
+class _VersiKecil extends StatefulWidget {
+  const _VersiKecil();
+
+  @override
+  State<_VersiKecil> createState() => _VersiKecilState();
+}
+
+class _VersiKecilState extends State<_VersiKecil> {
+  String? _versi;
+
+  @override
+  void initState() {
+    super.initState();
+    PackageInfo.fromPlatform().then((info) {
+      if (!mounted) return;
+      setState(() => _versi = 'v${info.version} (${info.buildNumber})');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Sebelum terbaca ia tidak menyisakan ruang kosong: baris yang
+    // muncul belakangan menggeser menu di atasnya, dan yang sedang
+    // mengarahkan jari ke Keluar bisa menekan sesuatu yang lain.
+    if (_versi == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+      child: Text(
+        _versi!,
+        style: TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context)),
+      ),
+    );
+  }
 }

@@ -97,7 +97,7 @@ class _TransferSaldoCashScreenState extends State<TransferSaldoCashScreen> {
       // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
       useRootNavigator: false,
       builder: (_) =>
-          _DialogTransfer(restoId: _restoId, saldoCash: _saldo.cash),
+          DialogTransferSaldo(restoId: _restoId, saldoCash: _saldo.cash),
     );
     if (hasil == true) await _muat();
   }
@@ -331,17 +331,25 @@ class _BarisTransfer extends StatelessWidget {
   }
 }
 
-class _DialogTransfer extends StatefulWidget {
+/// Formulir pemindahan — publik supaya bisa diuji sendiri.
+///
+/// Dibuat publik setelah baris bukti transfernya dilaporkan "tidak
+/// ada" padahal terpasang di kode: di build rilis, widget yang melempar
+/// saat dibangun digambar sebagai kotak kosong, dan tidak ada cara
+/// membedakannya dari widget yang memang tidak ditulis kecuali dengan
+/// merendernya di dalam tes.
+class DialogTransferSaldo extends StatefulWidget {
   final String restoId;
   final int saldoCash;
 
-  const _DialogTransfer({required this.restoId, required this.saldoCash});
+  const DialogTransferSaldo(
+      {super.key, required this.restoId, required this.saldoCash});
 
   @override
-  State<_DialogTransfer> createState() => _DialogTransferState();
+  State<DialogTransferSaldo> createState() => _DialogTransferState();
 }
 
-class _DialogTransferState extends State<_DialogTransfer> {
+class _DialogTransferState extends State<DialogTransferSaldo> {
   final _formKey = GlobalKey<FormState>();
   final _nominal = TextEditingController();
   final _catatan = TextEditingController();
@@ -392,97 +400,115 @@ class _DialogTransferState extends State<_DialogTransfer> {
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       insetPadding: insetDialogWeb(context),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Transfer Saldo Cash',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-                const SizedBox(height: 4),
-                Text('Dari Saldo Cash ke Saldo Non-Cash',
-                    style: TextStyle(fontSize: 12.5, color: muted)),
-                const SizedBox(height: 16),
-                Text('Saldo Cash: ${rp.format(widget.saldoCash)}',
-                    style: TextStyle(fontSize: 12.5, color: muted)),
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: _nominal,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [ThousandsInputFormatter()],
-                  decoration: InputDecoration(
-                    label: requiredLabel('Nominal'),
-                    prefixText: 'Rp ',
-                  ),
-                  validator: (v) {
-                    final n = parseRupiah(v ?? '');
-                    if (n == null || n <= 0) return 'Wajib diisi, angka > 0';
-                    // Memindahkan lebih dari yang dipegang akan membuat
-                    // saldo tunai berbunyi minus — angka yang tidak
-                    // mungkin, dan yang membacanya akan mengira
-                    // aplikasinya rusak.
-                    if (n > widget.saldoCash) {
-                      return 'Melebihi Saldo Cash '
-                          '(maks ${rp.format(widget.saldoCash)})';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-                // Bukti transfer DI ATAS kolom catatan.
-                //
-                // Di bawahnya ia terdorong keluar layar begitu papan
-                // ketik terbuka di ponsel — dan yang tidak terlihat
-                // sama saja dengan tidak ada. Tombolnya memang sudah
-                // terpasang sejak awal, cuma di bawah lipatan.
-                //
-                // Opsionalnya ditulis terang-terangan: tombol tanpa
-                // keterangan membuat orang mengira ia wajib, lalu
-                // membatalkan pencatatan karena belum sempat memfoto.
-                Row(
-                  children: [
-                    if (_bukti != null) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.memory(_bukti!,
-                            width: 44, height: 44, fit: BoxFit.cover),
-                      ),
-                      const SizedBox(width: 10),
-                    ],
-                    OutlinedButton.icon(
-                      onPressed: _menyimpan ? null : _ambilBukti,
-                      icon: const Icon(Icons.attach_file, size: 18),
-                      label: Text(
-                          _bukti == null ? 'Bukti transfer' : 'Ganti bukti'),
+      // Lebarnya dipatok, supaya isinya tidak melebar mengikuti teks
+      // terpanjang di dalamnya.
+      child: SizedBox(
+        width: 340,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Transfer Saldo Cash',
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                  const SizedBox(height: 4),
+                  Text('Dari Saldo Cash ke Saldo Non-Cash',
+                      style: TextStyle(fontSize: 12.5, color: muted)),
+                  const SizedBox(height: 16),
+                  Text('Saldo Cash: ${rp.format(widget.saldoCash)}',
+                      style: TextStyle(fontSize: 12.5, color: muted)),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _nominal,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [ThousandsInputFormatter()],
+                    decoration: InputDecoration(
+                      label: requiredLabel('Nominal'),
+                      prefixText: 'Rp ',
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
+                    validator: (v) {
+                      final n = parseRupiah(v ?? '');
+                      if (n == null || n <= 0) return 'Wajib diisi, angka > 0';
+                      // Memindahkan lebih dari yang dipegang akan membuat
+                      // saldo tunai berbunyi minus — angka yang tidak
+                      // mungkin, dan yang membacanya akan mengira
+                      // aplikasinya rusak.
+                      if (n > widget.saldoCash) {
+                        return 'Melebihi Saldo Cash '
+                            '(maks ${rp.format(widget.saldoCash)})';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  // Bukti transfer DI ATAS kolom catatan.
+                  //
+                  // Di bawahnya ia terdorong keluar layar begitu papan
+                  // ketik terbuka di ponsel — dan yang tidak terlihat
+                  // sama saja dengan tidak ada. Tombolnya memang sudah
+                  // terpasang sejak awal, cuma di bawah lipatan.
+                  //
+                  // Opsionalnya ditulis terang-terangan: tombol tanpa
+                  // keterangan membuat orang mengira ia wajib, lalu
+                  // membatalkan pencatatan karena belum sempat memfoto.
+                  // Wrap, BUKAN Row.
+                  //
+                  // Di dalam Row, tombolnya melempar "BoxConstraints
+                  // forces an infinite width" saat tata letak — dan di
+                  // build rilis widget yang melempar digambar sebagai
+                  // KOTAK KOSONG. Barisnya terpasang di kode sejak
+                  // awal, tapi yang terlihat orang cuma ruang kosong,
+                  // dan bukti transfernya dilaporkan "tidak ada" dua
+                  // kali sebelum penyebabnya ketemu.
+                  //
+                  // Wrap juga yang benar di sini: pada dialog sempit,
+                  // pratinjau + tombol + keterangan turun ke baris
+                  // kedua alih-alih meluber.
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      if (_bukti != null) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.memory(_bukti!,
+                              width: 44, height: 44, fit: BoxFit.cover),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      OutlinedButton.icon(
+                        onPressed: _menyimpan ? null : _ambilBukti,
+                        icon: const Icon(Icons.attach_file, size: 18),
+                        label: Text(
+                            _bukti == null ? 'Bukti transfer' : 'Ganti bukti'),
+                      ),
+                      Text(
                         _bukti == null ? 'Opsional' : 'Terlampir',
                         style: TextStyle(fontSize: 12, color: muted),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _catatan,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan (opsional)',
-                    hintText: 'mis. setor ke BCA 1234',
+                    ],
                   ),
-                ),
-                const SizedBox(height: 16),
-                DialogActions(
-                  confirmLabel: _menyimpan ? 'Menyimpan…' : 'Pindahkan',
-                  onConfirm: _menyimpan ? null : _simpan,
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _catatan,
+                    decoration: const InputDecoration(
+                      labelText: 'Catatan (opsional)',
+                      hintText: 'mis. setor ke BCA 1234',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  DialogActions(
+                    confirmLabel: _menyimpan ? 'Menyimpan…' : 'Pindahkan',
+                    onConfirm: _menyimpan ? null : _simpan,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

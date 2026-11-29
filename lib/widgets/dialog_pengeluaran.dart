@@ -83,7 +83,7 @@ class DialogPengeluaranState extends State<DialogPengeluaran> {
   int get _tersedia => _sumber == 'cash' ? widget.saldoCash : widget.saldoBank;
 
   String get _namaSumber =>
-      _sumber == 'cash' ? 'Saldo Cash Perusahaan' : 'Saldo Bank Perusahaan';
+      _sumber == 'cash' ? 'Saldo Cash' : 'Saldo Non-Cash';
 
   Future<void> _simpan() async {
     if (!_formKey.currentState!.validate()) return;
@@ -150,15 +150,24 @@ class DialogPengeluaranState extends State<DialogPengeluaran> {
                           isDense: true,
                         ),
                         items: [
-                          DropdownMenuItem(
-                            value: 'bank',
-                            child: Text('Saldo Bank Perusahaan — '
-                                '${rp.format(widget.saldoBank)}'),
-                          ),
+                          // "Saldo Cash" dan "Saldo Non-Cash" — nama
+                          // yang sama dengan di Total Saldo.
+                          //
+                          // Dulu "Saldo Bank Perusahaan" dan "Saldo
+                          // Cash Perusahaan", sementara layar yang
+                          // menampilkan angkanya menyebut keduanya
+                          // "Saldo Cash" dan "Saldo Non-Cash". Dua nama
+                          // untuk satu kantong membuat orang mengira
+                          // itu dua uang yang berbeda.
                           DropdownMenuItem(
                             value: 'cash',
-                            child: Text('Saldo Cash Perusahaan — '
+                            child: Text('Saldo Cash — '
                                 '${rp.format(widget.saldoCash)}'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'bank',
+                            child: Text('Saldo Non-Cash — '
+                                '${rp.format(widget.saldoBank)}'),
                           ),
                         ],
                         onChanged: (v) => setState(() {
