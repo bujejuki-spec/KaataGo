@@ -41,7 +41,8 @@ void main() {
     'admin': 17,
     // Finance tetap bentuk lama, jadi kartu Keluar-nya masih di sana.
     'finance': 21,
-    'super_admin': 13,
+    // 14: tambah 'Akses Menu per Paket'.
+    'super_admin': 14,
     // Keluar tidak lagi jadi kartu: ia pindah ke kaki sidebar
     // cangkang, karena sebagai kartu ia menangkap context beranda —
     // yang mati begitu satu menu dibuka, dan membuat tombol keluarnya

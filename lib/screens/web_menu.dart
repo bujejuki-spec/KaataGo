@@ -20,6 +20,7 @@ import 'bank_account_screen.dart';
 import 'pembayaran_kaatago_screen.dart';
 import 'periksa_pembukuan_screen.dart';
 import 'saldo_perusahaan_screen.dart';
+import 'super_admin_uam_paket_screen.dart';
 import 'super_admin_uam_screen.dart';
 import 'terima_pickup_screen.dart';
 import 'rekonsiliasi_screen.dart';
@@ -260,6 +261,11 @@ const _superAdmin = <MenuWeb>[
     ikon: Icons.account_balance_outlined,
     judul: 'Rekening Perusahaan',
     layar: BankAccountScreen.new,
+  ),
+  MenuWeb(
+    ikon: Icons.workspace_premium_outlined,
+    judul: 'Akses Menu per Paket',
+    layar: SuperAdminUamPaketScreen.new,
   ),
   MenuWeb(
     ikon: Icons.admin_panel_settings_outlined,

@@ -21,6 +21,7 @@ import 'restaurant_manage_list_screen.dart';
 import 'bank_account_screen.dart';
 import '../models/billing.dart';
 import 'super_admin_billing_screen.dart';
+import 'super_admin_uam_paket_screen.dart';
 import 'super_admin_uam_screen.dart';
 import 'super_admin_finance_screen.dart';
 
@@ -96,8 +97,18 @@ class SuperAdminHomeScreen extends StatelessWidget {
                       ),
                     ),
                     HubMenuTile(
-                      icon: Icons.admin_panel_settings_outlined,
-                      title: 'Akses Menu (UAM)',
+                      icon: Icons.workspace_premium_outlined,
+                      title: 'Akses Menu per Paket',
+                  subtitle: 'Menu apa saja yang dibeli tiap paket langganan',
+                  color: const Color(0xFF14B8A6),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const SuperAdminUamPaketScreen()),
+                  ),
+                ),
+                HubMenuTile(
+                  icon: Icons.admin_panel_settings_outlined,
+                  title: 'Akses Menu (UAM)',
                       subtitle:
                           'Atur menu yang muncul & bisa diubah, per merchant dan per peran',
                       color: const Color(0xFFF59E0B),

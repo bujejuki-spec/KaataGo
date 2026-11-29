@@ -27,6 +27,18 @@ enum TingkatAkses {
   }
 
   bool get bolehLihat => this != TingkatAkses.tidakAda;
+
+  /// Yang lebih sempit di antara dua tingkat.
+  ///
+  /// Dipakai menggabungkan UAM peran dengan UAM paket. Paket Basic yang
+  /// tidak membeli Jurnal GL berarti tidak ada seorang pun di merchant
+  /// itu yang melihatnya, setinggi apa pun perannya — owner yang bisa
+  /// menembus batas paketnya membuat paket berhenti berarti.
+  ///
+  /// Sebaliknya juga berlaku: paket yang membuka sebuah menu tidak
+  /// membatalkan pembatasan per-peran.
+  TingkatAkses palingSempit(TingkatAkses lain) =>
+      index < lain.index ? this : lain;
   bool get bolehUbah => this == TingkatAkses.ubah;
 }
 
