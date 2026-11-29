@@ -34,20 +34,40 @@ void main() {
     expect(layar, isNot(contains('final String restoName;')));
   });
 
-  test('formulir menyunting SELURUH penempatan, bukan satu', () {
+  test('formulir menyunting SELURUH merchant-nya, bukan satu', () {
     // Formulir yang hanya menampilkan satu memaksa orang membukanya
-    // sekali per merchant — tanpa pernah menunjukkan bahwa penempatan
+    // sekali per merchant — tanpa pernah menunjukkan bahwa yang
     // lainnya ada.
     expect(layar, contains('final List<Employee> penempatan;'));
     expect(layar, contains('late List<_Penempatan> _baris;'));
-    expect(layar, contains("Text('Penempatan (\${_baris.length})'"));
+    expect(layar, contains('for (var i = 0; i < _baris.length; i++)'));
   });
 
-  test('satu penempatan wajib, sisanya bisa dihapus', () {
-    // Orang tanpa penempatan sama sekali tidak bisa masuk ke mana pun,
-    // dan barisnya tinggal sebagai data yang tidak berguna.
-    expect(layar, contains('final bolehHapus = _baris.length > 1;'));
-    expect(layar, contains("'Minimal satu penempatan'"));
+  test('kotaknya bernomor: Merchant, Merchant 2, dan seterusnya', () {
+    expect(layar, contains("i == 0 ? 'Merchant' : 'Merchant \${i + 1}'"));
+  });
+
+  test('merchant pertama tidak punya tombol hapus', () {
+    // Orang tanpa satu pun merchant tidak bisa masuk ke mana pun, dan
+    // barisnya tinggal sebagai data yang tidak berguna.
+    expect(layar, contains('if (i > 0)'));
+    expect(layar, contains('_baris.removeAt(i)'));
+  });
+
+  test('peran dan status aktif milik ORANGNYA, satu kali', () {
+    // Dua kotak peran yang hampir selalu diisi sama cuma dua
+    // kesempatan mengisinya berbeda tanpa sengaja.
+    expect(layar, contains('late String _role;'));
+    expect(layar, contains('late bool _active;'));
+    expect(layar, contains('role: _role,'));
+    expect(layar, contains('active: _active,'));
+  });
+
+  test('tombol tambah merchant ada, dan hilang saat habis', () {
+    // Tombol yang membuka dropdown kosong cuma menjanjikan sesuatu
+    // yang tidak ada.
+    expect(layar, contains('widget.restaurants.length > _baris.length'));
+    expect(layar, contains('_baris.add(_Penempatan())'));
   });
 
   test('yang dihapus dari layar ikut dihapus dari basis data', () {
