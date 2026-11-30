@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 
+import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'database_helper.dart';
 
 import '../utils/gambar_unggah.dart';
 
@@ -56,15 +59,64 @@ class FotoMenuRepository {
   /// dan menu dibuka dengan seluruh produknya sekaligus.
   Future<void> muat(String restoId, {bool paksa = false}) async {
     if (!paksa && _sudahMuat.contains(restoId)) return;
-    final rows = await _client
+
+    // Yang diminta lebih dulu cuma penanda waktunya, bukan fotonya.
+    //
+    // 47 baris penanda ≈ 3 KB; 47 foto ≈ 1,3 MB. Tanpa langkah ini,
+    // setiap kali aplikasinya dibuka seluruh album diunduh lagi — tiap
+    // sesi, tiap perangkat, meski tidak ada satu foto pun yang berubah.
+    final penanda = await _client
         .from('product_photos')
-        .select('product_id, base64')
+        .select('product_id, updated_at')
         .eq('resto_id', restoId);
-    for (final r in rows) {
+
+    final tersimpan = await _Simpanan.semua();
+    final perluDiambil = <String>[];
+
+    for (final r in penanda) {
       final id = r['product_id']?.toString();
-      final b = r['base64']?.toString();
-      if (id != null && b != null && b.isNotEmpty) _ingatan[id] = b;
+      if (id == null) continue;
+      final waktu = r['updated_at']?.toString() ?? '';
+      final lokal = tersimpan[id];
+      if (lokal != null && lokal.updatedAt == waktu) {
+        // Sudah dipegang perangkat ini, dan tidak berubah sejak itu.
+        _ingatan[id] = lokal.base64;
+      } else {
+        perluDiambil.add(id);
+      }
     }
+
+    if (perluDiambil.isNotEmpty) {
+      final rows = await _client
+          .from('product_photos')
+          .select('product_id, base64, updated_at')
+          .inFilter('product_id', perluDiambil);
+      for (final r in rows) {
+        final id = r['product_id']?.toString();
+        final b = r['base64']?.toString();
+        if (id == null || b == null || b.isEmpty) continue;
+        _ingatan[id] = b;
+        await _Simpanan.tulis(id, r['updated_at']?.toString() ?? '', b);
+      }
+    }
+
+    // Foto yang sudah tidak ada lagi di server dibuang dari perangkat.
+    //
+    // Dibiarkan, merchant yang menghapus foto menunya tetap melihatnya
+    // di perangkat yang pernah menyimpannya — dan menolak mengakui
+    // penghapusan itu sama salahnya dengan menghilangkan fotonya
+    // sendiri.
+    final adaDiServer = {
+      for (final r in penanda)
+        if (r['product_id'] != null) r['product_id'].toString(),
+    };
+    for (final id in tersimpan.keys) {
+      if (!adaDiServer.contains(id)) {
+        _ingatan.remove(id);
+        await _Simpanan.hapus(id);
+      }
+    }
+
     _sudahMuat.add(restoId);
   }
 
@@ -89,10 +141,55 @@ class FotoMenuRepository {
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     });
     _ingatan[productId] = b64;
+    await _Simpanan.tulis(
+        productId, DateTime.now().toUtc().toIso8601String(), b64);
   }
 
   Future<void> hapus(String productId) async {
     await _client.from('product_photos').delete().eq('product_id', productId);
     _ingatan.remove(productId);
+    await _Simpanan.hapus(productId);
+  }
+}
+
+/// Salinan foto di perangkat ini, di tabel `foto_menu`.
+///
+/// Dipisah dari repositorinya supaya kegagalan menyimpan tidak pernah
+/// menggagalkan pengambilan fotonya: cache yang rusak paling jauh
+/// berarti satu unduhan tambahan, sementara galat yang naik berarti
+/// menu tanpa gambar.
+class _Simpanan {
+  static Future<Map<String, ({String updatedAt, String base64})>> semua() async {
+    try {
+      final db = await DatabaseHelper.instance.database;
+      final rows = await db.query('foto_menu');
+      return {
+        for (final r in rows)
+          r['product_id'] as String: (
+            updatedAt: r['updated_at'] as String,
+            base64: r['base64'] as String,
+          ),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> tulis(String id, String updatedAt, String base64) async {
+    try {
+      final db = await DatabaseHelper.instance.database;
+      await db.insert(
+        'foto_menu',
+        {'product_id': id, 'updated_at': updatedAt, 'base64': base64},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } catch (_) {}
+  }
+
+  static Future<void> hapus(String id) async {
+    try {
+      final db = await DatabaseHelper.instance.database;
+      await db.delete('foto_menu', where: 'product_id = ?', whereArgs: [id]);
+    } catch (_) {}
   }
 }

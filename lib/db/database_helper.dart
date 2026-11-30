@@ -44,7 +44,7 @@ class DatabaseHelper {
   Future<Database> _openAt(String path) {
     return openDatabase(
       path,
-      version: 16,
+      version: 17,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE products (
@@ -106,6 +106,20 @@ class DatabaseHelper {
             id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
             resto_id TEXT
+          )
+        ''');
+      
+        // Salinan foto menu di perangkat ini.
+        //
+        // Tanpa ini, tiap kali aplikasinya dibuka seluruh foto menu
+        // diunduh lagi — ~1,3 MB per merchant, tiap sesi, tiap
+        // perangkat. Dengan updated_at sebagai pembanding, yang
+        // diunduh hanya foto yang benar-benar berubah.
+        await db.execute('''
+        CREATE TABLE IF NOT EXISTS foto_menu (
+            product_id TEXT PRIMARY KEY,
+            updated_at TEXT NOT NULL,
+            base64 TEXT NOT NULL
           )
         ''');
       },
@@ -208,6 +222,15 @@ class DatabaseHelper {
           // peralihan — menu tanpa gambar lebih buruk daripada satu
           // kolom yang belum sempat dibersihkan.
           await db.execute('ALTER TABLE products ADD COLUMN photo_url TEXT');
+        }
+        if (oldVersion < 17) {
+          await db.execute('''
+        CREATE TABLE IF NOT EXISTS foto_menu (
+            product_id TEXT PRIMARY KEY,
+            updated_at TEXT NOT NULL,
+            base64 TEXT NOT NULL
+          )
+          ''');
         }
       },
     );

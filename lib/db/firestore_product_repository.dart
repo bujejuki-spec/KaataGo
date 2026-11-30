@@ -2,7 +2,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/customer_order.dart';
 import '../models/product.dart';
-import '../utils/foto_menu_bertahan.dart';
 
 /// Mirrors the local product catalog into Supabase's `products` table so
 /// the customer self-order app (a different device/install, no shared
@@ -17,6 +16,23 @@ import '../utils/foto_menu_bertahan.dart';
 /// (Class name kept as `FirestoreProductRepository` from the original
 /// Firebase implementation to avoid touching every call site during the
 /// Supabase migration — it's Postgres-backed now.)
+/// Kolom baris produk yang diminta dari server — TANPA `photo_base64`.
+///
+/// Disebut satu per satu, bukan `select()` yang berarti "semua kolom".
+///
+/// Fotonya hidup di tabelnya sendiri (`product_photos`) dan diambil
+/// terpisah oleh [FotoMenuRepository]. Tapi kolom lamanya masih ada di
+/// baris produk, dan `select()` ikut membawanya — 1,37 MB sekali muat,
+/// dibanding 22,8 KB tanpanya. Enam puluh kali lipat, dan dibayar ulang
+/// tiap kali kasir membuka layar, pelanggan memindai QR, dan tiap kali
+/// stok berubah karena aliran realtime mengirim barisnya lagi.
+///
+/// Itulah yang menghabiskan kuota egress merchant — bukan jumlah
+/// pengunjungnya.
+const _kolomProduk = 'id, resto_id, name, category, price, stock, '
+    'description, photo_url, level_groups, level_prices, toppings, '
+    'max_toppings, ppn_exempt, service_exempt, out_of_stock, badges';
+
 class FirestoreProductRepository {
   final _client = Supabase.instance.client;
 
@@ -33,21 +49,19 @@ class FirestoreProductRepository {
 
   /// Menu resto ini, terus diperbarui.
   ///
-  /// Baris yang datang lewat realtime tidak selalu membawa
-  /// `photo_base64` yang utuh — dan itu paling sering terjadi tepat
-  /// setelah sebuah pesanan masuk, karena stok menu yang dipesan
-  /// dikurangi dan barisnya terkirim ulang. Yang terlihat pemesan: foto
-  /// menu yang barusan dia pesan mendadak hilang.
+  /// Aliran realtime TIDAK BISA memilih kolom: `.stream()` selalu
+  /// mengirim baris utuh, dan payload perubahannya juga baris utuh.
+  /// Jadi selama `products.photo_base64` masih berisi, tiap pengurangan
+  /// stok — yaitu tiap pesanan masuk — mengirim ulang seluruh album ke
+  /// setiap perangkat pelanggan yang sedang membuka menu.
   ///
-  /// Karena itu foto yang mendadak hilang tidak langsung dipercaya.
-  /// Barisnya ditanyakan ulang lewat REST — yang selalu utuh — dan foto
-  /// lama dipasang sementara sambil menunggu jawabannya. Kalau server
-  /// memang bilang fotonya sudah tidak ada, barulah ia dilepas: merchant
-  /// berhak menghapus foto menunya, dan menolak mengakui penghapusan itu
-  /// sama salahnya dengan menghilangkan fotonya sendiri.
+  /// Itu sebabnya fotonya dipindahkan ke `product_photos` dan kolom
+  /// lamanya dikosongkan. Sesudah itu baris produk jadi ringan, dan
+  /// perubahan stok hanya membawa angka.
+  ///
+  /// Fotonya sendiri diambil [FotoMenuRepository] sekali per merchant,
+  /// lalu diingat — lihat catatan di sana.
   Stream<List<Product>> watchAll(String restoId) {
-    final ingatan = IngatanFotoMenu();
-
     return _client
         .from('products')
         .stream(primaryKey: ['id'])
@@ -55,46 +69,14 @@ class FirestoreProductRepository {
         // Menaik, dan disebut tegas — aliran realtime bawaannya
         // menurun, jadi tanpa ini menunya berurut dari Z ke A.
         .order('name', ascending: true)
-        .asyncMap((rows) async {
-          var items = rows.map((r) => Product.fromMap(r)).toList();
-
-          final curiga = ingatan.curiga(items);
-          if (curiga.isNotEmpty) {
-            items = ingatan.pulihkan(items, curiga);
-            try {
-              final ulang = await _client
-                  .from('products')
-                  .select()
-                  .inFilter('id', curiga);
-              final utuh = {
-                for (final r in ulang)
-                  r['id'].toString(): r['photo_base64'] as String?,
-              };
-              items = [
-                for (final p in items)
-                  if (utuh.containsKey(p.id))
-                    p.copyWith(photoBase64: utuh[p.id])
-                  else
-                    p,
-              ];
-              for (final e in utuh.entries) {
-                if (e.value == null) ingatan.lupakan(e.key);
-              }
-            } catch (_) {
-              // Gagal menanyakan ulang berarti foto lama yang dipakai.
-              // Menu berfoto basi jauh lebih berguna daripada menu
-              // tanpa foto.
-            }
-          }
-
-          ingatan.catat(items);
-          return items;
-        });
+        .map((rows) => rows.map((r) => Product.fromMap(r)).toList());
   }
 
   Future<List<Product>> getAllOnce(String restoId) async {
-    final rows =
-        await _client.from('products').select().eq('resto_id', restoId);
+    final rows = await _client
+        .from('products')
+        .select(_kolomProduk)
+        .eq('resto_id', restoId);
     return rows.map((r) => Product.fromMap(r)).toList();
   }
 
