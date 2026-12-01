@@ -65,3 +65,11 @@ app.*.map.json
 # bukan ditulis tangan — ikut versi paketnya, jadi tidak perlu masuk git.
 web/sqflite_sw.js
 web/sqlite3.wasm
+
+# Hasil dump migrasi database.
+#
+# Berisi SELURUH data merchant apa adanya: pesanan, bukti bayar base64,
+# kunci gateway, token perangkat. Git menyimpan tiap versi berkas
+# selamanya, jadi satu commit yang tidak sengaja tidak bisa ditarik
+# kembali dengan menghapusnya di commit berikutnya.
+migrasi-aiven/

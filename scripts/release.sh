@@ -179,7 +179,7 @@ fi
 # kunci bersama yang kemampuannya persis satu: menerbitkan pengumuman
 # versi. Kalau laptopnya bocor, yang bisa dilakukan orang paling jauh
 # mengumumkan versi palsu.
-ANNOUNCE_FN="https://xizpwtycczigjhzxegen.supabase.co/functions/v1/publish-release"
+ANNOUNCE_FN="https://rqxuwcylaackdoojjycv.supabase.co/functions/v1/publish-release"
 ANNOUNCE_SECRET_FILE="$HOME/.config/kaatago/release-hook-secret"
 
 log "Mengumumkan ke kotak masuk"
