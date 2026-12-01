@@ -1,3 +1,4 @@
+import 'package:sqflite/sqflite.dart';
 import '../models/category.dart';
 import 'database_helper.dart';
 
@@ -29,9 +30,21 @@ class CategoryRepository {
         where: 'resto_id IS NULL');
   }
 
+  /// Menyimpan kategori dari server ke salinan lokal.
+  ///
+  /// `replace`, dengan alasan yang sama seperti di
+  /// [ProductRepository.insert]: sesudah id resto berubah bentuk,
+  /// baris di sini masih memegang slug lama dan id-nya bentrok dengan
+  /// yang datang dari server. Tanpa ini menunya pulih tapi
+  /// pengelompokannya tidak, dan daftar menu jadi satu tumpukan tanpa
+  /// kategori.
   Future<void> insert(ProductCategory category, String? restoId) async {
     final db = await _dbHelper.database;
-    await db.insert('categories', {...category.toMap(), 'resto_id': restoId});
+    await db.insert(
+      'categories',
+      {...category.toMap(), 'resto_id': restoId},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> delete(String id) async {

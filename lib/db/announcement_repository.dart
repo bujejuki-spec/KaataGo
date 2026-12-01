@@ -5,31 +5,83 @@ import '../models/announcement.dart';
 class AnnouncementRepository {
   final _client = Supabase.instance.client;
 
-  /// Sejak kapan orang ini punya akun.
+  /// Sejak kapan orang ini dikenal aplikasi ini.
   ///
   /// Pengumuman yang terbit SEBELUM itu bukan miliknya. Yang baru
   /// mendaftar hari ini tidak perlu membuka kotak masuk berisi puluhan
   /// kabar tentang versi yang sudah lama terpasang, promo yang sudah
   /// lewat, dan gangguan yang sudah selesai sebelum dia mengenal
-  /// aplikasi ini — kotak masuk yang isinya sudah basi sejak detik
-  /// pertama adalah kotak masuk yang tidak pernah dibuka lagi.
+  /// aplikasi ini.
   ///
-  /// Dibaca dari akunnya sendiri, bukan dari tabel mana pun: tidak ada
-  /// kolom yang perlu ditambahkan, dan tidak ada yang bisa terlewat
-  /// diisi.
+  /// ── Kenapa bukan umur akunnya saja ─────────────────────────────────
+  ///
+  /// Dulu memang begitu, dan itu runtuh saat KaataGo pindah proyek
+  /// Supabase. Akun pengguna sengaja tidak ikut dipindahkan — orang
+  /// cukup login Google lagi — tapi akibatnya akun semua orang
+  /// terhitung dibuat HARI PINDAH. Seluruh pengumuman yang lebih tua
+  /// tersaring habis, termasuk pengumuman tentang perpindahan itu
+  /// sendiri. Kotak masuk semua merchant mendadak kosong, tanpa satu
+  /// pun galat.
+  ///
+  /// Jadi yang dipakai sekarang jejak PALING AWAL email itu di basis
+  /// data ini — umur akunnya, baris karyawannya, atau pesanan pertama
+  /// yang dia buat. Ketiganya ikut pindah bersama datanya, jadi
+  /// perpindahan proyek tidak lagi membuat orang lama terlihat baru.
   ///
   /// Null berarti tamu — tidak punya akun, jadi tidak ada yang
   /// disaring. Menyembunyikan semuanya dari tamu akan mengosongkan
   /// kotak masuk setiap pelanggan yang memang tidak login.
-  DateTime? get _sejakPunyaAkun {
-    final dibuat = _client.auth.currentUser?.createdAt;
-    if (dibuat == null) return null;
-    return DateTime.tryParse(dibuat)?.toUtc();
+  DateTime? _sejakIngatan;
+  String? _sejakUntukEmail;
+
+  Future<DateTime?> _sejakDikenal() async {
+    final pengguna = _client.auth.currentUser;
+    final email = pengguna?.email?.toLowerCase();
+    if (email == null) return null;
+    if (_sejakUntukEmail == email) return _sejakIngatan;
+
+    DateTime? paling(DateTime? a, DateTime? b) {
+      if (a == null) return b;
+      if (b == null) return a;
+      return a.isBefore(b) ? a : b;
+    }
+
+    var sejak = DateTime.tryParse(pengguna!.createdAt)?.toUtc();
+
+    // Dua jejak yang ikut pindah bersama datanya. Kegagalan membacanya
+    // ditelan: jejak yang tidak terbaca paling jauh berarti satu kabar
+    // lama ikut tampil, sementara galat yang naik mengosongkan seluruh
+    // kotak masuknya.
+    try {
+      final k = await _client
+          .from('employees')
+          .select('created_date')
+          .eq('email', email)
+          .limit(1)
+          .maybeSingle();
+      sejak = paling(sejak, waktuTerbit({'created_at': k?['created_date']}));
+    } catch (_) {}
+
+    try {
+      final o = await _client
+          .from('orders')
+          .select('created_at')
+          .eq('customer_label', email)
+          .order('created_at', ascending: true)
+          .limit(1)
+          .maybeSingle();
+      sejak = paling(sejak, waktuTerbit(o ?? const {}));
+    } catch (_) {}
+
+    _sejakUntukEmail = email;
+    _sejakIngatan = sejak;
+    return sejak;
   }
 
   /// Menyaring pengumuman yang terbit sebelum akunnya ada.
-  List<Map<String, dynamic>> _sejakDaftar(List<Map<String, dynamic>> rows) =>
-      saringSejakDaftar(rows, _sejakPunyaAkun);
+  Future<List<Map<String, dynamic>>> _sejakDaftar(
+          List<Map<String, dynamic>> rows) async =>
+      saringSejakDaftar(rows, await _sejakDikenal());
 
   /// Inbox seseorang: seluruh pengumuman yang belum dia hapus.
   ///
@@ -43,7 +95,7 @@ class AnnouncementRepository {
   /// resto_id-nya kosong, yang paling mudah terlewat kalau ditulis
   /// sebagai kondisi SQL.
   Future<List<Announcement>> inboxFor(String email, {String? restoId}) async {
-    final rows = _sejakDaftar(await _client
+    final rows = await _sejakDaftar(await _client
         .from('app_announcements')
         .select()
         .order('created_at', ascending: false));
@@ -85,7 +137,7 @@ class AnnouncementRepository {
     String? email,
     required Set<String> restoIds,
   }) async {
-    final rows = _sejakDaftar(await _client
+    final rows = await _sejakDaftar(await _client
         .from('app_announcements')
         .select()
         .order('created_at', ascending: false)
@@ -154,7 +206,7 @@ class AnnouncementRepository {
     // Yang baru memasang aplikasinya hari ini sudah memegang versi
     // terbaru — memberitahunya ada versi baru hanya membuatnya mencari
     // pembaruan yang tidak ada.
-    final segar = _sejakDaftar(rows);
+    final segar = await _sejakDaftar(rows);
     return segar.isEmpty ? null : Announcement.fromMap(segar.first);
   }
 

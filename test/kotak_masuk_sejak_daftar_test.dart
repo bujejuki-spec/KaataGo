@@ -85,8 +85,24 @@ void main() {
       expect(kode.split('_sejakDaftar(').length - 1, greaterThanOrEqualTo(4));
     });
 
-    test('dibaca dari akunnya sendiri, bukan kolom yang bisa kosong', () {
-      expect(kode, contains('_client.auth.currentUser?.createdAt'));
+    test('batasnya jejak PALING AWAL, bukan umur akun saja', () {
+      // Umur akun saja runtuh saat pindah proyek Supabase: akun
+      // sengaja tidak ikut dipindahkan, jadi semua orang terhitung
+      // dibuat hari pindah — dan seluruh pengumuman yang lebih tua
+      // tersaring habis, termasuk pengumuman tentang perpindahan itu
+      // sendiri.
+      expect(kode, contains('currentUser'));
+      expect(kode, contains("from('employees') .select('created_date')"));
+      expect(kode, contains("from('orders') .select('created_at')"));
+      expect(kode, contains('a.isBefore(b) ? a : b'));
+    });
+
+    test('jejak yang gagal dibaca tidak mengosongkan kotak masuk', () {
+      // Jejak yang tidak terbaca paling jauh berarti satu kabar lama
+      // ikut tampil; galat yang naik mengosongkan seluruhnya.
+      final i = kode.indexOf('Future<DateTime?> _sejakDikenal()');
+      expect('catch (_) {}'.allMatches(kode.substring(i, i + 1600)).length,
+          greaterThanOrEqualTo(2));
     });
   });
 }

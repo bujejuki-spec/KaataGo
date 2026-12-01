@@ -1,3 +1,4 @@
+import 'package:sqflite/sqflite.dart';
 import '../models/product.dart';
 import 'database_helper.dart';
 
@@ -34,9 +35,27 @@ class ProductRepository {
         where: 'resto_id IS NULL');
   }
 
+  /// Menyimpan produk dari server ke salinan lokal.
+  ///
+  /// `replace`, bukan gagal saat id-nya sudah ada.
+  ///
+  /// Barisnya mungkin sudah ada di sini dengan `resto_id` yang sudah
+  /// tidak berlaku — itu yang terjadi sesudah id resto berubah bentuk:
+  /// salinan lokal masih memegang slug lama, sementara aplikasi
+  /// mencarinya dengan uuid. Hasilnya katalog kasir kosong, dan
+  /// penarikan dari server tidak bisa memperbaikinya karena id
+  /// produknya bentrok.
+  ///
+  /// Dengan `replace`, baris yang basi ditimpa versi server berikut
+  /// resto_id-nya yang benar — katalognya pulih sendiri saat aplikasi
+  /// dibuka, tanpa siapa pun perlu memasang ulang.
   Future<void> insert(Product product, String? restoId) async {
     final db = await _dbHelper.database;
-    await db.insert('products', {...product.toMap(), 'resto_id': restoId});
+    await db.insert(
+      'products',
+      {...product.toMap(), 'resto_id': restoId},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> update(Product product, String? restoId) async {

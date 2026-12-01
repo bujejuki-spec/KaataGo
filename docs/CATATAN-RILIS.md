@@ -37,6 +37,19 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.18.1
+
+- **Perbaikan penting sesudah pindah server.** Sebagian merchant
+  membuka Kasir dan menemukan katalognya kosong, padahal produknya utuh
+  di server. Salinan di perangkat masih menyimpan penomoran merchant
+  yang lama, dan penarikan dari server tidak bisa menimpanya. Sekarang
+  pulih sendiri saat aplikasi dibuka — tidak perlu memasang ulang
+- **Pengumuman lama muncul lagi di Kotak Masuk.** Perpindahan server
+  membuat semua akun terhitung baru, dan penyaring "kotak masuk bersih
+  untuk pendaftar baru" ikut menyembunyikan kabar yang seharusnya
+  terlihat
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.18.0
 
 - **Aplikasi jauh lebih hemat kuota data.** Foto menu tidak lagi
