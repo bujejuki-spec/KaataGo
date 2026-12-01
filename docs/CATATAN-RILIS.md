@@ -49,6 +49,14 @@ hanya pengumumannya memakai kalimat umum.
   **Perbarui aplikasimu sekarang** — versi lama masih tersambung ke
   server lama, dan pesanan yang masuk ke sana tidak akan terlihat di
   versi baru
+- **QR meja yang sudah tercetak tetap berfungsi.** Penomoran merchant
+  di balik layar berubah, tapi stiker lama tetap dikenali dan diarahkan
+  ke merchant yang benar — tidak perlu mencetak ulang apa pun
+- **Satu karyawan kini satu baris, meski memegang beberapa merchant.**
+  Sebelumnya orang yang sama muncul berkali-kali di Kelola Karyawan,
+  satu baris per merchant — dan mengubah namanya di satu baris tidak
+  mengubah yang lain. Sekarang namanya, NIP-nya, dan perannya satu,
+  dan merchantnya didaftar di dalam satu formulir
 - Perbaikan bug dan penyempurnaan tampilan
 
 ## 3.17.0

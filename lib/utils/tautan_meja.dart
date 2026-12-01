@@ -1,3 +1,5 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 /// Alamat konsol web KaataGo.
 ///
 /// Dipakai sebagai isi QR meja, jadi mengubahnya membuat seluruh stiker
@@ -71,4 +73,61 @@ String tautanMeja(String restoId, String meja) {
     return null;
   }
   return (restoId: resto, meja: meja);
+}
+
+/// Menerjemahkan id resto dari QR lama ke uuid yang berlaku sekarang.
+///
+/// ── Kenapa ini ada ───────────────────────────────────────────────────
+///
+/// Stiker QR meja yang sudah tercetak menyimpan id resto LAMA — slug
+/// seperti `kopi-mamen`. Sejak id resto jadi uuid, slug itu tidak
+/// menunjuk merchant mana pun, dan gagalnya diam: halamannya tetap
+/// terbuka, menunya saja yang kosong. Yang memindainya tidak punya cara
+/// tahu apa yang salah, dan merchantnya baru tahu saat ada yang
+/// mengeluh.
+///
+/// Alternatifnya meminta tiap merchant mencetak ulang seluruh
+/// stikernya. Sebagian akan mengerjakannya, sebagian lupa — dan yang
+/// lupa itulah yang menanggung akibatnya.
+///
+/// Petanya tersimpan permanen di tabel `resto_id_lama`, dibuat saat
+/// migrasi uuid berjalan.
+class PetaRestoLama {
+  PetaRestoLama._();
+
+  /// Hasil yang sudah pernah ditanyakan, supaya satu meja yang dipindai
+  /// berkali-kali tidak jadi berkali-kali perjalanan ke server.
+  static final Map<String, String?> _ingatan = {};
+
+  /// Bentuk uuid: 8-4-4-4-12 heksadesimal.
+  static final _polaUuid = RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-'
+      r'[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+  static bool sudahUuid(String id) => _polaUuid.hasMatch(id);
+
+  /// Mengembalikan uuid merchantnya, atau [id] apa adanya kalau ia
+  /// memang sudah uuid.
+  ///
+  /// Mengembalikan null hanya kalau slugnya benar-benar tidak dikenal —
+  /// bukan kalau jaringannya gagal. Gagal menanyakan dikembalikan
+  /// sebagai id aslinya: membiarkan alur berikutnya yang menolak jauh
+  /// lebih baik daripada memastikan ia gagal di sini.
+  static Future<String?> terjemahkan(String id) async {
+    if (sudahUuid(id)) return id;
+    if (_ingatan.containsKey(id)) return _ingatan[id];
+
+    try {
+      final baris = await Supabase.instance.client
+          .from('resto_id_lama')
+          .select('uuid_baru')
+          .eq('slug', id)
+          .maybeSingle();
+      final uuid = baris?['uuid_baru'] as String?;
+      _ingatan[id] = uuid;
+      return uuid;
+    } catch (_) {
+      return id;
+    }
+  }
 }

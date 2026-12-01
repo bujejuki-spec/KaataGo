@@ -42,12 +42,30 @@ class _ScanTableScreenState extends State<ScanTableScreen> {
       return;
     }
 
-    _handled = true;
-    await context
-        .read<TableSessionProvider>()
-        .setTable(meja.restoId, meja.meja);
+    // Stiker lama menyimpan slug. Diterjemahkan dulu ke uuid — dan
+    // kalau slugnya memang tidak dikenal, dikatakan terus terang
+    // daripada membuka menu kosong yang tidak bisa dijelaskan siapa
+    // pun di meja itu.
+    final restoId = await PetaRestoLama.terjemahkan(meja.restoId);
+    if (restoId == null) {
+      if (mounted) {
+        setState(() => _error = 'Merchant untuk QR ini tidak ditemukan. '
+            'Minta merchant mencetak ulang QR mejanya.');
+      }
+      return;
+    }
+
+    // Provider-nya diambil SEBELUM jeda async berikutnya — context
+    // yang disentuh sesudah await bisa saja sudah tidak terpasang,
+    // dan layar ini memang bisa ditutup orangnya kapan saja.
     if (!mounted) return;
-    Navigator.of(context).pop();
+    final sesi = context.read<TableSessionProvider>();
+    final nav = Navigator.of(context);
+
+    _handled = true;
+    await sesi.setTable(restoId, meja.meja);
+    if (!mounted) return;
+    nav.pop();
   }
 
   Future<void> _enterManually() async {

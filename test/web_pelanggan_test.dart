@@ -57,7 +57,12 @@ void main() {
     // Sesi baru berarti pesanan yang sedang berjalan ditinggalkan di
     // sesi lama, dan yang menunggu makanannya kehilangan jejaknya.
     test('memuat ulang halaman tidak memulai sesi baru', () {
-      expect(root, contains('session.restoId == meja.restoId'));
+      // Dibandingkan dengan id yang SUDAH diterjemahkan, bukan id
+      // mentah dari QR. Stiker lama membawa slug; dibandingkan apa
+      // adanya, memuat ulang halaman dari stiker lama selalu terbaca
+      // sebagai merchant yang berbeda — dan sesinya dimulai ulang tiap
+      // kali, meninggalkan pesanan yang sedang berjalan.
+      expect(root, contains('session.restoId == restoId'));
       expect(root, contains('session.tableNumber == meja.meja'));
     });
   });

@@ -62,16 +62,22 @@ class _RootScreenState extends State<RootScreen> {
     if (!kIsWeb) return;
     final meja = bacaTautanMeja(Uri.base.toString());
     if (meja == null) return;
+
+    // Stiker lama menyimpan slug, bukan uuid. Diterjemahkan dulu —
+    // kalau tidak, mejanya dibuka untuk merchant yang id-nya sudah
+    // tidak ada, dan yang terlihat cuma menu kosong tanpa penjelasan.
+    final restoId = await PetaRestoLama.terjemahkan(meja.restoId);
+    if (restoId == null) return;
     // Memindai QR meja yang sama berulang kali — atau sekadar memuat
     // ulang halamannya — tidak boleh memulai sesi baru. Sesi baru
     // berarti pesanan yang sedang berjalan ditinggalkan di sesi lama,
     // dan yang menunggu makanannya kehilangan jejak pesanannya sendiri.
     if (session.hasActiveResto &&
-        session.restoId == meja.restoId &&
+        session.restoId == restoId &&
         session.tableNumber == meja.meja) {
       return;
     }
-    await session.setTable(meja.restoId, meja.meja);
+    await session.setTable(restoId, meja.meja);
   }
 
   @override
