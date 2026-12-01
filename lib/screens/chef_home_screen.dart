@@ -98,8 +98,29 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
           //
           // Tab yang bisa digeser padahal isinya muat membuat orang
           // mencari-cari tab ketiga yang tidak pernah ada.
-          bottom: TabBar(
-            tabs: _tabs.map((t) => Tab(text: t.$2)).toList(),
+          // Pemindah merchant duduk di KEPALA, bukan di area isi.
+          //
+          // Ditaruh di atas antrean, ia mendorong pesanan ke bawah —
+          // padahal antrean itu yang dibaca sambil berjalan membawa
+          // piring, dan tiap baris yang hilang dari pandangan pertama
+          // adalah satu pesanan yang terlewat.
+          bottom: _KepalaBawah(
+            tabs: TabBar(tabs: _tabs.map((t) => Tab(text: t.$2)).toList()),
+            // Owner tidak kebagian: dia membuka layar ini dari hub-nya
+            // sendiri, yang sudah membawa pemindah merchant di
+            // headernya. Alasan yang sama dengan tombol-tombol di
+            // `actions` di bawah.
+            // Diputuskan DI SINI, bukan di dalam widgetnya: kalau
+            // widgetnya yang memutuskan menghilang, tingginya sudah
+            // terlanjur dicadangkan dan menyisakan pita kosong di
+            // bawah nama — untuk Waiters yang cuma punya satu
+            // merchant, yaitu sebagian besarnya.
+            //
+            // diAtasGradien: true — latarnya kepala bergradasi merek,
+            // jadi putih-di-atas-putih-16% justru yang terbaca.
+            pemindah: (!auth.isOwner && auth.hasMultipleRestos)
+                ? const RestoSwitcher(diAtasGradien: true)
+                : null,
           ),
           actions: [
             // Owner membuka layar ini dari hub-nya sendiri, dan hub itu
@@ -160,11 +181,7 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
         // Ditaruh sebagai bilah tipis di atas isinya, bukan ikon di
         // AppBar: barisan aksinya sudah berisi empat ikon, dan pil
         // bernama merchant di sampingnya meluber di layar HP.
-        body: Column(
-          children: [
-            const _BilahMerchant(),
-            Expanded(
-              child: StreamBuilder<List<CustomerOrder>>(
+        body: StreamBuilder<List<CustomerOrder>>(
           stream: _repo.watchAktif(restoId),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -247,9 +264,6 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
               }).toList(),
             );
           },
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -588,28 +602,36 @@ class _AwaitingPaymentNote extends StatelessWidget {
   }
 }
 
-/// Bilah tipis bernama merchant yang sedang dibuka, untuk Waiters yang
-/// memegang lebih dari satu.
+/// Bagian bawah AppBar: pemindah merchant (kalau ada) lalu tabnya.
 ///
-/// Menghilang sepenuhnya bagi yang hanya punya satu — bilah yang
-/// menyebutkan satu-satunya pilihan cuma memakan tinggi layar yang
-/// dipakai membaca antrean.
-class _BilahMerchant extends StatelessWidget {
-  const _BilahMerchant();
+/// Dijadikan satu di sini supaya keduanya ikut bergulir bersama kepala,
+/// bukan memakan tinggi area antrean.
+class _KepalaBawah extends StatelessWidget implements PreferredSizeWidget {
+  final TabBar tabs;
+  final Widget? pemindah;
+
+  const _KepalaBawah({required this.tabs, this.pemindah});
+
+  @override
+  Size get preferredSize => Size.fromHeight(
+      tabs.preferredSize.height + (pemindah == null ? 0 : 44));
 
   @override
   Widget build(BuildContext context) {
-    if (!context.watch<AuthProvider>().hasMultipleRestos) {
-      return const SizedBox.shrink();
-    }
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        // diAtasGradien: false — latarnya permukaan biasa di sini, dan
-        // putih-di-atas-putih di tema terang berarti tidak terlihat.
-        child: RestoSwitcher(diAtasGradien: false),
-      ),
+    if (pemindah == null) return tabs;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+            child: pemindah,
+          ),
+        ),
+        tabs,
+      ],
     );
   }
 }
+

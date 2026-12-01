@@ -37,6 +37,15 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.18.2
+
+- **Tombol pindah merchant di layar Waiters dirapikan.** Ia muncul di
+  atas antrean pesanan dan mendorongnya ke bawah — padahal antrean itu
+  yang dibaca sambil berjalan membawa piring. Sekarang duduk di bagian
+  atas, dan tidak lagi muncul untuk Owner yang memang sudah punya
+  pemindah merchant di halaman utamanya
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.18.1
 
 - **Perbaikan penting sesudah pindah server.** Sebagian merchant

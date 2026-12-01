@@ -36,24 +36,35 @@ void main() {
     });
   });
 
-  test('bilah Waiters menghilang bagi pemegang satu merchant', () {
-    // Bilah yang menyebutkan satu-satunya pilihan cuma memakan tinggi
-    // layar yang dipakai membaca antrean.
+  group('Waiters: pemindahnya di kepala, dan hanya saat berguna', () {
     final chef = _rapat('lib/screens/chef_home_screen.dart');
-    expect(chef, contains('if (!context.watch<AuthProvider>().hasMultipleRestos)'));
-  });
 
-  test('bilahnya benar-benar digambar, bukan cuma dibuat', () {
-    // Widget yang ditulis tapi tidak pernah masuk ke pohon tampilan
-    // terlihat persis sama dengan widget yang tidak pernah ditulis.
-    final chef = _rapat('lib/screens/chef_home_screen.dart');
-    expect(chef, contains('const _BilahMerchant(),'));
-  });
+    test('Owner tidak kebagian', () {
+      // Owner membuka layar ini dari hub-nya sendiri, yang sudah
+      // membawa pemindah merchant di headernya. Dua tempat untuk satu
+      // hal, dan yang kedua muncul di layar yang dia buka cuma untuk
+      // mengintip antrean.
+      expect(chef, contains('!auth.isOwner && auth.hasMultipleRestos'));
+    });
 
-  test('pemindahnya tidak putih di atas putih', () {
-    // Di tema terang, diAtasGradien: true membuatnya putih di atas
-    // permukaan putih — ada, tapi tidak terlihat sama sekali.
-    final chef = _rapat('lib/screens/chef_home_screen.dart');
-    expect(chef, contains('RestoSwitcher(diAtasGradien: false)'));
+    test('pemegang satu merchant tidak kebagian pita kosong', () {
+      // Diputuskan di luar widgetnya. Kalau widgetnya yang memutuskan
+      // menghilang, tingginya sudah terlanjur dicadangkan.
+      expect(chef, contains('pemindah: (!auth.isOwner && auth.hasMultipleRestos) ? const RestoSwitcher'));
+      expect(chef, contains('pemindah == null ? 0 : 44'));
+    });
+
+    test('duduk di AppBar, bukan di atas antrean', () {
+      // Di area isi, ia mendorong pesanan ke bawah — padahal antrean
+      // itu yang dibaca sambil berjalan membawa piring.
+      expect(chef, contains('bottom: _KepalaBawah('));
+      expect(chef, contains('implements PreferredSizeWidget'));
+    });
+
+    test('terbaca di atas kepala bergradasi', () {
+      // Di AppBar latarnya pekat, jadi justru diAtasGradien: true yang
+      // terlihat — kebalikan dari saat ia masih di area isi.
+      expect(chef, contains('RestoSwitcher(diAtasGradien: true)'));
+    });
   });
 }

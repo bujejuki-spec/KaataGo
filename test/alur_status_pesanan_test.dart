@@ -108,8 +108,13 @@ void main() {
     test('tabnya tidak bisa digeser lagi', () {
       // Dua tab muat dibagi rata. Tab yang bisa digeser padahal isinya
       // muat membuat orang mencari-cari tab ketiga yang tidak ada.
-      final bar = layar.substring(layar.indexOf('bottom: TabBar('));
-      expect(bar.substring(0, 200), isNot(contains('isScrollable: true')));
+      // Dicari dari `TabBar(` saja, bukan `bottom: TabBar(`.
+      // Tabnya kini dibungkus _KepalaBawah supaya pemindah merchant
+      // ikut duduk di kepala — dan penjaga yang mencari bentuk lama
+      // berhenti menjaga apa pun, diam-diam.
+      final i = layar.indexOf('TabBar(');
+      expect(i, greaterThan(-1), reason: 'TabBar tidak ditemukan');
+      expect(layar.substring(i, i + 200), isNot(contains('isScrollable: true')));
     });
   });
 
