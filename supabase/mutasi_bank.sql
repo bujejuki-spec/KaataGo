@@ -160,7 +160,7 @@ commit;
 
 begin;
 
-create or replace function setoran_belum_cocok(p_resto_id text)
+create or replace function setoran_belum_cocok(p_resto_id uuid)
 returns table (
   id uuid,
   amount bigint,
@@ -197,7 +197,7 @@ grant execute on function setoran_belum_cocok(text) to authenticated;
 -- tidak: uangnya menginap di penyedia pembayaran dan datang sebagai
 -- pencairan, bukan sebagai mutasi per pesanan.
 create or replace function pembayaran_belum_cocok(
-  p_resto_id text,
+  p_resto_id uuid,
   p_sejak date default (now() at time zone 'Asia/Jakarta')::date - 30)
 returns table (
   id uuid,
@@ -242,7 +242,7 @@ commit;
 
 begin;
 
-create or replace function hitung_tercocok(p_resto_id text, p_tanggal date)
+create or replace function hitung_tercocok(p_resto_id uuid, p_tanggal date)
 returns table (qris_static_settled bigint, transfer_settled bigint)
 language sql
 stable
@@ -273,7 +273,7 @@ grant execute on function hitung_tercocok(text, date) to authenticated;
 -- "hari ini belum selesai" dan "masih ada shift terbuka" bisa ikut
 -- hilang — dan keduanya yang menjaga angka bekunya berarti sesuatu.
 create or replace function tutup_hari(
-  p_resto_id text,
+  p_resto_id uuid,
   p_tanggal date,
   p_note text default null)
 returns daily_settlements

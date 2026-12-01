@@ -13,7 +13,7 @@ begin;
 
 create table if not exists discounts (
   id text primary key,
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   name text not null,
 
   -- 'products'     → berlaku untuk menu yang disebut di product_ids

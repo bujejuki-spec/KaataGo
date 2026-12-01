@@ -201,7 +201,7 @@ drop function if exists daftar_wajah(text, double precision[], text, text);
 drop function if exists daftar_wajah(text, double precision[], text, text, text);
 
 create or replace function daftar_wajah(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   -- Tidak satu pun berparameter bawaan, dan itu disengaja.
   --
@@ -314,7 +314,7 @@ drop function if exists _absen(text, double precision[], double precision,
   double precision, text, boolean, text);
 
 create or replace function _absen(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -491,7 +491,7 @@ drop function if exists _absen(text, double precision[], double precision,
   double precision, text, boolean);
 
 create or replace function absen_masuk(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -507,7 +507,7 @@ as $$
 $$;
 
 create or replace function absen_pulang(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,

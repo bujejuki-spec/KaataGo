@@ -15,7 +15,7 @@
 --     new petty_cash_entries table alongside it).
 create table if not exists petty_cash_entries (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
   amount integer not null check (amount > 0),
   source text not null check (source in ('manual', 'income_withdrawal')),
   description text,

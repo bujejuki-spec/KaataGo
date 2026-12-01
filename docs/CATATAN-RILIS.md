@@ -37,6 +37,20 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.18.0
+
+- **Aplikasi jauh lebih hemat kuota data.** Foto menu tidak lagi
+  diunduh ulang setiap kali daftar menu dibuka — dan yang paling boros,
+  tidak lagi dikirim ulang ke tiap pelanggan yang sedang membuka menu
+  setiap kali ada pesanan masuk. Sekali diunduh, fotonya tersimpan di
+  perangkat sampai merchant menggantinya. Layar kasir dan menu
+  pelanggan juga terasa lebih cepat terbuka
+- **Pindah server.** KaataGo berpindah ke server baru yang lebih lega.
+  **Perbarui aplikasimu sekarang** — versi lama masih tersambung ke
+  server lama, dan pesanan yang masuk ke sana tidak akan terlihat di
+  versi baru
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.17.0
 
 - **Harga menu kini ditampilkan tanpa PPN, dan PPN jadi barisnya

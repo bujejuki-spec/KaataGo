@@ -114,7 +114,7 @@ begin;
 
 create table if not exists subscription_requests (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   paket text not null check (paket in ('basic', 'premium')),
 
@@ -235,7 +235,7 @@ $$;
 -- pernah dipasang paket, dan membiarkan pengaturan tangan KaataGo Admin
 -- berdiri seperti semula.
 create or replace function terapkan_paket(
-  p_resto_id text,
+  p_resto_id uuid,
   p_paket text,
   p_oleh text default null)
 returns void
@@ -308,7 +308,7 @@ commit;
 begin;
 
 create or replace function set_paket_resto(
-  p_resto_id text,
+  p_resto_id uuid,
   p_paket text,
   p_harga bigint default null)
 returns void
@@ -349,7 +349,7 @@ $fn$;
 
 -- Memberi masa percobaan, dihitung dari hari ini.
 create or replace function set_trial_resto(
-  p_resto_id text,
+  p_resto_id uuid,
   p_hari integer)
 returns date
 language plpgsql
@@ -412,7 +412,7 @@ commit;
 begin;
 
 create or replace function ajukan_langganan(
-  p_resto_id text,
+  p_resto_id uuid,
   p_paket text,
   p_bukti_url text,
   p_catatan text default null)
@@ -574,7 +574,7 @@ commit;
 
 begin;
 
-create or replace function keadaan_langganan(p_resto_id text)
+create or replace function keadaan_langganan(p_resto_id uuid)
 returns table (
   paket text,
   nama_paket text,
@@ -650,7 +650,7 @@ $$;
 -- Layar yang terkunci hanyalah layar. Tanpa baris ini, merchant yang
 -- masa percobaannya habis tetap bisa menyimpan pesanan lewat versi
 -- aplikasi lama — dan yang menemukannya bukan kita.
-create or replace function is_resto_billing_locked(p_resto_id text)
+create or replace function is_resto_billing_locked(p_resto_id uuid)
 returns boolean
 language sql
 security definer
@@ -681,7 +681,7 @@ commit;
 
 begin;
 
-alter table app_announcements add column if not exists resto_id text;
+alter table app_announcements add column if not exists resto_id uuid;
 
 drop policy if exists "announcements: public read" on app_announcements;
 create policy "announcements: public read" on app_announcements

@@ -80,7 +80,7 @@ commit;
 
 begin;
 
-create or replace function keadaan_langganan(p_resto_id text)
+create or replace function keadaan_langganan(p_resto_id uuid)
 returns table (
   paket text,
   nama_paket text,

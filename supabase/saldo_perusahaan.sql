@@ -104,7 +104,7 @@ begin;
 
 create table if not exists company_deposits (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   amount bigint not null check (amount > 0),
 
   -- Rekening tujuannya, kalau disebut. Merchant yang punya beberapa
@@ -439,7 +439,7 @@ commit;
 
 begin;
 
-create or replace function saldo_perusahaan(p_resto_id text)
+create or replace function saldo_perusahaan(p_resto_id uuid)
 returns table (cash bigint, bank bigint)
 language sql
 stable

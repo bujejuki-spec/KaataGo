@@ -156,7 +156,7 @@ begin;
 
 create table if not exists product_photos (
   product_id text primary key,
-  resto_id text not null,
+  resto_id uuid not null,
   base64 text not null,
   updated_at timestamptz not null default now()
 );
@@ -279,7 +279,7 @@ commit;
 begin;
 
 create or replace function ajukan_tidak_masuk(
-  p_resto_id text,
+  p_resto_id uuid,
   p_tanggal date,
   p_status text,
   p_alasan text,
@@ -336,7 +336,7 @@ end;
 $fn$;
 
 create or replace function ajukan_langganan(
-  p_resto_id text,
+  p_resto_id uuid,
   p_paket text,
   p_bukti_url text,
   p_catatan text default null)
@@ -533,7 +533,7 @@ alter table attendance add column if not exists pulang_ragu boolean
   not null default false;
 
 create or replace function _absen(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -682,7 +682,7 @@ commit;
 begin;
 
 create or replace function daftar_wajah(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_model text default 'geometri-mlkit-v1',
   p_foto_url text default null)
@@ -753,7 +753,7 @@ grant execute on function daftar_wajah(text, double precision[], text, text)
 -- bisa dikirim balik sebagai hasil pemindaian. Yang dibuka di sini cuma
 -- URL fotonya, dan cuma untuk yang memang memeriksa absensi.
 drop function if exists foto_acuan_wajah(text);
-create or replace function foto_acuan_wajah(p_resto_id text)
+create or replace function foto_acuan_wajah(p_resto_id uuid)
 returns table (
   employee_email text,
   foto_url text,
@@ -1019,7 +1019,7 @@ drop function if exists daftar_wajah(text, double precision[], text, text);
 drop function if exists daftar_wajah(text, double precision[], text, text, text);
 
 create or replace function daftar_wajah(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   -- Tidak satu pun berparameter bawaan, dan itu disengaja.
   --
@@ -1132,7 +1132,7 @@ drop function if exists _absen(text, double precision[], double precision,
   double precision, text, boolean, text);
 
 create or replace function _absen(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -1309,7 +1309,7 @@ drop function if exists _absen(text, double precision[], double precision,
   double precision, text, boolean);
 
 create or replace function absen_masuk(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -1325,7 +1325,7 @@ as $$
 $$;
 
 create or replace function absen_pulang(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,

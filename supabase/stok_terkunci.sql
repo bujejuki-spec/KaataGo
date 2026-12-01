@@ -36,7 +36,7 @@ begin;
 -- Semua atau tidak sama sekali. Pesanan berisi lima barang yang satu di
 -- antaranya habis tidak boleh masuk separuh: yang lain sudah dipotong
 -- stoknya untuk pesanan yang tidak pernah ada.
-create or replace function ambil_stok(p_resto_id text, p_items jsonb)
+create or replace function ambil_stok(p_resto_id uuid, p_items jsonb)
 returns void
 language plpgsql
 security definer
@@ -104,7 +104,7 @@ grant execute on function ambil_stok(text, jsonb) to anon, authenticated;
 --
 -- Penandaan habis ikut dicabut kalau stoknya kembali di atas nol —
 -- karena penandaan itu tadi dipasang mesin, bukan orang.
-create or replace function kembalikan_stok(p_resto_id text, p_items jsonb)
+create or replace function kembalikan_stok(p_resto_id uuid, p_items jsonb)
 returns void
 language plpgsql
 security definer

@@ -23,7 +23,7 @@
 
 begin;
 
-create or replace function open_shift(p_resto_id text, p_opening_cash bigint)
+create or replace function open_shift(p_resto_id uuid, p_opening_cash bigint)
 returns cashier_shifts
 language plpgsql
 security definer

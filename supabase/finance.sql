@@ -18,7 +18,7 @@ alter table employees add constraint employees_role_check
                  'owner', 'hr'));
 
 create table if not exists gl_accounts (
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
   payment_method text not null check (payment_method in ('cash', 'qris', 'transfer')),
   gl_code text not null,
   gl_name text not null,
@@ -27,7 +27,7 @@ create table if not exists gl_accounts (
 
 create table if not exists expenses (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
   amount integer not null check (amount > 0),
   description text not null,
   gl_code text,

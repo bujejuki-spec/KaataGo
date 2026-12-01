@@ -43,7 +43,7 @@ drop function if exists set_customer_display(
   text, text, bigint, text, text, text, jsonb, text, text, text, text);
 
 create or replace function set_customer_display(
-  p_resto_id text,
+  p_resto_id uuid,
   p_status text,
   p_amount bigint default null,
   p_qr_string text default null,

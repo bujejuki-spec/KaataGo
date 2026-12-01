@@ -168,7 +168,7 @@ begin;
 -- Daftar peran di dalam fungsi-fungsi absensi ditulis ulang. Yang
 -- diubah cuma daftarnya; sisanya persis seperti di wajah_facenet.sql
 -- dan wajah_pratinjau.sql.
-create or replace function reset_wajah(p_resto_id text, p_email text)
+create or replace function reset_wajah(p_resto_id uuid, p_email text)
 returns void
 language plpgsql
 security definer

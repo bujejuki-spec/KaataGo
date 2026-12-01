@@ -139,7 +139,7 @@ alter table billing_invoices add column if not exists gross_amount bigint;
 -- Satu diskon, bukan ditumpuk — alasannya sama dengan diskon menu di
 -- resto: dua potongan yang kebetulan berlaku bersamaan bisa melebihi
 -- harga langganannya sendiri.
-create or replace function _best_billing_discount(p_resto_id text, p_price bigint)
+create or replace function _best_billing_discount(p_resto_id uuid, p_price bigint)
 returns table (id text, name text, amount bigint)
 language sql
 stable

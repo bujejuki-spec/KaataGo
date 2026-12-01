@@ -92,7 +92,7 @@ $$;
 
 create table if not exists cash_variances (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- Satu shift paling banyak melahirkan satu tagihan.
   shift_id uuid not null unique
@@ -357,7 +357,7 @@ grant execute on function settle_cash_variance(uuid, text) to authenticated;
 -- menghilangkannya akan menyebut omzet yang lebih kecil daripada yang
 -- benar-benar diterima.
 create or replace function report_menu_sales(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date,
   p_limit integer default 10)
@@ -400,7 +400,7 @@ $$;
 -- Dibaca dari katalog, bukan dari pesanan: menu yang tidak pernah
 -- terjual memang tidak punya baris di `orders` sama sekali.
 create or replace function report_idle_menus(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date)
 returns table (
@@ -443,7 +443,7 @@ $$;
 -- shift yang salah, dan yang menanggungnya kasir yang datang di jam
 -- sepi lalu pulang saat antreannya mulai.
 create or replace function report_busy_hours(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date)
 returns table (
@@ -477,7 +477,7 @@ $$;
 -- pembanding, "Nasi Goreng terjual 43" adalah angka yang tidak bisa
 -- dinilai bagus atau buruk oleh siapa pun.
 create or replace function report_sales_summary(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date)
 returns table (
@@ -561,7 +561,7 @@ grant execute on function report_sales_summary(text, date, date) to authenticate
 -- penjualan tunai di sela-sela shift, setoran, dan penarikan petty cash.
 -- Biasanya kosong — tapi "biasanya" bukan alasan untuk tidak
 -- menghitungnya.
-create or replace function expected_opening_cash(p_resto_id text)
+create or replace function expected_opening_cash(p_resto_id uuid)
 returns table (ada boolean, jumlah bigint)
 language sql
 stable

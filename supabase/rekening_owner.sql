@@ -28,7 +28,7 @@
 begin;
 
 create or replace function simpan_rekening(
-  p_resto_id text,
+  p_resto_id uuid,
   p_bank_name text,
   p_account_number text,
   p_account_holder text,

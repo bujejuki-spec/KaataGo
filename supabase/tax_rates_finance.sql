@@ -16,7 +16,7 @@
 drop function if exists set_tax_rates(uuid, numeric, numeric);
 
 create or replace function set_tax_rates(
-  p_resto_id text,
+  p_resto_id uuid,
   p_ppn_percent numeric,
   p_service_percent numeric
 )

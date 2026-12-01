@@ -17,7 +17,7 @@
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 1 dari 116 — employee_surrogate_key.sql
+-- BAGIAN 1 dari 121 — employee_surrogate_key.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — email karyawan jadi bisa diubah.
@@ -68,7 +68,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 2 dari 116 — promo_banner.sql
+-- BAGIAN 2 dari 121 — promo_banner.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — banner promo per resto.
@@ -83,7 +83,7 @@ begin;
 
 create table if not exists promo_banners (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
 
   -- Gambar disimpan langsung sebagai base64 di barisnya, sama seperti
   -- logo resto dan foto produk. Tidak ada storage bucket baru yang perlu
@@ -130,7 +130,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 3 dari 116 — rilis_setor_petty_inbox.sql
+-- BAGIAN 3 dari 121 — rilis_setor_petty_inbox.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — setoran & top up petty cash berjenjang, GL Suspense, dan
@@ -617,7 +617,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 4 dari 116 — customer_cash_payment.sql
+-- BAGIAN 4 dari 121 — customer_cash_payment.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pelanggan boleh memilih bayar tunai di kasir.
@@ -687,7 +687,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 5 dari 116 — push_notifications.sql
+-- BAGIAN 5 dari 121 — push_notifications.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — notifikasi yang tetap sampai walau aplikasinya tertutup.
@@ -718,7 +718,7 @@ create table if not exists device_tokens (
   -- tidak punya email, dan perangkat yang belum memilih resto belum
   -- terikat ke mana pun.
   email text,
-  resto_id text references restaurants (id) on delete cascade,
+  resto_id uuid references restaurants (id) on delete cascade,
   role text,
 
   -- Pengenal pelanggan tamu. Tamu adalah sebagian besar pelanggan resto;
@@ -777,7 +777,7 @@ create policy "device_tokens: delete own" on device_tokens
 -- "notifikasinya tidak sampai" berhenti jadi tebakan.
 create table if not exists push_outbox (
   id uuid primary key default gen_random_uuid(),
-  resto_id text,
+  resto_id uuid,
   event text not null,
   payload jsonb not null,
   created_at timestamptz not null default now(),
@@ -1035,7 +1035,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 6 dari 116 — announcement_categories.sql
+-- BAGIAN 6 dari 121 — announcement_categories.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pengumuman dibagi dua jenis, dan admin resto boleh mengirim.
@@ -1066,7 +1066,7 @@ alter table app_announcements
 -- Null berarti untuk semua resto — itulah pengumuman dari Super Admin.
 -- Terisi berarti hanya untuk resto itu.
 alter table app_announcements
-  add column if not exists resto_id text references restaurants (id) on delete cascade;
+  add column if not exists resto_id uuid references restaurants (id) on delete cascade;
 
 -- Gambar promo sebagai base64, sependekatan dengan banner promo dan logo
 -- resto. Menyimpannya di kolom, bukan di object storage, membuat satu
@@ -1124,7 +1124,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 7 dari 116 — fix_device_tokens_rls.sql
+-- BAGIAN 7 dari 121 — fix_device_tokens_rls.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pendaftaran token push lewat fungsi, bukan tulis langsung.
@@ -1178,7 +1178,7 @@ revoke all on table device_tokens from anon, authenticated;
 create or replace function register_device_token(
   p_token text,
   p_email text default null,
-  p_resto_id text default null,
+  p_resto_id uuid default null,
   p_role text default null,
   p_session_id text default null,
   p_platform text default null
@@ -1243,7 +1243,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 8 dari 116 — push_trigger_pg_net.sql
+-- BAGIAN 8 dari 121 — push_trigger_pg_net.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — panggil Edge Function langsung dari database, tanpa webhook.
@@ -1356,7 +1356,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 9 dari 116 — payment_gateway.sql
+-- BAGIAN 9 dari 121 — payment_gateway.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — QRIS sungguhan lewat Xendit.
@@ -1386,7 +1386,7 @@ create table if not exists payment_charges (
   id uuid primary key default gen_random_uuid(),
 
   order_id uuid not null references orders (id) on delete cascade,
-  resto_id text references restaurants (id) on delete cascade,
+  resto_id uuid references restaurants (id) on delete cascade,
 
   provider text not null default 'xendit',
 
@@ -1510,7 +1510,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 10 dari 116 — gateway_settlement.sql
+-- BAGIAN 10 dari 121 — gateway_settlement.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pencairan dana dari payment gateway.
@@ -1566,7 +1566,7 @@ alter table gl_accounts add constraint gl_accounts_payment_method_check
 -- satunya berarti menghapus bukti bahwa mereka pernah berbeda.
 create table if not exists gateway_settlements (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   settled_on date not null default (now() at time zone 'Asia/Jakarta')::date,
 
@@ -1693,7 +1693,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 11 dari 116 — resto_payment_accounts.sql
+-- BAGIAN 11 dari 121 — resto_payment_accounts.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pencairan langsung ke rekening masing-masing resto.
@@ -1718,7 +1718,7 @@ commit;
 begin;
 
 create table if not exists resto_payment_accounts (
-  resto_id text primary key references restaurants (id) on delete cascade,
+  resto_id uuid primary key references restaurants (id) on delete cascade,
 
   provider text not null default 'xendit',
 
@@ -1786,7 +1786,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 12 dari 116 — counter_charge.sql
+-- BAGIAN 12 dari 121 — counter_charge.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — tagihan QRIS di meja kasir.
@@ -1823,7 +1823,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 13 dari 116 — announcement_push.sql
+-- BAGIAN 13 dari 121 — announcement_push.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pengumuman ikut membunyikan HP.
@@ -1880,7 +1880,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 14 dari 116 — cash_payment_expiry.sql
+-- BAGIAN 14 dari 121 — cash_payment_expiry.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pesanan tunai yang tidak dilunasi di kasir hangus sendiri.
@@ -1966,7 +1966,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 15 dari 116 — level_groups.sql
+-- BAGIAN 15 dari 121 — level_groups.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — tiap resto menyusun sendiri kelompok levelnya.
@@ -1990,7 +1990,7 @@ begin;
 
 create table if not exists level_groups (
   id text primary key,
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- Namanya yang mengikat produk ke kelompok ini, jadi tidak boleh
   -- kembar di dalam satu resto.
@@ -2092,7 +2092,7 @@ create trigger trg_seed_level_groups
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 16 dari 116 — resto_order_types.sql
+-- BAGIAN 16 dari 121 — resto_order_types.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — resto menentukan sendiri melayani Dine In, Take Away, atau
@@ -2130,7 +2130,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 17 dari 116 — product_out_of_stock.sql
+-- BAGIAN 17 dari 121 — product_out_of_stock.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — ketersediaan produk ditandai, bukan dihitung.
@@ -2174,7 +2174,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 18 dari 116 — discounts.sql
+-- BAGIAN 18 dari 121 — discounts.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — diskon: per menu (termasuk bundling) atau minimum belanja.
@@ -2192,7 +2192,7 @@ begin;
 
 create table if not exists discounts (
   id text primary key,
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   name text not null,
 
   -- 'products'     → berlaku untuk menu yang disebut di product_ids
@@ -2384,7 +2384,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 19 dari 116 — promo_banner_period.sql
+-- BAGIAN 19 dari 121 — promo_banner_period.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — banner promo punya masa berlaku.
@@ -2412,7 +2412,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 20 dari 116 — default_gl_accounts.sql
+-- BAGIAN 20 dari 121 — default_gl_accounts.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — resto baru langsung punya bagan akun dan tarif pajaknya.
@@ -2509,7 +2509,7 @@ as $$
     ('2101009', 'GL Biaya Lain-lain');
 $$;
 
-create or replace function seed_gl_accounts(p_resto_id text)
+create or replace function seed_gl_accounts(p_resto_id uuid)
 returns void
 language plpgsql
 security definer
@@ -2584,7 +2584,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 21 dari 116 — gateway_account_super_admin.sql
+-- BAGIAN 21 dari 121 — gateway_account_super_admin.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pengenal sub-akun Xendit jadi urusan Super Admin saja.
@@ -2625,7 +2625,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 22 dari 116 — announcement_audience.sql
+-- BAGIAN 22 dari 121 — announcement_audience.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pengumuman resto memilih sasarannya: karyawan, pelanggan,
@@ -2698,7 +2698,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 23 dari 116 — kasir_journal_read.sql
+-- BAGIAN 23 dari 121 — kasir_journal_read.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — kasir boleh melihat jurnal dari catatan yang dia buat.
@@ -2734,7 +2734,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 24 dari 116 — cancel_order.sql
+-- BAGIAN 24 dari 121 — cancel_order.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pelanggan boleh membatalkan pesanannya sendiri selama
@@ -2826,7 +2826,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 25 dari 116 — settled_at_counter.sql
+-- BAGIAN 25 dari 121 — settled_at_counter.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — menandai pesanan mandiri yang uangnya diterima di meja
@@ -2868,7 +2868,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 26 dari 116 — discount_min_qty.sql
+-- BAGIAN 26 dari 121 — discount_min_qty.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — diskon dengan syarat jumlah pembelian.
@@ -2898,7 +2898,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 27 dari 116 — discount_product_rules.sql
+-- BAGIAN 27 dari 121 — discount_product_rules.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — syarat jumlah menempel di tiap menu, bukan di promonya.
@@ -2951,7 +2951,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 28 dari 116 — billing.sql
+-- BAGIAN 28 dari 121 — billing.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — langganan bulanan resto.
@@ -2992,7 +2992,7 @@ create extension if not exists pg_cron with schema extensions;
 -- ─────────────────────────────────────────────────────────────────────
 
 create table if not exists resto_billing (
-  resto_id text primary key references restaurants (id) on delete cascade,
+  resto_id uuid primary key references restaurants (id) on delete cascade,
 
   -- Rupiah per bulan. Nol berarti gratis — dipakai untuk masa percobaan
   -- dan resto milik sendiri, dan resto bernilai nol tidak pernah
@@ -3050,7 +3050,7 @@ on conflict (resto_id) do nothing;
 
 create table if not exists billing_invoices (
   id text primary key,
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   period_start date not null,
   period_end date not null,
@@ -3174,7 +3174,7 @@ select cron.schedule(
 -- ulang berhenti jadi berkas yang bisa dipercaya (lihat TSD §11.2).
 drop function if exists resto_billing_state(text);
 
-create or replace function resto_billing_state(p_resto_id text)
+create or replace function resto_billing_state(p_resto_id uuid)
 returns table (
   locked boolean,
   due_date date,
@@ -3228,7 +3228,7 @@ $$;
 
 -- Bentuk ringkas untuk RLS. Super Admin tidak pernah terkunci: dialah
 -- yang membuka kuncinya.
-create or replace function is_resto_billing_locked(p_resto_id text)
+create or replace function is_resto_billing_locked(p_resto_id uuid)
 returns boolean
 language sql
 security definer
@@ -3367,7 +3367,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 29 dari 116 — billing_va.sql
+-- BAGIAN 29 dari 121 — billing_va.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — tagihan langganan dibayar lewat Virtual Account Xendit.
@@ -3537,7 +3537,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 30 dari 116 — platform_finance.sql
+-- BAGIAN 30 dari 121 — platform_finance.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — keuangan KaataGo sendiri, terpisah dari keuangan resto.
@@ -3681,7 +3681,7 @@ alter table billing_invoices add column if not exists gross_amount bigint;
 -- Satu diskon, bukan ditumpuk — alasannya sama dengan diskon menu di
 -- resto: dua potongan yang kebetulan berlaku bersamaan bisa melebihi
 -- harga langganannya sendiri.
-create or replace function _best_billing_discount(p_resto_id text, p_price bigint)
+create or replace function _best_billing_discount(p_resto_id uuid, p_price bigint)
 returns table (id text, name text, amount bigint)
 language sql
 stable
@@ -3895,7 +3895,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 31 dari 116 — resto_soft_delete.sql
+-- BAGIAN 31 dari 121 — resto_soft_delete.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — menghapus resto tanpa membuang datanya.
@@ -3936,7 +3936,7 @@ create index if not exists idx_restaurants_hidup
 -- permissive digabung dengan OR, jadi menambah satu justru
 -- melonggarkan. Yang restrictive digabung dengan AND.
 
-create or replace function is_resto_deleted(p_resto_id text)
+create or replace function is_resto_deleted(p_resto_id uuid)
 returns boolean
 language sql
 security definer
@@ -4020,7 +4020,7 @@ $$;
 -- Resto terhapus juga tidak dikunci karena tagihan: layar penguncian
 -- menawarkan membayar, dan tidak ada gunanya menagih resto yang sudah
 -- kita hentikan sendiri.
-create or replace function is_resto_billing_locked(p_resto_id text)
+create or replace function is_resto_billing_locked(p_resto_id uuid)
 returns boolean
 language sql
 security definer
@@ -4043,7 +4043,7 @@ $$;
 -- pertanyaan yang tidak akan pernah terjawab saat ada yang menanyakannya
 -- enam bulan kemudian.
 
-create or replace function set_resto_deleted(p_resto_id text, p_deleted boolean)
+create or replace function set_resto_deleted(p_resto_id uuid, p_deleted boolean)
 returns void
 language plpgsql
 security definer
@@ -4074,7 +4074,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 32 dari 116 — billing_discount_apply.sql
+-- BAGIAN 32 dari 121 — billing_discount_apply.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — diskon ikut memotong tagihan yang sudah terbit.
@@ -4241,7 +4241,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 33 dari 116 — billing_journal_gross.sql
+-- BAGIAN 33 dari 121 — billing_journal_gross.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pendapatan langganan dicatat sebesar harga penuh.
@@ -4392,7 +4392,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 34 dari 116 — gl_discount_backfill.sql
+-- BAGIAN 34 dari 121 — gl_discount_backfill.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — GL Diskon terisi bawaannya di tiap resto.
@@ -4454,7 +4454,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 35 dari 116 — platform_gl_renumber.sql
+-- BAGIAN 35 dari 121 — platform_gl_renumber.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — nomor akun penyewa platform dipindah ke golongan 11xxxxx.
@@ -4554,7 +4554,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 36 dari 116 — product_toppings.sql
+-- BAGIAN 36 dari 121 — product_toppings.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — topping per menu, berikut harga dan batas pilihnya.
@@ -4596,7 +4596,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 37 dari 116 — vouchers.sql
+-- BAGIAN 37 dari 121 — vouchers.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — voucher untuk pelanggan, dananya benar-benar berpindah.
@@ -4713,7 +4713,7 @@ create table if not exists voucher_claims (
     check (status in ('claimed', 'used', 'expired')),
 
   order_id uuid,
-  resto_id text references restaurants (id) on delete set null,
+  resto_id uuid references restaurants (id) on delete set null,
   used_at timestamptz,
   expired_at timestamptz,
   created_at timestamptz not null default now(),
@@ -5083,7 +5083,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 38 dari 116 — voucher_payouts.sql
+-- BAGIAN 38 dari 121 — voucher_payouts.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — voucher yang dipakai pelanggan dibayarkan sungguhan ke resto.
@@ -5137,7 +5137,7 @@ create table if not exists voucher_payouts (
   -- membayar voucher yang sama dua kali.
   claim_id text not null unique references voucher_claims (id) on delete cascade,
 
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   order_id uuid,
   amount bigint not null check (amount > 0),
 
@@ -5262,7 +5262,7 @@ create or replace function voucher_payouts_due(p_limit integer default 50)
 returns table (
   payout_id uuid,
   claim_id text,
-  resto_id text,
+  resto_id uuid,
   resto_name text,
   account_id text,
   amount bigint
@@ -5426,7 +5426,7 @@ select cron.schedule('settle-voucher-payouts', '*/15 * * * *',
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 39 dari 116 — voucher_announcement.sql
+-- BAGIAN 39 dari 121 — voucher_announcement.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — voucher yang terbit langsung mengabari pelanggan.
@@ -5554,7 +5554,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 40 dari 116 — voucher_manage.sql
+-- BAGIAN 40 dari 121 — voucher_manage.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — banner voucher, dan menghapus batch yang tidak jadi.
@@ -5742,7 +5742,7 @@ revoke all on function delete_voucher_batch(text) from public, anon;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 41 dari 116 — market_report.sql
+-- BAGIAN 41 dari 121 — market_report.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — laporan pasar untuk Super Admin.
@@ -5835,7 +5835,7 @@ $$;
 
 create or replace function report_top_restos(p_limit integer default 5)
 returns table (
-  resto_id text,
+  resto_id uuid,
   resto_name text,
   orders_count bigint,
   total_amount bigint
@@ -5863,7 +5863,7 @@ $$;
 -- perlu ditengok — mereka mencoba memakainya dan gagal menyelesaikan.
 create or replace function report_idle_restos(p_limit integer default 200)
 returns table (
-  resto_id text,
+  resto_id uuid,
   resto_name text,
   orders_count bigint
 )
@@ -5901,7 +5901,7 @@ revoke all on function report_idle_restos(integer) from public, anon;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 42 dari 116 — billing_due_day.sql
+-- BAGIAN 42 dari 121 — billing_due_day.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — tanggal tagih 29, 30, 31, dan jatuh tempo berikutnya.
@@ -5983,7 +5983,7 @@ $$;
 
 drop function if exists resto_billing_state(text);
 
-create or replace function resto_billing_state(p_resto_id text)
+create or replace function resto_billing_state(p_resto_id uuid)
 returns table (
   locked boolean,
   due_date date,
@@ -6057,7 +6057,7 @@ $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 43 dari 116 — balance_topup.sql
+-- BAGIAN 43 dari 121 — balance_topup.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — setoran modal ke saldo utama.
@@ -6115,7 +6115,7 @@ alter table gl_journal_entries add constraint gl_journal_entries_reference_type_
 
 create table if not exists balance_topups (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   amount bigint not null check (amount > 0),
 
   -- Dari siapa, dan keterangannya. Setoran modal tanpa nama penyetor
@@ -6227,7 +6227,7 @@ create trigger trg_log_balance_topup
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 44 dari 116 — voucher_new_customer.sql
+-- BAGIAN 44 dari 121 — voucher_new_customer.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — voucher khusus pengguna baru.
@@ -6462,7 +6462,7 @@ $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 45 dari 116 — qris_receipt_fields.sql
+-- BAGIAN 45 dari 121 — qris_receipt_fields.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — rincian kuitansi QRIS dari Xendit, jadi kolomnya sendiri.
@@ -6599,7 +6599,7 @@ where c.id = d.id;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 46 dari 116 — order_number.sql
+-- BAGIAN 46 dari 121 — order_number.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — nomor pesanan harian per resto.
@@ -6638,7 +6638,7 @@ create unique index if not exists orders_no_harian_idx
 
 -- Pencacahnya. Satu baris per resto per hari.
 create table if not exists order_counters (
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   order_date date not null,
   last_no integer not null default 0,
   primary key (resto_id, order_date)
@@ -6748,7 +6748,7 @@ do update set last_no = greatest(order_counters.last_no, excluded.last_no);
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 47 dari 116 — customer_display.sql
+-- BAGIAN 47 dari 121 — customer_display.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — layar pelanggan di meja kasir.
@@ -6777,7 +6777,7 @@ do update set last_no = greatest(order_counters.last_no, excluded.last_no);
 begin;
 
 create table if not exists customer_displays (
-  resto_id text primary key references restaurants (id) on delete cascade,
+  resto_id uuid primary key references restaurants (id) on delete cascade,
 
   -- 'idle'     — tidak ada yang ditagih
   -- 'awaiting' — menunggu pelanggan membayar
@@ -6832,7 +6832,7 @@ commit;
 -- dan itu memang yang sedang berdiri di depan mesinnya.
 
 create or replace function set_customer_display(
-  p_resto_id text,
+  p_resto_id uuid,
   p_status text,
   p_amount bigint default null,
   p_qr_string text default null,
@@ -6896,7 +6896,7 @@ end $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 48 dari 116 — resto_facilities.sql
+-- BAGIAN 48 dari 121 — resto_facilities.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — fasilitas merchant.
@@ -6939,7 +6939,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 49 dari 116 — merchant_reviews.sql
+-- BAGIAN 49 dari 121 — merchant_reviews.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — penilaian merchant oleh pelanggan, dan jam bukanya.
@@ -6973,7 +6973,7 @@ alter table restaurants
 
 create table if not exists merchant_reviews (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- Email pelanggan. Penilaian menempel pada orang, bukan pada
   -- perangkat: yang menilai di HP lama harus tetap menemukannya di HP
@@ -7032,7 +7032,7 @@ commit;
 -- pilih merchant menarik ribuan baris tiap kali dibuka.
 
 create or replace function merchant_rating_summary()
-returns table (resto_id text, rata numeric, jumlah bigint)
+returns table (resto_id uuid, rata numeric, jumlah bigint)
 language sql
 stable
 as $$
@@ -7055,7 +7055,7 @@ $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 50 dari 116 — review_prompt.sql
+-- BAGIAN 50 dari 121 — review_prompt.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — mengajak pelanggan menilai, sejam sesudah membayar.
@@ -7170,7 +7170,7 @@ select cron.schedule('review-prompts', '*/20 * * * *',
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 51 dari 116 — order_cancel_kitchen.sql
+-- BAGIAN 51 dari 121 — order_cancel_kitchen.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pesanan yang batal berhenti punya status dapur.
@@ -7252,7 +7252,7 @@ where payment_status in ('cancelled', 'expired')
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 52 dari 116 — product_badges_reviews.sql
+-- BAGIAN 52 dari 121 — product_badges_reviews.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — label menu, penilaian menu, dan angka terjualnya.
@@ -7287,7 +7287,7 @@ alter table products
 
 create table if not exists product_reviews (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   product_id text not null references products (id) on delete cascade,
 
   -- Menempel pada orang, bukan pada perangkat — sama seperti penilaian
@@ -7358,7 +7358,7 @@ commit;
 -- seharusnya tertutup. Yang keluar dari fungsi ini hanya angka
 -- ringkasan: tidak ada nama pemesan, nilai transaksi, maupun isi
 -- pesanan siapa pun.
-create or replace function product_stats(p_resto_id text)
+create or replace function product_stats(p_resto_id uuid)
 returns table (product_id text, rata numeric, jumlah bigint, terjual bigint)
 language sql
 stable
@@ -7410,7 +7410,7 @@ grant execute on function product_stats(text) to anon, authenticated;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 53 dari 116 — cashier_shift.sql
+-- BAGIAN 53 dari 121 — cashier_shift.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — buka dan tutup shift kasir.
@@ -7429,7 +7429,7 @@ begin;
 
 create table if not exists cashier_shifts (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- Siapa yang memegang laci. Emailnya kunci, namanya disalin saat
   -- membuka — pegawai yang berhenti dan barisnya dihapus tidak boleh
@@ -7502,7 +7502,7 @@ commit;
 -- Membuka shift
 -- ─────────────────────────────────────────────────────────────────────
 
-create or replace function open_shift(p_resto_id text, p_opening_cash bigint)
+create or replace function open_shift(p_resto_id uuid, p_opening_cash bigint)
 returns cashier_shifts
 language plpgsql
 security definer
@@ -7690,7 +7690,7 @@ grant execute on function shift_expected_cash(uuid, timestamptz) to authenticate
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 54 dari 116 — product_review_per_order.sql
+-- BAGIAN 54 dari 121 — product_review_per_order.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — penilaian menu menempel pada pesanannya, bukan pada menunya.
@@ -7789,7 +7789,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 55 dari 116 — cash_variance.sql
+-- BAGIAN 55 dari 121 — cash_variance.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — GL Selisih Kasir, dan pelunasannya.
@@ -7884,7 +7884,7 @@ $$;
 
 create table if not exists cash_variances (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- Satu shift paling banyak melahirkan satu tagihan.
   shift_id uuid not null unique
@@ -8102,7 +8102,7 @@ grant execute on function settle_cash_variance(uuid, text) to authenticated;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 56 dari 116 — cash_variance_lebih.sql
+-- BAGIAN 56 dari 121 — cash_variance_lebih.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — selisih lebih shift kasir jadi titipan yang ditelusuri.
@@ -8465,7 +8465,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 57 dari 116 — backfill_selisih_lebih.sql
+-- BAGIAN 57 dari 121 — backfill_selisih_lebih.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — melahirkan baris kerja untuk selisih lebih yang terlanjur
@@ -8513,7 +8513,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 58 dari 116 — buka_shift_terkunci.sql
+-- BAGIAN 58 dari 121 — buka_shift_terkunci.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — siapa yang boleh membuka shift, dan kapan dia belum boleh.
@@ -8541,7 +8541,7 @@ commit;
 
 begin;
 
-create or replace function open_shift(p_resto_id text, p_opening_cash bigint)
+create or replace function open_shift(p_resto_id uuid, p_opening_cash bigint)
 returns cashier_shifts
 language plpgsql
 security definer
@@ -8610,7 +8610,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 59 dari 116 — perbaiki_deskripsi_jurnal.sql
+-- BAGIAN 59 dari 121 — perbaiki_deskripsi_jurnal.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - membetulkan deskripsi jurnal yang huruf pisahnya rusak.
@@ -8755,7 +8755,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 60 dari 116 — stok_terkunci.sql
+-- BAGIAN 60 dari 121 — stok_terkunci.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - stok yang benar-benar menahan pesanan.
@@ -8796,7 +8796,7 @@ begin;
 -- Semua atau tidak sama sekali. Pesanan berisi lima barang yang satu di
 -- antaranya habis tidak boleh masuk separuh: yang lain sudah dipotong
 -- stoknya untuk pesanan yang tidak pernah ada.
-create or replace function ambil_stok(p_resto_id text, p_items jsonb)
+create or replace function ambil_stok(p_resto_id uuid, p_items jsonb)
 returns void
 language plpgsql
 security definer
@@ -8864,7 +8864,7 @@ grant execute on function ambil_stok(text, jsonb) to anon, authenticated;
 --
 -- Penandaan habis ikut dicabut kalau stoknya kembali di atas nol —
 -- karena penandaan itu tadi dipasang mesin, bukan orang.
-create or replace function kembalikan_stok(p_resto_id text, p_items jsonb)
+create or replace function kembalikan_stok(p_resto_id uuid, p_items jsonb)
 returns void
 language plpgsql
 security definer
@@ -9009,7 +9009,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 61 dari 116 — foto_menu_storage.sql
+-- BAGIAN 61 dari 121 — foto_menu_storage.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - foto menu pindah dari kolom tabel ke Storage.
@@ -9162,7 +9162,7 @@ create policy "menu-foto: hapus karyawan" on storage.objects
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 62 dari 116 — saldo_cash_pembanding.sql
+-- BAGIAN 62 dari 121 — saldo_cash_pembanding.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - buka dan tutup shift dibandingkan dengan Saldo Cash.
@@ -9197,7 +9197,7 @@ create policy "menu-foto: hapus karyawan" on storage.objects
 
 begin;
 
-create or replace function saldo_cash_laci(p_resto_id text)
+create or replace function saldo_cash_laci(p_resto_id uuid)
 returns bigint
 language sql
 stable
@@ -9353,7 +9353,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 63 dari 116 — merchant_email.sql
+-- BAGIAN 63 dari 121 — merchant_email.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - alamat surel merchant.
@@ -9377,7 +9377,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 64 dari 116 — tagihan_ikut_tanggal.sql
+-- BAGIAN 64 dari 121 — tagihan_ikut_tanggal.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - tagihan yang belum waktunya ikut hilang saat tanggalnya diubah.
@@ -9420,7 +9420,7 @@ alter table billing_invoices add constraint billing_invoices_status_check
   check (status in ('unpaid', 'review', 'paid', 'waived', 'cancelled'));
 
 create or replace function _bersihkan_tagihan_tak_berlaku(
-  p_resto_id text,
+  p_resto_id uuid,
   p_billing_day smallint,
   p_active boolean,
   p_monthly_price bigint)
@@ -9508,7 +9508,7 @@ $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 65 dari 116 — qris_hangus.sql
+-- BAGIAN 65 dari 121 — qris_hangus.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - pesanan QRIS yang tidak dibayar ikut hangus.
@@ -9628,7 +9628,7 @@ grant execute on function bangkitkan_pesanan_terbayar(uuid) to authenticated;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 66 dari 116 — qris_statis.sql
+-- BAGIAN 66 dari 121 — qris_statis.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - QRIS Statis, dan metode bayar yang bisa dipilih merchant.
@@ -9855,7 +9855,7 @@ create policy "qris-statis: hapus karyawan" on storage.objects
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 67 dari 116 — tutup_buku_harian.sql
+-- BAGIAN 67 dari 121 — tutup_buku_harian.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - tutup buku harian merchant.
@@ -9894,7 +9894,7 @@ begin;
 
 create table if not exists daily_settlements (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- Tanggal WIB, bukan UTC. Resto tutup jam sebelas malam waktu sini,
   -- dan hari yang berganti jam tujuh pagi membuat penjualan satu malam
@@ -9981,7 +9981,7 @@ commit;
 
 begin;
 
-create or replace function hitung_hari(p_resto_id text, p_tanggal date)
+create or replace function hitung_hari(p_resto_id uuid, p_tanggal date)
 returns table (
   cash_expected bigint,
   qris_expected bigint,
@@ -10041,7 +10041,7 @@ grant execute on function hitung_hari(text, date) to authenticated;
 -- yang membekukan sebuah hari tidak boleh berasal dari perangkat yang
 -- kebetulan menekan tombolnya — itu aturan yang sama dengan tutup shift.
 create or replace function tutup_hari(
-  p_resto_id text,
+  p_resto_id uuid,
   p_tanggal date,
   p_note text default null)
 returns daily_settlements
@@ -10123,7 +10123,7 @@ grant execute on function tutup_hari(text, date, text) to authenticated;
 -- — sebelum pencairan gateway-nya masuk, misalnya — harus bisa
 -- diperbaiki. Yang tidak boleh adalah membukanya tanpa jejak, jadi
 -- statusnya kembali 'open' sementara angka bekunya TETAP tersimpan.
-create or replace function buka_hari(p_resto_id text, p_tanggal date)
+create or replace function buka_hari(p_resto_id uuid, p_tanggal date)
 returns void
 language plpgsql
 security definer
@@ -10149,7 +10149,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 68 dari 116 — rekening_perusahaan.sql
+-- BAGIAN 68 dari 121 — rekening_perusahaan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - rekening perusahaan berdiri sendiri, tidak menempel di resto.
@@ -10221,7 +10221,7 @@ create unique index if not exists bank_accounts_unik
 -- cabang, dan satu cabang boleh punya lebih dari satu rekening —
 -- misalnya satu untuk setoran tunai, satu lagi untuk transfer pelanggan.
 create table if not exists resto_bank_accounts (
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   bank_account_id uuid not null references bank_accounts (id) on delete cascade,
 
   -- Rekening yang dipakai kalau tidak disebut yang mana: tujuan setoran
@@ -10386,7 +10386,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 69 dari 116 — setor_dan_pickup.sql
+-- BAGIAN 69 dari 121 — setor_dan_pickup.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - setoran menyebut rekeningnya, dan cash pickup.
@@ -10498,7 +10498,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 70 dari 116 — mutasi_bank.sql
+-- BAGIAN 70 dari 121 — mutasi_bank.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - mutasi rekening, dan mencocokkannya dengan yang tercatat.
@@ -10663,7 +10663,7 @@ commit;
 
 begin;
 
-create or replace function setoran_belum_cocok(p_resto_id text)
+create or replace function setoran_belum_cocok(p_resto_id uuid)
 returns table (
   id uuid,
   amount bigint,
@@ -10700,7 +10700,7 @@ grant execute on function setoran_belum_cocok(text) to authenticated;
 -- tidak: uangnya menginap di penyedia pembayaran dan datang sebagai
 -- pencairan, bukan sebagai mutasi per pesanan.
 create or replace function pembayaran_belum_cocok(
-  p_resto_id text,
+  p_resto_id uuid,
   p_sejak date default (now() at time zone 'Asia/Jakarta')::date - 30)
 returns table (
   id uuid,
@@ -10745,7 +10745,7 @@ commit;
 
 begin;
 
-create or replace function hitung_tercocok(p_resto_id text, p_tanggal date)
+create or replace function hitung_tercocok(p_resto_id uuid, p_tanggal date)
 returns table (qris_static_settled bigint, transfer_settled bigint)
 language sql
 stable
@@ -10776,7 +10776,7 @@ grant execute on function hitung_tercocok(text, date) to authenticated;
 -- "hari ini belum selesai" dan "masih ada shift terbuka" bisa ikut
 -- hilang — dan keduanya yang menjaga angka bekunya berarti sesuatu.
 create or replace function tutup_hari(
-  p_resto_id text,
+  p_resto_id uuid,
   p_tanggal date,
   p_note text default null)
 returns daily_settlements
@@ -10853,7 +10853,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 71 dari 116 — cara_tagih.sql
+-- BAGIAN 71 dari 121 — cara_tagih.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - cara menagih merchant: Virtual Account atau transfer.
@@ -10965,7 +10965,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 72 dari 116 — rekening_owner.sql
+-- BAGIAN 72 dari 121 — rekening_owner.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - Owner dan Finance benar-benar bisa menambah rekening.
@@ -10998,7 +10998,7 @@ commit;
 begin;
 
 create or replace function simpan_rekening(
-  p_resto_id text,
+  p_resto_id uuid,
   p_bank_name text,
   p_account_number text,
   p_account_holder text,
@@ -11119,7 +11119,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 73 dari 116 — shift_privasi.sql
+-- BAGIAN 73 dari 121 — shift_privasi.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - kasir melihat shiftnya sendiri, bukan shift orang lain.
@@ -11189,7 +11189,7 @@ commit;
 
 begin;
 
-create or replace function shift_terbuka_ringkas(p_resto_id text)
+create or replace function shift_terbuka_ringkas(p_resto_id uuid)
 returns table (ada boolean, milik_saya boolean)
 language sql
 stable
@@ -11220,7 +11220,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 74 dari 116 — terima_cash_pickup.sql
+-- BAGIAN 74 dari 121 — terima_cash_pickup.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - serah terima cash pickup, dan dua akun GL untuknya.
@@ -11524,7 +11524,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 75 dari 116 — uam_menu.sql
+-- BAGIAN 75 dari 121 — uam_menu.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - parameter akses menu per resto, per peran.
@@ -11557,7 +11557,7 @@ commit;
 begin;
 
 create table if not exists menu_access (
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- 'owner' | 'admin' | 'finance' | 'kasir' | 'chef'
   --
@@ -11614,7 +11614,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 76 dari 116 — layar_pelanggan_rinci.sql
+-- BAGIAN 76 dari 121 — layar_pelanggan_rinci.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - layar pelanggan menampilkan rincian, bukan cuma nominal.
@@ -11674,7 +11674,7 @@ begin;
 drop function if exists set_customer_display(text, text, bigint, text, text);
 
 create or replace function set_customer_display(
-  p_resto_id text,
+  p_resto_id uuid,
   p_status text,
   p_amount bigint default null,
   p_qr_string text default null,
@@ -11752,7 +11752,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 77 dari 116 — stok_lepas_10_menit.sql
+-- BAGIAN 77 dari 121 — stok_lepas_10_menit.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - stok yang dipesan dan tidak dibayar kembali ke rak
@@ -11826,7 +11826,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 78 dari 116 — rekening_kaatago_terbaca.sql
+-- BAGIAN 78 dari 121 — rekening_kaatago_terbaca.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - merchant benar-benar bisa membaca rekening KaataGo.
@@ -11865,7 +11865,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 79 dari 116 — jurnal_cash_pickup_benar.sql
+-- BAGIAN 79 dari 121 — jurnal_cash_pickup_benar.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - jurnal cash pickup diperbaiki, dan jalur Suspense dipulihkan.
@@ -12186,7 +12186,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 80 dari 116 — saldo_perusahaan.sql
+-- BAGIAN 80 dari 121 — saldo_perusahaan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - Saldo Perusahaan: kas dan bank sebagai dua kantong nyata.
@@ -12295,7 +12295,7 @@ begin;
 
 create table if not exists company_deposits (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   amount bigint not null check (amount > 0),
 
   -- Rekening tujuannya, kalau disebut. Merchant yang punya beberapa
@@ -12630,7 +12630,7 @@ commit;
 
 begin;
 
-create or replace function saldo_perusahaan(p_resto_id text)
+create or replace function saldo_perusahaan(p_resto_id uuid)
 returns table (cash bigint, bank bigint)
 language sql
 stable
@@ -12677,7 +12677,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 81 dari 116 — jurnal_bank_terjadwal.sql
+-- BAGIAN 81 dari 121 — jurnal_bank_terjadwal.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - pendapatan non-tunai masuk Saldo Bank tiap jam 5 pagi WIB.
@@ -12929,7 +12929,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 82 dari 116 — backfill_saldo_bank.sql
+-- BAGIAN 82 dari 121 — backfill_saldo_bank.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - saldo bank perusahaan diisi dari penjualan non-tunai yang
@@ -13027,7 +13027,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 83 dari 116 — jurnal_selisih_ke_bank.sql
+-- BAGIAN 83 dari 121 — jurnal_selisih_ke_bank.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - selisih kasir yang dilunasi transfer ikut masuk Saldo Bank.
@@ -13214,7 +13214,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 84 dari 116 — setoran_ke_saldo_bank.sql
+-- BAGIAN 84 dari 121 — setoran_ke_saldo_bank.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - setoran tunai yang disetujui mendarat di Saldo Bank
@@ -13360,7 +13360,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 85 dari 116 — tutup_shift_sendiri.sql
+-- BAGIAN 85 dari 121 — tutup_shift_sendiri.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - shift hanya bisa ditutup oleh yang membukanya.
@@ -13455,7 +13455,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 86 dari 116 — saldo_awal.sql
+-- BAGIAN 86 dari 121 — saldo_awal.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - menyetel saldo awal kas dan rekening perusahaan.
@@ -13533,7 +13533,7 @@ commit;
 begin;
 
 create or replace function setel_saldo_awal(
-  p_resto_id text,
+  p_resto_id uuid,
   p_kantong text,
   p_saldo bigint,
   p_tanggal date,
@@ -13655,7 +13655,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 87 dari 116 — periksa_pembukuan.sql
+-- BAGIAN 87 dari 121 — periksa_pembukuan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - pemeriksa konsistensi pembukuan.
@@ -13682,7 +13682,7 @@ commit;
 
 begin;
 
-create or replace function periksa_pembukuan(p_resto_id text)
+create or replace function periksa_pembukuan(p_resto_id uuid)
 returns table (
   aturan text,
   keterangan text,
@@ -13857,7 +13857,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 88 dari 116 — layar_pelanggan_rincian_biaya.sql
+-- BAGIAN 88 dari 121 — layar_pelanggan_rincian_biaya.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - layar pelanggan menyebut dari mana totalnya berasal.
@@ -13905,7 +13905,7 @@ drop function if exists set_customer_display(
   text, text, bigint, text, text, text, jsonb, text, text, text, text);
 
 create or replace function set_customer_display(
-  p_resto_id text,
+  p_resto_id uuid,
   p_status text,
   p_amount bigint default null,
   p_qr_string text default null,
@@ -13991,7 +13991,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 89 dari 116 — merchant_report.sql
+-- BAGIAN 89 dari 121 — merchant_report.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — laporan penjualan untuk merchant sendiri.
@@ -14038,7 +14038,7 @@ commit;
 -- menghilangkannya akan menyebut omzet yang lebih kecil daripada yang
 -- benar-benar diterima.
 create or replace function report_menu_sales(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date,
   p_limit integer default 10)
@@ -14081,7 +14081,7 @@ $$;
 -- Dibaca dari katalog, bukan dari pesanan: menu yang tidak pernah
 -- terjual memang tidak punya baris di `orders` sama sekali.
 create or replace function report_idle_menus(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date)
 returns table (
@@ -14124,7 +14124,7 @@ $$;
 -- shift yang salah, dan yang menanggungnya kasir yang datang di jam
 -- sepi lalu pulang saat antreannya mulai.
 create or replace function report_busy_hours(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date)
 returns table (
@@ -14158,7 +14158,7 @@ $$;
 -- pembanding, "Nasi Goreng terjual 43" adalah angka yang tidak bisa
 -- dinilai bagus atau buruk oleh siapa pun.
 create or replace function report_sales_summary(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date)
 returns table (
@@ -14212,7 +14212,7 @@ grant execute on function report_sales_summary(text, date, date) to authenticate
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 90 dari 116 — laporan_grafik.sql
+-- BAGIAN 90 dari 121 — laporan_grafik.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - deret waktu dan pembagian untuk grafik Laporan Penjualan.
@@ -14258,7 +14258,7 @@ grant execute on function report_sales_summary(text, date, date) to authenticate
 -- Mingguannya mulai Senin — minggu kerja, bukan minggu kalender yang
 -- memotong akhir pekan jadi dua bagian di dua batang berbeda.
 create or replace function report_sales_series(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date,
   p_bucket text default 'day')
@@ -14325,7 +14325,7 @@ $$;
 --
 -- Nilai p_dimensi yang tidak dikenal jatuh ke cara bayar, bukan galat.
 create or replace function report_sales_breakdown(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date,
   p_dimensi text default 'payment_method')
@@ -14376,7 +14376,7 @@ $$;
 -- dihapus dari katalog tetap punya sejarah penjualan: ia jatuh ke
 -- "Tanpa kategori", bukan hilang dari jumlahnya.
 create or replace function report_sales_by_category(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date)
 returns table (
@@ -14422,7 +14422,7 @@ grant execute on function report_sales_by_category(text, date, date)
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 91 dari 116 — absensi_payroll.sql
+-- BAGIAN 91 dari 121 — absensi_payroll.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - absensi wajah berlokasi, dan payroll yang menghitung darinya.
@@ -14462,7 +14462,7 @@ grant execute on function report_sales_by_category(text, date, date)
 begin;
 
 create table if not exists employee_faces (
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   employee_email text not null,
 
   -- Keluaran model pengenal wajah di perangkat. Panjangnya ikut
@@ -14510,7 +14510,7 @@ begin;
 
 create table if not exists attendance (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   employee_email text not null,
 
   -- Tanggal WIB, bukan UTC. Absen jam tujuh pagi WIB adalah hari itu;
@@ -14603,7 +14603,7 @@ commit;
 begin;
 
 create table if not exists payroll_settings (
-  resto_id text primary key references restaurants (id) on delete cascade,
+  resto_id uuid primary key references restaurants (id) on delete cascade,
 
   -- Tanggal gajian. Periodenya berakhir sehari sebelum tanggal ini di
   -- bulan berikutnya: gajian tanggal 25 berarti periode 26 Mei - 25 Juni.
@@ -14660,7 +14660,7 @@ create policy "payroll_settings: ubah" on payroll_settings
   );
 
 create table if not exists employee_payroll (
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   employee_email text not null,
 
   gaji_pokok bigint not null default 0 check (gaji_pokok >= 0),
@@ -14764,7 +14764,7 @@ begin;
 
 -- Sudah terdaftar atau belum. Ini satu-satunya hal tentang sidiknya yang
 -- boleh diketahui aplikasi.
-create or replace function wajah_terdaftar(p_resto_id text)
+create or replace function wajah_terdaftar(p_resto_id uuid)
 returns boolean
 language sql
 stable
@@ -14785,7 +14785,7 @@ $$;
 -- mendaftar ulang dengan wajah temannya pagi itu lalu mengembalikannya
 -- sore hari. Yang bisa membuka kuncinya cuma Owner dan Admin.
 create or replace function daftar_wajah(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_model text default 'mobilefacenet-192',
   p_foto_url text default null)
@@ -14827,7 +14827,7 @@ $fn$;
 -- Jejak siapa yang pernah membuka kuncinya.
 create table if not exists employee_face_resets (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null,
+  resto_id uuid not null,
   employee_email text not null,
   oleh text,
   created_at timestamptz not null default now()
@@ -14843,7 +14843,7 @@ create policy "face_resets: atasan" on employee_face_resets
   );
 
 -- Membuka kuncinya. Owner dan Admin saja.
-create or replace function reset_wajah(p_resto_id text, p_email text)
+create or replace function reset_wajah(p_resto_id uuid, p_email text)
 returns void
 language plpgsql
 security definer
@@ -14884,7 +14884,7 @@ create or replace function _ambang_wajah()
 returns double precision language sql immutable as $$ select 0.75::double precision $$;
 
 create or replace function _absen(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -14999,7 +14999,7 @@ end;
 $fn$;
 
 create or replace function absen_masuk(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -15013,7 +15013,7 @@ as $$
 $$;
 
 create or replace function absen_pulang(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -15033,7 +15033,7 @@ $$;
 -- menuntut orang sakit datang hanya untuk menyatakan dirinya tidak
 -- datang.
 create or replace function ajukan_tidak_masuk(
-  p_resto_id text,
+  p_resto_id uuid,
   p_tanggal date,
   p_status text,
   p_alasan text,
@@ -15125,7 +15125,7 @@ commit;
 begin;
 
 create or replace function rekap_payroll(
-  p_resto_id text,
+  p_resto_id uuid,
   p_mulai date,
   p_akhir date)
 returns table (
@@ -15244,7 +15244,7 @@ $fn$;
 -- karyawan bisa masuk berarti melonggarkannya untuk seluruh baris
 -- sekaligus.
 create or replace function slip_gaji_saya(
-  p_resto_id text,
+  p_resto_id uuid,
   p_mulai date,
   p_akhir date)
 returns table (
@@ -15425,7 +15425,7 @@ create policy "absensi: ubah karyawan" on storage.objects
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 92 dari 116 — paket_langganan.sql
+-- BAGIAN 92 dari 121 — paket_langganan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - paket langganan Basic dan Premium, berikut masa percobaan.
@@ -15544,7 +15544,7 @@ begin;
 
 create table if not exists subscription_requests (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   paket text not null check (paket in ('basic', 'premium')),
 
@@ -15665,7 +15665,7 @@ $$;
 -- pernah dipasang paket, dan membiarkan pengaturan tangan KaataGo Admin
 -- berdiri seperti semula.
 create or replace function terapkan_paket(
-  p_resto_id text,
+  p_resto_id uuid,
   p_paket text,
   p_oleh text default null)
 returns void
@@ -15738,7 +15738,7 @@ commit;
 begin;
 
 create or replace function set_paket_resto(
-  p_resto_id text,
+  p_resto_id uuid,
   p_paket text,
   p_harga bigint default null)
 returns void
@@ -15779,7 +15779,7 @@ $fn$;
 
 -- Memberi masa percobaan, dihitung dari hari ini.
 create or replace function set_trial_resto(
-  p_resto_id text,
+  p_resto_id uuid,
   p_hari integer)
 returns date
 language plpgsql
@@ -15842,7 +15842,7 @@ commit;
 begin;
 
 create or replace function ajukan_langganan(
-  p_resto_id text,
+  p_resto_id uuid,
   p_paket text,
   p_bukti_url text,
   p_catatan text default null)
@@ -16004,7 +16004,7 @@ commit;
 
 begin;
 
-create or replace function keadaan_langganan(p_resto_id text)
+create or replace function keadaan_langganan(p_resto_id uuid)
 returns table (
   paket text,
   nama_paket text,
@@ -16080,7 +16080,7 @@ $$;
 -- Layar yang terkunci hanyalah layar. Tanpa baris ini, merchant yang
 -- masa percobaannya habis tetap bisa menyimpan pesanan lewat versi
 -- aplikasi lama — dan yang menemukannya bukan kita.
-create or replace function is_resto_billing_locked(p_resto_id text)
+create or replace function is_resto_billing_locked(p_resto_id uuid)
 returns boolean
 language sql
 security definer
@@ -16111,7 +16111,7 @@ commit;
 
 begin;
 
-alter table app_announcements add column if not exists resto_id text;
+alter table app_announcements add column if not exists resto_id uuid;
 
 drop policy if exists "announcements: public read" on app_announcements;
 create policy "announcements: public read" on app_announcements
@@ -16200,7 +16200,7 @@ select cron.schedule('kaatago-ingat-percobaan', '0 2 * * *',
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 93 dari 116 — perbaikan_hak_fungsi.sql
+-- BAGIAN 93 dari 121 — perbaikan_hak_fungsi.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - menutup fungsi bantu yang tidak seharusnya bisa dipanggil
@@ -16285,7 +16285,7 @@ commit;
 
 begin;
 
-create or replace function keadaan_langganan(p_resto_id text)
+create or replace function keadaan_langganan(p_resto_id uuid)
 returns table (
   paket text,
   nama_paket text,
@@ -16364,7 +16364,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 94 dari 116 — paket_trial_rapi.sql
+-- BAGIAN 94 dari 121 — paket_trial_rapi.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - masa percobaan punya paketnya sendiri.
@@ -16415,7 +16415,7 @@ begin;
 drop function if exists set_trial_resto(text, integer);
 
 create or replace function set_trial_resto(
-  p_resto_id text,
+  p_resto_id uuid,
   p_hari integer,
   p_paket text default 'premium')
 returns date
@@ -16493,7 +16493,7 @@ begin;
 -- Tipe kembaliannya bertambah satu kolom, jadi dibuang dulu.
 drop function if exists keadaan_langganan(text);
 
-create or replace function keadaan_langganan(p_resto_id text)
+create or replace function keadaan_langganan(p_resto_id uuid)
 returns table (
   paket text,
   nama_paket text,
@@ -16581,7 +16581,7 @@ begin;
 
 create or replace function keadaan_langganan_semua()
 returns table (
-  resto_id text,
+  resto_id uuid,
   paket text,
   trial_until date,
   trial_days integer,
@@ -16633,7 +16633,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 95 dari 116 — paket_publik.sql
+-- BAGIAN 95 dari 121 — paket_publik.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - daftar paket yang boleh dibaca tanpa login.
@@ -16703,7 +16703,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 96 dari 116 — wajah_tidak_kembar.sql
+-- BAGIAN 96 dari 121 — wajah_tidak_kembar.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - wajah yang didaftarkan tidak boleh kembar dengan rekannya.
@@ -16755,7 +16755,7 @@ $$ select 0.90::double precision $$;
 revoke all on function _ambang_kembar() from public, anon;
 
 create or replace function daftar_wajah(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_model text default 'mobilefacenet-192',
   p_foto_url text default null)
@@ -16840,7 +16840,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 97 dari 116 — wajah_geometri.sql
+-- BAGIAN 97 dari 121 — wajah_geometri.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - mencocokkan wajah dari bentuknya, tanpa model terlatih.
@@ -16977,7 +16977,7 @@ alter table attendance add column if not exists pulang_ragu boolean
   not null default false;
 
 create or replace function _absen(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -17126,7 +17126,7 @@ commit;
 begin;
 
 create or replace function daftar_wajah(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_model text default 'geometri-mlkit-v1',
   p_foto_url text default null)
@@ -17197,7 +17197,7 @@ grant execute on function daftar_wajah(text, double precision[], text, text)
 -- bisa dikirim balik sebagai hasil pemindaian. Yang dibuka di sini cuma
 -- URL fotonya, dan cuma untuk yang memang memeriksa absensi.
 drop function if exists foto_acuan_wajah(text);
-create or replace function foto_acuan_wajah(p_resto_id text)
+create or replace function foto_acuan_wajah(p_resto_id uuid)
 returns table (
   employee_email text,
   foto_url text,
@@ -17257,7 +17257,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 98 dari 116 — peran_karyawan.sql
+-- BAGIAN 98 dari 121 — peran_karyawan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - daftar peran karyawan berdiri di satu tempat.
@@ -17308,7 +17308,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 99 dari 116 — wajah_facenet.sql
+-- BAGIAN 99 dari 121 — wajah_facenet.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - wajah dicocokkan dengan model terlatih, dan didaftarkan
@@ -17514,7 +17514,7 @@ drop function if exists daftar_wajah(text, double precision[], text, text);
 drop function if exists daftar_wajah(text, double precision[], text, text, text);
 
 create or replace function daftar_wajah(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   -- Tidak satu pun berparameter bawaan, dan itu disengaja.
   --
@@ -17627,7 +17627,7 @@ drop function if exists _absen(text, double precision[], double precision,
   double precision, text, boolean, text);
 
 create or replace function _absen(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -17804,7 +17804,7 @@ drop function if exists _absen(text, double precision[], double precision,
   double precision, text, boolean);
 
 create or replace function absen_masuk(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -17820,7 +17820,7 @@ as $$
 $$;
 
 create or replace function absen_pulang(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_lat double precision,
   p_lng double precision,
@@ -17883,7 +17883,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 100 dari 116 — wajah_pratinjau.sql
+-- BAGIAN 100 dari 121 — wajah_pratinjau.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - memeriksa wajahnya sebelum fotonya diunggah.
@@ -17935,7 +17935,7 @@ commit;
 begin;
 
 create or replace function cocokkan_wajah(
-  p_resto_id text,
+  p_resto_id uuid,
   p_embedding double precision[],
   p_model text)
 returns boolean
@@ -18001,7 +18001,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 101 dari 116 — peran_hr.sql
+-- BAGIAN 101 dari 121 — peran_hr.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - peran HR.
@@ -18174,7 +18174,7 @@ begin;
 -- Daftar peran di dalam fungsi-fungsi absensi ditulis ulang. Yang
 -- diubah cuma daftarnya; sisanya persis seperti di wajah_facenet.sql
 -- dan wajah_pratinjau.sql.
-create or replace function reset_wajah(p_resto_id text, p_email text)
+create or replace function reset_wajah(p_resto_id uuid, p_email text)
 returns void
 language plpgsql
 security definer
@@ -18261,7 +18261,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 102 dari 116 — hentikan_langganan.sql
+-- BAGIAN 102 dari 121 — hentikan_langganan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - berhenti berlangganan, dan aturan kunci yang baru.
@@ -18329,7 +18329,7 @@ commit;
 begin;
 
 create or replace function hentikan_langganan(
-  p_resto_id text,
+  p_resto_id uuid,
   p_alasan text)
 returns date
 language plpgsql
@@ -18422,7 +18422,7 @@ grant execute on function hentikan_langganan(text, text) to authenticated;
 -- kembali keesokan harinya — dan tanpa jalan pulang, yang tersisa cuma
 -- menghubungi KaataGo dan menunggu seseorang membetulkannya dari sisi
 -- sana.
-create or replace function lanjutkan_langganan(p_resto_id text)
+create or replace function lanjutkan_langganan(p_resto_id uuid)
 returns void
 language plpgsql
 security definer
@@ -18469,7 +18469,7 @@ begin;
 
 drop function if exists keadaan_langganan(text);
 
-create or replace function keadaan_langganan(p_resto_id text)
+create or replace function keadaan_langganan(p_resto_id uuid)
 returns table (
   paket text,
   nama_paket text,
@@ -18566,7 +18566,7 @@ drop function if exists keadaan_langganan_semua();
 
 create or replace function keadaan_langganan_semua()
 returns table (
-  resto_id text,
+  resto_id uuid,
   paket text,
   trial_until date,
   trial_days integer,
@@ -18667,7 +18667,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 103 dari 116 — setelan_platform.sql
+-- BAGIAN 103 dari 121 — setelan_platform.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - setelan milik KaataGo sendiri, bukan milik merchant.
@@ -18768,7 +18768,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 104 dari 116 — bukti_bayar_qris_statis.sql
+-- BAGIAN 104 dari 121 — bukti_bayar_qris_statis.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - pelanggan membayar QRIS Statis dari HP-nya sendiri.
@@ -18908,7 +18908,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 105 dari 116 — gambar_base64.sql
+-- BAGIAN 105 dari 121 — gambar_base64.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - gambar unggahan disimpan sebagai base64, bukan di Storage.
@@ -18998,7 +18998,7 @@ begin;
 
 create table if not exists product_photos (
   product_id text primary key,
-  resto_id text not null,
+  resto_id uuid not null,
   base64 text not null,
   updated_at timestamptz not null default now()
 );
@@ -19121,7 +19121,7 @@ commit;
 begin;
 
 create or replace function ajukan_tidak_masuk(
-  p_resto_id text,
+  p_resto_id uuid,
   p_tanggal date,
   p_status text,
   p_alasan text,
@@ -19178,7 +19178,7 @@ end;
 $fn$;
 
 create or replace function ajukan_langganan(
-  p_resto_id text,
+  p_resto_id uuid,
   p_paket text,
   p_bukti_url text,
   p_catatan text default null)
@@ -19238,7 +19238,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 106 dari 116 — absensi_baca_super_admin.sql
+-- BAGIAN 106 dari 121 — absensi_baca_super_admin.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - KaataGo Admin bisa membuka berkas di ember `absensi`.
@@ -19313,7 +19313,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 107 dari 116 — shift_opening_check.sql
+-- BAGIAN 107 dari 121 — shift_opening_check.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — perkiraan modal awal saat shift dibuka.
@@ -19343,7 +19343,7 @@ commit;
 -- penjualan tunai di sela-sela shift, setoran, dan penarikan petty cash.
 -- Biasanya kosong — tapi "biasanya" bukan alasan untuk tidak
 -- menghitungnya.
-create or replace function expected_opening_cash(p_resto_id text)
+create or replace function expected_opening_cash(p_resto_id uuid)
 returns table (ada boolean, jumlah bigint)
 language sql
 stable
@@ -19408,7 +19408,7 @@ grant execute on function expected_opening_cash(text) to authenticated;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 108 dari 116 — support_tickets.sql
+-- BAGIAN 108 dari 121 — support_tickets.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pengaduan, tiket, dan percakapannya.
@@ -19442,7 +19442,7 @@ create table if not exists support_tickets (
     check (reporter_kind in ('customer', 'merchant')),
 
   -- Diisi kalau yang mengadu pegawai merchant.
-  resto_id text references restaurants (id) on delete set null,
+  resto_id uuid references restaurants (id) on delete set null,
 
   subject text not null,
 
@@ -19625,7 +19625,7 @@ create or replace function open_support_ticket(
   p_subject text,
   p_body text,
   p_kind text default 'customer',
-  p_resto_id text default null,
+  p_resto_id uuid default null,
   p_name text default null,
   p_photo text default null)
 returns support_tickets
@@ -19836,7 +19836,7 @@ grant execute on function mark_support_read(uuid) to authenticated;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 109 dari 116 — support_push.sql
+-- BAGIAN 109 dari 121 — support_push.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — notifikasi untuk KaataGo Support.
@@ -19950,7 +19950,7 @@ create trigger trg_queue_push_support
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 110 dari 116 — support_auto_reply.sql
+-- BAGIAN 110 dari 121 — support_auto_reply.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — sapaan otomatis, dan penanda belum dibaca yang tahan
@@ -20040,7 +20040,7 @@ create or replace function open_support_ticket(
   p_subject text,
   p_body text,
   p_kind text default 'customer',
-  p_resto_id text default null,
+  p_resto_id uuid default null,
   p_name text default null,
   p_photo text default null)
 returns support_tickets
@@ -20191,7 +20191,7 @@ $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 111 dari 116 — support_chat_rules.sql
+-- BAGIAN 111 dari 121 — support_chat_rules.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — chat bebas bukan pengaduan, dan tiket kembar tidak lahir
@@ -20221,7 +20221,7 @@ create or replace function open_support_ticket(
   p_subject text,
   p_body text,
   p_kind text default 'customer',
-  p_resto_id text default null,
+  p_resto_id uuid default null,
   p_name text default null,
   p_photo text default null)
 returns support_tickets
@@ -20383,7 +20383,7 @@ where id in (select id from kembar where urutan > 1);
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 112 dari 116 — support_pesan_kembar.sql
+-- BAGIAN 112 dari 121 — support_pesan_kembar.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pesan kembar di dalam satu percakapan.
@@ -20473,7 +20473,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 113 dari 116 — support_push_wording.sql
+-- BAGIAN 113 dari 121 — support_push_wording.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — judul notifikasi chat tidak menyebut "pengaduan".
@@ -20573,7 +20573,7 @@ $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 114 dari 116 — akun_gl_perusahaan_lengkap.sql
+-- BAGIAN 114 dari 121 — akun_gl_perusahaan_lengkap.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — bagan akun perusahaan yang lengkap, dan jurnal yang
@@ -20865,7 +20865,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 115 dari 116 — lunas_langsung_disiapkan.sql
+-- BAGIAN 115 dari 121 — lunas_langsung_disiapkan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pesanan yang lunas langsung masuk Diproses.
@@ -20991,7 +20991,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 116 dari 116 — push_pending_payment_qris.sql
+-- BAGIAN 116 dari 121 — push_pending_payment_qris.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pesanan pelanggan yang menunggu dibayar juga berbunyi
@@ -21102,3 +21102,605 @@ commit;
 --         and p.payload->>'body' like '%' ||
 --             upper(substr(o.id::text, 1, 8))
 --     );
+
+
+-- ═══════════════════════════════════════════════════════════════════
+-- BAGIAN 117 dari 121 — uam_paket.sql
+-- ═══════════════════════════════════════════════════════════════════
+
+-- KaataGo — UAM per PAKET langganan.
+--
+-- Aman diulang.
+--
+-- ── Kenapa terpisah dari menu_access ─────────────────────────────────
+--
+-- `menu_access` menjawab "siapa boleh apa di merchant ini": satu baris
+-- per (resto, peran, menu). Yang diatur di sana keputusan tentang ORANG
+-- — kasir cabang ini tidak boleh melihat Jurnal GL.
+--
+-- Tabel ini menjawab pertanyaan yang berbeda: "paket ini dapat apa".
+-- Keputusannya tentang PRODUK, sama untuk setiap merchant yang membeli
+-- paket itu, dan tidak ada hubungannya dengan peran siapa pun.
+--
+-- Disatukan, keduanya akan saling menimpa: menaikkan paket sebuah
+-- merchant harus mengubah ratusan baris per-peran miliknya, dan
+-- menurunkannya harus mengembalikannya. Terpisah, menaikkan paket cuma
+-- mengubah satu angka di langganannya.
+--
+-- ── Yang berlaku: yang paling membatasi ──────────────────────────────
+--
+-- Akses akhir seseorang adalah yang TERSEMPIT antara keduanya. Paket
+-- Basic yang tidak membeli Jurnal GL berarti tidak ada seorang pun di
+-- merchant itu yang melihatnya, setinggi apa pun perannya — dan owner
+-- yang bisa menembus batas paketnya membuat paket berhenti berarti.
+--
+-- Sebaliknya juga: paket yang membuka sebuah menu tidak membatalkan
+-- pembatasan per-peran. Premium membuka Jurnal GL untuk merchant itu,
+-- tapi kasirnya tetap tidak melihatnya kalau KaataGo Admin menutupnya.
+
+begin;
+
+create table if not exists paket_menu_access (
+  -- 'basic' | 'premium'
+  paket text not null,
+
+  -- Nama menunya, apa adanya seperti yang tertulis di aplikasi — sama
+  -- dengan menu_access. Bukan kode tersendiri: kode berarti dua nama
+  -- untuk satu hal, dan yang kedua selalu tertinggal saat yang pertama
+  -- diganti.
+  menu_key text not null,
+
+  -- 'none' | 'view' | 'edit'
+  level text not null default 'edit',
+
+  updated_by text,
+  updated_at timestamptz not null default now(),
+
+  primary key (paket, menu_key)
+);
+
+alter table paket_menu_access drop constraint if exists paket_menu_access_paket_check;
+alter table paket_menu_access add constraint paket_menu_access_paket_check
+  check (paket in ('basic', 'premium'));
+
+alter table paket_menu_access drop constraint if exists paket_menu_access_level_check;
+alter table paket_menu_access add constraint paket_menu_access_level_check
+  check (level in ('none', 'view', 'edit'));
+
+alter table paket_menu_access enable row level security;
+
+-- Dibaca siapa pun yang sudah masuk.
+--
+-- Aplikasi di tangan kasir perlu tahu menu apa yang dibeli merchantnya,
+-- dan yang menanyakannya perangkat orang itu. Isinya bukan rahasia:
+-- daftar fitur tiap paket memang tertulis di halaman harga.
+drop policy if exists "paket_menu_access: baca" on paket_menu_access;
+create policy "paket_menu_access: baca" on paket_menu_access
+  for select using (auth.uid() is not null);
+
+-- Ditulis KaataGo Admin saja. Merchant yang bisa mengatur isi paketnya
+-- sendiri berarti tidak membeli apa pun.
+drop policy if exists "paket_menu_access: super admin ubah" on paket_menu_access;
+create policy "paket_menu_access: super admin ubah" on paket_menu_access
+  for all using (is_super_admin()) with check (is_super_admin());
+
+grant select on paket_menu_access to authenticated;
+grant insert, update, delete on paket_menu_access to authenticated;
+
+commit;
+
+
+-- ═══════════════════════════════════════════════════════════════════
+-- BAGIAN 118 dari 121 — transfer_saldo_cash.sql
+-- ═══════════════════════════════════════════════════════════════════
+
+-- KaataGo — Transfer Saldo Cash: memindahkan uang tunai ke non-tunai.
+--
+-- Aman diulang.
+--
+-- ── Kenapa tabel sendiri ─────────────────────────────────────────────
+--
+-- Uang yang disetor ke rekening bukan pemasukan dan bukan pengeluaran:
+-- jumlah uang merchant tidak berubah sepeser pun, cuma tempatnya yang
+-- pindah. Mencatatnya sebagai pengeluaran akan membuat total saldonya
+-- turun untuk uang yang masih utuh; mencatatnya sebagai pemasukan di
+-- sisi bank akan membuatnya naik dua kali.
+--
+-- Jadi ia dicatat apa adanya — sebagai perpindahan — dan Total Saldo
+-- mengurangkannya dari kantong tunai lalu menambahkannya ke kantong
+-- non-tunai.
+--
+-- ── Tanpa persetujuan ────────────────────────────────────────────────
+--
+-- Tidak ada alur pengajuan di sini: yang memindahkan uang perusahaan
+-- memang yang berwenang atasnya. Yang dijaga jejaknya — tiap baris
+-- menyebut siapa yang memindahkan dan kapan, dan itu tidak bisa diubah
+-- sesudahnya.
+
+begin;
+
+create table if not exists cash_transfers (
+  id uuid primary key default gen_random_uuid(),
+  resto_id uuid not null references restaurants(id),
+  amount integer not null check (amount > 0),
+
+  -- Bukti transfernya OPSIONAL.
+  --
+  -- Disimpan base64 di barisnya, sama seperti nota pengeluaran dan
+  -- bukti setoran — tidak ada bucket baru yang perlu disiapkan dan
+  -- dijaga izinnya.
+  --
+  -- Mewajibkannya berarti pemindahan yang buktinya belum sempat
+  -- difoto tidak tercatat sama sekali, dan yang tidak tercatat
+  -- membuat saldo tunai terlihat lebih besar daripada isi laci.
+  proof_base64 text,
+
+  note text,
+
+  -- Email yang memindahkan. Bukan user_id: yang membaca riwayatnya
+  -- mencari orang, dan email adalah yang mereka kenali.
+  created_by text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists cash_transfers_resto_waktu_idx
+  on cash_transfers (resto_id, created_at desc);
+
+alter table cash_transfers enable row level security;
+
+-- Yang memegang uangnya yang memindahkannya.
+drop policy if exists "cash_transfers: staff read" on cash_transfers;
+create policy "cash_transfers: staff read" on cash_transfers
+  for select using (
+    is_resto_employee(resto_id, array['owner', 'admin', 'finance', 'kasir']));
+
+drop policy if exists "cash_transfers: staff insert" on cash_transfers;
+create policy "cash_transfers: staff insert" on cash_transfers
+  for insert with check (
+    is_resto_employee(resto_id, array['owner', 'admin', 'finance', 'kasir']));
+
+-- Menghapus perpindahan mengubah kedua saldo sekaligus, jadi hanya
+-- yang bertanggung jawab atas keduanya yang boleh.
+drop policy if exists "cash_transfers: finance delete" on cash_transfers;
+create policy "cash_transfers: finance delete" on cash_transfers
+  for delete using (
+    is_resto_employee(resto_id, array['owner', 'admin', 'finance']));
+
+commit;
+
+
+-- ═══════════════════════════════════════════════════════════════════
+-- BAGIAN 119 dari 121 — employee_jejak_audit.sql
+-- ═══════════════════════════════════════════════════════════════════
+
+-- KaataGo — jejak waktu dan hapus yang bisa dibatalkan di tabel employees.
+--
+-- Jalankan SETELAH employee_surrogate_key.sql. Aman dijalankan
+-- berulang kali.
+--
+-- Empat kolom:
+--
+--   created_date  kapan barisnya dibuat
+--   updated_date  kapan terakhir diubah, diisi trigger
+--   last_login    kapan orangnya terakhir masuk
+--   is_delete     1 = dihapus dari layar, 0 = masih ada
+--
+-- is_delete menggantikan DELETE yang sesungguhnya. Yang menghapus
+-- karyawan dari layar admin sering salah orang, dan sampai sekarang
+-- satu-satunya cara memperbaikinya adalah mendaftarkannya lagi dari
+-- nol — kehilangan sejak kapan dia bekerja dan kapan terakhir masuk.
+-- Dengan penanda, barisnya tetap utuh dan bisa dikembalikan.
+
+begin;
+
+alter table employees
+  add column if not exists created_date timestamptz not null default now(),
+  add column if not exists updated_date timestamptz not null default now(),
+  add column if not exists last_login timestamptz,
+  add column if not exists is_delete smallint not null default 0;
+
+-- Hanya 0 atau 1. Tanpa ini, satu salah ketik (is_delete = 2) membuat
+-- barisnya hilang dari daftar yang hidup DAN dari daftar yang terhapus
+-- — tidak terlihat di mana pun, tanpa ada yang tahu.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'employees'::regclass
+      and conname = 'employees_is_delete_check'
+  ) then
+    alter table employees add constraint employees_is_delete_check
+      check (is_delete in (0, 1));
+  end if;
+end $$;
+
+-- updated_date diisi database, bukan aplikasi.
+--
+-- Diisi aplikasi, ia mencatat jam perangkat yang mengirimnya — dan
+-- ponsel kasir yang jamnya mundur dua hari akan menulis "terakhir
+-- diubah" di masa lalu, di belakang perubahan yang sudah tersimpan.
+create or replace function set_employee_updated_date()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_date := now();
+  -- created_date tidak boleh ikut berubah. Satu UPDATE yang membawa
+  -- seluruh baris (dan aplikasinya memang begitu) akan menimpanya
+  -- dengan nilai apa pun yang dikirim, termasuk now().
+  new.created_date := old.created_date;
+  return new;
+end $$;
+
+drop trigger if exists trg_employees_updated_date on employees;
+create trigger trg_employees_updated_date
+  before update on employees
+  for each row execute function set_employee_updated_date();
+
+-- Keunikan (email, resto_id) kini hanya berlaku untuk baris yang hidup.
+--
+-- Tetap berlaku untuk semuanya, mendaftarkan kembali orang yang pernah
+-- dihapus akan ditolak sebagai duplikat — dan yang menolaknya adalah
+-- baris yang sudah tidak terlihat di layar mana pun. Buntu yang tidak
+-- bisa dijelaskan kepada yang mengalaminya.
+drop index if exists employees_email_resto_uidx;
+do $$
+begin
+  begin
+    create unique index if not exists employees_email_resto_uidx
+      on employees (email, resto_id) nulls not distinct
+      where is_delete = 0;
+  exception when syntax_error or feature_not_supported then
+    create unique index if not exists employees_email_resto_uidx
+      on employees (email, resto_id)
+      where is_delete = 0;
+  end;
+end $$;
+
+-- Daftar karyawan selalu menyaring is_delete.
+create index if not exists idx_employees_hidup
+  on employees (resto_id) where is_delete = 0;
+
+commit;
+
+
+-- ═══════════════════════════════════════════════════════════════════
+-- BAGIAN 120 dari 121 — menu_paket_segar.sql
+-- ═══════════════════════════════════════════════════════════════════
+
+-- KaataGo — daftar menu per paket disegarkan.
+--
+-- Jalankan SETELAH paket_langganan.sql. Aman dijalankan berulang kali.
+--
+-- Kedua daftar ini masih menyebut Riwayat Kasir dan Pesanan Masuk —
+-- dua layar yang sudah dilebur jadi Riwayat Pesanan — dan belum tahu
+-- sama sekali tentang Total Saldo, Transfer Saldo Cash, Pengeluaran,
+-- dan Pengaturan.
+--
+-- Akibatnya: paket Basic TIDAK menutup keempat menu baru itu, karena
+-- yang ditutupnya adalah selisih terhadap daftar "seluruh menu" yang
+-- tidak pernah menyebutnya. Merchant Basic memakainya tanpa ada satu
+-- pun galat yang memberitahukannya.
+--
+-- Basis data tidak bisa melihat katalog menu di dalam APK, jadi yang
+-- menjaga keduanya tetap sama adalah `test/paket_langganan_test.dart`.
+
+begin;
+
+create or replace function _menu_semua()
+returns text[]
+language sql
+immutable
+as $$
+  select array[
+    'Shift Kasir', 'Kasir / Input Pesanan', 'Layar Pelanggan',
+    'Pending Payment', 'Riwayat Pesanan', 'Status Pesanan',
+    'Laporan Penjualan', 'Pemasukan', 'Saldo & Pengeluaran',
+    'Total Saldo', 'Transfer Saldo Cash', 'Pengeluaran', 'Pengaturan',
+    'Setor Saldo Cash', 'Terima Cash Pickup', 'Saldo Perusahaan',
+    'Pembayaran dari KaataGo', 'Periksa Pembukuan', 'Tutup Buku',
+    'Rekonsiliasi Bank', 'Mapping GL Account', 'Jurnal GL',
+    'Laporan Transaksi', 'Pencairan Gateway', 'Tagihan Langganan',
+    'Kelola Produk', 'Kelola Karyawan', 'Diskon', 'Kirim Pengumuman',
+    'Kategori', 'Level', 'Info Merchant', 'QR Meja',
+    'Pengaturan Pembayaran', 'Rekening Perusahaan',
+    'Absensi', 'Absensi Karyawan', 'Payroll'
+  ];
+$$;
+
+create or replace function _menu_paket_basic()
+returns text[]
+language sql
+immutable
+as $$
+  select array[
+    -- Penjualan
+    'Kasir / Input Pesanan',
+    'Layar Pelanggan',
+    'Pending Payment',
+    -- Riwayat Kasir dan Pesanan Masuk sudah dilebur jadi satu layar.
+    'Riwayat Pesanan',
+    -- Shift kasir
+    'Shift Kasir',
+    -- Keuangan harian
+    'Saldo & Pengeluaran',
+    'Setor Saldo Cash',
+    -- Penerus ketiganya, sejak saldo merchant berdiri sendiri.
+    -- Ditinggalkan di luar, Basic kehilangan kemampuan yang sudah
+    -- dipakainya selama ini hanya karena menunya berganti nama.
+    'Total Saldo',
+    'Transfer Saldo Cash',
+    'Pengeluaran',
+    -- Setelan dasar: tanpa ini tidak ada cara mengganti tema atau
+    -- membaca versi aplikasinya.
+    'Pengaturan',
+    -- Info merchant dan info pembayaran
+    'Info Merchant',
+    'Pengaturan Pembayaran',
+    -- Absensi dirinya sendiri tetap dibuka: ia bukan fitur pembukuan,
+    -- dan mengunci orang dari menyatakan dirinya sudah datang bekerja
+    -- adalah pembatasan yang menyakiti orang yang salah.
+    'Absensi'
+  ];
+$$;
+
+commit;
+
+
+-- ═══════════════════════════════════════════════════════════════════
+-- BAGIAN 121 dari 121 — resto_uuid_employee_resto.sql
+-- ═══════════════════════════════════════════════════════════════════
+
+-- KaataGo — id resto jadi uuid, dan penempatan karyawan pindah ke
+-- tabelnya sendiri.
+--
+-- ⚠️  MIGRASI INI MENGOSONGKAN SELURUH DATA MERCHANT.
+--
+-- Seluruh baris di restaurants dan ke-61 tabel yang menggantung
+-- padanya — produk, pesanan, laporan, jurnal, absensi, langganan —
+-- dibuang. Itu keputusan yang diambil sadar: id resto berubah bentuk,
+-- dan memetakan slug lama ke uuid baru di 61 tabel sekaligus adalah
+-- pekerjaan yang jauh lebih berisiko daripada mulai dari kosong.
+--
+-- Tiga hal yang ikut berubah, dan semuanya tidak bisa dibatalkan:
+--
+--   1. restaurants.id jadi uuid, dibuat sendiri oleh database. Tidak
+--      ada lagi slug yang diketik manusia.
+--
+--   2. STIKER QR MEJA YANG SUDAH TERCETAK BERHENTI BERFUNGSI. Isinya
+--      menyimpan id resto yang lama, dan id itu tidak ada lagi.
+--      Gagalnya diam-diam: tautannya tetap terbuka, menunya saja yang
+--      kosong. Tiap merchant harus mencetak ulang seluruh stiker
+--      mejanya.
+--
+--   3. employees tidak lagi menyimpan resto_id. Ia kini murni data
+--      orang. Penempatannya pindah ke employee_resto.
+--
+--   4. SELURUH AKUN KARYAWAN IKUT TERHAPUS, TERMASUK KaataGo Admin —
+--      yaitu akunmu sendiri. Sampai `seed_awal.sql` dijalankan, tidak
+--      ada satu pun email yang bisa masuk sebagai karyawan, dan
+--      aplikasinya akan memperlakukan setiap yang masuk sebagai
+--      pelanggan. Siapkan seed_awal.sql SEBELUM menjalankan berkas
+--      ini, bukan sesudah kehilangan aksesnya.
+--
+-- Jalankan SETELAH seluruh berkas skema lain. Aman dijalankan berulang
+-- kali — tapi tiap kali menjalankannya mengosongkan datanya lagi.
+
+begin;
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 1. Kosongkan
+-- ─────────────────────────────────────────────────────────────────────
+--
+-- cascade menjalar ke setiap tabel yang menunjuk restaurants, jadi
+-- tidak ada satu pun yang perlu disebut satu per satu di sini — dan
+-- tidak ada yang bisa terlewat disebut.
+truncate table restaurants cascade;
+truncate table employees cascade;
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 2. Lepas seluruh foreign key yang menunjuk restaurants
+-- ─────────────────────────────────────────────────────────────────────
+--
+-- Definisinya disimpan dulu apa adanya, lalu dipasang kembali persis
+-- seperti semula di langkah 4. Ditulis ulang dengan tangan, satu
+-- `on delete cascade` yang terlupa akan menyisakan baris yatim yang
+-- baru ketahuan berbulan-bulan kemudian.
+create temporary table _fk_resto on commit drop as
+select
+  con.conname                                  as nama,
+  con.conrelid::regclass::text                 as tabel,
+  pg_get_constraintdef(con.oid)                as definisi
+from pg_constraint con
+where con.confrelid = 'restaurants'::regclass
+  and con.contype = 'f';
+
+do $$
+declare r record;
+begin
+  for r in select * from _fk_resto loop
+    execute format('alter table %s drop constraint %I', r.tabel, r.nama);
+  end loop;
+end $$;
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 3. Ubah tipe setiap kolom resto_id jadi uuid
+-- ─────────────────────────────────────────────────────────────────────
+--
+-- Dicari lewat katalog, bukan daftar yang ditulis tangan. Ada 61 tabel
+-- yang punya kolom ini; daftar manual sepanjang itu pasti meleset, dan
+-- kolom yang terlewat akan tetap bertipe teks — diam sampai ada yang
+-- mencoba membandingkannya dengan uuid dan ditolak Postgres.
+--
+-- Tabelnya sudah kosong, jadi `using` tidak perlu mengubah apa pun.
+do $$
+declare c record;
+begin
+  for c in
+    select table_name, column_name
+    from information_schema.columns
+    where table_schema = 'public'
+      and column_name in ('resto_id', 'restaurant_id')
+      and data_type <> 'uuid'
+  loop
+    execute format(
+      'alter table public.%I alter column %I type uuid using %I::uuid',
+      c.table_name, c.column_name, c.column_name);
+  end loop;
+end $$;
+
+-- restaurants.id sendiri, berikut pembuat nilainya.
+--
+-- Defaultnya dipasang supaya tidak ada lagi yang perlu mengarang id
+-- dari sisi aplikasi — dan tidak ada dua merchant yang bisa bertabrakan
+-- karena namanya mirip.
+alter table restaurants alter column id type uuid using id::uuid;
+alter table restaurants alter column id set default gen_random_uuid();
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 4. Pasang kembali foreign key-nya
+-- ─────────────────────────────────────────────────────────────────────
+do $$
+declare r record;
+begin
+  for r in select * from _fk_resto loop
+    execute format('alter table %s add constraint %I %s',
+                   r.tabel, r.nama, r.definisi);
+  end loop;
+end $$;
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 5. employees jadi murni data orang
+-- ─────────────────────────────────────────────────────────────────────
+--
+-- Indeks (email, resto_id) ikut hilang bersama kolomnya. Penggantinya
+-- ada di employee_resto, di mana keunikan yang sebenarnya berada:
+-- satu orang tidak boleh terdaftar dua kali di merchant yang sama.
+drop index if exists employees_email_resto_uidx;
+drop index if exists idx_employees_hidup;
+alter table employees drop column if exists resto_id;
+
+-- Satu baris per orang, bukan per penempatan. Tanpa ini, satu orang
+-- yang memegang tiga merchant masih bisa punya tiga baris employees
+-- dengan nama dan NIP yang berbeda-beda.
+create unique index if not exists employees_email_uidx
+  on employees (email) where is_delete = 0;
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 6. employee_resto — pemetaan orang ke merchant
+-- ─────────────────────────────────────────────────────────────────────
+create table if not exists employee_resto (
+  uuid uuid primary key default gen_random_uuid(),
+  employee_uuid uuid not null references employees (id) on delete cascade,
+  resto_uuid uuid not null references restaurants (id) on delete cascade,
+  created_date timestamptz not null default now(),
+  updated_date timestamptz not null default now(),
+  -- Penanda hapus, sama seperti di employees: mencabut seseorang dari
+  -- satu merchant cukup sering salah orang, dan barisnya menyimpan
+  -- sejak kapan dia di sana.
+  is_delete smallint not null default 0 check (is_delete in (0, 1))
+);
+
+-- Satu orang satu kali per merchant — tapi hanya di antara baris yang
+-- hidup. Berlaku untuk semuanya, mendaftarkannya kembali sesudah
+-- dicabut akan ditolak sebagai duplikat oleh baris yang tidak terlihat
+-- di layar mana pun.
+create unique index if not exists employee_resto_uidx
+  on employee_resto (employee_uuid, resto_uuid) where is_delete = 0;
+
+create index if not exists idx_employee_resto_resto
+  on employee_resto (resto_uuid) where is_delete = 0;
+create index if not exists idx_employee_resto_employee
+  on employee_resto (employee_uuid) where is_delete = 0;
+
+drop trigger if exists trg_employee_resto_updated_date on employee_resto;
+create trigger trg_employee_resto_updated_date
+  before update on employee_resto
+  for each row execute function set_employee_updated_date();
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 6b. Buang fungsi lama yang masih menerima id resto bertipe teks
+-- ─────────────────────────────────────────────────────────────────────
+--
+-- Dibiarkan hidup, keduanya berdampingan sebagai kelebihan beban
+-- (overload): yang bertipe teks dan yang bertipe uuid. Postgres lalu
+-- memilih berdasarkan tipe argumen yang kebetulan dikirim — dan yang
+-- bertipe teks masih membandingkan dengan kolom yang kini uuid, lalu
+-- gagal di tengah pemakaian dengan pesan yang tidak menyebut sebabnya.
+--
+-- Dicari lewat katalog, bukan daftar tangan: ada 163 fungsi, dan yang
+-- terlewat justru yang akan terpilih diam-diam.
+do $$
+declare p record;
+begin
+  for p in
+    select n.nspname as skema, p.proname as nama,
+           pg_get_function_identity_arguments(p.oid) as argumen
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and pg_get_function_identity_arguments(p.oid) like '%p_resto_id text%'
+  loop
+    execute format('drop function if exists %I.%I(%s)',
+                   p.skema, p.nama, p.argumen);
+  end loop;
+end $$;
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 7. Kunci aksesnya lewat pemetaan itu
+-- ─────────────────────────────────────────────────────────────────────
+--
+-- Hampir seluruh kebijakan RLS di KaataGo bertanya lewat fungsi ini —
+-- 34 kebijakan, dan semuanya memanggilnya alih-alih membaca employees
+-- sendiri. Jadi satu penulisan ulang di sini memindahkan semuanya
+-- sekaligus ke employee_resto, tanpa satu pun kebijakan perlu disentuh.
+create or replace function is_resto_employee(
+  p_resto_id uuid,
+  p_roles text[] default array['admin', 'kasir', 'chef'])
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1
+    from employees e
+    join employee_resto er on er.employee_uuid = e.id
+    where e.email = auth.jwt()->>'email'
+      and er.resto_uuid = p_resto_id
+      and e.active = true
+      and e.is_delete = 0
+      and er.is_delete = 0
+      and e.role = any(p_roles)
+  );
+$$;
+
+-- Versi lamanya dibuang — kalau tidak, ia bertahan sebagai kelebihan
+-- beban (overload) bertipe teks yang tetap membaca employees.resto_id
+-- yang sudah tidak ada, dan Postgres akan memilihnya untuk pemanggilan
+-- yang argumennya kebetulan teks.
+drop function if exists is_resto_employee(text, text[]);
+
+alter table employee_resto enable row level security;
+
+drop policy if exists "employee_resto: baca" on employee_resto;
+create policy "employee_resto: baca" on employee_resto
+  for select using (
+    is_super_admin()
+    or is_resto_employee(resto_uuid, array['owner', 'admin'])
+    or exists (
+      select 1 from employees e
+      where e.id = employee_uuid and e.email = auth.jwt()->>'email'
+    )
+  );
+
+drop policy if exists "employee_resto: kelola" on employee_resto;
+create policy "employee_resto: kelola" on employee_resto
+  for all using (
+    is_super_admin() or is_resto_employee(resto_uuid, array['owner', 'admin'])
+  ) with check (
+    is_super_admin() or is_resto_employee(resto_uuid, array['owner', 'admin'])
+  );
+
+commit;

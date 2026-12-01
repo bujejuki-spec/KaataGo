@@ -41,6 +41,6 @@ void main() {
     // cabang mana.
     final blok = layar.substring(layar.indexOf('get _terlihat'));
     expect(blok.substring(0, blok.indexOf('return hasil;')),
-        contains('_restoName(e.restoId)'));
+        contains('e.restoIds.map(_restoName)'));
   });
 }

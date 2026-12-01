@@ -34,7 +34,7 @@ begin;
 
 create table if not exists daily_settlements (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- Tanggal WIB, bukan UTC. Resto tutup jam sebelas malam waktu sini,
   -- dan hari yang berganti jam tujuh pagi membuat penjualan satu malam
@@ -121,7 +121,7 @@ commit;
 
 begin;
 
-create or replace function hitung_hari(p_resto_id text, p_tanggal date)
+create or replace function hitung_hari(p_resto_id uuid, p_tanggal date)
 returns table (
   cash_expected bigint,
   qris_expected bigint,
@@ -181,7 +181,7 @@ grant execute on function hitung_hari(text, date) to authenticated;
 -- yang membekukan sebuah hari tidak boleh berasal dari perangkat yang
 -- kebetulan menekan tombolnya — itu aturan yang sama dengan tutup shift.
 create or replace function tutup_hari(
-  p_resto_id text,
+  p_resto_id uuid,
   p_tanggal date,
   p_note text default null)
 returns daily_settlements
@@ -263,7 +263,7 @@ grant execute on function tutup_hari(text, date, text) to authenticated;
 -- — sebelum pencairan gateway-nya masuk, misalnya — harus bisa
 -- diperbaiki. Yang tidak boleh adalah membukanya tanpa jejak, jadi
 -- statusnya kembali 'open' sementara angka bekunya TETAP tersimpan.
-create or replace function buka_hari(p_resto_id text, p_tanggal date)
+create or replace function buka_hari(p_resto_id uuid, p_tanggal date)
 returns void
 language plpgsql
 security definer

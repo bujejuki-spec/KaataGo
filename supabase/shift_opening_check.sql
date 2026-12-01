@@ -25,7 +25,7 @@
 -- penjualan tunai di sela-sela shift, setoran, dan penarikan petty cash.
 -- Biasanya kosong — tapi "biasanya" bukan alasan untuk tidak
 -- menghitungnya.
-create or replace function expected_opening_cash(p_resto_id text)
+create or replace function expected_opening_cash(p_resto_id uuid)
 returns table (ada boolean, jumlah bigint)
 language sql
 stable

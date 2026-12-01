@@ -88,7 +88,7 @@ create or replace function open_support_ticket(
   p_subject text,
   p_body text,
   p_kind text default 'customer',
-  p_resto_id text default null,
+  p_resto_id uuid default null,
   p_name text default null,
   p_photo text default null)
 returns support_tickets

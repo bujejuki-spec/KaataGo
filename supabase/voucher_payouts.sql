@@ -49,7 +49,7 @@ create table if not exists voucher_payouts (
   -- membayar voucher yang sama dua kali.
   claim_id text not null unique references voucher_claims (id) on delete cascade,
 
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   order_id uuid,
   amount bigint not null check (amount > 0),
 
@@ -174,7 +174,7 @@ create or replace function voucher_payouts_due(p_limit integer default 50)
 returns table (
   payout_id uuid,
   claim_id text,
-  resto_id text,
+  resto_id uuid,
   resto_name text,
   account_id text,
   amount bigint

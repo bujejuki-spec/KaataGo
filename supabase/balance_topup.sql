@@ -53,7 +53,7 @@ alter table gl_journal_entries add constraint gl_journal_entries_reference_type_
 
 create table if not exists balance_topups (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   amount bigint not null check (amount > 0),
 
   -- Dari siapa, dan keterangannya. Setoran modal tanpa nama penyetor

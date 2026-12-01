@@ -24,7 +24,7 @@
 begin;
 
 create table if not exists customer_displays (
-  resto_id text primary key references restaurants (id) on delete cascade,
+  resto_id uuid primary key references restaurants (id) on delete cascade,
 
   -- 'idle'     — tidak ada yang ditagih
   -- 'awaiting' — menunggu pelanggan membayar
@@ -79,7 +79,7 @@ commit;
 -- dan itu memang yang sedang berdiri di depan mesinnya.
 
 create or replace function set_customer_display(
-  p_resto_id text,
+  p_resto_id uuid,
   p_status text,
   p_amount bigint default null,
   p_qr_string text default null,

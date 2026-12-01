@@ -41,7 +41,7 @@
 -- Mingguannya mulai Senin — minggu kerja, bukan minggu kalender yang
 -- memotong akhir pekan jadi dua bagian di dua batang berbeda.
 create or replace function report_sales_series(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date,
   p_bucket text default 'day')
@@ -108,7 +108,7 @@ $$;
 --
 -- Nilai p_dimensi yang tidak dikenal jatuh ke cara bayar, bukan galat.
 create or replace function report_sales_breakdown(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date,
   p_dimensi text default 'payment_method')
@@ -159,7 +159,7 @@ $$;
 -- dihapus dari katalog tetap punya sejarah penjualan: ia jatuh ke
 -- "Tanpa kategori", bukan hilang dari jumlahnya.
 create or replace function report_sales_by_category(
-  p_resto_id text,
+  p_resto_id uuid,
   p_from date,
   p_to date)
 returns table (

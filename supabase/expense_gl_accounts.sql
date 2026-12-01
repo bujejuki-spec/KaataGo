@@ -7,7 +7,7 @@
 -- offered as the GL dropdown when recording an expense.
 create table if not exists expense_gl_accounts (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
   gl_code text not null,
   gl_name text not null,
   created_at timestamptz not null default now()

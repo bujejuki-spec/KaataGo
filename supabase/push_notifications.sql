@@ -26,7 +26,7 @@ create table if not exists device_tokens (
   -- tidak punya email, dan perangkat yang belum memilih resto belum
   -- terikat ke mana pun.
   email text,
-  resto_id text references restaurants (id) on delete cascade,
+  resto_id uuid references restaurants (id) on delete cascade,
   role text,
 
   -- Pengenal pelanggan tamu. Tamu adalah sebagian besar pelanggan resto;
@@ -85,7 +85,7 @@ create policy "device_tokens: delete own" on device_tokens
 -- "notifikasinya tidak sampai" berhenti jadi tebakan.
 create table if not exists push_outbox (
   id uuid primary key default gen_random_uuid(),
-  resto_id text,
+  resto_id uuid,
   event text not null,
   payload jsonb not null,
   created_at timestamptz not null default now(),

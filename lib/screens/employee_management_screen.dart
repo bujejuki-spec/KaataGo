@@ -120,14 +120,14 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
       // mana — dan menghapus orang dari cabang yang salah tidak bisa
       // dibatalkan.
       //
-      // KaataGo Admin (restoId null) tidak pernah tampil di sisi
+      // KaataGo Admin (tanpa penempatan) tidak pernah tampil di sisi
       // merchant: ia bukan karyawan resto mana pun.
       final aktif = auth.restoId;
       _employees = _semuaMerchant
           ? semuaKaryawan
           : [
               for (final e in semuaKaryawan)
-                if (e.restoId != null && e.restoId == aktif) e
+                if (aktif != null && e.restoIds.contains(aktif)) e
             ];
       _loading = false;
     });
@@ -146,17 +146,13 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
       // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
       useRootNavigator: false,
       builder: (_) => _EmployeeFormDialog(
-        // SELURUH penempatan milik email ini, bukan satu baris.
+        // Satu orang, berikut seluruh merchantnya.
         //
-        // Formulir yang hanya menampilkan satu memaksa orang
-        // membukanya sekali per merchant — tanpa pernah menunjukkan
-        // bahwa penempatan lainnya ada.
-        penempatan: existing == null
-            ? const []
-            : [
-                for (final e in _employees)
-                  if (e.email.toLowerCase() == existing.email.toLowerCase()) e
-              ],
+        // Dulu di sini dikumpulkan setiap baris employees yang emailnya
+        // sama, karena penempatan memang disimpan sebagai baris-baris
+        // terpisah. Sekarang orangnya satu baris dan merchantnya ada di
+        // dalam restoIds, jadi tidak ada yang perlu dikumpulkan.
+        penempatan: existing == null ? const [] : [existing],
         restaurants: _restaurants,
         bolehSuperAdmin: _semuaMerchant,
       ),
@@ -165,17 +161,10 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
   }
 
   Future<void> _delete(Employee e) async {
-    // Barisnya mewakili ORANG, bukan satu penempatan — jadi
-    // menghapusnya mencabut seluruh penempatannya.
+    // Menghapusnya mencabut seluruh penempatannya sekaligus.
     //
-    // Mencabut satu saja akan membuat orangnya tetap muncul di daftar
-    // sesudah "Hapus" ditekan, dan yang melihatnya menekan Hapus lagi.
     // Kalau yang dimaksud cuma satu merchant, tempatnya di formulir
-    // Edit — di sana tiap penempatan punya tombol hapusnya sendiri.
-    final milikDia = [
-      for (final x in _employees)
-        if (x.email.toLowerCase() == e.email.toLowerCase()) x
-    ];
+    // Edit — di sana tiap merchant punya tombol hapusnya sendiri.
     final merchant = _merchantPerEmail[e.email.toLowerCase()] ?? const [];
 
     final confirm = await showDialog<bool>(
@@ -186,10 +175,10 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
       builder: (_) => AlertDialog(
         title: const Text('Hapus karyawan?'),
         content: Text(
-          milikDia.length > 1
+          merchant.length > 1
               ? '${e.email} akan dikeluarkan dari '
-                  '${milikDia.length} merchant sekaligus'
-                  '${merchant.isEmpty ? '' : ' (${merchant.join(', ')})'}.\n\n'
+                  '${merchant.length} merchant sekaligus'
+                  ' (${merchant.join(', ')}).\n\n'
                   'Untuk mencabut satu merchant saja, pakai Edit.'
               : '${e.email} akan kehilangan akses staff sepenuhnya.',
         ),
@@ -204,9 +193,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
       ),
     );
     if (confirm != true) return;
-    for (final x in milikDia) {
-      await _employeeRepo.delete(x.id);
-    }
+    await _employeeRepo.delete(e.id);
     if (!mounted) return;
     // Barisnya hanya ditandai, jadi membatalkannya benar-benar
     // mengembalikan orang yang sama — beserta sejak kapan dia bekerja
@@ -220,9 +207,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
         action: SnackBarAction(
           label: 'Batalkan',
           onPressed: () async {
-            for (final x in milikDia) {
-              await _employeeRepo.kembalikan(x.id);
-            }
+            await _employeeRepo.kembalikan(e.id);
             if (mounted) _load();
           },
         ),
@@ -278,11 +263,10 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                                   for (final e in _terlihat)
                                     _EmployeeRow(
                                       employee: e,
-                                      merchants: e.restoId == null
-                                          ? const []
-                                          : (_merchantPerEmail[
-                                                  e.email.toLowerCase()] ??
-                                              [_restoName(e.restoId)]),
+                                      merchants: [
+                                        for (final r in e.restoIds)
+                                          _restoName(r),
+                                      ],
                                       onEdit: () => _openForm(existing: e),
                                       onDelete: () => _delete(e),
                                     ),
@@ -316,10 +300,11 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
   Map<String, List<String>> get _merchantPerEmail {
     final hasil = <String, List<String>>{};
     for (final e in _employees) {
-      if (e.restoId == null) continue;
-      final nama = _restoName(e.restoId);
       final daftar = hasil.putIfAbsent(e.email.toLowerCase(), () => []);
-      if (!daftar.contains(nama)) daftar.add(nama);
+      for (final r in e.restoIds) {
+        final nama = _restoName(r);
+        if (!daftar.contains(nama)) daftar.add(nama);
+      }
     }
     for (final d in hasil.values) {
       d.sort();
@@ -339,18 +324,15 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
   /// Nama merchantnya tetap disebut di tiap baris, jadi tidak ada
   /// keterangan yang hilang bersama kelompoknya.
   List<Employee> get _terlihat {
-    // Satu baris per ORANG, bukan per penempatan.
+    // Satu baris per ORANG — dan sekarang memang begitu bentuknya di
+    // basis data, bukan hasil merapikan baris kembar di sini.
     //
-    // Di sisi KaataGo Admin, orang yang bekerja di dua merchant punya
-    // dua baris yang terlihat kembar — nama, email, dan perannya sama
-    // persis. Yang mengubah salah satunya mengira yang lain baris
-    // orang lain, lalu mengubahnya juga.
-    //
-    // Merchantnya tidak hilang: keduanya disebut sebagai keping di
-    // barisnya.
-    final sumber = _semuaMerchant ? _satuPerEmail(_employees) : _employees;
+    // Penyaring kembar yang dulu ada di sini sengaja dibuang: kalau
+    // suatu saat ada dua baris dengan email yang sama, itu kerusakan
+    // data yang harus terlihat, bukan dirapikan diam-diam sampai tidak
+    // ada yang tahu.
     final hasil = [
-      for (final e in sumber)
+      for (final e in _employees)
         // Nama, email, NIP, peran, dan nama restonya sekaligus. Yang
         // mencari seorang karyawan kadang cuma ingat emailnya, kadang
         // cuma ingat dia kasir di cabang mana.
@@ -359,7 +341,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
           e.email,
           e.nip,
           _roleLabels[e.role] ?? e.role,
-          _restoName(e.restoId),
+          ...e.restoIds.map(_restoName),
         ]))
           e,
     ];
@@ -368,20 +350,6 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
     return hasil;
   }
 
-  /// Satu baris per email — yang aktif didahulukan.
-  ///
-  /// Kalau salah satu penempatannya nonaktif dan yang lain aktif, yang
-  /// ditampilkan yang aktif: menampilkan "nonaktif" untuk orang yang
-  /// masih bekerja di merchant lain adalah keterangan yang salah.
-  List<Employee> _satuPerEmail(List<Employee> semua) {
-    final pilihan = <String, Employee>{};
-    for (final e in semua) {
-      final kunci = e.email.toLowerCase();
-      final ada = pilihan[kunci];
-      if (ada == null || (!ada.active && e.active)) pilihan[kunci] = e;
-    }
-    return pilihan.values.toList();
-  }
 }
 
 class _EmployeeRow extends StatelessWidget {
@@ -573,12 +541,13 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
   /// Merchant tempat orang ini ditempatkan.
   late List<_Penempatan> _baris;
 
-  /// Id penempatan yang ada SAAT DIBUKA.
+  /// Id baris ORANGNYA di tabel employees.
   ///
-  /// Yang hilang dari [_baris] saat disimpan adalah yang dihapus. Tanpa
-  /// daftar ini, menghapus sebuah baris cuma menghilangkannya dari
-  /// layar — dan orangnya tetap terdaftar di merchant itu.
-  late final Set<String> _idAwal;
+  /// Kosong berarti orang baru. Dulu di sini ada sekumpulan id
+  /// penempatan, karena satu orang punya satu baris employees per
+  /// merchant; sekarang orangnya satu baris, dan penempatannya diurus
+  /// repositori lewat employee_resto.
+  late final String _idOrang;
 
   final _repo = EmployeeRepository();
   bool _saving = false;
@@ -592,12 +561,16 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
     _emailCtrl = TextEditingController(text: pertama?.email ?? '');
     _nameCtrl = TextEditingController(text: pertama?.name ?? '');
     _nipCtrl = TextEditingController(text: pertama?.nip ?? '');
-    _idAwal = {for (final e in ada) e.id};
+    _idOrang = pertama?.id ?? '';
     _role = pertama?.role ?? 'kasir';
     _active = pertama?.active ?? true;
 
+    // Satu baris per merchant yang dipegangnya. Seluruhnya datang
+    // dari SATU orang sekarang, bukan dari beberapa baris employees
+    // yang kebetulan punya email sama.
     _baris = [
-      for (final e in ada) _Penempatan(id: e.id, restoId: e.restoId),
+      for (final r in pertama?.restoIds ?? const <String>[])
+        _Penempatan(restoId: r),
     ];
 
     if (_baris.isEmpty) {
@@ -697,44 +670,33 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
           ? [_Penempatan(id: _baris.isEmpty ? '' : _baris.first.id)]
           : _baris;
 
-      // Yang hilang dari layar dihapus LEBIH DULU, sebelum yang lain
-      // disimpan.
+      // Satu baris orang, berikut daftar merchantnya.
       //
-      // Dulu urutannya terbalik, dengan alasan supaya kegagalan di
-      // tengah jalan tidak menyisakan orang tanpa satu pun penempatan.
-      // Tapi urutan itu memblokir hal yang paling wajar dilakukan di
-      // formulir ini: menukar merchant.
+      // Dulu satu baris PER MERCHANT: orang yang memegang tiga
+      // merchant punya tiga baris employees — tiga nama, tiga NIP,
+      // tiga peran, yang bisa berbeda-beda tanpa ada yang menyadarinya.
+      // Sekarang orangnya satu baris, dan penempatannya hidup di
+      // employee_resto.
       //
-      // Orang yang memegang Warung A dan Kopi B, lalu menghapus baris
-      // Kopi B dan mengubah baris Warung A jadi Kopi B — satu-satunya
-      // cara memindahkannya — akan ditolak sebagai duplikat, karena
-      // baris Kopi B yang mau dibuang masih memegang tempatnya saat
-      // baris Warung A diubah ke sana.
-      //
-      // Membuangnya duluan aman: penghapusannya cuma penanda
-      // (is_delete), barisnya tetap ada dan bisa dikembalikan, dan
-      // keunikan email+merchant hanya berlaku untuk baris yang hidup —
-      // jadi tempatnya langsung bebas.
-      final tersisa = {for (final b in disimpan) b.id};
-      for (final id in _idAwal) {
-        if (id.isNotEmpty && !tersisa.contains(id)) {
-          await _repo.delete(id);
-        }
-      }
-
-      for (final b in disimpan) {
-        await _repo.upsert(Employee(
-          // Kosong berarti baris baru — termasuk merchant kedua yang
-          // baru ditambahkan di sini.
-          id: b.id,
-          email: email,
-          name: nama,
-          nip: nip,
-          role: _role,
-          restoId: _role == 'super_admin' ? null : b.restoId,
-          active: _active,
-        ));
-      }
+      // Repositori yang menyamakan penempatannya: mencabut yang hilang
+      // lebih dulu, baru memasang yang baru — supaya menukar merchant
+      // tidak bentrok dengan baris yang justru sedang menunggu dibuang.
+      await _repo.upsert(Employee(
+        // Kosong berarti orang baru.
+        id: _idOrang,
+        email: email,
+        name: nama,
+        nip: nip,
+        role: _role,
+        // KaataGo Admin tidak terikat merchant mana pun.
+        restoIds: _role == 'super_admin'
+            ? const []
+            : [
+                for (final b in disimpan)
+                  if (b.restoId != null) b.restoId!,
+              ],
+        active: _active,
+      ));
 
       if (!mounted) return;
       Navigator.of(context).pop(true);

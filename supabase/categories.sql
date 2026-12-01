@@ -2,7 +2,7 @@
 
 create table if not exists categories (
   id text primary key,
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
   name text not null
 );
 create index if not exists idx_categories_resto on categories(resto_id);

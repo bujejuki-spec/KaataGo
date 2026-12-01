@@ -11,7 +11,7 @@
 -- optional GL tag for expenses) — nothing to book against otherwise.
 create table if not exists gl_journal_entries (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
   entry_date date not null,
   entry_time time not null,
   gl_code text not null,

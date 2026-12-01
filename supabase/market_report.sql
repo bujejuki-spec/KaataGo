@@ -88,7 +88,7 @@ $$;
 
 create or replace function report_top_restos(p_limit integer default 5)
 returns table (
-  resto_id text,
+  resto_id uuid,
   resto_name text,
   orders_count bigint,
   total_amount bigint
@@ -116,7 +116,7 @@ $$;
 -- perlu ditengok — mereka mencoba memakainya dan gagal menyelesaikan.
 create or replace function report_idle_restos(p_limit integer default 200)
 returns table (
-  resto_id text,
+  resto_id uuid,
   resto_name text,
   orders_count bigint
 )

@@ -49,7 +49,7 @@ revoke all on table device_tokens from anon, authenticated;
 create or replace function register_device_token(
   p_token text,
   p_email text default null,
-  p_resto_id text default null,
+  p_resto_id uuid default null,
   p_role text default null,
   p_session_id text default null,
   p_platform text default null

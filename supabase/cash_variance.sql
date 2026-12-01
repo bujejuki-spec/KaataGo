@@ -90,7 +90,7 @@ $$;
 
 create table if not exists cash_variances (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- Satu shift paling banyak melahirkan satu tagihan.
   shift_id uuid not null unique

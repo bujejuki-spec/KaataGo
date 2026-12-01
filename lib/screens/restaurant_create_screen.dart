@@ -44,7 +44,6 @@ String _pctText(double value) => value == 0
 
 class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _idCtrl;
   late final TextEditingController _nameCtrl;
   late final TextEditingController _addressCtrl;
   late final TextEditingController _phoneCtrl;
@@ -85,7 +84,6 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
   void initState() {
     super.initState();
     final r = widget.existing;
-    _idCtrl = TextEditingController(text: r?.id ?? '');
     _nameCtrl = TextEditingController(text: r?.name ?? '');
     _addressCtrl = TextEditingController(text: r?.address ?? '');
     _phoneCtrl = TextEditingController(text: r?.phone ?? '');
@@ -150,7 +148,6 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
 
   @override
   void dispose() {
-    _idCtrl.dispose();
     _nameCtrl.dispose();
     _addressCtrl.dispose();
     _phoneCtrl.dispose();
@@ -159,15 +156,6 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
     _serviceCtrl.dispose();
     _gatewayAccountCtrl.dispose();
     super.dispose();
-  }
-
-  String? _slugify(String name) {
-    final slug = name
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'(^-+)|(-+$)'), '');
-    return slug.isEmpty ? null : slug;
   }
 
   /// Logo state at the moment Edit was tapped, alongside the text
@@ -347,20 +335,14 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    final id = _idCtrl.text.trim();
+    // Merchant baru tidak membawa id sama sekali — database yang
+    // membuatnya. Tidak ada lagi slug yang diketik, jadi tidak ada lagi
+    // yang bisa bentrok, dan pemeriksaan "ID sudah dipakai" yang dulu
+    // ada di sini ikut hilang bersamanya.
+    final id = _isEditing ? widget.existing!.id : '';
 
     setState(() => _saving = true);
     try {
-      if (!_isEditing) {
-        final existing = await _repo.getOnce(id);
-        if (existing != null) {
-          if (!mounted) return;
-          showAppToast(
-              context, 'ID "$id" sudah dipakai merchant lain, pakai ID lain.');
-          setState(() => _saving = false);
-          return;
-        }
-      }
 
       String? logoBase64 = _existingLogo;
       if (_pickedLogo != null) {
@@ -369,7 +351,13 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
         logoBase64 = null;
       }
 
-      await _repo.save(Restaurant(
+      // Id-nya diambil dari hasil simpan, bukan dari `id` di atas:
+      // untuk merchant baru yang itu memang kosong, dan database yang
+      // baru saja membuatkannya. Langkah-langkah sesudah ini menunjuk
+      // restaurants(id), jadi memakai yang kosong akan ditolak kunci
+      // asingnya — atau lebih buruk, menyemai akses ke resto yang
+      // tidak ada.
+      final idTersimpan = await _repo.save(Restaurant(
         id: id,
         name: _nameCtrl.text.trim(),
         address: _addressCtrl.text.trim(),
@@ -391,7 +379,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
       // Sesudah restonya tersimpan, bukan sebelum: barisnya menunjuk
       // restaurants(id), dan menulisnya lebih dulu akan ditolak kunci
       // asingnya saat resto baru dibuat.
-      await _saveGatewayAccount(id);
+      await _saveGatewayAccount(idTersimpan);
 
       // Merchant BARU mulai dengan akses bawaan paketnya.
       //
@@ -411,7 +399,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
           // berubah kemudian diterapkan dari layar UAM, lewat tombol
           // "Isi dari paket".
           await SemaiUamPaket().semai(
-            restoId: id,
+            restoId: idTersimpan,
             paketKode: Paket.basic.kode,
             oleh: Supabase.instance.client.auth.currentUser?.email,
           );
@@ -473,36 +461,6 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                 inputFormatters: nameFormatters,
                 textCapitalization: TextCapitalization.words,
                 validator: (v) => validateName(v, label: 'Nama merchant'),
-                onChanged: (v) {
-                  if (_isEditing) return; // don't reshuffle an existing id
-                  // Auto-fill a slug id from the name, but let the user
-                  // still hand-edit it (e.g. if they want it shorter).
-                  final auto = _slugify(v);
-                  if (auto != null) _idCtrl.text = auto;
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _idCtrl,
-                // Selalu terkunci: nilainya dibangkitkan dari nama resto,
-                // dan sebagai kunci utama ia tidak boleh berubah setelah
-                // dibuat. Membiarkannya bisa diketik hanya membuka pintu
-                // untuk id yang bentrok atau salah ketik.
-                enabled: false,
-                decoration: InputDecoration(
-                  labelText: 'ID merchant (dibuat otomatis)',
-                  helperText:
-                      'Mengikuti nama merchant — dipakai internal, tidak bisa diubah',
-                  filled: true,
-                  fillColor: KaataTheme.disabledFillOf(context),
-                ),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'Wajib diisi';
-                  if (!RegExp(r'^[a-z0-9][a-z0-9-]*$').hasMatch(v.trim())) {
-                    return 'Cuma huruf kecil, angka, dan strip';
-                  }
-                  return null;
-                },
               ),
               const SizedBox(height: 12),
               TextFormField(

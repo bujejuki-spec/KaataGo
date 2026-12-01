@@ -67,7 +67,7 @@ create unique index if not exists bank_accounts_unik
 -- cabang, dan satu cabang boleh punya lebih dari satu rekening —
 -- misalnya satu untuk setoran tunai, satu lagi untuk transfer pelanggan.
 create table if not exists resto_bank_accounts (
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   bank_account_id uuid not null references bank_accounts (id) on delete cascade,
 
   -- Rekening yang dipakai kalau tidak disebut yang mana: tujuan setoran

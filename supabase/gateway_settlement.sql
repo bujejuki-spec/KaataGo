@@ -51,7 +51,7 @@ alter table gl_accounts add constraint gl_accounts_payment_method_check
 -- satunya berarti menghapus bukti bahwa mereka pernah berbeda.
 create table if not exists gateway_settlements (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   settled_on date not null default (now() at time zone 'Asia/Jakarta')::date,
 

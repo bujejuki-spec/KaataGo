@@ -14,7 +14,7 @@ begin;
 
 create table if not exists cashier_shifts (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- Siapa yang memegang laci. Emailnya kunci, namanya disalin saat
   -- membuka — pegawai yang berhenti dan barisnya dihapus tidak boleh
@@ -87,7 +87,7 @@ commit;
 -- Membuka shift
 -- ─────────────────────────────────────────────────────────────────────
 
-create or replace function open_shift(p_resto_id text, p_opening_cash bigint)
+create or replace function open_shift(p_resto_id uuid, p_opening_cash bigint)
 returns cashier_shifts
 language plpgsql
 security definer

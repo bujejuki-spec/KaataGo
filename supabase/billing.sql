@@ -36,7 +36,7 @@ create extension if not exists pg_cron with schema extensions;
 -- ─────────────────────────────────────────────────────────────────────
 
 create table if not exists resto_billing (
-  resto_id text primary key references restaurants (id) on delete cascade,
+  resto_id uuid primary key references restaurants (id) on delete cascade,
 
   -- Rupiah per bulan. Nol berarti gratis — dipakai untuk masa percobaan
   -- dan resto milik sendiri, dan resto bernilai nol tidak pernah
@@ -94,7 +94,7 @@ on conflict (resto_id) do nothing;
 
 create table if not exists billing_invoices (
   id text primary key,
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   period_start date not null,
   period_end date not null,
@@ -218,7 +218,7 @@ select cron.schedule(
 -- ulang berhenti jadi berkas yang bisa dipercaya (lihat TSD §11.2).
 drop function if exists resto_billing_state(text);
 
-create or replace function resto_billing_state(p_resto_id text)
+create or replace function resto_billing_state(p_resto_id uuid)
 returns table (
   locked boolean,
   due_date date,
@@ -272,7 +272,7 @@ $$;
 
 -- Bentuk ringkas untuk RLS. Super Admin tidak pernah terkunci: dialah
 -- yang membuka kuncinya.
-create or replace function is_resto_billing_locked(p_resto_id text)
+create or replace function is_resto_billing_locked(p_resto_id uuid)
 returns boolean
 language sql
 security definer

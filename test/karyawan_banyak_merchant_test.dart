@@ -16,13 +16,20 @@ void main() {
     // salah satu merchant tanpa yang lain ikut.
     expect(layar, contains('_merchantPerEmail'));
     expect(layar, contains('e.email.toLowerCase()'));
-    expect(layar, contains('List<Employee> _satuPerEmail('));
   });
 
-  test('yang aktif didahulukan saat barisnya dipilih', () {
-    // Menampilkan "nonaktif" untuk orang yang masih bekerja di merchant
-    // lain adalah keterangan yang salah.
-    expect(layar, contains('if (ada == null || (!ada.active && e.active))'));
+  test('satu baris per orang datang dari datanya, bukan dari layar', () {
+    // Dulu di sini ada penyaring baris kembar (_satuPerEmail), karena
+    // satu orang memang punya satu baris employees PER MERCHANT. Sejak
+    // penempatannya pindah ke employee_resto, orangnya satu baris —
+    // jadi tidak ada lagi yang perlu dirapikan.
+    //
+    // Penyaringnya sengaja dibuang, bukan dibiarkan menganggur: kalau
+    // suatu saat ada dua baris beremail sama, itu kerusakan data yang
+    // harus terlihat, bukan dirapikan diam-diam sampai tidak ada yang
+    // tahu.
+    expect(layar, isNot(contains('_satuPerEmail')));
+    expect(layar, contains('for (final e in _employees)'));
   });
 
   test('merchantnya benar-benar DIGAMBAR, bukan cuma dioper', () {
@@ -70,11 +77,19 @@ void main() {
     expect(layar, contains('_baris.add(_Penempatan())'));
   });
 
-  test('yang dihapus dari layar ikut dihapus dari basis data', () {
+  test('merchant yang dihapus dari layar ikut dicabut di basis data', () {
     // Tanpa ini, menghapus sebuah baris cuma menghilangkannya dari
     // layar — dan orangnya tetap terdaftar di merchant itu.
-    expect(layar, contains('late final Set<String> _idAwal;'));
-    expect(layar, contains('if (id.isNotEmpty && !tersisa.contains(id))'));
+    //
+    // Penyamaannya pindah ke repositori: layar mengirim daftar
+    // merchant yang TERSISA, dan repositori yang mencabut selisihnya.
+    // Ditinggal di layar, tiap pemanggil baru harus mengingat sendiri
+    // untuk mencabut — dan yang lupa meninggalkan akses yang mengira
+    // sudah dicabut.
+    final repo = File('lib/db/employee_repository.dart').readAsStringSync();
+    expect(repo, contains('Future<void> setPenempatan('));
+    expect(repo, contains("update({'is_delete': 1}).eq('uuid', e.value)"));
+    expect(layar, contains('restoIds: _role == \'super_admin\''));
   });
 
   test('dua penempatan di merchant yang sama dicegah', () {
@@ -88,7 +103,11 @@ void main() {
     // Barisnya mewakili orang. Mencabut satu saja akan membuat orangnya
     // tetap muncul sesudah "Hapus" ditekan, dan yang melihatnya menekan
     // Hapus lagi.
-    expect(layar, contains('for (final x in milikDia) {'));
+    // Satu panggilan hapus mencabut orangnya berikut seluruh
+    // penempatannya — bukan satu baris penempatan.
+    final repo = File('lib/db/employee_repository.dart').readAsStringSync();
+    expect(repo.replaceAll(RegExp(r'\s+'), ' '),
+        contains("from('employee_resto') .update({'is_delete': 1}).eq('employee_uuid', id)"));
     expect(layar, contains('akan dikeluarkan dari '));
   });
 
@@ -96,6 +115,9 @@ void main() {
     // Di sana isinya cuma satu resto, jadi mengumpulkannya tidak
     // mengubah apa pun — tapi barisnya tetap boleh menyebut
     // merchantnya.
-    expect(layar, contains('_semuaMerchant ? _satuPerEmail(_employees) : _employees'));
+    // Sisi merchant menyaring menurut penempatannya, sisi KaataGo
+    // Admin menampilkan semuanya — keduanya dari daftar orang yang
+    // sama, tanpa pengumpulan apa pun di tengah.
+    expect(layar, contains('e.restoIds.contains(aktif)'));
   });
 }

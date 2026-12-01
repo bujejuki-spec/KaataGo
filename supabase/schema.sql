@@ -14,7 +14,7 @@ create table if not exists restaurants (
 create table if not exists employees (
   email text primary key,
   role text not null check (role in ('admin', 'kasir', 'chef')),
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
   active boolean not null default true
 );
 
@@ -23,7 +23,7 @@ create table if not exists employees (
 -- equivalent).
 create table if not exists products (
   id text primary key,
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
   name text not null,
   category text not null,
   price integer not null,
@@ -34,7 +34,7 @@ create index if not exists idx_products_resto on products(resto_id);
 -- Orders: both Kasir walk-in sales and customer self-orders, unified
 create table if not exists orders (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
   session_id text,
   table_number text,
   source text not null check (source in ('customer', 'kasir')),
@@ -55,7 +55,7 @@ create index if not exists idx_orders_customer_label on orders(customer_label);
 -- active/lastOrderAt fields the auto-end scheduled job checks
 create table if not exists sessions (
   id text primary key,
-  resto_id text not null references restaurants(id),
+  resto_id uuid not null references restaurants(id),
   table_number text not null,
   active boolean not null default true,
   last_order_at timestamptz,
@@ -64,7 +64,7 @@ create table if not exists sessions (
 
 -- Payment settings (QRIS/bank info) per restaurant
 create table if not exists settings (
-  resto_id text primary key references restaurants(id),
+  resto_id uuid primary key references restaurants(id),
   merchant_name text not null default 'Toko Kamu',
   qris_id text not null default '',
   bank_name text not null default '',
@@ -85,7 +85,7 @@ create table if not exists mail_requests (
   id uuid primary key default gen_random_uuid(),
   to_email text not null,
   order_id uuid not null references orders(id),
-  resto_id text not null,
+  resto_id uuid not null,
   status text not null default 'pending' check (status in ('pending', 'sent', 'failed')),
   error text,
   created_at timestamptz not null default now()

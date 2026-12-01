@@ -65,7 +65,7 @@ commit;
 
 begin;
 
-create or replace function shift_terbuka_ringkas(p_resto_id text)
+create or replace function shift_terbuka_ringkas(p_resto_id uuid)
 returns table (ada boolean, milik_saya boolean)
 language sql
 stable

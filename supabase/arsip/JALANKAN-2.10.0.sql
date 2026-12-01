@@ -38,7 +38,7 @@ alter table products
 
 create table if not exists product_reviews (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
   product_id text not null references products (id) on delete cascade,
 
   -- Menempel pada orang, bukan pada perangkat — sama seperti penilaian
@@ -109,7 +109,7 @@ commit;
 -- seharusnya tertutup. Yang keluar dari fungsi ini hanya angka
 -- ringkasan: tidak ada nama pemesan, nilai transaksi, maupun isi
 -- pesanan siapa pun.
-create or replace function product_stats(p_resto_id text)
+create or replace function product_stats(p_resto_id uuid)
 returns table (product_id text, rata numeric, jumlah bigint, terjual bigint)
 language sql
 stable
@@ -180,7 +180,7 @@ begin;
 
 create table if not exists cashier_shifts (
   id uuid primary key default gen_random_uuid(),
-  resto_id text not null references restaurants (id) on delete cascade,
+  resto_id uuid not null references restaurants (id) on delete cascade,
 
   -- Siapa yang memegang laci. Emailnya kunci, namanya disalin saat
   -- membuka — pegawai yang berhenti dan barisnya dihapus tidak boleh
@@ -253,7 +253,7 @@ commit;
 -- Membuka shift
 -- ─────────────────────────────────────────────────────────────────────
 
-create or replace function open_shift(p_resto_id text, p_opening_cash bigint)
+create or replace function open_shift(p_resto_id uuid, p_opening_cash bigint)
 returns cashier_shifts
 language plpgsql
 security definer

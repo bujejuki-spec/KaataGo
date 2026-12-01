@@ -22,7 +22,7 @@
 
 begin;
 
-create or replace function periksa_pembukuan(p_resto_id text)
+create or replace function periksa_pembukuan(p_resto_id uuid)
 returns table (
   aturan text,
   keterangan text,
