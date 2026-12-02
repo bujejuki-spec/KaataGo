@@ -222,6 +222,14 @@ as $$
     -- Info merchant dan info pembayaran
     'Info Merchant',
     'Pengaturan Pembayaran',
+    -- Printer ikut dibuka, dan itu bukan kelonggaran.
+    --
+    -- Basic sudah bisa mencetak struk lewat dialog bawaan Android.
+    -- Menutup layar ini tidak mengambil kemampuan mencetaknya — hanya
+    -- memaksa kasirnya menempuh dialog itu tiap kali, pada printer yang
+    -- sudah ada di mejanya. Yang dikunci paket seharusnya kemampuan,
+    -- bukan kenyamanan menyambungkan alat yang sudah dibelinya.
+    'Printer',
     -- Absensi dirinya sendiri tetap dibuka: ia bukan fitur pembukuan,
     -- dan mengunci orang dari menyatakan dirinya sudah datang bekerja
     -- adalah pembatasan yang menyakiti orang yang salah.
@@ -295,7 +303,7 @@ as $$
     'Kelola Produk', 'Kelola Karyawan', 'Diskon', 'Kirim Pengumuman',
     'Kategori', 'Level', 'Info Merchant', 'QR Meja',
     'Pengaturan Pembayaran', 'Rekening Perusahaan',
-    'Absensi', 'Absensi Karyawan', 'Payroll'
+    'Absensi', 'Absensi Karyawan', 'Payroll', 'Printer'
   ];
 $$;
 

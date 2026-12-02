@@ -25,6 +25,7 @@ const katalogMenu = <String, List<String>>{
     'Saldo & Pengeluaran',
     'Setor Saldo Cash',
     'Diskon',
+    'Printer',
   ],
   'admin': [
     'Pengaturan',
@@ -48,6 +49,7 @@ const katalogMenu = <String, List<String>>{
     'Info Merchant',
     'QR Meja',
     'Pengaturan Pembayaran',
+    'Printer',
   ],
   'finance': [
     'Absensi',
@@ -110,6 +112,7 @@ const katalogMenu = <String, List<String>>{
     'QR Meja',
     'Pengaturan Pembayaran',
     'Rekening Perusahaan',
+    'Printer',
   ],
   'chef': [
     'Absensi',

@@ -16,6 +16,7 @@ import 'support_admin_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'publish_announcement_screen.dart';
+import 'printer_screen.dart';
 import 'tautan_situs_screen.dart';
 import 'restaurant_manage_list_screen.dart';
 import 'bank_account_screen.dart';
@@ -214,6 +215,15 @@ class SuperAdminHomeScreen extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                         builder: (_) => const TautanSitusScreen()),
+                  ),
+                ),
+                HubMenuTile(
+                  icon: Icons.print_outlined,
+                  title: 'Printer',
+                  subtitle: 'Sambungkan printer Bluetooth untuk cetak struk',
+                  color: const Color(0xFF6366F1),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PrinterScreen()),
                   ),
                 ),
                 HubMenuTile(

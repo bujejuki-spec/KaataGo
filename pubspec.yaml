@@ -31,7 +31,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # Jadi nomornya diangkat melewati seluruh angka yang sudah beredar.
 # Rilis memakai abiFilters sekarang, bukan --split-per-abi, jadi tidak
 # ada offset baru yang akan lahir.
-version: 3.18.2+2211
+version: 3.19.0+2212
 
 environment:
   sdk: ^3.5.4
@@ -115,6 +115,15 @@ dependencies:
   # Finance's bank-statement-style transaction report: generates a PDF
   # (pdf) and hands it to the OS share/print sheet (printing).
   pdf: ^3.11.1
+  # Printer termal Bluetooth. Dipilih yang paling terbukti (169 likes,
+  # 122 ribu unduhan) daripada yang bisa memindai sendiri tapi baru
+  # dipakai sedikit orang — ini aplikasi kasir yang memegang uang, dan
+  # paket yang berhenti dirawat di sini berarti merchant tidak bisa
+  # mencetak struk.
+  print_bluetooth_thermal: ^1.2.1
+  # Perintah ESC/POS. Dipakai untuk membungkus gambar struk jadi raster
+  # yang dimengerti printer termal.
+  esc_pos_utils_plus: ^2.0.3
   printing: ^5.13.4
   flutter_local_notifications: ^19.5.0
   url_launcher: ^6.3.1

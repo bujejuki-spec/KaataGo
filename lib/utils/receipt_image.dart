@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:image/image.dart' as img;
@@ -11,6 +12,7 @@ import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/receipt_data.dart';
+import 'cetak_bluetooth.dart';
 import 'gallery_saver.dart';
 import '../widgets/app_toast.dart';
 
@@ -75,6 +77,25 @@ Future<void> shareReceipt(BuildContext context, ReceiptData data) async {
 /// This is the Kasir/Admin path: at the counter a receipt is something
 /// you hand over, not something you file in your own photo gallery.
 Future<void> printReceipt(BuildContext context, ReceiptData data) async {
+  // Printer Bluetooth yang sudah dipasang merchant dipakai lebih dulu.
+  //
+  // Dialog cetak Android tetap ada di belakangnya, dan itu disengaja:
+  // printernya mati, kertasnya habis, atau Bluetooth-nya dimatikan
+  // orang lain adalah hal yang terjadi di tengah jam sibuk. Yang
+  // berdiri di depan kasir saat itu sedang menunggu struknya, bukan
+  // sedang ingin tahu kenapa printernya tidak menyahut — jadi
+  // kegagalannya disebutkan sekali, lalu alur lamanya diteruskan.
+  // Browser tidak punya Bluetooth SPP sama sekali, jadi di web
+  // pertanyaannya tidak perlu diajukan.
+  if (!kIsWeb && await CetakBluetooth.tersimpan() != null) {
+    final png = await _renderReceiptPng(data);
+    final galat = await CetakBluetooth.cetakPng(png);
+    if (galat == null) return;
+    if (!context.mounted) return;
+    showAppToast(context, '$galat Memakai dialog cetak bawaan.',
+        isError: true);
+  }
+
   try {
     // Sized to the content before printing. The draft page is
     // deliberately over-tall so nothing overflows, but a printer scales

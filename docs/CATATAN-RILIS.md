@@ -37,6 +37,23 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.19.0
+
+- **Menu Printer baru — struk dicetak langsung ke printer Bluetooth.**
+  Pasangkan printer termalnya sekali di menu Printer, lalu Cetak berarti
+  cetak: tidak ada lagi dialog cetak Android yang harus dilewati tiap
+  kali di depan antrean. Ada tombol Cetak Struk Uji untuk memastikan
+  lebar kertasnya benar, dan pilihan kertas 58 mm atau 80 mm. Tersedia
+  untuk Owner, Admin, dan Kasir
+- **Dialog cetak yang lama tetap ada sebagai cadangan.** Kalau
+  printernya mati, kertasnya habis, atau Bluetooth-nya tidak menyahut,
+  struknya tidak hilang — aplikasi menyebutkan alasannya lalu membuka
+  dialog bawaan seperti sebelumnya
+- **Popup jumlah pesanan di tablet dilebarkan.** Di layar lega ia tetap
+  sekurus layar ponsel, jadi isinya harus digulir untuk hal yang
+  sebenarnya cukup muat
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.18.2
 
 - **Tombol pindah merchant di layar Waiters dirapikan.** Ia muncul di

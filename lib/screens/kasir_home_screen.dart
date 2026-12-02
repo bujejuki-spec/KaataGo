@@ -14,6 +14,7 @@ import '../widgets/badged_hub_tile.dart';
 import '../widgets/hub_group_tile.dart';
 import '../widgets/hub_menu_tile.dart';
 import 'discount_screen.dart';
+import 'printer_screen.dart';
 import '../widgets/inbox_tile.dart';
 import 'absensi_screen.dart';
 import 'cash_deposit_screen.dart';
@@ -288,6 +289,18 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
                               builder: (_) => const DiscountScreen()),
                         ),
                         destination: () => const DiscountScreen(),
+                      ),
+                      HubMenuTile(
+                        icon: Icons.print_outlined,
+                        title: 'Printer',
+                        subtitle: 'Sambungkan printer Bluetooth '
+                            'untuk cetak struk',
+                        color: const Color(0xFF6366F1),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const PrinterScreen()),
+                        ),
+                        destination: () => const PrinterScreen(),
                       ),
                     ],
                   ),

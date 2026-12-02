@@ -11,6 +11,7 @@ import 'restaurant_info_screen.dart';
 import 'payment_info_screen.dart';
 import 'settings_screen.dart';
 import 'table_qr_generator_screen.dart';
+import 'printer_screen.dart';
 import 'promo_banner_screen.dart';
 
 /// Admin's settings hub — groups the less-frequently-used screens
@@ -92,6 +93,16 @@ class SettingsMenuScreen extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                         builder: (_) => const TableQrGeneratorScreen()),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                HubMenuTile(
+                  icon: Icons.print_outlined,
+                  title: 'Printer',
+                  subtitle: 'Sambungkan printer Bluetooth untuk cetak struk',
+                  color: const Color(0xFF6366F1),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PrinterScreen()),
                   ),
                 ),
                 const SizedBox(height: 12),

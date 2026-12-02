@@ -40,6 +40,33 @@
          saat layarnya dikunci atau orangnya pindah aplikasi. Tanpa izin
          ini layanannya ditolak dimulai, dan unduhannya berhenti persis
          seperti sebelum layanan itu ada. -->
+    <!-- Printer termal Bluetooth, dipakai layar Printer untuk memilih
+         dan menyambungkan printer struk.
+
+         Dipisah dua era, karena Android 12 mengubah aturannya:
+
+         BLUETOOTH dan BLUETOOTH_ADMIN hanya berlaku sampai API 30, dan
+         dibatasi maxSdkVersion supaya Android 12 ke atas tidak
+         memintanya — izin yang diminta tapi tidak dipakai muncul di
+         halaman Play Store sebagai akses yang tidak bisa dijelaskan.
+
+         Sejak API 31, BLUETOOTH_CONNECT yang dipakai, dan ia diminta
+         saat berjalan — bukan saat pemasangan.
+
+         ACCESS_FINE_LOCATION sudah ada di atas untuk titik lokasi
+         resto; Android di bawah 12 juga memakainya untuk Bluetooth,
+         jadi tidak perlu ditambah lagi. -->
+    <uses-permission android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- neverForLocation: aplikasi ini memakai Bluetooth hanya untuk
+         printer struk, tidak pernah untuk menyimpulkan lokasi. Tanpa
+         penanda ini, Android menuntut izin lokasi juga saat memindai —
+         dan merchant yang menolaknya kehilangan printernya. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission
         android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />

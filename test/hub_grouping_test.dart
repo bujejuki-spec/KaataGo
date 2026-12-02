@@ -35,14 +35,23 @@ void main() {
     // kartu beranda. Ia pindah ke kaki sidebar cangkang, karena sebagai
     // kartu ia menangkap context beranda — yang mati begitu satu menu
     // dibuka, dan membuat tombol keluarnya diam saja.
-    'kasir': 11,
+    // 12: tambah "Printer". Kasirlah yang berdiri di depan printernya,
+    // jadi dia juga yang memasangkannya kembali kalau tersambungnya
+    // lepas di tengah jam sibuk.
+    'kasir': 12,
     // 18, bukan 19: "Pesanan Masuk" dan "Riwayat Kasir" jadi satu
     // menu "Riwayat Pesanan".
+    // Admin dan owner tidak berubah oleh "Printer": menunya dipasang
+    // di hub Pengaturan, bukan sebagai kartu di beranda — sejajar
+    // dengan QR Meja dan Info Pembayaran yang juga disetel sekali lalu
+    // ditinggalkan.
     'admin': 17,
     // Finance tetap bentuk lama, jadi kartu Keluar-nya masih di sana.
     'finance': 21,
-    // 14: tambah 'Akses Menu per Paket'.
-    'super_admin': 14,
+    // 15: tambah 'Akses Menu per Paket', lalu "Printer" — KaataGo
+    // Admin ikut memegangnya supaya bisa menuntun merchant yang
+    // printernya tidak menyahut tanpa harus menebak isi layarnya.
+    'super_admin': 15,
     // Keluar tidak lagi jadi kartu: ia pindah ke kaki sidebar
     // cangkang, karena sebagai kartu ia menangkap context beranda —
     // yang mati begitu satu menu dibuka, dan membuat tombol keluarnya
