@@ -37,6 +37,21 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.19.1
+
+- **Nama orang yang sedang masuk muncul lagi di layar Waiters.** Lima
+  ikon berjajar di bilah atas menelan ruangnya sampai tersisa satu
+  huruf — padahal di perangkat yang dipakai bergantian sepanjang hari,
+  nama itu yang memastikan pesanan tercatat atas orang yang benar.
+  Absensi, Tampilan, dan Penilaian Pelanggan sekarang ada di menu titik
+  tiga di sebelah kanan; Kotak Masuk tetap berupa ikon sendiri karena
+  penanda belum dibacanya perlu terlihat
+- **Menu yang dimatikan di Akses Menu kini benar-benar hilang di layar
+  Waiters.** Absensi di layar itu tidak ikut membaca pengaturannya, jadi
+  mematikannya dari Akses Menu selama ini tidak berpengaruh apa pun di
+  sana
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.19.0
 
 - **Menu Printer baru — struk dicetak langsung ke printer Bluetooth.**

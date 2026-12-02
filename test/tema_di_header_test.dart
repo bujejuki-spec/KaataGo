@@ -77,6 +77,26 @@ void main() {
   test('layar chef tidak ikut diubah', () {
     final chef = File('lib/screens/chef_home_screen.dart').readAsStringSync();
     expect(chef, isNot(contains('HubHeader')));
-    expect(chef, contains('AppearanceIconButton()'));
+
+    // Tampilan tetap bisa dijangkau dari layar ini — yang berubah cuma
+    // letaknya.
+    //
+    // Dulu ia ikon tersendiri di bilah atas. Lima ikon berjajar
+    // menyisakan sekitar 60px untuk judulnya, dan nama orang yang
+    // sedang masuk tinggal satu huruf dengan elipsis — di perangkat
+    // yang dipakai bergantian sepanjang hari, nama itu satu-satunya
+    // cara memastikan pesanan tercatat atas orang yang benar.
+    //
+    // Yang diciutkan dipilih dari seberapa sering ditekan dalam satu
+    // shift: Tampilan disetel sekali seumur pemasangan, nama dibaca
+    // tiap kali perangkatnya berpindah tangan. Yang dijaga tes ini
+    // tetap sama — layar dapur punya kendali Tampilan sendiri dan
+    // tidak dialihkan ke HubHeader.
+    expect(
+      chef.contains('AppearanceIconButton()') ||
+          chef.contains('showAppearanceDialog(context)'),
+      isTrue,
+      reason: 'Tampilan tidak bisa dijangkau lagi dari layar dapur.',
+    );
   });
 }

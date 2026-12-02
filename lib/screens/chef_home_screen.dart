@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../theme.dart';
 
+import '../utils/akses_menu.dart';
 import '../widgets/language_theme_toggle.dart';
 import 'package:provider/provider.dart';
 
@@ -78,6 +79,8 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(employeeName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                       fontSize: 16, fontWeight: FontWeight.bold)),
               Text(
@@ -129,30 +132,38 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
             // mengulang — ia menawarkan pengaturan aplikasi di layar
             // yang dia buka untuk satu hal saja: mengintip dapur.
             if (!auth.isOwner) ...[
-              // Dapur juga absen. Layarnya berupa tab, bukan daftar
-              // menu, jadi pintunya ikon — dan ikon itu tetap ada
-              // meskipun tab yang sedang terbuka penuh pesanan.
-              IconButton(
-                icon: const Icon(Icons.fingerprint),
-                tooltip: 'Absensi',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AbsensiScreen()),
-                ),
-              ),
-              const AppearanceIconButton(),
+              // Kotak Masuk tetap berupa ikon sendiri: penanda belum
+              // dibacanya adalah seluruh gunanya, dan penanda yang
+              // tersembunyi di dalam menu luapan tidak memberi tahu
+              // siapa pun bahwa ada yang perlu dibaca.
               const InboxIconButton(),
-              // Tombol Tes Notifikasi dibuang: push-nya sudah berjalan,
-              // dan tombol uji yang tertinggal di layar pemakai
-              // akhirnya ditekan seseorang yang mengira itu fitur.
+              // Sisanya diciutkan ke satu menu.
               //
-              // Penilaian pelanggan menggantikannya di sini. Layar ini
-              // berupa tab, bukan daftar menu, jadi pintunya berupa
-              // ikon — chef yang menerima keluhan di meja juga yang
-              // paling perlu tahu apa yang ditulis orang setelah pulang.
-              IconButton(
-                icon: const Icon(Icons.star_outline),
-                tooltip: 'Penilaian Pelanggan',
-                onPressed: () => bukaPenilaian(context),
+              // Lima ikon berjajar memakan hampir seluruh lebar bilah
+              // atas, dan AppBar memberi judulnya SISA ruang sesudah
+              // leading dan actions — jadi nama orang yang sedang masuk
+              // tinggal satu huruf dan sebuah elipsis. Nama itu bukan
+              // hiasan: di satu perangkat yang dipakai bergantian
+              // sepanjang hari, ia satu-satunya cara memastikan pesanan
+              // yang diproses tercatat atas nama orang yang benar.
+              //
+              // Yang dipertahankan sebagai ikon cuma yang dipakai
+              // berulang kali dalam satu shift. Absensi ditekan dua
+              // kali sehari, Tampilan sekali seumur pemasangan, dan
+              // Penilaian sesekali — ketiganya tidak sepadan dengan
+              // nama yang hilang.
+              _MenuLain(
+                // Absensi dihormati UAM, sama seperti peran lain.
+                //
+                // Peran lain membuka Absensi lewat HubMenuTile, yang
+                // memagari dirinya sendiri dengan bolehLihatMenu.
+                // Waiters satu-satunya yang memakai tombol mentah — dan
+                // tombol mentah tidak tahu apa-apa soal UAM, jadi
+                // mematikannya di layar UAM tidak pernah berpengaruh
+                // apa pun di sini. Yang mengalaminya melihat menu yang
+                // sudah dihapus tetap berdiri dan menyimpulkan
+                // penguncinya rusak.
+                absensi: bolehLihatMenu(context, 'Absensi'),
               ),
             ],
             // Owner membuka layar ini dari hub-nya, dan hub itu sudah
@@ -606,6 +617,68 @@ class _AwaitingPaymentNote extends StatelessWidget {
 ///
 /// Dijadikan satu di sini supaya keduanya ikut bergulir bersama kepala,
 /// bukan memakan tinggi area antrean.
+/// Menu luapan untuk yang jarang ditekan Waiters.
+///
+/// Dibuat sebagai widget tersendiri, bukan ditulis sebaris di `actions`,
+/// supaya daftar isinya bisa diuji tanpa membangun seluruh layar
+/// antrean beserta providernya.
+class _MenuLain extends StatelessWidget {
+  /// Absensi ditampilkan atau tidak, menurut UAM.
+  final bool absensi;
+
+  const _MenuLain({required this.absensi});
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert),
+      tooltip: 'Menu lain',
+      onSelected: (pilihan) {
+        switch (pilihan) {
+          case 'absensi':
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AbsensiScreen()),
+            );
+          case 'tampilan':
+            showAppearanceDialog(context);
+          case 'penilaian':
+            bukaPenilaian(context);
+        }
+      },
+      itemBuilder: (_) => [
+        if (absensi)
+          const PopupMenuItem(
+            value: 'absensi',
+            child: ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.fingerprint),
+              title: Text('Absensi'),
+            ),
+          ),
+        const PopupMenuItem(
+          value: 'tampilan',
+          child: ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.brightness_6_outlined),
+            title: Text('Tampilan'),
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'penilaian',
+          child: ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.star_outline),
+            title: Text('Penilaian Pelanggan'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _KepalaBawah extends StatelessWidget implements PreferredSizeWidget {
   final TabBar tabs;
   final Widget? pemindah;
