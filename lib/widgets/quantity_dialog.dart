@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../theme.dart';
+import 'responsive.dart';
 
 import '../models/level_option.dart';
 import '../models/discount.dart';
@@ -193,9 +194,45 @@ class _QuantityDialogState extends State<QuantityDialog> {
     final shownDelta = unitPrice - shownBase;
     final subtotal = unitPrice * _quantity;
 
+    final layar = MediaQuery.sizeOf(context);
+    // Jarak ke tepi layar: lebih rapat di tablet, karena 40 piksel di
+    // tiap sisi di sana adalah ruang kosong yang dibayar dengan
+    // gulungan.
+    final jarakTepi = layar.width >= Breakpoints.tablet ? 24.0 : 16.0;
+
     return AlertDialog(
+      // Dialog ini melebar mengikuti layar, bukan dibiarkan selebar
+      // minimum Material.
+      //
+      // Tanpa lebar yang disebut tegas, AlertDialog memakai lebar
+      // sekecil mungkin yang muat isinya — sekitar 280 piksel. Di
+      // ponsel itu memang seluruh layar, tapi di tablet ia jadi kolom
+      // kurus di tengah layar lega, dan pilihan ukuran, level es, level
+      // gula, topping, serta catatan menumpuk jadi gulungan panjang.
+      //
+      // Kasir yang sedang melayani antrean menggulir itu satu per satu,
+      // untuk tiap item, di layar yang sebenarnya sanggup menampilkan
+      // semuanya sekaligus.
+      //
+      // Jaraknya ke tepi layar ikut dikecilkan di layar lebar: 40
+      // piksel di tiap sisi tablet adalah ruang kosong yang dibayar
+      // dengan gulungan.
+      insetPadding: EdgeInsets.symmetric(horizontal: jarakTepi, vertical: 24),
       title: Text(widget.product.name),
-      content: SingleChildScrollView(
+      content: SizedBox(
+        // Dihitung dari ruang yang BENAR-BENAR ada: lebar layar dikurangi
+        // jarak tepi dialog di kedua sisi dan jarak isinya di kedua sisi.
+        //
+        // Ditetapkan sebagai batas bawah yang enak dilihat (280), ia
+        // justru meluber di layar 320 piksel — lebarnya melebihi ruang
+        // yang tersisa, dan isinya terpotong 54 piksel di kanan. Batas
+        // bawah tidak boleh lebih besar daripada yang muat.
+        //
+        // Batas atas 680: melebihi itu barisnya terlalu panjang untuk
+        // dibaca sekilas, dan fotonya (4:3) ikut memakan tinggi yang
+        // justru sedang dihemat.
+        width: (layar.width - jarakTepi * 2 - 48).clamp(200.0, 680.0),
+        child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -435,15 +472,28 @@ class _QuantityDialogState extends State<QuantityDialog> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Subtotal', style: TextStyle(fontSize: 16)),
-                Text(
-                  currency.format(subtotal),
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.bold),
+                // Keduanya Flexible: subtotal besar seperti
+                // Rp 1.806.525 pada 18 piksel tebal bisa mepet di
+                // ponsel sempit, dan baris yang meluber memotong
+                // angkanya — yang dipotong justru digit paling kiri,
+                // jadi yang terbaca harga yang lebih murah daripada
+                // yang sebenarnya.
+                const Flexible(
+                  child: Text('Subtotal', style: TextStyle(fontSize: 16)),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    currency.format(subtotal),
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
                 ),
               ],
             ),
           ],
+        ),
         ),
       ),
       actionsAlignment: MainAxisAlignment.center,
