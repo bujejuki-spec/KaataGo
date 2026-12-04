@@ -98,7 +98,18 @@ void main() {
     // Yang terlewat salah satunya membuat separuh pengguna tidak
     // kebagian cache-nya sama sekali.
     expect('CREATE TABLE IF NOT EXISTS foto_menu'.allMatches(db).length, 2);
-    expect(db, contains('version: 17'));
+    // Versinya harus LEBIH BESAR atau sama dengan 17, bukan sama
+    // dengan 17.
+    //
+    // Dipaku ke satu angka, tiap penambahan kolom berikutnya
+    // menggagalkan tes ini — bukan karena cache fotonya rusak, tapi
+    // karena ada migrasi lain yang menyusul. Yang dijaga di sini
+    // bahwa migrasi tabel cache-nya sudah terbit, bukan bahwa tidak
+    // ada migrasi lain sesudahnya.
+    final versi = int.parse(
+        RegExp(r'version: (\d+)').firstMatch(db)!.group(1)!);
+    expect(versi, greaterThanOrEqualTo(17));
+    expect(db, contains('if (oldVersion < 17)'));
   });
 
   test('migrasinya memindahkan foto yang tertinggal', () {

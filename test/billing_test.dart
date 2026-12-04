@@ -52,8 +52,17 @@ void main() {
           isFalse);
     });
 
-    test('merchant gratis tidak pernah diingatkan', () {
-      expect(_state(daysLeft: 0, price: 0).perluDiingatkan, isFalse);
+    test('harga bulanan nol tidak lagi membungkam pengingatnya', () {
+      // Dulu pengingat disaring `monthlyPrice > 0`. Dengan billing per
+      // transaksi harga bulanannya NOL untuk semua merchant, jadi
+      // saringan itu membungkam pengingat untuk semua orang — tagihan
+      // jatuh tempo tanpa satu pun peringatan, lalu restonya terkunci.
+      //
+      // Yang menggantikannya: adanya tagihan terbuka itu sendiri.
+      // Merchant yang tidak ditagih tidak pernah punya tagihan terbuka,
+      // jadi dia tetap tidak diingatkan — diuji di 'tanpa tagihan
+      // terbuka' di bawah.
+      expect(_state(daysLeft: 0, price: 0).perluDiingatkan, isTrue);
     });
 
     test('langganan yang dimatikan tidak pernah diingatkan', () {

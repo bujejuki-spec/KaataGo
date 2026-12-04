@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../db/paket_langganan_repository.dart';
 import '../models/paket_langganan.dart';
 import '../providers/auth_provider.dart';
-import '../screens/pilih_paket_screen.dart';
 
 /// Penanda paket yang sedang berjalan, di header beranda tiap peran.
 ///
@@ -80,34 +79,17 @@ class _LencanaPaketAktifState extends State<LencanaPaketAktif> {
     final k = _keadaan;
     if (k == null || k.belumPernahDiberiPaket) return const SizedBox.shrink();
 
-    // Yang boleh MENGUBAH paket cuma Owner dan Finance.
+    // Lencana ini TIDAK bisa diketuk, dan itu disengaja.
     //
-    // Lencananya tetap terlihat semua peran, dan memang harus: itulah
-    // jawaban untuk kasir yang menunya lebih sedikit daripada kemarin.
-    // Yang dicabut cuma ketukannya.
+    // Dulu ia membuka layar pemilihan paket. Paket tidak lagi diajukan
+    // merchant: KaataGo Admin yang menyetelnya, bersama tarif Biaya
+    // Layanan Aplikasi. Ketukan yang membuka daftar paket yang
+    // pengajuannya tidak diproses siapa pun adalah tombol yang
+    // menjanjikan sesuatu yang tidak akan terjadi.
     //
-    // Layar pilih paket menyuruh orang mentransfer sejumlah uang dan
-    // mengunggah buktinya. Membukanya untuk kasir dan chef berarti
-    // menawarkan keputusan belanja kepada orang yang bukan pemegang
-    // keputusan itu — dan pengajuan yang terlanjur masuk harus ditolak
-    // seseorang di seberang sana, dengan penjelasan yang canggung.
-    //
-    // Layarnya sendiri tetap punya penjagaannya sendiri; ini bukan
-    // satu-satunya. Yang diperbaiki di sini pintunya, supaya tidak ada
-    // yang menekan sesuatu yang berujung penolakan.
-    final peran = context.watch<AuthProvider>();
-    final bolehUbah = peran.isOwner || peran.isFinance;
-
-    Future<void> buka() async {
-      await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const PilihPaketScreen()),
-      );
-      // Paketnya mungkin berubah di sana — ingatannya dibuang supaya
-      // lencananya ikut berganti tanpa menunggu aplikasinya dibuka lagi.
-      LencanaPaketAktif.lupakan(_restoTerakhir);
-      if (mounted && _restoTerakhir != null) _muat(_restoTerakhir!);
-    }
-
+    // Lencananya sendiri tetap ada, terlihat semua peran, dan memang
+    // harus: itulah jawaban untuk kasir yang menunya lebih sedikit
+    // daripada kemarin.
     // Masih percobaan: paketnya disebut berikut sisa harinya.
     //
     // Menyebut "Percobaan" saja tidak cukup — yang mencoba Basic dan
@@ -121,7 +103,7 @@ class _LencanaPaketAktifState extends State<LencanaPaketAktif> {
           warna: warnaPaket(coba),
           ikon: Icons.hourglass_bottom,
           teks: 'Percobaan ${coba.label} · ${k.sisaHari ?? 0} hari lagi',
-          onTap: bolehUbah ? buka : null,
+          onTap: null,
         ),
       );
     }
@@ -137,7 +119,7 @@ class _LencanaPaketAktifState extends State<LencanaPaketAktif> {
             ? Icons.workspace_premium
             : Icons.star_outline,
         teks: 'Langganan ${paket.label}',
-        onTap: bolehUbah ? buka : null,
+        onTap: null,
       ),
     );
   }

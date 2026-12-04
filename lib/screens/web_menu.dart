@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'pengajuan_langganan_screen.dart';
 import 'absensi_report_screen.dart';
 import 'payroll_screen.dart';
 import 'package:provider/provider.dart';
@@ -277,11 +276,6 @@ const _superAdmin = <MenuWeb>[
     ikon: Icons.account_balance_wallet_outlined,
     judul: 'Rekening KaataGo',
     layar: _rekeningKaataGo,
-  ),
-  MenuWeb(
-    ikon: Icons.workspace_premium_outlined,
-    judul: 'Pengajuan Langganan',
-    layar: PengajuanLanggananScreen.new,
   ),
   MenuWeb(
     ikon: Icons.receipt_long_outlined,

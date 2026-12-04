@@ -18,11 +18,21 @@ void main() {
   final gate = File('lib/widgets/billing_gate.dart').readAsStringSync();
   final rapat = gate.replaceAll(RegExp(r'\s+'), ' ');
 
-  test('kedua layar kunci membawa jalan keluarnya', () {
-    // Dua layar: tagihan belum lunas, dan paket belum dipilih/habis.
-    // Yang terlewat adalah yang akan menyandera orangnya. Dihitung
-    // pemakaiannya saja — deklarasi kelasnya sendiri tidak dihitung.
-    expect(rapat.split('const _JalanKeluarMerchant(),').length - 1, 2);
+  test('layar kuncinya membawa jalan keluarnya', () {
+    // Satu layar sekarang, bukan dua.
+    //
+    // Dulu ada dua: tagihan belum lunas, dan paket belum dipilih atau
+    // masa percobaannya habis. Yang kedua dibuang bersama alur
+    // pengajuan paket — dengan billing per transaksi tidak ada lagi
+    // paket yang bisa dipilih merchant, jadi layar yang menghadangnya
+    // sampai memilih adalah pintu tertutup tanpa kunci yang cocok.
+    //
+    // Dihitung pemakaiannya saja — deklarasi kelasnya sendiri tidak
+    // dihitung.
+    expect(rapat.split('const _JalanKeluarMerchant(),').length - 1, 1,
+        reason: 'Layar kunci tagihan harus tetap membawa jalan keluar. '
+            'Tanpa itu, pemegang beberapa merchant tersandera di '
+            'merchant yang menunggak.');
   });
 
   test('jalan keluarnya adalah pemindah merchant yang sesungguhnya', () {

@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 
 import '../db/billing_repository.dart';
 import '../models/billing.dart';
+import '../utils/tax_calculator.dart';
 import '../theme.dart';
 import '../utils/photo_picker.dart';
 import '../widgets/app_toast.dart';
@@ -22,7 +23,18 @@ final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 final _tanggal = DateFormat('d MMMM yyyy', 'id_ID');
 
-/// Tagihan langganan KaataGo untuk sebuah resto.
+/// Tagihan KaataGo untuk sebuah resto.
+///
+/// Judul layarnya "Tagihan KaataGo", tapi KUNCI MENU-nya tetap
+/// 'Tagihan Langganan'. Kunci itu tersimpan sebagai baris di tabel
+/// `menu_access` untuk tiap merchant dan tiap peran — digantinya
+/// berarti setiap setelan UAM yang menunjuk nama lama jadi menunjuk
+/// menu yang tidak ada, dan merchant kehilangan akses yang pernah
+/// diberikan tanpa satu pun galat yang menjelaskan sebabnya.
+///
+/// Dasarnya bukan langganan bulanan lagi, melainkan jumlah Biaya
+/// Layanan Aplikasi dari pesanan-pesanan yang LUNAS selama satu
+/// periode — lihat `supabase/biaya_layanan_aplikasi.sql`.
 ///
 /// Dapat dibuka meski restonya sedang terkunci — inilah satu-satunya
 /// jalan keluar dari penguncian, dan mengunci jalan keluarnya sendiri
@@ -230,12 +242,12 @@ class _BillingScreenState extends State<BillingScreen> {
 
     return berdasarkanAkses(
         context,
-        'Tagihan Langganan',
+        'Tagihan KaataGo',
         Scaffold(
           backgroundColor: KaataTheme.backgroundOf(context),
           appBar: AppBar(
             leading: const TombolMenuCangkang(),
-            title: const Text('Tagihan Langganan'),
+            title: const Text('Tagihan KaataGo'),
           ),
           body: _memuat
               ? const Center(child: CircularProgressIndicator())
@@ -257,6 +269,7 @@ class _BillingScreenState extends State<BillingScreen> {
                           children: [
                             _KartuPaket(
                               setelan: _setelan,
+                              keadaan: _keadaan,
                               potongan: terbuka.isEmpty
                                   ? 0
                                   : terbuka.first.discountAmount,
@@ -318,8 +331,21 @@ class _Judul extends StatelessWidget {
       );
 }
 
+/// Tarifnya sebagai bagian kalimat — "Rp 1.000 per transaksi".
+String _tarifKalimat(RestoBilling s) => switch (s.tarifLayanan.mode) {
+      ModeBiayaLayanan.tetap =>
+        '${_rupiah.format(s.tarifLayanan.tetap)} per transaksi',
+      ModeBiayaLayanan.persen =>
+        '${formatPercent(s.tarifLayanan.persen)} dari subtotal tiap transaksi',
+      ModeBiayaLayanan.mati => 'biaya layanan yang tidak aktif',
+    };
+
 class _KartuPaket extends StatelessWidget {
   final RestoBilling? setelan;
+
+  /// Keadaan billing dari server — termasuk biaya yang sudah terkumpul
+  /// di periode yang sedang berjalan.
+  final BillingState? keadaan;
 
   /// Potongan pada tagihan yang sedang berjalan, kalau ada.
   final int potongan;
@@ -332,6 +358,7 @@ class _KartuPaket extends StatelessWidget {
 
   const _KartuPaket({
     this.setelan,
+    this.keadaan,
     this.potongan = 0,
     this.berikutnya,
     this.adaTunggakan = false,
@@ -360,23 +387,34 @@ class _KartuPaket extends StatelessWidget {
               const Icon(Icons.workspace_premium_outlined,
                   color: Colors.white70, size: 18),
               const SizedBox(width: 8),
-              Text(gratis ? 'Langganan' : 'Langganan Bulanan',
+              Text(gratis ? 'Biaya Aplikasi' : 'Biaya Bulan Ini',
                   style:
                       const TextStyle(color: Colors.white70, fontSize: 12.5)),
             ],
           ),
           const SizedBox(height: 8),
+          // Angka besarnya adalah biaya yang SUDAH terkumpul periode
+          // ini, bukan harga bulanan — harga bulanan sudah tidak ada.
+          //
+          // Yang ditampilkan sengaja yang sedang berjalan, bukan tarif
+          // per transaksinya. "Rp 1.000 per transaksi" tidak bisa
+          // dijawab oleh orang yang bertanya "bulan ini saya kena
+          // berapa"; dia harus menghitung sendiri jumlah transaksinya,
+          // dan dia tidak punya angkanya. Tarifnya tetap disebut, di
+          // baris keterangan di bawah.
           Text(
-            gratis ? 'Gratis' : _rupiah.format(s.monthlyPrice),
+            gratis ? 'Gratis' : _rupiah.format(keadaan?.berjalan ?? 0),
             style: const TextStyle(
                 color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 6),
           Text(
             gratis
-                ? 'Merchant ini belum dikenai biaya langganan.'
-                : 'Jatuh tempo tiap tanggal ${s.billingDay}. '
-                    'Tenggang ${s.graceDays} hari sesudahnya.'
+                ? 'Merchant ini belum dikenai Biaya Layanan Aplikasi.'
+                : 'Terkumpul dari ${_tarifKalimat(s)} sejak tanggal '
+                    '${s.billingDay}. Tagihannya terbit tiap tanggal '
+                    '${s.billingDay}, tempo ${s.termDays} hari, tenggang '
+                    '${s.graceDays} hari sesudahnya.'
                     '${potongan > 0 ? '\nSudah termasuk potongan '
                         '${_rupiah.format(potongan)} pada tagihan berjalan.' : ''}',
             style: const TextStyle(color: Colors.white70, fontSize: 12),

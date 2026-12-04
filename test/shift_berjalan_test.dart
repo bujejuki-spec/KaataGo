@@ -76,15 +76,24 @@ void main() {
     });
   });
 
-  // Layar Shift Kasir bisa dibuka dari pilnya — dan waktu itu beranda
-  // kasir tidak ikut dilewati saat kembali, jadi menunya tetap terbuka
-  // padahal shiftnya sudah ditutup.
-  test('beranda kasir ikut penandanya, bukan cuma memeriksa saat kembali',
-      () {
-    final beranda = File('lib/screens/kasir_home_screen.dart').readAsStringSync();
-    expect(beranda, contains('ShiftBerjalan.instance.addListener(_ikutPenanda)'));
-    expect(beranda,
-        contains('ShiftBerjalan.instance.removeListener(_ikutPenanda)'));
+  // Beranda kasir tidak lagi mendengarkan penandanya, dan itu benar
+  // sekarang.
+  //
+  // Dulu ia harus mendengarkan karena menunya disembunyikan sampai ada
+  // shift terbuka: shift yang ditutup dari pilnya harus menutup
+  // menunya juga. Gerbang itu sudah dibuang — menunya selalu tampil —
+  // jadi tidak ada lagi yang perlu ikut berubah.
+  //
+  // Yang MASIH dijaga: beranda kasir tetap menyegarkan penandanya,
+  // karena pil mengambang di main.dart membaca hasilnya. Dihapus
+  // bersama gerbangnya, pilnya diam-diam berhenti mengabari shift yang
+  // masih terbuka.
+  test('beranda kasir tetap menyegarkan penandanya', () {
+    final beranda =
+        File('lib/screens/kasir_home_screen.dart').readAsStringSync();
+    expect(beranda, contains('ShiftBerjalan.instance.segarkan('));
+    expect(beranda, contains('ShiftBerjalan.instance.tandaiTutup('));
+    expect(beranda, isNot(contains('_ikutPenanda')));
   });
 
   // Penanda yang hilang karena jaringan buruk mengajari orang

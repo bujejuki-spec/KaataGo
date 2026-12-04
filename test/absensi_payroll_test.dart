@@ -536,7 +536,12 @@ void main() {
     test('layar yang menampilkannya memakai widget itu', () {
       for (final jalur in [
         'lib/screens/absensi_report_screen.dart',
-        'lib/screens/pengajuan_langganan_screen.dart',
+        // Layar pengajuan langganan dibuang bersama alur pengajuan
+        // paket: merchant tidak lagi mengajukan apa pun, jadi tidak ada
+        // lagi bukti transfer yang ditampilkan di sana. Diganti layar
+        // lain yang juga menampilkan gambar tersimpan, supaya penjaga
+        // ini tetap menjaga lebih dari satu tempat.
+        'lib/screens/pending_payment_screen.dart',
       ]) {
         final isi = File(jalur).readAsStringSync();
         // GambarTersimpan: base64 lebih dulu, jalur Storage lama

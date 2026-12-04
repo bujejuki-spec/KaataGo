@@ -323,6 +323,17 @@ class BillingState {
   /// ditagih.
   final DateTime? nextDueDate;
 
+  /// Tarif Biaya Layanan Aplikasi yang berlaku sekarang.
+  final TarifLayananAplikasi tarifLayanan;
+
+  /// Biaya layanan yang sudah terkumpul dalam periode yang BERJALAN.
+  ///
+  /// Inilah yang menjawab "bulan ini saya kena berapa" sebelum
+  /// tagihannya terbit. Tanpa angka ini, tagihan yang datang adalah
+  /// kejutan sebulan penuh — dan tagihan yang mengejutkan adalah
+  /// tagihan yang dibantah.
+  final int berjalan;
+
   const BillingState({
     this.locked = false,
     this.dueDate,
@@ -334,6 +345,8 @@ class BillingState {
     this.billingDay = 1,
     this.active = false,
     this.nextDueDate,
+    this.tarifLayanan = TarifLayananAplikasi.mati,
+    this.berjalan = 0,
   });
 
   /// Tidak ada yang perlu dikabarkan: gratis, dimatikan, atau tidak ada
@@ -346,9 +359,14 @@ class BillingState {
   /// Tiga hari dipilih bukan karena angka bulat: itu jarak terpendek
   /// yang masih memuat satu akhir pekan, dan transfer antarbank yang
   /// dikirim Jumat sore baru terlihat Senin.
+  ///
+  /// Syarat `monthlyPrice > 0` DIBUANG dari sini. Dengan billing per
+  /// transaksi harga bulanannya nol untuk semua orang, dan syarat itu
+  /// membuat pengingat tidak pernah muncul untuk siapa pun — tagihan
+  /// jatuh tempo tanpa satu pun peringatan, lalu restonya terkunci.
+  /// Yang menggantikannya: adanya tagihan terbuka itu sendiri.
   bool get perluDiingatkan =>
       active &&
-      monthlyPrice > 0 &&
       invoiceId != null &&
       invoiceStatus != InvoiceStatus.paid &&
       invoiceStatus != InvoiceStatus.waived &&
@@ -375,6 +393,12 @@ class BillingState {
         nextDueDate: map['next_due_date'] == null
             ? null
             : DateTime.parse(map['next_due_date'].toString()),
+        tarifLayanan: TarifLayananAplikasi.fromMap({
+          'mode': map['app_fee_mode'],
+          'flat': map['app_fee_flat'],
+          'persen': map['app_fee_percent'],
+        }),
+        berjalan: (map['berjalan'] as num?)?.toInt() ?? 0,
       );
 }
 

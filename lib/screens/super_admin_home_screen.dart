@@ -1,5 +1,3 @@
-import '../db/paket_langganan_repository.dart';
-import 'pengajuan_langganan_screen.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
 import '../utils/logout_confirm.dart';
@@ -122,24 +120,18 @@ class SuperAdminHomeScreen extends StatelessWidget {
                 ),
                 HubGroupTile(
                   icon: Icons.workspace_premium_outlined,
-                  title: 'Langganan & Keuangan',
+                  title: 'Billing & Keuangan',
                   subtitle: 'Billing merchant, pendapatan, pembukuan KaataGo',
                   color: const Color(0xFF10B981),
                   tiles: () => [
-                    // Pengajuan dari merchant yang sudah transfer dan
-                    // sedang menunggu. Ditaruh di atas Billing Merchant
-                    // karena yang menunggu di sini sedang tidak bisa
-                    // memakai aplikasinya sama sekali.
-                    BadgedHubTile(
-                      icon: Icons.workspace_premium_outlined,
-                      title: 'Pengajuan Langganan',
-                      subtitle:
-                          'Paket yang diajukan merchant, berikut bukti transfernya',
-                      color: const Color(0xFFF59E0B),
-                      loadCount: () =>
-                          PaketLanggananRepository().jumlahMenunggu(),
-                      destination: () => const PengajuanLanggananScreen(),
-                    ),
+                    // Pengajuan Langganan dibuang dari sini.
+                    //
+                    // Tidak ada lagi yang diajukan merchant: paket dan
+                    // tarif Biaya Layanan Aplikasi disetel KaataGo Admin
+                    // lewat Billing Merchant di bawah. Antrean yang
+                    // tidak pernah terisi lagi cuma menyisakan satu
+                    // kartu berpenanda nol yang harus dilewati tiap
+                    // kali.
                     HubMenuTile(
                       icon: Icons.receipt_long_outlined,
                       title: 'Billing Merchant',

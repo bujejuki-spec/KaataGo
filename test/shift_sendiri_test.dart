@@ -8,8 +8,6 @@ void main() {
   final sql = File('supabase/tutup_shift_sendiri.sql').readAsStringSync();
   final layar =
       File('lib/screens/cashier_shift_screen.dart').readAsStringSync();
-  final beranda =
-      File('lib/screens/kasir_home_screen.dart').readAsStringSync();
   final repo =
       File('lib/db/cashier_shift_repository.dart').readAsStringSync();
 
@@ -62,34 +60,19 @@ void main() {
     });
   });
 
-  group('beranda kasir menunggu shift dibuka', () {
-    test('hanya tiga hal sebelum shiftnya ada', () {
-      expect(beranda, contains('bool? _shiftSaya'));
-      expect(beranda, contains('if (_shiftSaya == true)'));
-      // Kotak masuk dan keluar berada di luar gerbangnya.
-      final gerbang = beranda.substring(
-          beranda.indexOf('if (_shiftSaya == true)'),
-          beranda.indexOf('const InboxTile()'));
-      expect(gerbang, isNot(contains("title: 'Keluar'")));
-    });
-
-    // Menu yang sempat muncul lalu hilang sendiri lebih membingungkan
-    // daripada menu yang datang belakangan.
-    test('selama belum diketahui, yang tampil tetap yang sempit', () {
-      expect(beranda, contains('bool? _shiftSaya;'));
-    });
-
-    // Kasir yang jaringannya sedang buruk tetap harus bisa bekerja.
-    test('gagal bertanya tidak mengunci', () {
-      final blok = beranda.substring(beranda.indexOf('Future<void> _periksaShift'),
-          beranda.indexOf('@override', beranda.indexOf('Future<void> _periksaShift')));
-      expect(blok, contains('_shiftSaya = true'));
-    });
-
-    // Keterangannya pindah ke pil mengambang: keterangan yang ikut
-    // tergulir hilang bersama daftarnya, padahal ia yang menjelaskan
-    // kenapa daftarnya pendek.
-    test('alasannya dijelaskan di pil mengambangnya', () {
+  // Grup 'beranda kasir menunggu shift dibuka' DIBUANG.
+  //
+  // Ia mengawal gerbang yang menyembunyikan menu kasir sampai ada shift
+  // terbuka — dan gerbang itu sendiri yang jadi masalahnya: di seluruh
+  // database tidak ada satu pun shift terbuka, jadi tidak ada satu pun
+  // kasir yang melihat menunya. Penggantinya
+  // `test/menu_kasir_tanpa_gerbang_shift_test.dart`, yang justru
+  // melarang gerbangnya kembali.
+  //
+  // Yang masih dijaga dari grup lama: pil mengambangnya tetap
+  // menjelaskan kenapa shift perlu dibuka.
+  group('pil shift mengambang', () {
+    test('alasannya dijelaskan di pilnya', () {
       final pil =
           File('lib/widgets/shift_berjalan_banner.dart').readAsStringSync();
       expect(pil, contains('Buka shift dulu'));

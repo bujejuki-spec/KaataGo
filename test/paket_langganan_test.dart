@@ -38,77 +38,50 @@ void main() {
     });
   });
 
-  group('berhenti berlangganan', () {
-    final sql = bacaBerkas('supabase/hentikan_langganan.sql');
-    final layar = bacaBerkas('lib/screens/pilih_paket_screen.dart');
+  // Grup 'berhenti berlangganan' dan 'layar pengajuan langganan'
+  // DIBUANG bersama layarnya.
+  //
+  // Merchant tidak lagi memilih, mengajukan, atau menghentikan paket
+  // sendiri: KaataGo Admin yang menyetel paket dan tarif Biaya Layanan
+  // Aplikasi. `supabase/hentikan_langganan.sql` masih ada dan masih
+  // benar, tapi tidak ada lagi layar yang memanggilnya — menjaga
+  // kalimat di layar yang sudah tidak ada berarti penjaga yang gagal
+  // memuat berkasnya, bukan penjaga yang menemukan masalah.
 
-    test('berlaku di tanggal tagihan berikutnya, bukan seketika', () {
-      // Mematikan aplikasinya di detik tombolnya ditekan berarti
-      // menjual sebulan lalu mengambil sisanya kembali.
-      expect(sql, contains('aktif_sampai'));
-      expect(sql, contains('v_sampai <= v_ini'));
-      expect(layar, contains('masih bisa dipakai sampai'));
-    });
 
-    test('cuma Owner dan Finance', () {
-      // Yang paling terkena bukan yang menekan tombolnya: kasir yang
-      // besok tidak bisa membuka shift, dapur yang berhenti menerima
-      // pesanan.
-      expect(sql, contains("is_resto_employee(p_resto_id, array['owner', 'finance'])"));
-      expect(layar, contains('a.isOwner || a.isFinance'));
-    });
-
-    test('ada jalan pulang sebelum tanggalnya lewat', () {
-      expect(sql, contains('create or replace function lanjutkan_langganan'));
-      expect(layar, contains('Batalkan, Lanjutkan '));
-    });
-
-    test('berlangganan lagi menghapus tanggal berhentinya', () {
-      // Tanpa ini, merchant yang berhenti lalu berlangganan lagi tetap
-      // membawa tanggal berhentinya — dan aplikasinya mati di tanggal
-      // itu meski dia baru saja membayar.
-      expect(sql, contains('trg_bersihkan_penghentian'));
-    });
-
-    test('KaataGo Admin ikut melihat siapa yang berhenti', () {
-      expect(sql, contains('alasan_berhenti'));
-      final blok = sql.substring(sql.indexOf('keadaan_langganan_semua'));
-      expect(blok, contains('b.dihentikan_at is not null'));
-    });
-  });
-
-  group('aplikasinya terkunci di luar percobaan dan langganan', () {
-    final sql = bacaBerkas('supabase/hentikan_langganan.sql');
+  group('yang masih mengunci aplikasinya', () {
     final gate = bacaBerkas('lib/widgets/billing_gate.dart');
 
-    test('kuncinya dihitung dari dua keadaan saja', () {
-      expect(sql, contains('not (coalesce(c.v_coba, false) or '
-          'coalesce(c.v_langganan, false))'));
+    test('satu sebab saja: tagihan lewat tenggang', () {
+      // Dulu dua: tagihan menunggak, dan paket belum dipilih atau masa
+      // percobaan habis. Yang kedua dibuang bersama alur pengajuan
+      // paket — menghadang merchant dengan daftar paket yang
+      // pengajuannya tidak diproses siapa pun adalah pintu tertutup
+      // tanpa kunci yang cocok.
+      expect(gate, contains('if (_state.locked)'));
+      expect(gate, isNot(contains('_langganan.terkunciPaket')));
+      expect(gate, isNot(contains('_LayarPilihPaket')));
     });
 
-    test('tiap sebab terkunci punya kalimatnya sendiri', () {
-      // Satu kalimat untuk tiga sebab membuat merchant yang tidak
-      // pernah diberi percobaan mencari percobaan yang tidak ada.
-      for (final kalimat in [
-        'Merchant ini belum berlangganan',
-        'Langganannya sudah dihentikan',
-        'Masa langganannya sudah berakhir',
-        'Masa percobaan sudah berakhir',
-      ]) {
-        expect(gate, contains("'$kalimat'"), reason: kalimat);
-      }
+    test('gerbangnya tidak lagi memuat keadaan paket', () {
+      // Satu panggilan jaringan yang hasilnya tidak dipakai tetap
+      // menunda layar pertama yang dilihat orang tiap kali aplikasinya
+      // dibuka.
+      expect(gate, isNot(contains('PaketLanggananRepository')));
     });
   });
 
   group('lencana paket', () {
     final lencana = bacaBerkas('lib/widgets/lencana_paket_aktif.dart');
 
-    test('hanya Owner dan Finance yang bisa menekannya', () {
-      // Layar pilih paket menyuruh orang mentransfer uang dan mengunggah
-      // buktinya. Membukanya untuk kasir dan chef berarti menawarkan
-      // keputusan belanja kepada yang bukan pemegang keputusan itu.
-      expect(lencana, contains('peran.isOwner || peran.isFinance'));
-      expect(lencana, contains('onTap: bolehUbah ? buka : null'));
+    test('lencananya tidak bisa ditekan siapa pun', () {
+      // Dulu Owner dan Finance bisa menekannya untuk membuka layar
+      // pemilihan paket. Layar itu sudah tidak ada: paket disetel
+      // KaataGo Admin. Ketukan yang membuka daftar paket yang
+      // pengajuannya tidak diproses siapa pun adalah tombol yang
+      // menjanjikan sesuatu yang tidak akan terjadi.
+      expect(lencana, contains('onTap: null'));
+      expect(lencana, isNot(contains('PilihPaketScreen')));
     });
 
     test('lencananya tetap terlihat semua peran', () {
@@ -116,6 +89,9 @@ void main() {
       // kemarin: bukan aplikasinya rusak, paketnya memang Basic.
       final blok = lencana.substring(lencana.indexOf('Widget build(BuildContext'));
       expect(blok, isNot(contains('if (!bolehUbah) return const SizedBox')));
+      // Anti-kosong: tanpa ini, berkas yang isinya pindah membuat
+      // pemeriksaan di atas memeriksa teks yang tidak pernah ada.
+      expect(blok, contains('k.belumPernahDiberiPaket'));
     });
 
     test('yang tidak boleh menekan tidak diberi riak palsu', () {
@@ -141,38 +117,6 @@ void main() {
     });
   });
 
-  group('layar pengajuan langganan', () {
-    final layar = bacaBerkas('lib/screens/pengajuan_langganan_screen.dart');
-
-    test('riwayatnya bawaannya hari ini saja', () {
-      expect(layar, contains('_hariIni()'));
-      expect(layar, contains('_diRentang(p.diajukanAt)'));
-      expect(layar, contains('showDateRangePicker'));
-    });
-
-    test('yang menunggu tidak ikut disaring periode', () {
-      // Pengajuan yang masuk kemarin dan belum diputuskan tetap harus
-      // terlihat hari ini. Kalau ia hilang bersama tanggalnya, yang
-      // hilang adalah merchant yang sedang tidak bisa berjualan.
-      final baris = layar
-          .split('\n')
-          .firstWhere((b) => b.contains('_semua.where((p) => p.menunggu'));
-      expect(baris, isNot(contains('_diRentang')));
-    });
-
-    test('bisa dicari dengan nama merchant', () {
-      expect(layar, contains('KotakCari'));
-      expect(layar, contains('cocokCari(_kata, [p.namaResto, p.restoId])'));
-    });
-
-    test('buktinya terbuka untuk yang menunggu, terlipat untuk riwayat', () {
-      // Yang menunggu memang datang untuk dilihat buktinya. Menambah
-      // satu ketukan di depan hal yang harus diperiksa berarti ia akan
-      // disetujui tanpa dilihat.
-      expect(layar, contains('late bool _terbuka = widget.onSetujui != null'));
-      expect(layar, contains('if (_terbuka) ...['));
-    });
-  });
 
   final sql = File('supabase/paket_langganan.sql').readAsStringSync();
 
@@ -364,9 +308,9 @@ void main() {
       // dan itu harus tertulis di layarnya, bukan cuma benar diam-diam.
       expect(layar, contains('Harga baru hanya berlaku untuk yang berlangganan'));
 
-      final pengajuan = File('lib/screens/pengajuan_langganan_screen.dart')
-          .readAsStringSync();
-      expect(pengajuan, contains('HargaPaketScreen()'));
+      // Pintu dari layar pengajuan ke Harga Paket tidak diperiksa lagi:
+      // layar pengajuannya sudah tidak ada. Harga paket tetap bisa
+      // dibuka dari beranda KaataGo Admin.
     });
 
     // Postgres memberi EXECUTE ke PUBLIC secara bawaan, dan
@@ -487,10 +431,9 @@ void main() {
       const belum = KeadaanLangganan();
       expect(belum.paketTujuanUbah, isNull);
 
-      final layar =
-          File('lib/screens/pilih_paket_screen.dart').readAsStringSync();
-      expect(layar, contains('List<InfoPaket> get _pilihanPaket'));
-      expect(layar, contains('p.paket == tujuan'));
+      // Layar pemilihan paket sudah tidak ada, jadi yang diperiksa
+      // tinggal perhitungannya sendiri — dan itu masih dipakai KaataGo
+      // Admin saat menaikkan atau menurunkan paket merchant.
     });
 
     // Percobaan Basic tetap boleh langsung berlangganan Premium.

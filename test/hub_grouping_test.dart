@@ -48,10 +48,17 @@ void main() {
     'admin': 17,
     // Finance tetap bentuk lama, jadi kartu Keluar-nya masih di sana.
     'finance': 21,
-    // 15: tambah 'Akses Menu per Paket', lalu "Printer" — KaataGo
-    // Admin ikut memegangnya supaya bisa menuntun merchant yang
-    // printernya tidak menyahut tanpa harus menebak isi layarnya.
-    'super_admin': 15,
+    // 14: pernah 15 — tambah 'Akses Menu per Paket', lalu "Printer"
+    // (KaataGo Admin ikut memegangnya supaya bisa menuntun merchant
+    // yang printernya tidak menyahut tanpa harus menebak isi
+    // layarnya), lalu DIKURANGI 'Pengajuan Langganan'.
+    //
+    // Pengajuan Langganan dibuang karena tidak ada lagi yang diajukan
+    // merchant: paket dan tarif Biaya Layanan Aplikasi disetel KaataGo
+    // Admin lewat Billing Merchant. Antrean yang tidak pernah terisi
+    // lagi cuma menyisakan satu kartu berpenanda nol yang harus
+    // dilewati tiap kali.
+    'super_admin': 14,
     // Keluar tidak lagi jadi kartu: ia pindah ke kaki sidebar
     // cangkang, karena sebagai kartu ia menangkap context beranda —
     // yang mati begitu satu menu dibuka, dan membuat tombol keluarnya
