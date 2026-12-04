@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:pos_app/screens/printer_screen.dart';
+import 'package:pos_app/models/receipt_data.dart';
 import 'package:pos_app/utils/cetak_bluetooth.dart';
 import 'package:pos_app/utils/katalog_menu.dart';
 
@@ -48,8 +49,17 @@ void main() {
     // yang sudah membayar lalu melihat layar galat karena printer di
     // belakang kasir mati adalah akibat yang jauh lebih buruk daripada
     // struk yang tidak tercetak.
-    test('cetakPng menyebut alasannya saat belum ada printer', () async {
-      final galat = await CetakBluetooth.cetakPng(Uint8List(0));
+    test('cetakStruk menyebut alasannya saat belum ada printer', () async {
+      final galat = await CetakBluetooth.cetakStruk(ReceiptData(
+        restoName: 'Warung Maman',
+        reference: 'TRX-001',
+        dateTime: DateTime(2026, 12, 4),
+        lines: const [
+          ReceiptLine(
+              name: 'Kopi', quantity: 1, unitPrice: 10000, subtotal: 10000)
+        ],
+        total: 10000,
+      ));
       expect(galat, isNotNull);
       expect(galat, contains('Belum ada printer'));
     });

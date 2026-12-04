@@ -77,7 +77,10 @@ Future<void> shareReceipt(BuildContext context, ReceiptData data) async {
 /// This is the Kasir/Admin path: at the counter a receipt is something
 /// you hand over, not something you file in your own photo gallery.
 Future<void> printReceipt(BuildContext context, ReceiptData data) async {
-  // Printer Bluetooth yang sudah dipasang merchant dipakai lebih dulu.
+  // Printer Bluetooth yang sudah dipasang merchant dipakai lebih dulu,
+  // dan ke sana struknya dikirim sebagai TEKS — bukan PNG di bawah ini.
+  // Font bawaan printer jauh lebih tajam daripada huruf 9 pt yang
+  // dirender lalu dipaksa jadi hitam-putih; rinciannya di [StrukTeks].
   //
   // Dialog cetak Android tetap ada di belakangnya, dan itu disengaja:
   // printernya mati, kertasnya habis, atau Bluetooth-nya dimatikan
@@ -88,8 +91,7 @@ Future<void> printReceipt(BuildContext context, ReceiptData data) async {
   // Browser tidak punya Bluetooth SPP sama sekali, jadi di web
   // pertanyaannya tidak perlu diajukan.
   if (!kIsWeb && await CetakBluetooth.tersimpan() != null) {
-    final png = await _renderReceiptPng(data);
-    final galat = await CetakBluetooth.cetakPng(png);
+    final galat = await CetakBluetooth.cetakStruk(data);
     if (galat == null) return;
     if (!context.mounted) return;
     showAppToast(context, '$galat Memakai dialog cetak bawaan.',
