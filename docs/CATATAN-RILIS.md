@@ -37,6 +37,32 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.21.0
+
+- **Biaya Layanan Aplikasi sekarang bisa ditanggung merchant, bukan
+  pelanggan.** Kalau KaataGo menyetelnya begitu untuk merchantmu,
+  biayanya tidak muncul di layar bayar kasir, tidak muncul di keranjang
+  pelanggan, dan tidak tercetak di struk — pelanggan membayar persis
+  harga pesanannya. Biayanya tetap ditagihkan kepadamu pada tanggal
+  tagih, sebesar tarif dikali jumlah transaksi yang lunas. Yang sudah
+  berjalan tidak berubah: bawaannya tetap ditanggung pelanggan
+- **Layar Tagihan menyebutkan biaya itu beban siapa**, supaya tagihan
+  yang datang untuk biaya yang tidak pernah kamu pungut dari siapa pun
+  tidak datang tanpa keterangan
+- **Logo restoran di struk jauh lebih besar** — sekitar 2,5 cm, dari
+  yang sebelumnya seukuran dua baris teks. Ukurannya sama di printer
+  58 mm maupun 80 mm
+- **Kertas yang terbuang di ujung struk dipotong.** Jarak kosong sesudah
+  "Terima kasih sudah memesan!" sebelumnya hampir empat sentimeter
+- **Kasir: menu Kasir / Input Pesanan, Pending Payment, dan Status
+  Pesanan sekarang langsung di halaman awal**, tidak lagi di dalam grup
+  Penjualan — tiga menu yang dipakai sepanjang jam buka tidak perlu satu
+  ketukan tambahan
+- **Paket bisa disetel KaataGo tanpa lewat masa percobaan.** Sebelumnya
+  satu-satunya tombol yang berfungsi adalah masa percobaan, yang habis
+  sendiri setelah sekian hari
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.20.0
 
 - **Billing KaataGo berubah: Biaya Layanan Aplikasi per transaksi,
