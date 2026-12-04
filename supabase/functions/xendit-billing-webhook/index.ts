@@ -7,7 +7,7 @@
 //
 // Deploy:
 //   supabase functions deploy xendit-billing-webhook \
-//     --project-ref xizpwtycczigjhzxegen --no-verify-jwt
+//     --project-ref rqxuwcylaackdoojjycv --no-verify-jwt
 //
 // --no-verify-jwt wajib: pemanggilnya server Xendit, yang tidak punya
 // sesi pengguna. Yang menjaga pintunya adalah token callback di bawah.
@@ -17,7 +17,7 @@
 //
 // Daftarkan URL ini di Dashboard Xendit untuk kejadian
 // "Virtual Account paid" / "FVA Paid":
-//   https://xizpwtycczigjhzxegen.supabase.co/functions/v1/xendit-billing-webhook
+//   https://rqxuwcylaackdoojjycv.supabase.co/functions/v1/xendit-billing-webhook
 //
 // ── Kenapa terpisah dari xendit-webhook ──────────────────────────────
 //

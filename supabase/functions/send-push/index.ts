@@ -12,7 +12,7 @@
 // selalu bisa dijawab dengan satu query.
 //
 // Deploy:
-//   supabase functions deploy send-push --project-ref xizpwtycczigjhzxegen --no-verify-jwt
+//   supabase functions deploy send-push --project-ref rqxuwcylaackdoojjycv --no-verify-jwt
 //
 // --no-verify-jwt wajib: pemanggilnya database, yang tidak punya sesi
 // pengguna. Yang menjaga pintunya adalah PUSH_HOOK_SECRET di bawah.

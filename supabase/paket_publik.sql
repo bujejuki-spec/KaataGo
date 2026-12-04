@@ -58,7 +58,7 @@ commit;
 -- benar-benar dipakai landing page:
 --
 --   curl -s -X POST \
---     'https://xizpwtycczigjhzxegen.supabase.co/rest/v1/rpc/paket_publik' \
+--     'https://rqxuwcylaackdoojjycv.supabase.co/rest/v1/rpc/paket_publik' \
 --     -H 'apikey: <anon key>' -H 'Content-Type: application/json' -d '{}'
 --
 -- Yang keluar harus dua baris tanpa satu pun kolom `updated_by`.

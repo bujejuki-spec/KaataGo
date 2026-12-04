@@ -91,5 +91,5 @@ commit;
 --
 -- Dan dari luar, sebagai pengunjung yang belum login:
 --
---   curl -s 'https://xizpwtycczigjhzxegen.supabase.co/rest/v1/setelan_platform?kunci=eq.tautan_situs' \
+--   curl -s 'https://rqxuwcylaackdoojjycv.supabase.co/rest/v1/setelan_platform?kunci=eq.tautan_situs' \
 --     -H 'apikey: <anon key>'

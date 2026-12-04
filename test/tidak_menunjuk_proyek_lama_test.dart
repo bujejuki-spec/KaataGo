@@ -32,17 +32,77 @@ void main() {
     expect(SupabaseConfig.anonKey, isNotEmpty);
   });
 
-  test('tidak ada acuan proyek lama di kode maupun skrip', () {
+  /// Berkas yang MEMANG harus menyebut ref lama.
+  ///
+  /// `pindah_ref_proyek.sql` menulis ulang ref itu dan
+  /// `periksa_proyek_lama.sql` mencarinya — keduanya harus menyebut yang
+  /// jadi sasarannya. `arsip/` dan
+  /// `LAMA-MENGOSONGKAN` adalah salinan apa yang dulu dijalankan,
+  /// disimpan untuk dibaca, bukan untuk dijalankan lagi. Berkas tes ini
+  /// sendiri jelas harus menyebutnya.
+  bool dikecualikan(String jalur) =>
+      jalur.endsWith('pindah_ref_proyek.sql') ||
+      jalur.endsWith('periksa_proyek_lama.sql') ||
+      jalur.contains('/arsip/') ||
+      jalur.contains('LAMA-MENGOSONGKAN') ||
+      jalur.endsWith('tidak_menunjuk_proyek_lama_test.dart');
+
+  test('tidak ada acuan proyek lama di kode, skrip, SQL, maupun fungsi', () {
+    // ── Kenapa supabase/ ikut diperiksa ──────────────────────────────
+    //
+    // Dulu bagian ini cuma membaca lib/ dan scripts/, dan lolos bersih
+    // sementara dua acuan hidup duduk di luar jangkauannya: satu pemicu
+    // push yang memanggil edge function proyek LAMA, dan selusin
+    // perintah `supabase functions deploy --project-ref` di komentar
+    // yang akan men-deploy ke proyek lama bagi siapa pun yang
+    // mengikutinya.
+    //
+    // Komentar ikut dihitung dengan sengaja. Perintah deploy yang salah
+    // proyek tidak kalah berbahaya dari kode yang salah proyek — yang
+    // membedakan cuma siapa yang mengeksekusinya.
     final tersisa = <String>[];
-    for (final dir in ['lib', 'scripts']) {
-      for (final f in Directory(dir).listSync(recursive: true)) {
-        if (f is! File || !RegExp(r'\.(dart|sh|py)$').hasMatch(f.path)) {
+    for (final dir in ['lib', 'scripts', 'supabase', 'test', 'web']) {
+      final d = Directory(dir);
+      if (!d.existsSync()) continue;
+      for (final f in d.listSync(recursive: true)) {
+        if (f is! File) continue;
+        if (!RegExp(r'\.(dart|sh|py|sql|ts|js|html|json|yaml)$')
+            .hasMatch(f.path)) {
           continue;
         }
+        if (dikecualikan(f.path)) continue;
         if (f.readAsStringSync().contains(_refLama)) tersisa.add(f.path);
       }
     }
     expect(tersisa, isEmpty,
         reason: 'berkas ini masih menunjuk proyek lama: ${tersisa.join(", ")}');
+  });
+
+  test('penjaganya memeriksa sesuatu, bukan folder kosong', () {
+    // Anti-kosong. Daftar folder yang salah ketik membuat tes di atas
+    // lolos tanpa membaca satu berkas pun — penjaga yang sudah mati
+    // tapi lampunya hijau.
+    var jumlah = 0;
+    for (final dir in ['lib', 'scripts', 'supabase', 'test']) {
+      jumlah += Directory(dir)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .length;
+    }
+    expect(jumlah, greaterThan(200),
+        reason: 'Cuma $jumlah berkas yang terbaca — jalur foldernya salah?');
+  });
+
+  test('landing page menunjuk proyek baru', () {
+    // Repo terpisah, dan justru karena terpisah ia terlewat: halaman
+    // harga publik memanggil rpc/paket_publik dengan URL dan kunci
+    // proyek lama sampai hari proyek itu dimatikan.
+    final web = File('../KaataGo Web/index.html');
+    if (!web.existsSync()) return; // repo web tidak ikut di-clone
+    final isi = web.readAsStringSync();
+    expect(isi, isNot(contains(_refLama)),
+        reason: 'Landing page masih memanggil proyek Supabase lama.');
+    expect(isi, contains(SupabaseConfig.url),
+        reason: 'Landing page dan aplikasi menunjuk proyek yang BERBEDA.');
   });
 }

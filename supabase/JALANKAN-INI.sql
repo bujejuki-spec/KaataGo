@@ -1015,7 +1015,7 @@ commit;
 -- ─────────────────────────────────────────────────────────────────────
 --
 -- 1. Deploy Edge Function-nya:
---        supabase functions deploy send-push --project-ref xizpwtycczigjhzxegen
+--        supabase functions deploy send-push --project-ref rqxuwcylaackdoojjycv
 --
 -- 2. Pasang Database Webhook di Dashboard → Database → Webhooks:
 --        tabel  : push_outbox
@@ -1286,7 +1286,7 @@ revoke all on table push_config from anon, authenticated;
 
 insert into push_config (id, function_url, secret) values (
   1,
-  'https://xizpwtycczigjhzxegen.supabase.co/functions/v1/send-push',
+  'https://rqxuwcylaackdoojjycv.supabase.co/functions/v1/send-push',
   'fBFcxm-9uT-rQ3ha8I29_i4Y4xm_vq3a-oE1gOFEHhM'
 )
 on conflict (id) do update set
@@ -1491,17 +1491,17 @@ commit;
 -- Langkah berikutnya, di luar berkas ini
 -- ─────────────────────────────────────────────────────────────────────
 --
---   supabase secrets set --project-ref xizpwtycczigjhzxegen \
+--   supabase secrets set --project-ref rqxuwcylaackdoojjycv \
 --     XENDIT_SECRET_KEY='xnd_development_...' \
 --     XENDIT_CALLBACK_TOKEN='...'
 --
---   supabase functions deploy create-qris    --project-ref xizpwtycczigjhzxegen
---   supabase functions deploy xendit-webhook --project-ref xizpwtycczigjhzxegen --no-verify-jwt
+--   supabase functions deploy create-qris    --project-ref rqxuwcylaackdoojjycv
+--   supabase functions deploy xendit-webhook --project-ref rqxuwcylaackdoojjycv --no-verify-jwt
 --
 -- Lalu daftarkan URL webhooknya di Dashboard Xendit → Settings →
 -- Callbacks → QR Code payment:
 --
---   https://xizpwtycczigjhzxegen.supabase.co/functions/v1/xendit-webhook
+--   https://rqxuwcylaackdoojjycv.supabase.co/functions/v1/xendit-webhook
 --
 -- Memeriksa hasilnya kapan pun:
 --
@@ -5389,7 +5389,7 @@ select cron.schedule('settle-voucher-payouts', '*/15 * * * *',
 -- 1. Deploy fungsinya:
 --
 --      supabase functions deploy settle-voucher-payouts \
---        --project-ref xizpwtycczigjhzxegen
+--        --project-ref rqxuwcylaackdoojjycv
 --
 -- 2. Isi secret pengenal akun KaataGo sendiri di Xendit — transfer
 --    butuh tahu dari akun mana uangnya diambil:
@@ -5403,7 +5403,7 @@ select cron.schedule('settle-voucher-payouts', '*/15 * * * *',
 -- 3. Isi alamat fungsi dan kunci layanan supaya penjadwalnya hidup:
 --
 --      update voucher_payout_config set
---        function_url = 'https://xizpwtycczigjhzxegen.supabase.co/functions/v1/settle-voucher-payouts',
+--        function_url = 'https://rqxuwcylaackdoojjycv.supabase.co/functions/v1/settle-voucher-payouts',
 --        service_key  = '<service_role key>',
 --        updated_at   = now()
 --      where id = 1;
@@ -16696,7 +16696,7 @@ commit;
 -- benar-benar dipakai landing page:
 --
 --   curl -s -X POST \
---     'https://xizpwtycczigjhzxegen.supabase.co/rest/v1/rpc/paket_publik' \
+--     'https://rqxuwcylaackdoojjycv.supabase.co/rest/v1/rpc/paket_publik' \
 --     -H 'apikey: <anon key>' -H 'Content-Type: application/json' -d '{}'
 --
 -- Yang keluar harus dua baris tanpa satu pun kolom `updated_by`.
@@ -18763,7 +18763,7 @@ commit;
 --
 -- Dan dari luar, sebagai pengunjung yang belum login:
 --
---   curl -s 'https://xizpwtycczigjhzxegen.supabase.co/rest/v1/setelan_platform?kunci=eq.tautan_situs' \
+--   curl -s 'https://rqxuwcylaackdoojjycv.supabase.co/rest/v1/setelan_platform?kunci=eq.tautan_situs' \
 --     -H 'apikey: <anon key>'
 
 

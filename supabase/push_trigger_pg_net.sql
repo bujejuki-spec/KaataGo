@@ -38,7 +38,7 @@ revoke all on table push_config from anon, authenticated;
 
 insert into push_config (id, function_url, secret) values (
   1,
-  'https://xizpwtycczigjhzxegen.supabase.co/functions/v1/send-push',
+  'https://rqxuwcylaackdoojjycv.supabase.co/functions/v1/send-push',
   'fBFcxm-9uT-rQ3ha8I29_i4Y4xm_vq3a-oE1gOFEHhM'
 )
 on conflict (id) do update set

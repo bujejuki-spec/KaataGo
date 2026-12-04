@@ -130,17 +130,17 @@ commit;
 -- Langkah berikutnya, di luar berkas ini
 -- ─────────────────────────────────────────────────────────────────────
 --
---   supabase secrets set --project-ref xizpwtycczigjhzxegen \
+--   supabase secrets set --project-ref rqxuwcylaackdoojjycv \
 --     XENDIT_SECRET_KEY='xnd_development_...' \
 --     XENDIT_CALLBACK_TOKEN='...'
 --
---   supabase functions deploy create-qris    --project-ref xizpwtycczigjhzxegen
---   supabase functions deploy xendit-webhook --project-ref xizpwtycczigjhzxegen --no-verify-jwt
+--   supabase functions deploy create-qris    --project-ref rqxuwcylaackdoojjycv
+--   supabase functions deploy xendit-webhook --project-ref rqxuwcylaackdoojjycv --no-verify-jwt
 --
 -- Lalu daftarkan URL webhooknya di Dashboard Xendit → Settings →
 -- Callbacks → QR Code payment:
 --
---   https://xizpwtycczigjhzxegen.supabase.co/functions/v1/xendit-webhook
+--   https://rqxuwcylaackdoojjycv.supabase.co/functions/v1/xendit-webhook
 --
 -- Memeriksa hasilnya kapan pun:
 --

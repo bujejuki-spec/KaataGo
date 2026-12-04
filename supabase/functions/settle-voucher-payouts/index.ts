@@ -5,7 +5,7 @@
 // Sampai fungsi ini berjalan, "kami tanggung" itu baru berupa jurnal.
 //
 // Deploy:
-//   supabase functions deploy settle-voucher-payouts --project-ref xizpwtycczigjhzxegen
+//   supabase functions deploy settle-voucher-payouts --project-ref rqxuwcylaackdoojjycv
 //
 // Secret yang dibutuhkan:
 //   XENDIT_SECRET_KEY   kunci rahasia Xendit milik KaataGo

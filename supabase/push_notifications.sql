@@ -323,7 +323,7 @@ commit;
 -- ─────────────────────────────────────────────────────────────────────
 --
 -- 1. Deploy Edge Function-nya:
---        supabase functions deploy send-push --project-ref xizpwtycczigjhzxegen
+--        supabase functions deploy send-push --project-ref rqxuwcylaackdoojjycv
 --
 -- 2. Pasang Database Webhook di Dashboard → Database → Webhooks:
 --        tabel  : push_outbox

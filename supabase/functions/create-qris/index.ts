@@ -6,7 +6,7 @@
 // yang mau membayar seratus ribu dengan seribu rupiah.
 //
 // Deploy:
-//   supabase functions deploy create-qris --project-ref xizpwtycczigjhzxegen
+//   supabase functions deploy create-qris --project-ref rqxuwcylaackdoojjycv
 //
 // Secret yang dibutuhkan:
 //   XENDIT_SECRET_KEY   kunci rahasia Xendit (xnd_development_… saat uji)

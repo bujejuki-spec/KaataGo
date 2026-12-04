@@ -301,7 +301,7 @@ select cron.schedule('settle-voucher-payouts', '*/15 * * * *',
 -- 1. Deploy fungsinya:
 --
 --      supabase functions deploy settle-voucher-payouts \
---        --project-ref xizpwtycczigjhzxegen
+--        --project-ref rqxuwcylaackdoojjycv
 --
 -- 2. Isi secret pengenal akun KaataGo sendiri di Xendit — transfer
 --    butuh tahu dari akun mana uangnya diambil:
@@ -315,7 +315,7 @@ select cron.schedule('settle-voucher-payouts', '*/15 * * * *',
 -- 3. Isi alamat fungsi dan kunci layanan supaya penjadwalnya hidup:
 --
 --      update voucher_payout_config set
---        function_url = 'https://xizpwtycczigjhzxegen.supabase.co/functions/v1/settle-voucher-payouts',
+--        function_url = 'https://rqxuwcylaackdoojjycv.supabase.co/functions/v1/settle-voucher-payouts',
 --        service_key  = '<service_role key>',
 --        updated_at   = now()
 --      where id = 1;

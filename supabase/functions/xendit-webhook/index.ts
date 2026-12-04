@@ -7,7 +7,7 @@
 //
 // Deploy:
 //   supabase functions deploy xendit-webhook \
-//     --project-ref xizpwtycczigjhzxegen --no-verify-jwt
+//     --project-ref rqxuwcylaackdoojjycv --no-verify-jwt
 //
 // --no-verify-jwt wajib: pemanggilnya server Xendit, yang tidak punya
 // sesi pengguna. Yang menjaga pintunya adalah token callback di bawah.
@@ -16,7 +16,7 @@
 //   XENDIT_CALLBACK_TOKEN   dari Dashboard Xendit → Settings → Callbacks
 //
 // Daftarkan URL ini di Dashboard Xendit untuk kejadian "QR Code payment":
-//   https://xizpwtycczigjhzxegen.supabase.co/functions/v1/xendit-webhook
+//   https://rqxuwcylaackdoojjycv.supabase.co/functions/v1/xendit-webhook
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 

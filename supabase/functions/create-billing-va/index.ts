@@ -6,7 +6,7 @@
 // yang ingin melunasi tagihan sejuta rupiah dengan seribu.
 //
 // Deploy:
-//   supabase functions deploy create-billing-va --project-ref xizpwtycczigjhzxegen
+//   supabase functions deploy create-billing-va --project-ref rqxuwcylaackdoojjycv
 //
 // Secret yang dibutuhkan:
 //   XENDIT_SECRET_KEY   kunci rahasia Xendit milik KaataGo

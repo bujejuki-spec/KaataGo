@@ -15,7 +15,7 @@
 //
 // Deploy:
 //   supabase functions deploy publish-release \
-//     --project-ref xizpwtycczigjhzxegen --no-verify-jwt
+//     --project-ref rqxuwcylaackdoojjycv --no-verify-jwt
 //
 // Secret:
 //   RELEASE_HOOK_SECRET
