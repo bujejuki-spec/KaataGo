@@ -40,6 +40,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/count_badge.dart';
 import '../widgets/required_label.dart';
 import '../utils/lebar_web.dart';
+import '../utils/pesan_galat.dart';
 
 /// Saldo Total = Saldo Penghasilan + Saldo Petty Cash − Saldo Pengeluaran.
 ///
@@ -307,7 +308,7 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _loadError = '$e';
+        _loadError = pesanGalat(e);
         _loading = false;
       });
     }
@@ -631,7 +632,7 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
       _load();
     } catch (err) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal memproses: $err', isError: true);
+      showAppToast(context, 'Gagal memproses: ${pesanGalat(err)}', isError: true);
     }
   }
 
@@ -1500,7 +1501,7 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menyimpan: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
       setState(() => _saving = false);
     }
   }
@@ -1803,7 +1804,7 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menyimpan: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
       setState(() => _saving = false);
     }
   }

@@ -12,6 +12,7 @@ import '../utils/photo_picker.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
 import '../widgets/responsive.dart';
+import '../utils/pesan_galat.dart';
 
 /// Formulir pengaduan baru.
 class SupportNewTicketScreen extends StatefulWidget {
@@ -97,7 +98,7 @@ class _SupportNewTicketScreenState extends State<SupportNewTicketScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _menyimpan = false);
-      showAppToast(context, 'Gagal mengirim: $e', isError: true);
+      showAppToast(context, 'Gagal mengirim: ${pesanGalat(e)}', isError: true);
     }
   }
 

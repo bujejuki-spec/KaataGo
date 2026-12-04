@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/level_option.dart';
+import '../utils/pesan_galat.dart';
 
 /// Kelompok level milik satu resto — dibaca semua orang, disusun admin.
 ///
@@ -40,7 +41,7 @@ class LevelGroupProvider extends ChangeNotifier {
     } catch (e) {
       // Luring, atau tabelnya belum dimigrasi. Registrinya tetap berisi
       // lima kelompok bawaan, jadi pemesanan tidak ikut berhenti.
-      error = '$e';
+      error = pesanGalat(e);
     }
     loading = false;
     notifyListeners();

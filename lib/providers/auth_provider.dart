@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/push_service.dart';
 
 import '../supabase_config.dart';
+import '../utils/pesan_galat.dart';
 
 enum EmployeeRole { superAdmin, owner, admin, kasir, chef, finance, hr }
 
@@ -274,7 +275,7 @@ class AuthProvider extends ChangeNotifier {
       if (!await _terimaSesi(signedIn, intent)) return;
       notifyListeners();
     } catch (e) {
-      lastError = 'Gagal login: $e';
+      lastError = 'Gagal login: ${pesanGalat(e)}';
       notifyListeners();
     }
   }
@@ -506,7 +507,7 @@ class AuthProvider extends ChangeNotifier {
       return _EmployeeLookup(role: role, restoIds: activeIds, name: name);
     } catch (e) {
       debugPrint('[Auth] ERROR checking employee role: $e');
-      return _EmployeeLookup(blockedReason: 'Gagal cek status karyawan: $e');
+      return _EmployeeLookup(blockedReason: 'Gagal cek status karyawan: ${pesanGalat(e)}');
     }
   }
 

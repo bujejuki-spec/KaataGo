@@ -9,6 +9,7 @@ import '../models/customer_order.dart';
 import '../providers/auth_provider.dart';
 import '../utils/id_time.dart';
 import 'customer_receipt_screen.dart';
+import '../utils/pesan_galat.dart';
 
 /// Normalises an order's payment into 'cash' | 'qris' | 'transfer'.
 /// Orders written before the payment-method keys were lowercased still
@@ -132,7 +133,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
       if (!mounted) return;
       setState(() {
         _memuat = false;
-        _galat = '$e';
+        _galat = pesanGalat(e);
       });
     }
   }

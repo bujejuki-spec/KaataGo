@@ -6,6 +6,7 @@ import '../utils/akses_menu.dart';
 import '../models/customer_order.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/grouped_order_list.dart';
+import '../utils/pesan_galat.dart';
 
 /// Live list of incoming orders for this Admin's restaurant — from both
 /// Employee Kasir sales and customer self-orders — with their payment
@@ -34,7 +35,7 @@ class EmployeeOrdersScreen extends StatelessWidget {
               }
               if (snapshot.hasError) {
                 return Center(
-                  child: Text('Gagal memuat pesanan.\n${snapshot.error}',
+                  child: Text('Gagal memuat pesanan.\n${pesanGalat(snapshot.error)}',
                       textAlign: TextAlign.center),
                 );
               }

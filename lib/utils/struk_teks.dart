@@ -106,13 +106,38 @@ class StrukTeks {
           )));
     }
 
-    // Umpan sebelum potong: baris terakhir berhenti tepat di kepala
-    // cetak, dan tanpa ini ia tersembunyi di dalam printer sampai
-    // cetakan berikutnya mendorongnya keluar.
-    b.addAll(g.feed(2));
-    b.addAll(g.cut());
+    b.addAll(penutup(g));
     return b;
   }
+
+  /// Umpan secukupnya, lalu perintah potong.
+  ///
+  /// ── Kenapa tidak memakai `g.cut()` ───────────────────────────────
+  ///
+  /// `Generator.cut()` DIAM-DIAM menyisipkan lima baris kosong sebelum
+  /// perintah potongnya. Ditambah `feed(2)` yang dulu ada di sini, tiap
+  /// struk berakhir dengan tujuh baris kosong — sekitar 24 mm kertas,
+  /// tiap transaksi. Di warung yang mencetak 200 struk sehari itu
+  /// hampir lima meter kertas sebulan yang tidak memuat apa pun.
+  ///
+  /// Umpannya tidak bisa nol: baris terakhir struk berhenti tepat di
+  /// kepala cetak, dan bilah sobek berada beberapa milimeter di
+  /// atasnya. Tanpa umpan, "Terima kasih sudah memesan!" masih di dalam
+  /// printer saat kertasnya disobek — dan yang menyobek memotong tepat
+  /// di tengah barisnya.
+  ///
+  /// Empat baris ≈ 12 mm pada 203 dpi: cukup melewati bilah sobek
+  /// maupun pisau pemotong otomatis, dan tiga baris lebih sedikit
+  /// daripada sebelumnya.
+  static List<int> penutup(Generator g) => [
+        ...g.feed(umpanPenutup),
+        // GS V 0 — potong penuh. Printer tanpa pemotong mengabaikannya
+        // tanpa berbuat apa-apa, jadi aman dikirim ke keduanya.
+        0x1d, 0x56, 0x30,
+      ];
+
+  /// Baris kosong di ujung struk. Lihat [penutup].
+  static const umpanPenutup = 4;
 
   /// Penanda tempat ikon KaataGo disisipkan di antara baris teks.
   static const _penandaIkon = '\u0000ikon';

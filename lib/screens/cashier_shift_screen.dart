@@ -112,7 +112,7 @@ class _CashierShiftScreenState extends State<CashierShiftScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _memuat = false);
-      showAppToast(context, 'Gagal memuat shift: $e', isError: true);
+      showAppToast(context, 'Gagal memuat shift: ${pesanGalat(e)}', isError: true);
     }
   }
 

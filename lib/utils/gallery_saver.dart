@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:gal/gal.dart';
 import '../widgets/app_toast.dart';
 import 'unduh_web.dart';
+import 'pesan_galat.dart';
 
 /// Drops [bytes] (a PNG) into the device's photo gallery, under a
 /// "KaataGo" album, handling the permission prompt Android 9 and below
@@ -34,7 +35,7 @@ Future<bool> savePngToGallery(
       toast.show('$namaBerkas diunduh.');
       return true;
     } catch (e) {
-      toast.show('$failurePrefix: $e', isError: true);
+      toast.show('$failurePrefix: ${pesanGalat(e)}', isError: true);
       return false;
     }
   }
@@ -46,7 +47,7 @@ Future<bool> savePngToGallery(
     toast.show(successMessage);
     return true;
   } catch (e) {
-    toast.show('$failurePrefix: $e');
+    toast.show('$failurePrefix: ${pesanGalat(e)}');
     return false;
   }
 }
@@ -71,7 +72,7 @@ Future<bool> ensureGalleryAccess(BuildContext context) async {
         isError: true);
     return false;
   } catch (e) {
-    toast.show('Gagal memeriksa izin galeri: $e', isError: true);
+    toast.show('Gagal memeriksa izin galeri: ${pesanGalat(e)}', isError: true);
     return false;
   }
 }

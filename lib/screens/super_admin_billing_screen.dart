@@ -95,7 +95,7 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _galat = '$e';
+        _galat = pesanGalat(e);
         _memuat = false;
       });
     }
@@ -117,7 +117,7 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
       _muat();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal: $e', isError: true);
+      showAppToast(context, 'Gagal: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -145,7 +145,7 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
       _muat();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menyimpan: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -205,7 +205,7 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
       _muat();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal: $e', isError: true);
+      showAppToast(context, 'Gagal: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -229,7 +229,7 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
       _muat();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal: $e', isError: true);
+      showAppToast(context, 'Gagal: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -1235,6 +1235,14 @@ class _DialogPaketState extends State<_DialogPaket> {
   /// Paket yang dipilih untuk masa percobaan.
   Paket _paketPercobaan = Paket.premium;
 
+  /// Paket langganan yang dipilih untuk disetel manual.
+  ///
+  /// Dimulai dari paket yang sedang berjalan, bukan dari Premium:
+  /// dialog yang terbuka dengan pilihan lain dari keadaan sekarang
+  /// membuat yang cuma mau memperpanjang masa percobaan tidak sengaja
+  /// melihat paket merchant ini seperti sudah berubah.
+  Paket? _paketLangganan;
+
   @override
   void initState() {
     super.initState();
@@ -1258,6 +1266,7 @@ class _DialogPaketState extends State<_DialogPaket> {
         // diisi orang membuat setiap pembukaan berikutnya terlihat
         // seperti perubahan yang gagal tersimpan.
         _paketPercobaan = k.trialPaket ?? Paket.premium;
+        _paketLangganan = k.paket;
         _hari.text = '${k.trialHari ?? 14}';
         _memuat = false;
       });
@@ -1302,33 +1311,65 @@ class _DialogPaketState extends State<_DialogPaket> {
                     _Bagian(
                       judul: 'Langganan',
                       keterangan:
-                          'Paketnya disetel lewat pengajuan langganan yang '
-                          'disetujui, bukan dari sini — supaya tiap paket '
-                          'yang berjalan punya bukti bayarnya.',
+                          'Paketnya disetel di sini oleh KaataGo Admin. '
+                          'Paket menentukan menu apa saja yang terbuka; '
+                          'yang ditagihkan tetap Biaya Layanan Aplikasi '
+                          'per transaksi.',
                       anak: [
-                        // Yang tersisa cuma melepas, dan itu bukan pintu
-                        // kedua untuk berlangganan.
+                        // Pintu ini pernah ditutup, dan sekarang dibuka
+                        // lagi karena yang menutupnya sudah tidak ada.
                         //
-                        // Menyetel paket dari sini berarti ada merchant
-                        // yang paketnya berjalan tanpa satu pun
-                        // pengajuan — tidak ada bukti transfer, tidak
-                        // ada jejak siapa yang menyetujui, dan tidak ada
-                        // yang bisa ditunjukkan saat ditanya kenapa dia
-                        // ditagih. Jadi pintunya ditutup.
+                        // Dulu paket hanya boleh lahir dari pengajuan
+                        // merchant yang disetujui, supaya tiap paket yang
+                        // berjalan punya bukti transfernya. Sejak billing
+                        // jadi per transaksi, tidak ada lagi yang
+                        // diajukan dan tidak ada lagi yang dibayar di
+                        // muka: paket cuma menentukan menu mana yang
+                        // terbuka, dan KaataGo Admin yang menentukannya.
                         //
-                        // Melepas dibiarkan justru karena kekeliruan
-                        // harus punya jalan pulang: paket yang salah
-                        // disetujui tidak boleh jadi keadaan yang tidak
-                        // bisa dibatalkan siapa pun.
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton(
-                            onPressed: k?.paket == null
-                                ? null
-                                : () => Navigator.pop(context,
-                                    const _PilihanPaket.langganan(null)),
-                            child: const Text('Lepas Paket'),
-                          ),
+                        // Yang tertinggal dari aturan lama bukan
+                        // pengamanan, melainkan layar yang tidak bisa
+                        // dipakai untuk satu-satunya cara paket sekarang
+                        // disetel.
+                        _PilihPaketBaris(
+                          terpilih: _paketLangganan,
+                          onPilih: (p) => setState(() => _paketLangganan = p),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: k?.paket == null
+                                    ? null
+                                    : () => Navigator.pop(context,
+                                        const _PilihanPaket.langganan(null)),
+                                child: const Text('Lepas Paket'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                    backgroundColor: _paketLangganan == null
+                                        ? null
+                                        : warnaPaket(_paketLangganan!)),
+                                // Mati selama pilihannya sama dengan yang
+                                // sedang berjalan: tombol yang bisa
+                                // ditekan tapi tidak mengubah apa pun
+                                // tidak bisa dibedakan dari tombol yang
+                                // gagal.
+                                onPressed: _paketLangganan == null ||
+                                        _paketLangganan == k?.paket
+                                    ? null
+                                    : () => Navigator.pop(
+                                        context,
+                                        _PilihanPaket.langganan(
+                                            _paketLangganan)),
+                                child: const Text('Setel Langganan'),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

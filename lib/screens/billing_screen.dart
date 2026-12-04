@@ -18,6 +18,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/dialog_belum_tersedia.dart';
 import '../widgets/responsive.dart';
 import '../widgets/dialog_actions.dart';
+import '../utils/pesan_galat.dart';
 
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -98,7 +99,7 @@ class _BillingScreenState extends State<BillingScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      AppToast.show(context, 'Gagal membuat PDF: $e', isError: true);
+      AppToast.show(context, 'Gagal membuat PDF: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -136,7 +137,7 @@ class _BillingScreenState extends State<BillingScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _galat = '$e';
+        _galat = pesanGalat(e);
         _memuat = false;
       });
     }
@@ -184,7 +185,7 @@ class _BillingScreenState extends State<BillingScreen> {
       await _muat();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal membuat VA: $e', isError: true);
+      showAppToast(context, 'Gagal membuat VA: ${pesanGalat(e)}', isError: true);
     } finally {
       if (mounted) setState(() => _menerbitkanVa = null);
     }
@@ -215,7 +216,7 @@ class _BillingScreenState extends State<BillingScreen> {
       _muat();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal mengirim: $e', isError: true);
+      showAppToast(context, 'Gagal mengirim: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -231,7 +232,7 @@ class _BillingScreenState extends State<BillingScreen> {
       if (mounted) _muat();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal: $e', isError: true);
+      showAppToast(context, 'Gagal: ${pesanGalat(e)}', isError: true);
     }
   }
 

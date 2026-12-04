@@ -16,6 +16,7 @@ import 'cetak_bluetooth.dart';
 import 'tax_calculator.dart';
 import 'gallery_saver.dart';
 import '../widgets/app_toast.dart';
+import 'pesan_galat.dart';
 
 /// Renders [data] as a receipt-roll shaped PNG and drops it in the photo
 /// gallery under a "KaataGo" album.
@@ -35,7 +36,7 @@ Future<bool> saveReceiptToGallery(
     bytes = await _renderReceiptPng(data);
   } catch (e) {
     if (!context.mounted) return false;
-    showAppToast(context, 'Gagal membuat struk: $e', isError: true);
+    showAppToast(context, 'Gagal membuat struk: ${pesanGalat(e)}', isError: true);
     return false;
   }
 
@@ -68,7 +69,7 @@ Future<void> shareReceipt(BuildContext context, ReceiptData data) async {
     );
   } catch (e) {
     if (!context.mounted) return;
-    showAppToast(context, 'Gagal membagikan struk: $e', isError: true);
+    showAppToast(context, 'Gagal membagikan struk: ${pesanGalat(e)}', isError: true);
   }
 }
 
@@ -113,7 +114,7 @@ Future<void> printReceipt(BuildContext context, ReceiptData data) async {
     );
   } catch (e) {
     if (!context.mounted) return;
-    showAppToast(context, 'Gagal mencetak struk: $e', isError: true);
+    showAppToast(context, 'Gagal mencetak struk: ${pesanGalat(e)}', isError: true);
   }
 }
 

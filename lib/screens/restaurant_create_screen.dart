@@ -18,6 +18,7 @@ import '../utils/field_rules.dart';
 import '../utils/semai_uam_paket.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
+import '../utils/pesan_galat.dart';
 
 /// Super Admin only: creates a brand-new restaurant row (a new tenant),
 /// or — when [existing] is passed — edits one (from the "List Resto"
@@ -230,7 +231,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _locating = false);
-      toast.show('$e');
+      toast.show(pesanGalat(e));
     }
   }
 
@@ -424,7 +425,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menyimpan: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
       setState(() => _saving = false);
     }
   }

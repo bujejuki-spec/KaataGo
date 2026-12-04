@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../widgets/app_toast.dart';
 import '../widgets/dialog_actions.dart';
+import 'pesan_galat.dart';
 
 /// Asks where the photo should come from, then returns it.
 ///
@@ -126,7 +127,7 @@ Future<Uint8List?> pickProofPhoto(BuildContext context) async {
     return picked == null ? null : await picked.readAsBytes();
   } catch (e) {
     if (!context.mounted) return null;
-    showAppToast(context, 'Gagal mengambil gambar: $e', isError: true);
+    showAppToast(context, 'Gagal mengambil gambar: ${pesanGalat(e)}', isError: true);
     return null;
   }
 }

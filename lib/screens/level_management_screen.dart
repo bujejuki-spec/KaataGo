@@ -11,6 +11,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/dialog_actions.dart';
 import '../widgets/responsive.dart';
 import '../widgets/required_label.dart';
+import '../utils/pesan_galat.dart';
 
 /// Tab Level di dalam Kelola Produk.
 ///
@@ -42,9 +43,9 @@ class LevelManagementScreen extends StatelessWidget {
       // itu menunjuk dua tempat sekaligus.
       showAppToast(
         context,
-        '$e'.contains('level_groups_resto_id_name_key')
+        pesanGalat(e).contains('level_groups_resto_id_name_key')
             ? 'Sudah ada kelompok bernama "${result.name}".'
-            : 'Gagal menyimpan: $e',
+            : 'Gagal menyimpan: ${pesanGalat(e)}',
         isError: true,
       );
     }

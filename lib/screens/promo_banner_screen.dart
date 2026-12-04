@@ -16,6 +16,7 @@ import '../widgets/responsive.dart';
 import '../utils/field_rules.dart';
 import '../widgets/app_toast.dart';
 import '../utils/lebar_web.dart';
+import '../utils/pesan_galat.dart';
 
 /// Mengelola banner promo yang tampil di halaman menu customer.
 ///
@@ -57,7 +58,7 @@ class _PromoBannerScreenState extends State<PromoBannerScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = pesanGalat(e);
         _loading = false;
       });
     }
@@ -84,7 +85,7 @@ class _PromoBannerScreenState extends State<PromoBannerScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal: $e', isError: true);
+      showAppToast(context, 'Gagal: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -120,7 +121,7 @@ class _PromoBannerScreenState extends State<PromoBannerScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menghapus: $e', isError: true);
+      showAppToast(context, 'Gagal menghapus: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -137,7 +138,7 @@ class _PromoBannerScreenState extends State<PromoBannerScreen> {
       await _repo.reorder(reordered);
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal mengurutkan: $e', isError: true);
+      showAppToast(context, 'Gagal mengurutkan: ${pesanGalat(e)}', isError: true);
       _load();
     }
   }
@@ -482,7 +483,7 @@ class _BannerFormDialogState extends State<_BannerFormDialog> {
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menyimpan: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
       setState(() => _saving = false);
     }
   }

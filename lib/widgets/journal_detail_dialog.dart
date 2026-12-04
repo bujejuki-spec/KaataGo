@@ -6,6 +6,7 @@ import '../models/gl_journal_entry.dart';
 import '../theme.dart';
 import '../utils/id_time.dart';
 import '../utils/lebar_web.dart';
+import '../utils/pesan_galat.dart';
 
 /// Menampilkan seluruh baris jurnal GL yang lahir dari satu catatan.
 ///
@@ -77,7 +78,7 @@ class _JournalDetailDialogState extends State<_JournalDetailDialog> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = pesanGalat(e);
         _loading = false;
       });
     }

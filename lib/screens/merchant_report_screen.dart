@@ -105,7 +105,7 @@ class _MerchantReportScreenState extends State<MerchantReportScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _memuat = false);
-      showAppToast(context, 'Gagal memuat laporan: $e', isError: true);
+      showAppToast(context, 'Gagal memuat laporan: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -129,7 +129,7 @@ class _MerchantReportScreenState extends State<MerchantReportScreen> {
       if (mounted) setState(() => _deret = deret);
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal memuat grafik: $e', isError: true);
+      showAppToast(context, 'Gagal memuat grafik: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -143,7 +143,7 @@ class _MerchantReportScreenState extends State<MerchantReportScreen> {
       if (mounted) setState(() => _potong = potong);
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal memuat pembagian: $e', isError: true);
+      showAppToast(context, 'Gagal memuat pembagian: ${pesanGalat(e)}', isError: true);
     }
   }
 

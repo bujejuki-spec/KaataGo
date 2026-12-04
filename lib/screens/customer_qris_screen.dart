@@ -13,6 +13,7 @@ import '../utils/qris_image.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/kaata_qr_card.dart';
 import '../utils/id_time.dart';
+import '../utils/pesan_galat.dart';
 
 /// Layar pembayaran QRIS untuk pesanan mandiri.
 ///
@@ -201,7 +202,7 @@ class _CustomerQrisScreenState extends State<CustomerQrisScreen> {
       // Perpindahan layarnya ditangani pemantau pesanan.
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal konfirmasi pembayaran: $e', isError: true);
+      showAppToast(context, 'Gagal konfirmasi pembayaran: ${pesanGalat(e)}', isError: true);
       setState(() => _confirming = false);
     }
   }

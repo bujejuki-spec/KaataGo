@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../firebase_web_options.dart';
 import 'notification_service.dart';
 import 'notifikasi_web.dart';
+import '../utils/pesan_galat.dart';
 
 /// Mendaftarkan perangkat ini supaya bisa dikirimi notifikasi walau
 /// aplikasinya sedang tertutup.
@@ -121,7 +122,7 @@ class PushService {
       _ready = true;
       lastError = null;
     } catch (e) {
-      lastError = 'Firebase gagal menyiapkan token — $e';
+      lastError = 'Firebase gagal menyiapkan token — ${pesanGalat(e)}';
       debugPrint('[Push] gagal disiapkan: $e');
     }
   }
@@ -269,7 +270,7 @@ class PushService {
       _lastRegistration = signature;
       lastError = null;
     } catch (e) {
-      lastError = 'Token didapat, tapi gagal disimpan ke server — $e';
+      lastError = 'Token didapat, tapi gagal disimpan ke server — ${pesanGalat(e)}';
       debugPrint('[Push] gagal mendaftarkan token: $e');
     }
   }

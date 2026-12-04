@@ -6,6 +6,7 @@ import '../db/product_review_repository.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
 import '../widgets/app_toast.dart';
+import '../utils/pesan_galat.dart';
 
 /// Formulir penilaian satu menu, untuk satu pesanan.
 ///
@@ -105,7 +106,7 @@ class _ProductReviewFormState extends State<ProductReviewForm> {
       setState(() => _menyimpan = false);
       // Penolakan basis data juga sampai ke sini — dan yang paling
       // mungkin adalah menilai menu yang pesanannya belum lunas.
-      AppToast.show(context, 'Gagal menyimpan: $e', isError: true);
+      AppToast.show(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
     }
   }
 

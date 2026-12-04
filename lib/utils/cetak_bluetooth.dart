@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/receipt_data.dart';
 import 'struk_teks.dart';
+import 'pesan_galat.dart';
 
 /// Mencetak struk ke printer termal Bluetooth.
 ///
@@ -100,7 +101,7 @@ class CetakBluetooth {
           await StrukTeks.susun(data, printer.lebarMm));
       return null;
     } catch (e) {
-      return 'Gagal mengirim ke printer: $e';
+      return 'Gagal mengirim ke printer: ${pesanGalat(e)}';
     }
   }
 
@@ -140,12 +141,11 @@ class CetakBluetooth {
         ...g.text('-' * lebarKolom),
         ...g.text('Kalau garis di atas memenuhi kertas,'),
         ...g.text('lebar kertasnya sudah benar.'),
-        ...g.feed(2),
-        ...g.cut(),
+        ...StrukTeks.penutup(g),
       ]);
       return null;
     } catch (e) {
-      return 'Gagal mengirim ke printer: $e';
+      return 'Gagal mengirim ke printer: ${pesanGalat(e)}';
     }
   }
 

@@ -15,6 +15,7 @@ import 'voucher_screen.dart';
 import 'finance_balance_screen.dart';
 import 'finance_gl_mapping_screen.dart';
 import 'finance_journal_screen.dart';
+import '../utils/pesan_galat.dart';
 
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -174,7 +175,7 @@ class _BillingHistoryScreenState extends State<BillingHistoryScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _galat = '$e';
+        _galat = pesanGalat(e);
         _memuat = false;
       });
     }
@@ -415,7 +416,7 @@ class _AllRestoJournalScreenState extends State<AllRestoJournalScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _galat = '$e';
+        _galat = pesanGalat(e);
         _memuat = false;
       });
     }

@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../utils/gambar_base64.dart';
 import '../utils/photo_picker.dart';
 import '../widgets/app_toast.dart';
+import '../utils/pesan_galat.dart';
 
 /// Formulir penilaian merchant.
 ///
@@ -111,7 +112,7 @@ class _MerchantReviewFormState extends State<MerchantReviewForm> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _menyimpan = false);
-      AppToast.show(context, 'Gagal menyimpan: $e', isError: true);
+      AppToast.show(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
     }
   }
 

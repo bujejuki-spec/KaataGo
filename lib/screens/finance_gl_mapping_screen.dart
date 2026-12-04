@@ -17,6 +17,7 @@ import '../db/restaurant_repository.dart';
 import '../utils/field_rules.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
+import '../utils/pesan_galat.dart';
 
 // Dua rupa QRIS, dan akunnya wajib terpisah.
 //
@@ -324,7 +325,7 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _loadError = '$e';
+        _loadError = pesanGalat(e);
         _loading = false;
       });
     }
@@ -401,7 +402,7 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
       showAppToast(context, 'Mapping GL Account tersimpan.');
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menyimpan: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -462,7 +463,7 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menambah: $e', isError: true);
+      showAppToast(context, 'Gagal menambah: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -524,7 +525,7 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menghapus: $e', isError: true);
+      showAppToast(context, 'Gagal menghapus: ${pesanGalat(e)}', isError: true);
     }
   }
 

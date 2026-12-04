@@ -12,6 +12,7 @@ import '../utils/id_time.dart';
 import '../widgets/cancel_order_button.dart';
 import 'customer_receipt_screen.dart';
 import '../widgets/dialog_actions.dart';
+import '../utils/pesan_galat.dart';
 
 /// Lets the customer track their own orders live. Also where they end
 /// their session once done.
@@ -144,7 +145,7 @@ class CustomerOrderStatusScreen extends StatelessWidget {
         }
         if (snapshot.hasError) {
           return Center(
-            child: Text('Gagal memuat pesanan.\n${snapshot.error}',
+            child: Text('Gagal memuat pesanan.\n${pesanGalat(snapshot.error)}',
                 textAlign: TextAlign.center),
           );
         }

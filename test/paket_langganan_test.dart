@@ -9,16 +9,37 @@ import 'package:pos_app/utils/katalog_menu.dart';
 void main() {
   String bacaBerkas(String jalur) => File(jalur).readAsStringSync();
 
-  group('satu pintu untuk berlangganan', () {
+  group('paket disetel manual dari Billing Merchant', () {
     final billing = bacaBerkas('lib/screens/super_admin_billing_screen.dart');
 
-    test('paket tidak bisa disetel langsung dari Billing Merchant', () {
-      // Paket yang disetel langsung berarti ada merchant yang paketnya
-      // berjalan tanpa satu pun pengajuan — tidak ada bukti transfer,
-      // tidak ada jejak siapa yang menyetujui, dan tidak ada yang bisa
-      // ditunjukkan saat dia bertanya kenapa ditagih.
-      expect(billing, isNot(contains("Text('Setel Langganan')")));
-      expect(billing, isNot(contains('_PilihanPaket.langganan(_paketLangganan)')));
+    // Penjaga ini dulu berbunyi sebaliknya: paket TIDAK boleh disetel
+    // dari sini, supaya tiap paket yang berjalan punya bukti transfer
+    // dari pengajuan yang disetujui.
+    //
+    // Sejak billing jadi per transaksi, tidak ada lagi yang diajukan
+    // dan tidak ada lagi yang dibayar di muka. Paket cuma menentukan
+    // menu mana yang terbuka, dan KaataGo Admin yang menentukannya —
+    // jadi larangan itu bukan lagi pengamanan, melainkan satu-satunya
+    // cara menyetel paket yang ditutup rapat.
+    test('paket bisa disetel langsung, bukan cuma masa percobaan', () {
+      expect(billing, contains("Text('Setel Langganan')"));
+      expect(billing, contains('_PilihanPaket.langganan(\n'
+          '                                            _paketLangganan)'));
+
+      // Pemilih paketnya memang ada di bagian Langganan, bukan cuma di
+      // bagian masa percobaan — tanpa ini tombolnya tidak punya apa pun
+      // untuk disetel.
+      expect(billing, contains('terpilih: _paketLangganan,'));
+      expect('_PilihPaketBaris('.allMatches(billing).length,
+          greaterThanOrEqualTo(3),
+          reason: 'Pemilih paket dipakai di Langganan DAN masa '
+              'percobaan, selain kelasnya sendiri.');
+    });
+
+    test('tombolnya mati kalau pilihannya tidak mengubah apa pun', () {
+      // Tombol yang bisa ditekan tapi tidak mengubah apa pun tidak bisa
+      // dibedakan dari tombol yang gagal.
+      expect(billing, contains('_paketLangganan == k?.paket'));
     });
 
     test('melepas paket tetap ada, karena kekeliruan butuh jalan pulang', () {

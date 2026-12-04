@@ -158,7 +158,7 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _loadError = '$e';
+        _loadError = pesanGalat(e);
         _loading = false;
       });
     }
@@ -295,7 +295,7 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal memproses: $e', isError: true);
+      showAppToast(context, 'Gagal memproses: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -330,7 +330,7 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal membatalkan: $e', isError: true);
+      showAppToast(context, 'Gagal membatalkan: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -1115,7 +1115,7 @@ class _AddDepositDialogState extends State<_AddDepositDialog> {
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menyimpan: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
       setState(() => _saving = false);
     }
   }

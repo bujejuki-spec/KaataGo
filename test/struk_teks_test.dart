@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_app/models/receipt_data.dart';
 import 'package:pos_app/utils/struk_teks.dart';
@@ -19,6 +20,10 @@ import 'package:pos_app/utils/struk_teks.dart';
 /// terakhirnya. "Rp 125.000" tercetak sebagai "Rp 125.00", dan tidak
 /// ada apa pun di layar yang memberi tahu bahwa itu terjadi.
 void main() {
+  // CapabilityProfile membaca aset dari paketnya, jadi bindingnya harus
+  // hidup.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   // CapabilityProfile membaca aset dari paketnya, jadi bindingnya harus
   // hidup. Ikon KaataGo sendiri tidak ada di bundel tes — pengambilnya
   // mengembalikan null dan struknya tetap tersusun, yang memang
@@ -151,6 +156,39 @@ void main() {
       for (final baris in garis) {
         expect(baris.teks.length, lessThanOrEqualTo(baris.besar ? 16 : 32));
       }
+    });
+  });
+
+  group('kertas tidak dibuang di ujung struk', () {
+    test('g.cut() tidak dipakai, karena menyelipkan lima baris kosong', () {
+      // `Generator.cut()` menyisipkan lima baris kosong sebelum
+      // perintah potongnya, tanpa menyebutkannya di mana pun. Dipakai
+      // bersama feed di atasnya, tiap struk berakhir dengan tujuh baris
+      // kosong — sekitar 24 mm kertas, tiap transaksi.
+      // Dicari pemanggilannya, bukan sebutannya: komentar di berkas itu
+      // menjelaskan kenapa `g.cut()` dihindari, dan mencari teksnya
+      // begitu saja akan tersandung penjelasannya sendiri.
+      expect(sumber, isNot(contains('g.cut());')));
+      expect(sumber, isNot(contains('...g.cut()')));
+      expect(sumber, contains('0x1d, 0x56, 0x30'),
+          reason: 'Perintah potongnya harus tetap dikirim — printer '
+              'berpemotong otomatis butuh itu.');
+    });
+
+    test('umpannya tidak nol dan tidak berlebihan', () {
+      // Nol: baris terakhir masih di dalam printer saat kertasnya
+      // disobek, jadi yang menyobek memotong tepat di tengah barisnya.
+      // Berlebihan: kertas terbuang tiap transaksi.
+      expect(StrukTeks.umpanPenutup, greaterThanOrEqualTo(3));
+      expect(StrukTeks.umpanPenutup, lessThanOrEqualTo(4));
+    });
+
+    test('penutupnya pendek dan berakhir dengan perintah potong', () async {
+      final bita = StrukTeks.penutup(
+          Generator(PaperSize.mm58, await CapabilityProfile.load()));
+      expect(bita.length, lessThan(10),
+          reason: 'Penutup yang panjang berarti kertas terbuang.');
+      expect(bita.sublist(bita.length - 3), [0x1d, 0x56, 0x30]);
     });
   });
 

@@ -17,6 +17,7 @@ import '../utils/tutup_layar.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/responsive.dart';
 import '../widgets/required_label.dart';
+import '../utils/pesan_galat.dart';
 
 /// Menerbitkan pengumuman ke kotak masuk.
 ///
@@ -229,7 +230,7 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
         });
       }
     } catch (e) {
-      toast.show('Gagal mengirim: $e', isError: true);
+      toast.show('Gagal mengirim: ${pesanGalat(e)}', isError: true);
       if (mounted) setState(() => _saving = false);
     }
   }

@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import '../widgets/app_toast.dart';
 import 'gallery_saver.dart';
 import 'unduh_web.dart';
+import 'pesan_galat.dart';
 
 /// Satu meja: yang dibutuhkan untuk menggambar satu kartu QR.
 class TableQrCard {
@@ -129,7 +130,7 @@ Future<bool> saveTableQrToGallery(
     bytes = await renderTableQrPng(card);
   } catch (e) {
     if (!context.mounted) return false;
-    showAppToast(context, 'Gagal membuat QR: $e', isError: true);
+    showAppToast(context, 'Gagal membuat QR: ${pesanGalat(e)}', isError: true);
     return false;
   }
 
@@ -233,7 +234,7 @@ Future<int> saveTableQrBatchToGallery(
       );
     }
   } catch (e) {
-    toast.show('Gagal membuat QR: $e', isError: true);
+    toast.show('Gagal membuat QR: ${pesanGalat(e)}', isError: true);
     return saved;
   }
 
@@ -268,7 +269,7 @@ Future<void> printTableQrs(
     );
   } catch (e) {
     if (!context.mounted) return;
-    showAppToast(context, 'Gagal mencetak QR: $e', isError: true);
+    showAppToast(context, 'Gagal mencetak QR: ${pesanGalat(e)}', isError: true);
   }
 }
 
@@ -292,7 +293,7 @@ Future<void> shareTableQrs(
     );
   } catch (e) {
     if (!context.mounted) return;
-    showAppToast(context, 'Gagal membagikan QR: $e', isError: true);
+    showAppToast(context, 'Gagal membagikan QR: ${pesanGalat(e)}', isError: true);
   }
 }
 

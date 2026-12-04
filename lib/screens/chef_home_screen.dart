@@ -20,6 +20,7 @@ import '../utils/logout_confirm.dart';
 import '../widgets/grouped_order_list.dart';
 import 'absensi_screen.dart';
 import '../widgets/app_toast.dart';
+import '../utils/pesan_galat.dart';
 
 /// Chef's entire app: a live, tabbed feed of incoming orders — from both
 /// Employee Kasir sales and customer self-orders — with full item detail.
@@ -200,7 +201,7 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
             }
             if (snapshot.hasError) {
               return Center(
-                child: Text('Gagal memuat pesanan.\n${snapshot.error}',
+                child: Text('Gagal memuat pesanan.\n${pesanGalat(snapshot.error)}',
                     textAlign: TextAlign.center),
               );
             }
@@ -302,7 +303,7 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menyimpan: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -483,7 +484,7 @@ class _TabSelesaiState extends State<_TabSelesai> {
                         child: Padding(
                           padding: const EdgeInsets.all(24),
                           child: Text(
-                              'Gagal memuat pesanan.\n${snapshot.error}',
+                              'Gagal memuat pesanan.\n${pesanGalat(snapshot.error)}',
                               textAlign: TextAlign.center),
                         ),
                       );

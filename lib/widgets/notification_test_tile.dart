@@ -9,6 +9,7 @@ import '../services/notification_service.dart';
 import '../services/push_service.dart';
 import 'hub_menu_tile.dart';
 import 'app_toast.dart';
+import '../utils/pesan_galat.dart';
 
 /// Menjalankan tes notifikasi dan menampilkan hasilnya.
 ///
@@ -40,7 +41,7 @@ Future<void> showNotificationTest(BuildContext context) async {
         'Coba buka Setelan HP > Aplikasi > KaataGo > Notifikasi dan pastikan '
         'izinnya menyala.';
   } catch (e) {
-    message = 'Notifikasi gagal dijalankan: $e';
+    message = 'Notifikasi gagal dijalankan: ${pesanGalat(e)}';
   }
 
   // Keadaan push dilaporkan berbarengan. Keduanya sama-sama "notifikasi"

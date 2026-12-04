@@ -16,6 +16,7 @@ import '../widgets/dialog_actions.dart';
 import '../widgets/responsive.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/count_badge.dart';
+import '../utils/pesan_galat.dart';
 
 /// Kotak masuk pengumuman KaataGo, untuk semua peran yang login.
 ///
@@ -72,7 +73,7 @@ class _InboxScreenState extends State<InboxScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = pesanGalat(e);
         _loading = false;
       });
     }
@@ -188,7 +189,7 @@ class _InboxScreenState extends State<InboxScreen> {
       await _repo.markManyRead(email, ids);
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menandai: $e', isError: true);
+      showAppToast(context, 'Gagal menandai: ${pesanGalat(e)}', isError: true);
       _load();
     }
   }
@@ -256,7 +257,7 @@ class _InboxScreenState extends State<InboxScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menghapus: $e', isError: true);
+      showAppToast(context, 'Gagal menghapus: ${pesanGalat(e)}', isError: true);
     }
   }
 

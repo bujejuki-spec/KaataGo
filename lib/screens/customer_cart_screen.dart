@@ -138,7 +138,7 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _memeriksaVoucher = false);
-      AppToast.show(context, 'Gagal memuat voucher: $e', isError: true);
+      AppToast.show(context, 'Gagal memuat voucher: ${pesanGalat(e)}', isError: true);
       return;
     }
     if (!mounted) return;

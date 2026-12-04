@@ -26,6 +26,7 @@ import '../widgets/responsive.dart';
 import 'payment_qris_screen.dart';
 import 'payment_transfer_screen.dart';
 import '../utils/lebar_web.dart';
+import '../utils/pesan_galat.dart';
 
 /// Antrean pesanan yang dipesan sendiri dari HP pelanggan, dipilih bayar
 /// tunai, dan menunggu dilunasi di meja kasir.
@@ -234,7 +235,7 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
       await _bukaStruk(order.id);
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menyimpan pembayaran: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan pembayaran: ${pesanGalat(e)}', isError: true);
     } finally {
       if (mounted) setState(() => _settling = null);
     }
@@ -306,7 +307,7 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text('Gagal memuat: ${snapshot.error}',
+                child: Text('Gagal memuat: ${pesanGalat(snapshot.error)}',
                     textAlign: TextAlign.center),
               ),
             );

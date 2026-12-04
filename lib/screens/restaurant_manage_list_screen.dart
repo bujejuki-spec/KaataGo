@@ -9,6 +9,7 @@ import '../widgets/resto_logo_avatar.dart';
 import 'restaurant_create_screen.dart';
 import '../widgets/dialog_actions.dart';
 import '../widgets/responsive.dart';
+import '../utils/pesan_galat.dart';
 
 /// Super Admin's "List Resto" — every registered restaurant, tap one to
 /// edit its name/address/category, and a switch to activate/deactivate
@@ -111,7 +112,7 @@ class _RestaurantManageListScreenState
       _load();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menghapus: $e', isError: true);
+      showAppToast(context, 'Gagal menghapus: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -128,7 +129,7 @@ class _RestaurantManageListScreenState
       _load();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal mengembalikan: $e', isError: true);
+      showAppToast(context, 'Gagal mengembalikan: ${pesanGalat(e)}', isError: true);
     }
   }
 

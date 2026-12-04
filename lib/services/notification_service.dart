@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import '../utils/pesan_galat.dart';
 
 /// Notifikasi KaataGo: banner di layar HP lengkap dengan nada dering
 /// sendiri, seperti pesan masuk yang lain.
@@ -173,7 +174,7 @@ class NotificationService {
         // ikut menjatuhkan notifikasinya. Lebih baik berbunyi dengan nada
         // bawaan daripada tidak muncul sama sekali.
         debugPrint('[Notif] channel ${c.id} gagal dengan nada khusus: $e');
-        initError = '$e';
+        initError = pesanGalat(e);
         _customSoundWorks = false;
         await android?.createNotificationChannel(
           AndroidNotificationChannel(
@@ -489,7 +490,7 @@ class NotificationService {
       // sedang berjalan — pesanannya sendiri sudah tersimpan. Tapi
       // penyebabnya disimpan, supaya layar Tes Notifikasi bisa
       // menyebutkannya alih-alih membiarkan orang menebak.
-      lastError = '$e';
+      lastError = pesanGalat(e);
       debugPrint('[Notif] gagal menampilkan: $e');
     }
   }
@@ -507,14 +508,14 @@ class NotificationService {
     try {
       await init();
     } catch (e) {
-      return 'Sistem notifikasi gagal disiapkan: $e';
+      return 'Sistem notifikasi gagal disiapkan: ${pesanGalat(e)}';
     }
 
     bool granted;
     try {
       granted = await requestPermission();
     } catch (e) {
-      return 'Gagal meminta izin notifikasi: $e';
+      return 'Gagal meminta izin notifikasi: ${pesanGalat(e)}';
     }
 
     if (!granted) {

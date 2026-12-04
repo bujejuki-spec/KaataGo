@@ -9,6 +9,7 @@ import '../providers/auth_provider.dart';
 import '../theme.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/responsive.dart';
+import '../utils/pesan_galat.dart';
 
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -73,7 +74,7 @@ class _MyVouchersScreenState extends State<MyVouchersScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _galat = '$e';
+        _galat = pesanGalat(e);
         _memuat = false;
       });
     }
@@ -101,7 +102,7 @@ class _MyVouchersScreenState extends State<MyVouchersScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      AppToast.show(context, 'Gagal menebus: $e', isError: true);
+      AppToast.show(context, 'Gagal menebus: ${pesanGalat(e)}', isError: true);
     } finally {
       if (mounted) setState(() => _menebus = false);
     }

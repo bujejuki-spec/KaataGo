@@ -16,6 +16,7 @@ import '../widgets/dialog_actions.dart';
 import '../widgets/promo_period_fields.dart';
 import '../widgets/required_label.dart';
 import '../widgets/responsive.dart';
+import '../utils/pesan_galat.dart';
 
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -96,7 +97,7 @@ class _BillingDiscountScreenState extends State<BillingDiscountScreen>
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _galat = '$e';
+        _galat = pesanGalat(e);
         _memuat = false;
       });
     }
@@ -140,7 +141,7 @@ class _BillingDiscountScreenState extends State<BillingDiscountScreen>
       _muat();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menghapus: $e', isError: true);
+      showAppToast(context, 'Gagal menghapus: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -399,7 +400,7 @@ class _FormDiskonState extends State<_FormDiskon> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _menyimpan = false);
-      showAppToast(context, 'Gagal menyimpan: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
     }
   }
 

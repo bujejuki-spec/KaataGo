@@ -15,6 +15,7 @@ import '../widgets/edit_action_bar.dart';
 import '../utils/field_rules.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
+import '../utils/pesan_galat.dart';
 
 /// Payment settings (QRIS + bank transfer info) — Finance only, since
 /// they're the only role allowed to change these. Admin gets
@@ -155,7 +156,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      showAppToast(context, 'Gagal menyimpan: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
     }
   }
 

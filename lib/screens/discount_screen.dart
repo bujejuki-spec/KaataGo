@@ -18,6 +18,7 @@ import '../widgets/dialog_actions.dart';
 import '../widgets/promo_period_fields.dart';
 import '../widgets/required_label.dart';
 import '../widgets/responsive.dart';
+import '../utils/pesan_galat.dart';
 
 /// Menu Diskon — kasir, admin, dan owner.
 ///
@@ -66,7 +67,7 @@ class _DiscountScreenState extends State<DiscountScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = pesanGalat(e);
         _loading = false;
       });
     }
@@ -116,7 +117,7 @@ class _DiscountScreenState extends State<DiscountScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menghapus: $e', isError: true);
+      showAppToast(context, 'Gagal menghapus: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -444,7 +445,7 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      showAppToast(context, 'Gagal menyimpan: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
     }
   }
 

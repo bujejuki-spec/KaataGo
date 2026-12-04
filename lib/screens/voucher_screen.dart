@@ -15,6 +15,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
 import '../widgets/responsive.dart';
 import '../widgets/dialog_actions.dart';
+import '../utils/pesan_galat.dart';
 
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -89,7 +90,7 @@ class _VoucherScreenState extends State<VoucherScreen>
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _galat = '$e';
+        _galat = pesanGalat(e);
         _memuat = false;
       });
     }
@@ -102,7 +103,7 @@ class _VoucherScreenState extends State<VoucherScreen>
       _muat();
     } catch (e) {
       if (!mounted) return;
-      AppToast.show(context, 'Gagal: $e', isError: true);
+      AppToast.show(context, 'Gagal: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -148,7 +149,7 @@ class _VoucherScreenState extends State<VoucherScreen>
   /// "Sudah ada 3 pelanggan yang menebus". Menggantinya dengan "gagal
   /// menghapus" membuang satu-satunya keterangan yang berguna.
   String _pesanGalat(Object e) {
-    final teks = '$e';
+    final teks = pesanGalat(e);
     final m = RegExp(r'message: ([^,}]+)').firstMatch(teks);
     return m?.group(1)?.trim() ?? teks;
   }
@@ -558,9 +559,9 @@ class _FormBatchState extends State<_FormBatch> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _menyimpan = false);
-      final pesan = '$e'.contains('vouchers_code_key')
+      final pesan = pesanGalat(e).contains('vouchers_code_key')
           ? 'Kode ini sudah dipakai voucher lain.'
-          : 'Gagal menerbitkan: $e';
+          : 'Gagal menerbitkan: ${pesanGalat(e)}';
       AppToast.show(context, pesan, isError: true);
     }
   }
@@ -982,7 +983,7 @@ class _PenebusScreenState extends State<_PenebusScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _memuat = false);
-      AppToast.show(context, 'Gagal memuat penebus: $e', isError: true);
+      AppToast.show(context, 'Gagal memuat penebus: ${pesanGalat(e)}', isError: true);
     }
   }
 

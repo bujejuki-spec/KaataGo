@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../utils/kontak_merchant.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/responsive.dart';
+import '../utils/pesan_galat.dart';
 
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -79,7 +80,7 @@ class _MarketReportScreenState extends State<MarketReportScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _memuat = false);
-      AppToast.show(context, 'Gagal memuat laporan: $e', isError: true);
+      AppToast.show(context, 'Gagal memuat laporan: ${pesanGalat(e)}', isError: true);
     }
   }
 

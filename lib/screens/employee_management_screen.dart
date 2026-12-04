@@ -18,6 +18,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/responsive.dart';
 import '../widgets/pemilih_merchant.dart';
 import '../widgets/required_label.dart';
+import '../utils/pesan_galat.dart';
 
 const _roleLabels = {
   'super_admin': 'KaataGo Admin',
@@ -647,7 +648,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
           'Satu email hanya boleh punya satu baris per merchant — '
           'buka karyawan yang sudah ada itu untuk mengubahnya.';
     }
-    return 'Gagal menyimpan: $e';
+    return 'Gagal menyimpan: ${pesanGalat(e)}';
   }
 
   Future<void> _save() async {

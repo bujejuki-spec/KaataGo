@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../providers/table_session_provider.dart';
 import 'app_toast.dart';
 import 'dialog_actions.dart';
+import '../utils/pesan_galat.dart';
 
 /// Tombol batalkan pesanan, untuk dipakai di mana pun pelanggan melihat
 /// pesanannya sendiri.
@@ -88,7 +89,7 @@ class _CancelOrderButtonState extends State<CancelOrderButton> {
       }
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal membatalkan: $e', isError: true);
+      showAppToast(context, 'Gagal membatalkan: ${pesanGalat(e)}', isError: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

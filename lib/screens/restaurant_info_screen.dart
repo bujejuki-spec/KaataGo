@@ -19,6 +19,7 @@ import '../widgets/logo_picker.dart';
 import '../utils/field_rules.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
+import '../utils/pesan_galat.dart';
 
 /// Lets the Admin update this restaurant's category and address —
 /// shown to customers at the top of their self-order screen once they
@@ -219,7 +220,7 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _locating = false);
-      toast.show('$e');
+      toast.show(pesanGalat(e));
     }
   }
 
@@ -430,7 +431,7 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      toast.show('Gagal menyimpan: $e', isError: true);
+      toast.show('Gagal menyimpan: ${pesanGalat(e)}', isError: true);
     }
   }
 

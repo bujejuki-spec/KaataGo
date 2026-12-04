@@ -14,6 +14,7 @@ import '../widgets/cancel_order_button.dart';
 import '../utils/id_time.dart';
 import 'customer_receipt_screen.dart';
 import 'product_review_form.dart';
+import '../utils/pesan_galat.dart';
 
 /// Cross-restaurant order history, in two flavours:
 ///
@@ -143,7 +144,7 @@ class _CustomerHistoryScreenState extends State<CustomerHistoryScreen> {
         }
         if (snapshot.hasError) {
           return Center(
-            child: Text('Gagal memuat riwayat.\n${snapshot.error}',
+            child: Text('Gagal memuat riwayat.\n${pesanGalat(snapshot.error)}',
                 textAlign: TextAlign.center),
           );
         }
@@ -163,7 +164,7 @@ class _CustomerHistoryScreenState extends State<CustomerHistoryScreen> {
         }
         if (snapshot.hasError) {
           return Center(
-            child: Text('Gagal memuat riwayat.\n${snapshot.error}',
+            child: Text('Gagal memuat riwayat.\n${pesanGalat(snapshot.error)}',
                 textAlign: TextAlign.center),
           );
         }

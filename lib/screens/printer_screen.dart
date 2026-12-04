@@ -7,6 +7,7 @@ import '../utils/akses_menu.dart';
 import '../utils/cetak_bluetooth.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/tombol_menu_cangkang.dart';
+import '../utils/pesan_galat.dart';
 
 /// Memilih printer struk Bluetooth.
 ///
@@ -106,7 +107,7 @@ class _PrinterScreenState extends State<PrinterScreen> {
       if (!mounted) return;
       setState(() {
         _memuat = false;
-        _galat = 'Gagal membaca daftar printer: $e';
+        _galat = 'Gagal membaca daftar printer: ${pesanGalat(e)}';
       });
     }
   }

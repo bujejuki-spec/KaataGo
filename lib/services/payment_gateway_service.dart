@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/pesan_galat.dart';
 
 /// Tagihan QRIS yang sudah terbit di penyedia pembayaran.
 class QrisCharge {
@@ -154,7 +155,7 @@ class PaymentGatewayService {
       if (data is Map && data['simulated'] == true) return null;
       return 'Simulasi ditolak: ${data is Map ? data['error'] ?? data : data}';
     } catch (e) {
-      return 'Simulasi gagal: $e';
+      return 'Simulasi gagal: ${pesanGalat(e)}';
     }
   }
 }

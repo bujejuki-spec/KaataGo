@@ -127,26 +127,65 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
                 // mengambang: keterangan yang ikut tergulir hilang
                 // bersama daftarnya, padahal ia yang menjelaskan kenapa
                 // daftarnya pendek.
-                  HubGroupTile(
+                  // Kasir / Input Pesanan, Pending Payment, dan Status
+                  // Pesanan berdiri sendiri, tidak di dalam grup —
+                  // sama seperti di beranda owner.
+                  //
+                  // Ketiganya yang dipakai sepanjang jam buka, dan
+                  // menaruhnya di balik satu ketukan tambahan berarti
+                  // kasir membuka grup yang sama ratusan kali sehari
+                  // untuk sampai ke layar yang sama.
+                  HubMenuTile(
                     icon: Icons.point_of_sale_outlined,
-                    title: 'Penjualan',
-                    subtitle: 'Input pesanan, pending payment, riwayat',
+                    title: 'Kasir / Input Pesanan',
+                    subtitle: 'Pilih produk, checkout, terima pembayaran',
                     color: const Color(0xFF10B981),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const PosHomeScreen()),
+                    ),
+                    destination: () => const PosHomeScreen(),
+                  ),
+                  BadgedHubTile(
+                    icon: Icons.pending_actions_outlined,
+                    title: 'Pending Payment',
+                    subtitle:
+                        'Pesanan dari HP customer yang bayar tunai di kasir',
+                    color: const Color(0xFFF59E0B),
                     loadCount: () => restoId == null
                         ? Future.value(0)
                         : OrderRepository().pendingCashPaymentCount(restoId),
+                    destination: () => const PendingPaymentScreen(),
+                  ),
+                  // Kasir ikut melihat Status Pesanan.
+                  //
+                  // Dialah yang menyatakan sebuah pesanan mulai
+                  // disiapkan, jadi dia juga yang paling sering ditanya
+                  // pelanggan sudah sampai mana. Menyuruhnya bertanya ke
+                  // orang lain untuk menjawab itu cuma menambah satu
+                  // orang di antara pertanyaan dan jawabannya.
+                  //
+                  // Berpenanda: pesanan yang sedang disiapkan tidak
+                  // bersuara lagi setelah notifikasinya lewat, dan yang
+                  // menunggunya duduk di meja, bukan di layar.
+                  BadgedHubTile(
+                    icon: Icons.room_service_outlined,
+                    title: 'Status Pesanan',
+                    subtitle: 'Yang sedang disiapkan dan yang sudah selesai',
+                    color: const Color(0xFF8B5CF6),
+                    // `restoId` sudah dipastikan tidak null di atas, tapi
+                    // promosinya tidak ikut masuk ke dalam closure ini —
+                    // jadi disebut lagi di sini.
+                    loadCount: () => restoId == null
+                        ? Future.value(0)
+                        : OrderRepository().countSedangDisiapkan(restoId),
+                    destination: () => const ChefHomeScreen(),
+                  ),
+                  HubGroupTile(
+                    icon: Icons.point_of_sale_outlined,
+                    title: 'Penjualan',
+                    subtitle: 'Layar pelanggan dan riwayat kasir',
+                    color: const Color(0xFF10B981),
                     tiles: () => [
-                      HubMenuTile(
-                        icon: Icons.point_of_sale_outlined,
-                        title: 'Kasir / Input Pesanan',
-                        subtitle: 'Pilih produk, checkout, terima pembayaran',
-                        color: const Color(0xFF10B981),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                              builder: (_) => const PosHomeScreen()),
-                        ),
-                        destination: () => const PosHomeScreen(),
-                      ),
                       HubMenuTile(
                         icon: Icons.tv_outlined,
                         title: 'Layar Pelanggan',
@@ -158,45 +197,6 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
                               builder: (_) => const CustomerDisplayScreen()),
                         ),
                         destination: () => const CustomerDisplayScreen(),
-                      ),
-                      BadgedHubTile(
-                        icon: Icons.pending_actions_outlined,
-                        title: 'Pending Payment',
-                        subtitle:
-                            'Pesanan dari HP customer yang bayar tunai di kasir',
-                        color: const Color(0xFFF59E0B),
-                        loadCount: () => restoId == null
-                            ? Future.value(0)
-                            : OrderRepository()
-                                .pendingCashPaymentCount(restoId),
-                        destination: () => const PendingPaymentScreen(),
-                      ),
-                      // Kasir ikut melihat Status Pesanan.
-                      //
-                      // Dialah yang menyatakan sebuah pesanan mulai
-                      // disiapkan, jadi dia juga yang paling sering
-                      // ditanya pelanggan sudah sampai mana. Menyuruhnya
-                      // bertanya ke orang lain untuk menjawab itu cuma
-                      // menambah satu orang di antara pertanyaan dan
-                      // jawabannya.
-                      // Berpenanda, sama seperti di beranda owner.
-                      //
-                      // Pesanan yang sedang disiapkan tidak bersuara lagi
-                      // setelah notifikasinya lewat. Yang menunggunya
-                      // duduk di meja, bukan di layar.
-                      BadgedHubTile(
-                        icon: Icons.room_service_outlined,
-                        title: 'Status Pesanan',
-                        subtitle:
-                            'Yang sedang disiapkan dan yang sudah selesai',
-                        color: const Color(0xFF8B5CF6),
-                        // `restoId` sudah dipastikan tidak null di atas,
-                        // tapi promosinya tidak ikut masuk ke dalam
-                        // closure ini — jadi disebut lagi di sini.
-                        loadCount: () => restoId == null
-                            ? Future.value(0)
-                            : OrderRepository().countSedangDisiapkan(restoId),
-                        destination: () => const ChefHomeScreen(),
                       ),
                       HubMenuTile(
                         icon: Icons.receipt_long_outlined,

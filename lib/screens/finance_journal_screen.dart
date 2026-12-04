@@ -22,6 +22,7 @@ import '../utils/absensi_export.dart' show serahkanBerkas, mimeXlsx;
 import '../utils/xlsx.dart';
 import '../widgets/responsive.dart';
 import '../widgets/tombol_ekspor.dart';
+import '../utils/pesan_galat.dart';
 
 const _referenceTypeLabels = {
   'order': 'Pesanan',
@@ -108,7 +109,7 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _loadError = '$e';
+        _loadError = pesanGalat(e);
         _loading = false;
       });
     }

@@ -15,6 +15,7 @@ import '../widgets/journal_detail_dialog.dart';
 import '../widgets/responsive.dart';
 import '../widgets/required_label.dart';
 import '../utils/lebar_web.dart';
+import '../utils/pesan_galat.dart';
 
 /// Mencatat dana payment gateway yang benar-benar cair ke rekening.
 ///
@@ -73,7 +74,7 @@ class _FinanceGatewaySettlementScreenState
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = pesanGalat(e);
         _loading = false;
       });
     }
@@ -344,7 +345,7 @@ class _AddSettlementDialogState extends State<_AddSettlementDialog> {
       toast.show('Pencairan tercatat.');
       navigator.pop(true);
     } catch (e) {
-      toast.show('Gagal menyimpan: $e', isError: true);
+      toast.show('Gagal menyimpan: ${pesanGalat(e)}', isError: true);
       if (mounted) setState(() => _saving = false);
     }
   }
