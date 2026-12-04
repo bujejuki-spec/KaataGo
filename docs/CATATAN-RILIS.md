@@ -37,6 +37,39 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.20.0
+
+- **Billing KaataGo berubah: Biaya Layanan Aplikasi per transaksi,
+  bukan langganan bulanan.** Tagihan bulananmu sekarang dihitung dari
+  berapa banyak kamu berjualan, bukan dari paket yang dipegang. Bulan
+  yang sepi berarti tagihan yang kecil; bulan tanpa penjualan sama
+  sekali berarti tidak ada tagihan. Tarifnya disetel KaataGo per
+  merchant — bisa rupiah tetap per transaksi atau persen dari subtotal
+- **Tarifnya muncul sebagai baris "Biaya Layanan Aplikasi"** di layar
+  bayar kasir, di keranjang pelanggan, di layar pelanggan, dan di
+  struknya. Barisnya baru ada setelah tarifnya disetel; sebelum itu
+  tidak ada yang berubah di mana pun
+- **Layar Tagihan menampilkan biaya yang sudah terkumpul bulan ini**,
+  berjalan, sebelum tagihannya terbit. Tagihannya sendiri terbit tiap
+  tanggal yang disepakati, untuk sebulan pemakaian sebelumnya, dengan
+  jatuh tempo sekian hari sesudahnya
+- **Paket tidak lagi dipilih dan diajukan dari aplikasi.** KaataGo yang
+  menyetelnya bersama tarifnya, jadi layar Pilih Paket dan pengajuan
+  berikut unggah buktinya sudah tidak ada. Paketmu sendiri tetap
+  menentukan menu mana yang terbuka, seperti sebelumnya
+- **Struk yang dicetak ke printer termal jauh lebih tajam.** Isinya
+  sekarang dikirim sebagai teks, dicetak langsung oleh printernya,
+  bukan sebagai gambar yang diperkecil lalu dipaksa jadi hitam-putih.
+  Logo resto dan logo KaataGo tetap tercetak sebagai gambar. Satu
+  akibat yang perlu diketahui: keterangan yang dulu tercetak samar atau
+  tidak tercetak sama sekali — "Metode", "Dibayar", "Kasir" — sekarang
+  terbaca jelas
+- **Menu kasir tidak lagi disembunyikan sampai shift dibuka.** Kasir,
+  Pending Payment, Status Pesanan, Riwayat, dan Printer selalu ada di
+  sidebar. Shift Kasir sendiri tidak berubah; yang dibuang cuma
+  penguncian menunya
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.19.1
 
 - **Nama orang yang sedang masuk muncul lagi di layar Waiters.** Lima
