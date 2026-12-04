@@ -38,22 +38,43 @@ class ProductProvider extends ChangeNotifier {
         _products = [];
       } else {
         _products = await _firestoreRepo.getAllOnce(restoId!);
+        // Fotonya diambil di sini juga, bukan cuma di jalur bawah.
+        //
+        // Dulu jalur ini langsung `return` — dan jalur ini adalah MENU
+        // PELANGGAN, karena stiker QR di meja membuka aplikasi web.
+        // Jadi satu-satunya orang yang benar-benar melihat menunya
+        // justru satu-satunya yang tidak pernah mengambil fotonya.
+        //
+        // Dulu tidak terlihat karena pelanggan menggambarnya dari
+        // `photo_url` di baris produk. Begitu foto pindah ke
+        // product_photos, form produk mengosongkan photo_url dan
+        // photo_base64 — benar, supaya salinan keduanya tidak ikut
+        // terkirim tiap baris berubah — dan ketiga sumber di FotoMenu
+        // kosong serentak. Merchant mengganti foto, melihatnya baik-baik
+        // saja di aplikasinya sendiri, lalu pelanggannya melihat kotak
+        // kosong.
+        await _muatFoto();
       }
       notifyListeners();
       return;
     }
     _products = await _repo.getAll(restoId);
-    // Fotonya diambil terpisah dari barisnya — sekali per merchant,
-    // lalu diingat. Lihat FotoMenuRepository untuk alasannya.
-    if (restoId != null) {
-      try {
-        await FotoMenuRepository().muat(restoId!);
-      } catch (_) {
-        // Menu tanpa gambar masih bisa dipesan; menu yang gagal dimuat
-        // seluruhnya tidak.
-      }
-    }
+    await _muatFoto();
     notifyListeners();
+  }
+
+  /// Foto menu, diambil terpisah dari baris produknya.
+  ///
+  /// Sekali per merchant lalu diingat — lihat FotoMenuRepository untuk
+  /// alasannya.
+  Future<void> _muatFoto() async {
+    if (restoId == null) return;
+    try {
+      await FotoMenuRepository().muat(restoId!);
+    } catch (_) {
+      // Menu tanpa gambar masih bisa dipesan; menu yang gagal dimuat
+      // seluruhnya tidak.
+    }
   }
 
   /// Points this provider at a restaurant and brings the local catalog in

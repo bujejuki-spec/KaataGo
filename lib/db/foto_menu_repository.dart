@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -159,7 +161,20 @@ class FotoMenuRepository {
 /// berarti satu unduhan tambahan, sementara galat yang naik berarti
 /// menu tanpa gambar.
 class _Simpanan {
+  /// Di web tidak ada sqflite sama sekali.
+  ///
+  /// Tiap panggilan di bawah akan gagal dan ditelan diam-diam — benar,
+  /// tapi berarti 30 pembukaan basis data yang pasti gagal tiap kali
+  /// menu dimuat. Dihentikan di sini saja: yang tidak mungkin berhasil
+  /// tidak perlu dicoba.
+  ///
+  /// Akibatnya di web fotonya diambil ulang tiap sesi — tidak ada
+  /// tempat menyimpannya di antara dua kali buka halaman. `_sudahMuat`
+  /// masih menjaga agar sekali per sesi, bukan sekali per layar.
+  static bool get _mati => kIsWeb;
+
   static Future<Map<String, ({String updatedAt, String base64})>> semua() async {
+    if (_mati) return {};
     try {
       final db = await DatabaseHelper.instance.database;
       final rows = await db.query('foto_menu');
@@ -176,6 +191,7 @@ class _Simpanan {
   }
 
   static Future<void> tulis(String id, String updatedAt, String base64) async {
+    if (_mati) return;
     try {
       final db = await DatabaseHelper.instance.database;
       await db.insert(
@@ -187,6 +203,7 @@ class _Simpanan {
   }
 
   static Future<void> hapus(String id) async {
+    if (_mati) return;
     try {
       final db = await DatabaseHelper.instance.database;
       await db.delete('foto_menu', where: 'product_id = ?', whereArgs: [id]);
