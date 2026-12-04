@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/receipt_data.dart';
 import 'cetak_bluetooth.dart';
+import 'struk_teks.dart';
 import 'tax_calculator.dart';
 import 'gallery_saver.dart';
 import '../widgets/app_toast.dart';
@@ -209,8 +210,12 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data,
         children: [
           pw.Center(
             child: pw.Container(
-              width: 46,
-              height: 46,
+              // Seukuran logo di struk termal: StrukTeks.logoMm (25 mm)
+              // dalam poin PDF, 72 poin per inci. Dua jalur cetak yang
+              // memberi ukuran logo berbeda membuat merchant yang
+              // membandingkan keduanya menyangka salah satunya rusak.
+              width: StrukTeks.logoMm * 72 / 25.4,
+              height: StrukTeks.logoMm * 72 / 25.4,
               decoration: pw.BoxDecoration(
                 shape: pw.BoxShape.circle,
                 border: pw.Border.all(color: PdfColors.grey400),

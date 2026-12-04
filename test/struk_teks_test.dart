@@ -257,6 +257,42 @@ void main() {
       }
     });
   });
+
+  group('logo resto cukup besar untuk dilihat', () {
+    final sumber = File('lib/utils/struk_teks.dart').readAsStringSync();
+
+    // Dulu sepertiga lebar kertas. Di kertas 58 mm itu 16 mm — setinggi
+    // dua baris teks, dan di struk yang sudah tercetak logonya lebih
+    // mirip noda daripada lambang.
+    test('ukurannya disebut dalam milimeter, bukan pecahan lebar kertas', () {
+      expect(StrukTeks.logoMm, inInclusiveRange(20, 30),
+          reason: 'Logonya diminta berdiameter 2–3 cm.');
+      expect(sumber, isNot(contains('(titik(lebarMm) / 3).round()')),
+          reason: 'Masih memakai pecahan lebar kertas — logonya akan '
+              'berubah ukuran sendiri saat merchant ganti printer.');
+      expect(sumber, contains('(logoMm * 8).clamp(8, titik(lebarMm))'),
+          reason: '8 titik per milimeter, dan tidak boleh melebihi lebar '
+              'cetaknya: raster yang lebih lebar tidak dilipat printer, '
+              'sisi kanannya dibuang.');
+    });
+
+    test('masih masuk di kertas tersempit', () {
+      // 58 mm: 384 titik cetak. Logo yang melebihinya tercetak terpotong
+      // tanpa satu pun galat.
+      expect(StrukTeks.logoMm * 8, lessThanOrEqualTo(StrukTeks.titik(58)));
+    });
+
+    test('jalur PDF memberi ukuran yang sama', () {
+      // Dua jalur cetak dengan ukuran logo berbeda membuat merchant yang
+      // membandingkan keduanya menyangka salah satunya rusak.
+      final pdf = File('lib/utils/receipt_image.dart').readAsStringSync();
+      expect(pdf, contains('StrukTeks.logoMm * 72 / 25.4'));
+      expect('StrukTeks.logoMm * 72 / 25.4'.allMatches(pdf).length, 2,
+          reason: 'Lebar dan tingginya harus dua-duanya.');
+      expect(pdf, isNot(contains('width: 46,')),
+          reason: 'Angka 46 poin yang lama masih tertinggal.');
+    });
+  });
 }
 
 extension on ReceiptData {

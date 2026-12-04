@@ -331,7 +331,19 @@ class StrukTeks {
 
   // ── Dua gambar yang tetap gambar ───────────────────────────────────
 
-  /// Logo resto, sepertiga lebar kertas dan di tengah.
+  /// Sisi logo resto di kertas, dalam milimeter.
+  ///
+  /// Dulu sepertiga lebar kertas, yang di kertas 58 mm jatuh jadi 16 mm —
+  /// seukuran dua baris teks, dan di struk yang sudah tercetak logonya
+  /// lebih mirip noda daripada lambang.
+  ///
+  /// Disebut dalam milimeter, bukan sebagai pecahan lebar kertas, supaya
+  /// logonya sebesar itu juga di kertas 80 mm. Pecahan lebar membuat satu
+  /// merchant yang ganti printer melihat logonya ikut berubah ukuran
+  /// tanpa dia mengubah apa pun.
+  static const logoMm = 25;
+
+  /// Logo resto, [logoMm] milimeter dan di tengah.
   ///
   /// Dikembalikan null kalau restonya tidak punya logo atau logonya
   /// tidak terbaca — struk tanpa logo masih struk yang sah, sementara
@@ -340,8 +352,11 @@ class StrukTeks {
     final b64 = data.restoLogoBase64;
     if (b64 == null || b64.isEmpty) return null;
     try {
-      return _siapCetak(img.decodeImage(base64Decode(b64)),
-          (titik(lebarMm) / 3).round());
+      // 8 titik per milimeter, dan tidak boleh melebihi lebar cetaknya:
+      // raster yang lebih lebar dari kertasnya tidak dilipat printer,
+      // sisi kanannya dibuang.
+      final lebar = (logoMm * 8).clamp(8, titik(lebarMm));
+      return _siapCetak(img.decodeImage(base64Decode(b64)), lebar);
     } catch (_) {
       return null;
     }
