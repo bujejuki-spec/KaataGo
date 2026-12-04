@@ -6,107 +6,133 @@
 --
 -- Dijalankan di SQL Editor proyek BARU.
 --
--- ── Kenapa ini perlu, padahal datanya sudah dipindahkan ──────────────
+-- ── Kenapa hasilnya baris, bukan `raise notice` ─────────────────────
 --
--- Acuan yang tertinggal TIDAK gagal selama proyek lama masih hidup. Ia
--- berhasil — menulis ke database yang tidak dibaca siapa pun, atau
--- memanggil edge function yang berdiri di proyek sebelah. Tidak ada
--- galat, tidak ada yang curiga, dan baru ketahuan pada hari proyek lama
--- dimatikan.
+-- Versi pertama berkas ini memakai `raise notice`, dan di SQL Editor
+-- Supabase hasilnya TIDAK TERLIHAT SAMA SEKALI: editor itu cuma
+-- menampilkan tabel hasil, tidak punya tab pesan seperti psql atau
+-- pgAdmin. Yang menjalankannya melihat "Success. No rows returned" dan
+-- menyimpulkan tidak ada temuan — padahal seluruh laporannya memang
+-- dibuang ke tempat yang tidak bisa dia buka.
 --
--- Empat tempat diperiksa, karena pemindahan data hanya menyentuh yang
--- pertama:
+-- Laporan yang tidak terbaca lebih buruk daripada tidak ada laporan,
+-- karena ia terlihat seperti kabar baik.
 --
---   1. isi kolom teks  — URL yang tersimpan sebagai data
---   2. badan fungsi    — URL yang ditulis di dalam plpgsql/sql
---   3. jadwal pg_cron  — perintah terjadwal yang memanggil edge function
---   4. webhook         — pemicu HTTP bawaan Supabase
+-- ── Kenapa fungsi sementara ─────────────────────────────────────────
+--
+-- Pemeriksaan per kolom butuh `execute` dinamis, dan `execute` butuh
+-- plpgsql. Dibuat di `pg_temp`, jadi ia hilang sendiri saat sesinya
+-- ditutup dan tidak meninggalkan apa pun di database.
+--
+-- ── Empat tempat, karena pemindahan data hanya menyentuh yang pertama
+--
+--   data    — URL yang tersimpan sebagai isi kolom
+--   fungsi  — URL yang ditulis di dalam badan fungsi
+--   jadwal  — perintah pg_cron yang memanggil edge function
+--   pemicu  — definisi trigger, termasuk webhook bawaan Supabase
 
-do $$
+create or replace function pg_temp.periksa_ref_lama()
+returns table(bagian text, objek text, jumlah bigint)
+language plpgsql
+as $fn$
 declare
-  v_lama text := 'xizpwtycczigjhzxegen';
-  r record;
-  n bigint;
-  total bigint := 0;
+  v_lama  text   := 'xizpwtycczigjhzxegen';
+  v_pola  text   := '%xizpwtycczigjhzxegen%';
+  r       record;
+  n       bigint;
+  ketemu  boolean := false;
 begin
-  raise notice '';
-  raise notice '── 1. Isi kolom teks ──────────────────────────────────';
+  -- 1. Isi kolom teks.
+  --
+  -- Hanya tabel nyata: memilih dari view bisa mahal, dan view yang
+  -- berisi URL lama pasti mengambilnya dari tabel yang sudah diperiksa
+  -- di sini juga.
   for r in
-    select table_name, column_name
-      from information_schema.columns
-     where table_schema = 'public'
-       and data_type in ('text', 'character varying')
-     order by table_name, column_name
+    select c.table_name, c.column_name
+      from information_schema.columns c
+      join information_schema.tables t
+        on t.table_schema = c.table_schema
+       and t.table_name   = c.table_name
+     where c.table_schema = 'public'
+       and t.table_type   = 'BASE TABLE'
+       and c.data_type in ('text', 'character varying')
+     order by c.table_name, c.column_name
   loop
     execute format('select count(*) from public.%I where %I like %L',
-                   r.table_name, r.column_name, '%' || v_lama || '%')
+                   r.table_name, r.column_name, v_pola)
        into n;
     if n > 0 then
-      raise notice '  ✗ %.% → % baris', r.table_name, r.column_name, n;
-      total := total + n;
+      bagian := 'data';
+      objek  := r.table_name || '.' || r.column_name;
+      jumlah := n;
+      ketemu := true;
+      return next;
     end if;
   end loop;
 
-  raise notice '';
-  raise notice '── 2. Badan fungsi ────────────────────────────────────';
+  -- 2. Badan fungsi.
   for r in
-    select p.proname, n.nspname
+    select ns.nspname, p.proname
       from pg_proc p
-      join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname in ('public', 'extensions')
-       and p.prosrc like '%' || v_lama || '%'
-     order by n.nspname, p.proname
+      join pg_namespace ns on ns.oid = p.pronamespace
+     where ns.nspname in ('public', 'extensions')
+       and p.prosrc like v_pola
+     order by ns.nspname, p.proname
   loop
-    raise notice '  ✗ %.%()', r.nspname, r.proname;
-    total := total + 1;
+    bagian := 'fungsi';
+    objek  := r.nspname || '.' || r.proname || '()';
+    jumlah := 1;
+    ketemu := true;
+    return next;
   end loop;
 
-  raise notice '';
-  raise notice '── 3. Jadwal pg_cron ──────────────────────────────────';
+  -- 3. Jadwal pg_cron.
+  --
   -- Dibungkus: pg_cron belum tentu terpasang, dan ketiadaannya bukan
-  -- temuan — cuma berarti tidak ada jadwal untuk diperiksa.
+  -- temuan — cuma berarti tidak ada jadwal untuk diperiksa. Ditulis
+  -- sebagai `execute` supaya skema `cron` yang tidak ada tidak
+  -- menggagalkan fungsinya saat dibuat.
   begin
-    for r in
-      execute format(
-        'select jobname, command from cron.job where command like %L',
-        '%' || v_lama || '%')
+    for r in execute
+      format('select jobname from cron.job where command like %L', v_pola)
     loop
-      raise notice '  ✗ jadwal "%"', r.jobname;
-      total := total + 1;
+      bagian := 'jadwal';
+      objek  := r.jobname;
+      jumlah := 1;
+      ketemu := true;
+      return next;
     end loop;
-  exception when undefined_table or invalid_schema_name then
-    raise notice '  (pg_cron tidak terpasang — dilewati)';
+  exception when others then
+    null;
   end;
 
-  raise notice '';
-  raise notice '── 4. Webhook bawaan ──────────────────────────────────';
-  begin
-    for r in
-      execute format(
-        'select hook_table_id::text as t, request_id::text as q '
-        'from supabase_functions.hooks limit 0')
-    loop
-      null;
-    end loop;
-    -- Konfigurasinya ada di definisi pemicunya, bukan di tabel hooks.
-    for r in
-      select tgname, pg_get_triggerdef(oid) as def
-        from pg_trigger
-       where not tgisinternal
-         and pg_get_triggerdef(oid) like '%' || v_lama || '%'
-    loop
-      raise notice '  ✗ pemicu "%"', r.tgname;
-      total := total + 1;
-    end loop;
-  exception when undefined_table or invalid_schema_name then
-    raise notice '  (supabase_functions tidak ada — dilewati)';
-  end;
+  -- 4. Definisi pemicu, termasuk webhook bawaan Supabase.
+  for r in
+    select tgname
+      from pg_trigger
+     where not tgisinternal
+       and pg_get_triggerdef(oid) like v_pola
+     order by tgname
+  loop
+    bagian := 'pemicu';
+    objek  := r.tgname;
+    jumlah := 1;
+    ketemu := true;
+    return next;
+  end loop;
 
-  raise notice '';
-  if total = 0 then
-    raise notice '✓ BERSIH — tidak ada yang menunjuk proyek lama.';
-  else
-    raise notice '✗ % temuan. Jalankan supabase/pindah_ref_proyek.sql.', total;
+  -- Baris penutup, supaya hasil kosong tidak ambigu.
+  --
+  -- "0 rows" bisa berarti bersih, bisa berarti skripnya tidak berjalan.
+  -- Keduanya terlihat sama persis, dan yang satu kabar baik sementara
+  -- yang lain tidak memberi tahu apa-apa.
+  if not ketemu then
+    bagian := 'BERSIH';
+    objek  := 'tidak ada yang menunjuk ' || v_lama;
+    jumlah := 0;
+    return next;
   end if;
-  raise notice '';
-end $$;
+end;
+$fn$;
+
+select * from pg_temp.periksa_ref_lama();
