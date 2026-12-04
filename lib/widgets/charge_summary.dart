@@ -6,9 +6,9 @@ import 'package:intl/intl.dart';
 import '../utils/tax_calculator.dart';
 
 /// Rincian tagihan di atas tombol bayar: harga barang, service, PPN,
-/// lalu totalnya.
+/// Biaya Layanan Aplikasi, lalu totalnya.
 ///
-/// Ketiganya dipisah, SAMA PERSIS dengan rincian di struk.
+/// Semuanya dipisah, SAMA PERSIS dengan rincian di struk.
 ///
 /// Dulu service dan PPN atas service dilipat jadi satu baris, dan PPN
 /// barangnya tidak disebut sama sekali — hanya diakui lewat catatan
@@ -36,15 +36,16 @@ class ChargeSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Diambil dari TaxBreakdown, yang menjamin base + service + ppn =
-    // total. Diturunkan dari selisih (seperti sebelumnya), barisnya
+    // Diambil dari TaxBreakdown, yang menjamin
+    // base + service + ppn + appFee = total. Diturunkan dari selisih (seperti sebelumnya), barisnya
     // ikut menyerap diskon dan tercetak sebagai service negatif.
     final showService = serviceApplies && charges.service > 0;
     final showPpn = charges.ppn > 0;
+    final showAppFee = charges.appFee > 0;
 
     return Column(
       children: [
-        if (showService || showPpn) ...[
+        if (showService || showPpn || showAppFee) ...[
           _row(context, 'Subtotal', currency.format(charges.base),
               muted: true),
           if (showService) ...[
@@ -62,6 +63,20 @@ class ChargeSummary extends StatelessWidget {
               context,
               'PPN ${formatPercent(ppnPercent)}',
               currency.format(charges.ppn),
+              muted: true,
+            ),
+          ],
+          if (showAppFee) ...[
+            const SizedBox(height: 4),
+            // Tanpa persen di labelnya, walau tarifnya bisa berupa
+            // persen. Angkanya sama untuk Dine In dan Take Away, dan
+            // persen yang ditempel di sini akan dibaca pelanggan sebagai
+            // pungutan ketiga di atas PPN dan service — yang lebih sulit
+            // dijelaskan kasir daripada satu baris bernilai jelas.
+            _row(
+              context,
+              TarifLayananAplikasi.label,
+              currency.format(charges.appFee),
               muted: true,
             ),
           ],

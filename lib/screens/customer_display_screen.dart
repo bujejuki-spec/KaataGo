@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 import '../db/customer_display_repository.dart';
 import '../db/metode_bayar_repository.dart';
 import '../widgets/gambar_tersimpan.dart';
-import '../utils/tax_calculator.dart' show formatPercent;
+import '../utils/tax_calculator.dart' show formatPercent, TarifLayananAplikasi;
 import '../db/restaurant_repository.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
@@ -269,6 +269,8 @@ class _RincianBiaya extends StatelessWidget {
         ),
       if (rincian.ppn > 0)
         ('PPN ${formatPercent(rincian.ppnPercent)}', rincian.ppn, false),
+      if (rincian.appFee > 0)
+        (TarifLayananAplikasi.label, rincian.appFee, false),
       if (rincian.discount > 0)
         (
           rincian.discountName?.isNotEmpty == true

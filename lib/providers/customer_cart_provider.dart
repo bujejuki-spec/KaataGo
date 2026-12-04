@@ -62,7 +62,26 @@ class CustomerCartProvider extends ChangeNotifier {
         ppnPercent: ppnPercent,
         servicePercent: servicePercent,
         serviceApplies: orderType == OrderType.dineIn,
+        tarifLayanan: tarifLayanan,
       );
+
+  /// Tarif Biaya Layanan Aplikasi merchant ini.
+  ///
+  /// Dimuat dari server lewat `tarif_layanan_aplikasi()`, bukan disetel
+  /// aplikasi: yang menagihkannya KaataGo, dan angkanya tidak boleh
+  /// bergantung pada apa yang mau dikirim perangkat merchant.
+  TarifLayananAplikasi tarifLayanan = TarifLayananAplikasi.mati;
+
+  void setTarifLayanan(TarifLayananAplikasi value) {
+    if (tarifLayanan.mode == value.mode &&
+        tarifLayanan.tetap == value.tetap &&
+        tarifLayanan.persen == value.persen) {
+      return;
+    }
+    tarifLayanan = value;
+    notifyListeners();
+  }
+
 
   int get itemCount => _items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -307,6 +326,7 @@ class CustomerCartProvider extends ChangeNotifier {
       baseAmount: tax.base,
       serviceAmount: tax.service,
       ppnAmount: tax.ppn,
+      appFeeAmount: tax.appFee,
       discountAmount: applied?.amount ?? 0,
       discountId: applied?.discount.id,
       discountName: applied?.discount.name,

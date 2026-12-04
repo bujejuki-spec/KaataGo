@@ -39,6 +39,15 @@ class RincianBiaya {
   final int subtotal;
   final int service;
   final int ppn;
+
+  /// Biaya Layanan Aplikasi — bagian KaataGo, ditampung merchant.
+  ///
+  /// Ikut ditampilkan di layar pelanggan karena pelangganlah yang
+  /// membayarnya. Ada di total tapi tidak ada di rincian, ia jadi
+  /// selisih yang tidak bisa dijelaskan siapa pun yang berdiri di
+  /// depan layar itu.
+  final int appFee;
+
   final int discount;
   final String? discountName;
 
@@ -55,6 +64,7 @@ class RincianBiaya {
     this.subtotal = 0,
     this.service = 0,
     this.ppn = 0,
+    this.appFee = 0,
     this.discount = 0,
     this.discountName,
     this.ppnPercent = 0,
@@ -64,7 +74,8 @@ class RincianBiaya {
   /// Tidak ada yang perlu dirinci: totalnya memang persis jumlah
   /// barisnya. Daftar rincian berisi satu baris yang mengulang angka di
   /// atasnya cuma menambah yang harus dibaca.
-  bool get kosong => service == 0 && ppn == 0 && discount == 0;
+  bool get kosong =>
+      service == 0 && ppn == 0 && appFee == 0 && discount == 0;
 
   /// Yang perlu diuraikan baris per baris — PPN termasuk.
   ///
@@ -74,12 +85,14 @@ class RincianBiaya {
   /// kena service dan tanpa diskon — sama sekali tidak menampilkan
   /// rincian, dan totalnya terbaca lebih besar daripada jumlah
   /// barisnya tanpa penjelasan apa pun.
-  bool get adaBaris => service > 0 || ppn > 0 || discount > 0;
+  bool get adaBaris =>
+      service > 0 || ppn > 0 || appFee > 0 || discount > 0;
 
   Map<String, dynamic> toMap() => {
         'subtotal': subtotal,
         'service': service,
         'ppn': ppn,
+        'app_fee': appFee,
         'discount': discount,
         'discount_name': discountName,
         'ppn_percent': ppnPercent,
@@ -90,6 +103,7 @@ class RincianBiaya {
         subtotal: (map['subtotal'] as num?)?.toInt() ?? 0,
         service: (map['service'] as num?)?.toInt() ?? 0,
         ppn: (map['ppn'] as num?)?.toInt() ?? 0,
+        appFee: (map['app_fee'] as num?)?.toInt() ?? 0,
         discount: (map['discount'] as num?)?.toInt() ?? 0,
         discountName: map['discount_name'] as String?,
         ppnPercent: (map['ppn_percent'] as num?)?.toDouble() ?? 0,

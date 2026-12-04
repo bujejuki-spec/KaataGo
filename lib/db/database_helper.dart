@@ -44,7 +44,7 @@ class DatabaseHelper {
   Future<Database> _openAt(String path) {
     return openDatabase(
       path,
-      version: 17,
+      version: 18,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE products (
@@ -85,6 +85,7 @@ class DatabaseHelper {
             baseAmount INTEGER,
             serviceAmount INTEGER,
             ppnAmount INTEGER,
+            appFeeAmount INTEGER,
             orderNo INTEGER
           )
         ''');
@@ -231,6 +232,15 @@ class DatabaseHelper {
             base64 TEXT NOT NULL
           )
           ''');
+        }
+        if (oldVersion < 18) {
+          // Biaya Layanan Aplikasi, bagian KaataGo yang ditampung
+          // merchant. Disimpan lokal juga karena struk yang dicetak
+          // langsung sesudah pembayaran dibangun dari baris ini —
+          // dibaca ulang dari server, struk pertama akan kehilangan
+          // barisnya tepat saat jaringannya sedang lambat.
+          await db.execute(
+              'ALTER TABLE transactions ADD COLUMN appFeeAmount INTEGER');
         }
       },
     );

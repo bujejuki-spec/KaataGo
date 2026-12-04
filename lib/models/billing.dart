@@ -1,3 +1,5 @@
+import '../utils/tax_calculator.dart';
+
 /// Penyewa platform — KaataGo membukukan dirinya sendiri lewat mesin
 /// pembukuan yang sama persis dengan resto.
 ///
@@ -87,6 +89,23 @@ class RestoBilling {
 
   bool get tagihLewatTransfer => paymentMethod == 'transfer';
 
+  /// Tarif Biaya Layanan Aplikasi merchant ini.
+  ///
+  /// Inilah dasar tagihan sekarang. [monthlyPrice] ditinggalkan: billing
+  /// tidak lagi berupa langganan bulanan, tapi jumlah biaya layanan dari
+  /// pesanan-pesanan yang LUNAS selama satu periode. Merchant yang
+  /// sebulan tidak berjualan tidak ditagih apa pun.
+  final TarifLayananAplikasi tarifLayanan;
+
+  /// Berapa hari sesudah tagihan DITERBITKAN sampai jatuh temponya.
+  ///
+  /// [billingDay] sekarang berarti tanggal tagihan diterbitkan, bukan
+  /// tanggal jatuh tempo. Harus begitu: periode yang ditagih sudah
+  /// tutup saat jumlahnya dihitung, sementara cara lama menerbitkan
+  /// tagihan untuk periode yang masih berjalan seminggu lagi — dan
+  /// tagihannya akan selalu kurang dari pemakaian sebenarnya.
+  final int termDays;
+
   const RestoBilling({
     required this.restoId,
     this.monthlyPrice = 0,
@@ -95,9 +114,17 @@ class RestoBilling {
     this.active = true,
     this.note,
     this.paymentMethod = 'va',
+    this.tarifLayanan = TarifLayananAplikasi.mati,
+    this.termDays = 7,
   });
 
-  bool get gratis => monthlyPrice <= 0;
+  /// Tidak ada yang ditagihkan ke merchant ini.
+  ///
+  /// Dulu diukur dari harga bulanan nol. Sekarang dari tarifnya:
+  /// harga bulanan memang nol untuk SEMUA orang, dan mengukurnya dari
+  /// situ berarti setiap merchant terbaca gratis — termasuk yang
+  /// tagihannya berjalan.
+  bool get gratis => !tarifLayanan.memungut;
 
   Map<String, dynamic> toMap() => {
         'resto_id': restoId,
@@ -107,6 +134,14 @@ class RestoBilling {
         'active': active,
         'note': note,
         'payment_method': paymentMethod,
+        'app_fee_mode': switch (tarifLayanan.mode) {
+          ModeBiayaLayanan.tetap => 'flat',
+          ModeBiayaLayanan.persen => 'percent',
+          ModeBiayaLayanan.mati => 'off',
+        },
+        'app_fee_flat': tarifLayanan.tetap,
+        'app_fee_percent': tarifLayanan.persen,
+        'term_days': termDays,
       };
 
   factory RestoBilling.fromMap(Map<String, dynamic> map) => RestoBilling(
@@ -117,6 +152,12 @@ class RestoBilling {
         active: map['active'] != false,
         note: map['note'] as String?,
         paymentMethod: map['payment_method'] as String? ?? 'va',
+        tarifLayanan: TarifLayananAplikasi.fromMap({
+          'mode': map['app_fee_mode'],
+          'flat': map['app_fee_flat'],
+          'persen': map['app_fee_percent'],
+        }),
+        termDays: (map['term_days'] as num?)?.toInt() ?? 7,
       );
 
   RestoBilling copyWith({
@@ -126,10 +167,14 @@ class RestoBilling {
     bool? active,
     String? note,
     String? paymentMethod,
+    TarifLayananAplikasi? tarifLayanan,
+    int? termDays,
   }) =>
       RestoBilling(
         restoId: restoId,
         paymentMethod: paymentMethod ?? this.paymentMethod,
+        tarifLayanan: tarifLayanan ?? this.tarifLayanan,
+        termDays: termDays ?? this.termDays,
         monthlyPrice: monthlyPrice ?? this.monthlyPrice,
         billingDay: billingDay ?? this.billingDay,
         graceDays: graceDays ?? this.graceDays,

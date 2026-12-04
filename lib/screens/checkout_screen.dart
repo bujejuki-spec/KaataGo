@@ -1,4 +1,5 @@
 import '../widgets/app_toast.dart';
+import '../db/tarif_layanan_repository.dart';
 import '../db/metode_bayar_repository.dart';
 import '../models/metode_bayar.dart';
 import '../db/customer_display_repository.dart';
@@ -92,6 +93,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         subtotal: cart.baseTotal,
         service: biaya.service,
         ppn: biaya.ppn,
+        appFee: biaya.appFee,
         discount: potongan?.amount ?? 0,
         discountName: potongan?.discount.name,
         servicePercent: cart.servicePercent,
@@ -186,9 +188,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ppn: resto?.ppnPercent ?? 0,
             service: resto?.servicePercent ?? 0,
           );
+      await _muatTarifLayanan();
     } catch (_) {
       // Offline — fall back to no charges rather than guessing a rate.
     }
+  }
+
+  /// Tarif Biaya Layanan Aplikasi, dari server atau dari salinan di
+  /// perangkat.
+  ///
+  /// Dipisah dari pemuatan resto supaya kegagalan membaca tarif tidak
+  /// ikut menggagalkan pemuatan setelan pungutan — dan sebaliknya.
+  Future<void> _muatTarifLayanan() async {
+    final restoId = context.read<AuthProvider>().restoId;
+    if (restoId == null) return;
+    final tarif = await TarifLayananRepository().muat(restoId);
+    if (!mounted) return;
+    context.read<CartProvider>().setTarifLayanan(tarif);
   }
 
   bool get _isDineIn => _orderType == OrderType.dineIn;

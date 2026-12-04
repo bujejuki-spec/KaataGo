@@ -56,6 +56,10 @@ class ReceiptData {
   final int? serviceAmount;
   final int? ppnAmount;
 
+  /// Biaya Layanan Aplikasi — bagian KaataGo, ditampung merchant dan
+  /// ditagihkan kembali tiap bulan.
+  final int? appFeeAmount;
+
   /// Explains that the listed prices already include these charges.
   final String? inclusiveNote;
 
@@ -80,16 +84,28 @@ class ReceiptData {
     this.footerRows = const [],
     this.serviceAmount,
     this.ppnAmount,
+    this.appFeeAmount,
     this.inclusiveNote,
     this.cashReceived,
     this.paid = true,
   });
 
-  /// What the items came to before service and PPN were unwound out of
-  /// them. Falls back to the total for orders taken before tax existed.
-  int get subtotal => total - (serviceAmount ?? 0) - (ppnAmount ?? 0);
+  /// What the items came to before service, PPN dan Biaya Layanan
+  /// Aplikasi were unwound out of them. Falls back to the total for
+  /// orders taken before tax existed.
+  ///
+  /// `appFeeAmount` WAJIB ikut dikurangi di sini. Dilewatkan, subtotal
+  /// setiap struk kelebihan sebesar biaya layanan — dan karena
+  /// persentase service dan PPN di struk dihitung TERHADAP subtotal ini
+  /// (lihat [serviceLabel]), persen yang tercetak ikut salah. Satu
+  /// kelalaian, tiga angka keliru, dan tidak ada satu pun galat.
+  int get subtotal =>
+      total - (serviceAmount ?? 0) - (ppnAmount ?? 0) - (appFeeAmount ?? 0);
 
-  bool get hasCharges => (serviceAmount ?? 0) > 0 || (ppnAmount ?? 0) > 0;
+  bool get hasCharges =>
+      (serviceAmount ?? 0) > 0 ||
+      (ppnAmount ?? 0) > 0 ||
+      (appFeeAmount ?? 0) > 0;
 
   /// Label baris service, dengan persentasenya — "Biaya Service 5%".
   ///

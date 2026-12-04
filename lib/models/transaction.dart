@@ -87,6 +87,9 @@ class PosTransaction {
   final int? serviceAmount;
   final int? ppnAmount;
 
+  /// Biaya Layanan Aplikasi yang dipungut di penjualan ini.
+  final int? appFeeAmount;
+
   PosTransaction({
     required this.id,
     this.orderNo,
@@ -101,6 +104,7 @@ class PosTransaction {
     this.baseAmount,
     this.serviceAmount,
     this.ppnAmount,
+    this.appFeeAmount,
   });
 
   /// Change owed back. Null unless this was a cash sale.
@@ -119,6 +123,7 @@ class PosTransaction {
       'baseAmount': baseAmount,
       'serviceAmount': serviceAmount,
       'ppnAmount': ppnAmount,
+      'appFeeAmount': appFeeAmount,
       'orderNo': orderNo,
     };
   }
@@ -147,6 +152,7 @@ class PosTransaction {
         baseAmount: baseAmount,
         serviceAmount: serviceAmount,
         ppnAmount: ppnAmount,
+        appFeeAmount: appFeeAmount,
       );
 
   factory PosTransaction.fromMap(
@@ -173,6 +179,9 @@ class PosTransaction {
       baseAmount: map['baseAmount'] as int?,
       serviceAmount: map['serviceAmount'] as int?,
       ppnAmount: map['ppnAmount'] as int?,
+      // Dua sumber, dua nama kolom — sama seperti `orderNo` di atas.
+      appFeeAmount: (map['appFeeAmount'] as num?)?.toInt() ??
+          (map['app_fee_amount'] as num?)?.toInt(),
     );
   }
 }

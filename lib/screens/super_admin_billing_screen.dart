@@ -13,6 +13,7 @@ import '../db/billing_repository.dart';
 import '../db/restaurant_repository.dart';
 import '../models/bank_account.dart';
 import '../models/billing.dart';
+import '../utils/tax_calculator.dart';
 import '../models/restaurant.dart';
 import '../theme.dart';
 import '../widgets/kotak_cari.dart';
@@ -372,10 +373,12 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
                                   fontWeight: FontWeight.bold, fontSize: 14)),
                           subtitle: Text(
                             s.gratis || !s.active
-                                ? (s.active ? 'Gratis' : 'Langganan dimatikan')
-                                : '${_rupiah.format(s.monthlyPrice)} / bulan · '
-                                    'tiap tanggal ${s.billingDay} · '
-                                    'tenggang ${s.graceDays} hari · '
+                                ? (s.active
+                                    ? 'Tanpa biaya layanan'
+                                    : 'Billing dimatikan')
+                                : '${_tarifRingkas(s)} · terbit tiap tanggal '
+                                    '${s.billingDay} · tempo ${s.termDays} hari '
+                                    '· tenggang ${s.graceDays} hari · '
                                     '${s.tagihLewatTransfer ? 'Transfer' : 'VA'}',
                             style: TextStyle(
                                 fontSize: 12,
@@ -852,6 +855,20 @@ class _KartuTagihanAdmin extends StatelessWidget {
   }
 }
 
+/// Tarif merchant dalam satu potongan kalimat.
+///
+/// Menyebut tarifnya, bukan nominal tagihannya: tagihan per transaksi
+/// tidak punya angka tetap per bulan, dan menampilkan satu angka di
+/// daftar ini akan dibaca sebagai "sebesar itulah tagihannya" —
+/// padahal besarnya bergantung pada berapa banyak merchant berjualan.
+String _tarifRingkas(RestoBilling s) => switch (s.tarifLayanan.mode) {
+      ModeBiayaLayanan.tetap =>
+        'Rp ${s.tarifLayanan.tetap} / transaksi',
+      ModeBiayaLayanan.persen =>
+        '${formatPercent(s.tarifLayanan.persen)} / transaksi',
+      ModeBiayaLayanan.mati => 'Tanpa biaya layanan',
+    };
+
 class _DialogSetelan extends StatefulWidget {
   final Restaurant resto;
   final RestoBilling awal;
@@ -865,6 +882,17 @@ class _DialogSetelan extends StatefulWidget {
 class _DialogSetelanState extends State<_DialogSetelan> {
   late final _tenggang =
       TextEditingController(text: '${widget.awal.graceDays}');
+  late final _jatuhTempo =
+      TextEditingController(text: '${widget.awal.termDays}');
+  late ModeBiayaLayanan _mode = widget.awal.tarifLayanan.mode;
+  late final _tarifTetap = TextEditingController(
+      text: widget.awal.tarifLayanan.tetap == 0
+          ? ''
+          : '${widget.awal.tarifLayanan.tetap}');
+  late final _tarifPersen = TextEditingController(
+      text: widget.awal.tarifLayanan.persen == 0
+          ? ''
+          : widget.awal.tarifLayanan.persen.toString());
   late String _caraTagih = widget.awal.paymentMethod;
   late int _tanggalTagih = widget.awal.billingDay;
   late bool _aktif = widget.awal.active;
@@ -872,20 +900,98 @@ class _DialogSetelanState extends State<_DialogSetelan> {
   @override
   void dispose() {
     _tenggang.dispose();
+    _jatuhTempo.dispose();
+    _tarifTetap.dispose();
+    _tarifPersen.dispose();
     super.dispose();
   }
+
+  /// Tarif yang akan disimpan, sudah dibersihkan.
+  TarifLayananAplikasi get _tarif => TarifLayananAplikasi(
+        mode: _mode,
+        tetap: (int.tryParse(_tarifTetap.text.trim()) ?? 0).clamp(0, 1000000),
+        // Dibatasi 100: tarif di atas itu membuat biaya layanannya lebih
+        // besar daripada makanannya, dan yang pertama melihatnya
+        // pelanggan di meja — bukan kita.
+        persen: (double.tryParse(_tarifPersen.text.trim().replaceAll(',', '.')) ??
+                0)
+            .clamp(0, 100),
+      );
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text('Langganan ${widget.resto.name}',
+      title: Text('Billing ${widget.resto.name}',
           style: const TextStyle(fontSize: 16)),
       content: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
+            // ── Tarif Biaya Layanan Aplikasi ──────────────────────
+            //
+            // Inilah dasar tagihan sekarang. Harga bulanan sudah tidak
+            // dipakai: yang ditagihkan adalah jumlah biaya layanan dari
+            // pesanan-pesanan yang LUNAS selama satu periode.
+            //
+            // Bawaannya 'mati', dan itu disengaja. Merchant yang
+            // tarifnya belum disepakati tidak boleh diam-diam mulai
+            // memungut dari pelanggannya — biaya yang muncul di struk
+            // tanpa pernah dibicarakan adalah hal yang ditanyakan
+            // pelanggan ke kasir, bukan ke kita.
+            DropdownButtonFormField<ModeBiayaLayanan>(
+              value: _mode,
+              decoration: const InputDecoration(
+                labelText: 'Biaya Layanan Aplikasi',
+                helperText: 'Dipungut dari pelanggan tiap pesanan, '
+                    'lalu ditagihkan ke merchant tiap bulan',
+                helperMaxLines: 3,
+              ),
+              items: const [
+                DropdownMenuItem(
+                    value: ModeBiayaLayanan.mati, child: Text('Tidak ada')),
+                DropdownMenuItem(
+                    value: ModeBiayaLayanan.tetap,
+                    child: Text('Rupiah per transaksi')),
+                DropdownMenuItem(
+                    value: ModeBiayaLayanan.persen,
+                    child: Text('Persen dari subtotal')),
+              ],
+              onChanged: (v) =>
+                  setState(() => _mode = v ?? ModeBiayaLayanan.mati),
+            ),
+            if (_mode == ModeBiayaLayanan.tetap) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _tarifTetap,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  labelText: 'Rupiah per transaksi',
+                  prefixText: 'Rp ',
+                  helperText: 'Per pesanan, bukan per menu',
+                  helperMaxLines: 2,
+                ),
+              ),
+            ],
+            if (_mode == ModeBiayaLayanan.persen) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _tarifPersen,
+                keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'Persen dari subtotal',
+                  suffixText: '%',
+                  helperText: 'Dihitung dari harga menu saja — tidak dari '
+                      'Biaya Service dan tidak dari PPN',
+                  helperMaxLines: 3,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+
             // Tanggal 29–31 boleh dipilih, dan di bulan yang lebih
             // pendek jatuh di hari terakhirnya — 31 jadi 30 di April,
             // 28 di Februari biasa, 29 di Februari kabisat.
@@ -898,8 +1004,9 @@ class _DialogSetelanState extends State<_DialogSetelan> {
             DropdownButtonFormField<int>(
               value: _tanggalTagih,
               decoration: const InputDecoration(
-                labelText: 'Tanggal Tagihan',
-                helperText: 'Tiap bulan pada tanggal ini. Tanggal 29–31 '
+                labelText: 'Tanggal Tagihan Diterbitkan',
+                helperText: 'Tagihan terbit tiap bulan pada tanggal ini, '
+                    'untuk sebulan pemakaian sebelumnya. Tanggal 29–31 '
                     'jatuh di hari terakhir bulan yang lebih pendek.',
                 // Tiga, bukan dua. Popup di web lebih sempit daripada
                 // layar HP tempat angka ini dipilih, dan kalimat yang
@@ -917,6 +1024,17 @@ class _DialogSetelanState extends State<_DialogSetelan> {
                   ),
               ],
               onChanged: (v) => setState(() => _tanggalTagih = v ?? 1),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _jatuhTempo,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(
+                labelText: 'Jatuh tempo (hari sesudah terbit)',
+                helperText: 'Berapa hari merchant punya waktu membayar',
+                helperMaxLines: 2,
+              ),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -956,12 +1074,12 @@ class _DialogSetelanState extends State<_DialogSetelan> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _aktif,
-              title: const Text('Langganan aktif',
+              title: const Text('Billing aktif',
                   style: TextStyle(fontSize: 13.5)),
               subtitle: Text(
                 _aktif
-                    ? 'Ditagih tiap bulan'
-                    : 'Tidak ditagih dan tidak pernah terkunci',
+                    ? 'Biaya layanan dipungut dan ditagihkan'
+                    : 'Tidak memungut, tidak ditagih, tidak pernah terkunci',
                 style: TextStyle(
                     fontSize: 11.5, color: KaataTheme.mutedOf(context)),
               ),
@@ -993,6 +1111,9 @@ class _DialogSetelanState extends State<_DialogSetelan> {
               billingDay: _tanggalTagih,
               graceDays:
                   (int.tryParse(_tenggang.text.trim()) ?? 1).clamp(0, 30),
+              termDays:
+                  (int.tryParse(_jatuhTempo.text.trim()) ?? 7).clamp(1, 60),
+              tarifLayanan: _tarif,
               active: _aktif,
               paymentMethod: _caraTagih,
             ),

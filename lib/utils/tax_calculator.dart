@@ -1,10 +1,26 @@
-/// How a bill splits into revenue, service charge and PPN. The three
-/// always sum to [total].
+/// Bagaimana satu tagihan terbagi: pendapatan, Biaya Service, PPN, dan
+/// Biaya Layanan Aplikasi. Keempatnya selalu berjumlah [total].
+///
+/// ── Dulu tiga, sekarang empat ────────────────────────────────────────
+///
+/// Sampai billing KaataGo berbasis langganan bulanan, invarian di sini
+/// adalah `base + service + ppn = total`. Sejak biayanya dipungut per
+/// transaksi, [appFee] ikut masuk ke dalam total — dan tiap tempat yang
+/// MENURUNKAN subtotal dengan mengurangi total harus ikut mengurangi
+/// biaya itu. Yang lupa menampilkan subtotal yang kelebihan sebesar
+/// biaya layanan: tidak ada galat, cuma angka yang salah di struk orang.
 class TaxBreakdown {
   /// Revenue actually earned — the sum of the products' original prices.
   final int base;
   final int service;
   final int ppn;
+
+  /// Biaya Layanan Aplikasi — bagian KaataGo, ditampung merchant.
+  ///
+  /// Bukan pendapatan merchant sejak hari ia diterima: ia ditagihkan
+  /// kembali tiap bulan. Dibukukan sebagai pemasukan, laba merchant
+  /// naik palsu lalu jatuh sekali saat tagihannya dibayar.
+  final int appFee;
 
   /// What the customer pays.
   final int total;
@@ -13,14 +29,95 @@ class TaxBreakdown {
     required this.base,
     required this.service,
     required this.ppn,
+    this.appFee = 0,
     required this.total,
   });
 
-  static const zero = TaxBreakdown(base: 0, service: 0, ppn: 0, total: 0);
+  static const zero =
+      TaxBreakdown(base: 0, service: 0, ppn: 0, appFee: 0, total: 0);
 
   bool get hasService => service > 0;
   bool get hasPpn => ppn > 0;
-  bool get hasAny => hasService || hasPpn;
+  bool get hasAppFee => appFee > 0;
+  bool get hasAny => hasService || hasPpn || hasAppFee;
+}
+
+/// Bagaimana Biaya Layanan Aplikasi dihitung untuk satu merchant.
+enum ModeBiayaLayanan {
+  /// Tidak memungut apa pun. Ini bawaannya, dan itu disengaja: merchant
+  /// yang tarifnya belum disepakati tidak boleh diam-diam mulai
+  /// memungut dari pelanggannya.
+  mati,
+
+  /// Rupiah tetap per pesanan.
+  tetap,
+
+  /// Persen dari subtotal.
+  persen,
+}
+
+/// Tarif Biaya Layanan Aplikasi sebuah merchant, disetel KaataGo Admin.
+///
+/// Angka yang dipakai MENAGIH dihitung server — pemicu di
+/// `biaya_layanan_aplikasi.sql` menimpa apa pun yang dikirim aplikasi,
+/// karena ini pendapatan KaataGo dan tidak boleh bergantung pada apa
+/// yang mau dikirim perangkat merchant. Yang di sini hanya untuk
+/// DITAMPILKAN, dan rumusnya harus sama persis dengan rumus di sana.
+class TarifLayananAplikasi {
+  final ModeBiayaLayanan mode;
+
+  /// Rupiah per pesanan, saat [mode] adalah [ModeBiayaLayanan.tetap].
+  final int tetap;
+
+  /// Persen dari subtotal, saat [mode] adalah [ModeBiayaLayanan.persen].
+  final double persen;
+
+  const TarifLayananAplikasi({
+    this.mode = ModeBiayaLayanan.mati,
+    this.tetap = 0,
+    this.persen = 0,
+  });
+
+  static const mati = TarifLayananAplikasi();
+
+  bool get memungut => untuk(1000000) > 0;
+
+  /// Biaya untuk satu pesanan ber-[subtotal] ini.
+  ///
+  /// Rupiah tetap dikenakan PER PESANAN, bukan per baris: satu pesanan
+  /// berisi sepuluh menu tetap Rp 1.000, bukan Rp 10.000. Per baris,
+  /// pelanggan yang memesan banyak dihukum karena memesan banyak — dan
+  /// kasir yang memecah satu pesanan jadi beberapa akan ditagih lebih
+  /// mahal tanpa sebab yang bisa dijelaskan.
+  int untuk(int subtotal) {
+    if (subtotal <= 0) return 0;
+    switch (mode) {
+      case ModeBiayaLayanan.mati:
+        return 0;
+      case ModeBiayaLayanan.tetap:
+        return tetap < 0 ? 0 : tetap;
+      case ModeBiayaLayanan.persen:
+        return (subtotal * persen / 100).round();
+    }
+  }
+
+  /// Label barisnya di layar dan di struk.
+  ///
+  /// Satu kalimat, dipakai bersama supaya tidak ada dua sebutan untuk
+  /// satu biaya. Merchant yang ditanya pelanggan "ini biaya apa"
+  /// butuh jawaban yang sama dengan yang tertulis di strukm.
+  static const label = 'Biaya Layanan Aplikasi';
+
+  factory TarifLayananAplikasi.fromMap(Map<String, dynamic> map) =>
+      TarifLayananAplikasi(
+        mode: switch (map['mode'] as String?) {
+          'flat' => ModeBiayaLayanan.tetap,
+          'percent' => ModeBiayaLayanan.persen,
+          _ => ModeBiayaLayanan.mati,
+        },
+        tetap: (map['flat'] as num?)?.toInt() ?? 0,
+        persen: (map['persen'] as num?)?.toDouble() ?? 0,
+      );
 }
 
 /// One line to be charged, priced at its **original** (pre-tax) amount.
@@ -50,11 +147,17 @@ class TaxableLine {
 ///
 /// [serviceApplies] is false for Take Away: a service charge pays for
 /// table service, so there is nothing to charge for.
+///
+/// [tarifLayanan] dihitung dari `base` — subtotal harga menu saja, tanpa
+/// service dan tanpa PPN. Dihitung dari total akhir, KaataGo ikut
+/// menarik biaya atas PPN yang disetor merchant ke negara, dan angkanya
+/// berubah hanya karena pesanannya Dine In atau Take Away.
 TaxBreakdown calculateCharges({
   required List<TaxableLine> lines,
   required double ppnPercent,
   required double servicePercent,
   required bool serviceApplies,
+  TarifLayananAplikasi tarifLayanan = TarifLayananAplikasi.mati,
 }) {
   var base = 0;
   var service = 0;
@@ -73,8 +176,15 @@ TaxBreakdown calculateCharges({
     ppn += linePpn;
   }
 
+  final appFee = tarifLayanan.untuk(base);
+
   return TaxBreakdown(
-      base: base, service: service, ppn: ppn, total: base + service + ppn);
+    base: base,
+    service: service,
+    ppn: ppn,
+    appFee: appFee,
+    total: base + service + ppn + appFee,
+  );
 }
 
 /// The price shown on the menu: the original price plus PPN only.

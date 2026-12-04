@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/receipt_data.dart';
 import 'cetak_bluetooth.dart';
+import 'tax_calculator.dart';
 import 'gallery_saver.dart';
 import '../widgets/app_toast.dart';
 
@@ -291,6 +292,10 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data,
                 soft: true),
           if ((data.ppnAmount ?? 0) > 0)
             kv(data.ppnLabel, currency.format(data.ppnAmount!), soft: true),
+          if ((data.appFeeAmount ?? 0) > 0)
+            kv(TarifLayananAplikasi.label,
+                currency.format(data.appFeeAmount!),
+                soft: true),
           kv('${data.itemCount} item', '', soft: true),
           pw.Padding(
             padding: const pw.EdgeInsets.symmetric(vertical: 7),

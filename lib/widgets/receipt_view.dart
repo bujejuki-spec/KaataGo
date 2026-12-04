@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/receipt_data.dart';
+import '../utils/tax_calculator.dart';
 
 /// The receipt itself, drawn like a printed thermal slip: white paper,
 /// black ink, dashed rules, monospaced figures so the amounts line up in
@@ -51,6 +52,10 @@ class ReceiptView extends StatelessWidget {
                   soft: true),
             if ((data.ppnAmount ?? 0) > 0)
               _row(data.ppnLabel, currency.format(data.ppnAmount!), soft: true),
+            if ((data.appFeeAmount ?? 0) > 0)
+              _row(TarifLayananAplikasi.label,
+                  currency.format(data.appFeeAmount!),
+                  soft: true),
             _row('${data.itemCount} item', '', soft: true),
             const Divider(height: 18, thickness: 1, color: _ink),
             Row(

@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../db/customer_profile_repository.dart';
 import '../db/restaurant_repository.dart';
 import '../db/discount_repository.dart';
+import '../db/tarif_layanan_repository.dart';
 import '../db/voucher_repository.dart';
 import '../db/firestore_product_repository.dart';
 import '../models/product.dart';
@@ -243,6 +244,12 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
             ppn: resto?.ppnPercent ?? 0,
             service: resto?.servicePercent ?? 0,
           );
+
+      // Tarif Biaya Layanan Aplikasi. Dipisah dari pemuatan resto
+      // supaya kegagalan membaca yang satu tidak menggagalkan yang lain.
+      final tarif = await TarifLayananRepository().muat(restoId);
+      if (!mounted) return;
+      context.read<CustomerCartProvider>().setTarifLayanan(tarif);
     } catch (_) {
       // Offline — fall back to no charges rather than guessing a rate.
     }

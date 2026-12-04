@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 import 'package:intl/intl.dart';
 
 import '../models/receipt_data.dart';
+import 'tax_calculator.dart';
 
 /// Menyusun struk sebagai PERINTAH TEKS ESC/POS, bukan gambar.
 ///
@@ -182,6 +183,10 @@ class StrukTeks {
     if ((data.ppnAmount ?? 0) > 0) {
       out.add(BarisStruk(
           _kiriKanan(_ascii(data.ppnLabel), uang.format(data.ppnAmount!), k)));
+    }
+    if ((data.appFeeAmount ?? 0) > 0) {
+      out.add(BarisStruk(_kiriKanan(_ascii(TarifLayananAplikasi.label),
+          uang.format(data.appFeeAmount!), k)));
     }
     out.add(BarisStruk('${data.itemCount} item'));
 

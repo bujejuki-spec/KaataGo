@@ -124,6 +124,14 @@ class CustomerOrder {
   final int? serviceAmount;
   final int? ppnAmount;
 
+  /// Biaya Layanan Aplikasi yang dipungut di pesanan ini.
+  ///
+  /// Dikirim supaya layar yang menampilkan pesanan ini bisa merincinya
+  /// sebelum server menjawab, tapi nilai yang BERLAKU adalah yang
+  /// dihitung pemicu di server — ia menimpa apa pun yang dikirim dari
+  /// sini. Lihat `supabase/biaya_layanan_aplikasi.sql`.
+  final int? appFeeAmount;
+
   /// Uang yang diserahkan pelanggan saat melunasi di meja kasir. Null
   /// selama pesanannya belum dibayar tunai di sana.
   final int? cashReceived;
@@ -176,6 +184,7 @@ class CustomerOrder {
     this.baseAmount,
     this.serviceAmount,
     this.ppnAmount,
+    this.appFeeAmount,
     this.cashReceived,
     this.buktiBayarUrl,
     this.buktiBayarBase64,
@@ -208,6 +217,7 @@ class CustomerOrder {
         if (baseAmount != null) 'base_amount': baseAmount,
         if (serviceAmount != null) 'service_amount': serviceAmount,
         if (ppnAmount != null) 'ppn_amount': ppnAmount,
+        if (appFeeAmount != null) 'app_fee_amount': appFeeAmount,
         if (cashReceived != null) 'cash_received': cashReceived,
         'discount_amount': discountAmount,
         if (discountId != null) 'discount_id': discountId,
@@ -402,6 +412,7 @@ class CustomerOrder {
       baseAmount: (data['base_amount'] as num?)?.toInt(),
       serviceAmount: (data['service_amount'] as num?)?.toInt(),
       ppnAmount: (data['ppn_amount'] as num?)?.toInt(),
+      appFeeAmount: (data['app_fee_amount'] as num?)?.toInt(),
       cashReceived: (data['cash_received'] as num?)?.toInt(),
       buktiBayarUrl: data['bukti_bayar_url'] as String?,
       buktiBayarBase64: data['bukti_bayar_base64'] as String?,
