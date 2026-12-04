@@ -861,13 +861,23 @@ class _KartuTagihanAdmin extends StatelessWidget {
 /// tidak punya angka tetap per bulan, dan menampilkan satu angka di
 /// daftar ini akan dibaca sebagai "sebesar itulah tagihannya" —
 /// padahal besarnya bergantung pada berapa banyak merchant berjualan.
-String _tarifRingkas(RestoBilling s) => switch (s.tarifLayanan.mode) {
-      ModeBiayaLayanan.tetap =>
-        'Rp ${s.tarifLayanan.tetap} / transaksi',
-      ModeBiayaLayanan.persen =>
-        '${formatPercent(s.tarifLayanan.persen)} / transaksi',
-      ModeBiayaLayanan.mati => 'Tanpa biaya layanan',
-    };
+String _tarifRingkas(RestoBilling s) {
+  final t = s.tarifLayanan;
+  final tarif = switch (t.mode) {
+    ModeBiayaLayanan.tetap => 'Rp ${t.tetap} / transaksi',
+    ModeBiayaLayanan.persen => '${formatPercent(t.persen)} / transaksi',
+    ModeBiayaLayanan.mati => 'Tanpa biaya layanan',
+  };
+  if (t.mode == ModeBiayaLayanan.mati) return tarif;
+  // Penanggungnya ikut disebut, karena dua merchant dengan tarif yang
+  // sama bisa punya struk yang sangat berbeda: yang satu menagihkannya
+  // ke pelanggan di kasir, yang satu menyerapnya sendiri. Tanpa
+  // keterangan ini, daftar yang terlihat seragam menyembunyikan
+  // perbedaan yang paling sering ditanyakan.
+  return t.penanggung == PenanggungBiaya.merchant
+      ? '$tarif — ditanggung merchant'
+      : tarif;
+}
 
 class _DialogSetelan extends StatefulWidget {
   final Restaurant resto;
@@ -885,6 +895,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
   late final _jatuhTempo =
       TextEditingController(text: '${widget.awal.termDays}');
   late ModeBiayaLayanan _mode = widget.awal.tarifLayanan.mode;
+  late PenanggungBiaya _penanggung = widget.awal.tarifLayanan.penanggung;
   late final _tarifTetap = TextEditingController(
       text: widget.awal.tarifLayanan.tetap == 0
           ? ''
@@ -916,6 +927,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
         persen: (double.tryParse(_tarifPersen.text.trim().replaceAll(',', '.')) ??
                 0)
             .clamp(0, 100),
+        penanggung: _penanggung,
       );
 
   @override
@@ -989,6 +1001,54 @@ class _DialogSetelanState extends State<_DialogSetelan> {
                   helperMaxLines: 3,
                 ),
               ),
+            ],
+            if (_mode != ModeBiayaLayanan.mati) ...[
+              const SizedBox(height: 12),
+              // Siapa yang menanggungnya.
+              //
+              // Tarifnya sama dan tagihan bulanannya sama; yang berbeda
+              // cuma apakah pelanggan ikut membayarnya di kasir.
+              //
+              // Bawaannya pelanggan, karena itu satu-satunya cara yang
+              // pernah ada sebelum setelan ini — dan bawaan yang
+              // memindahkan beban diam-diam akan memindahkannya untuk
+              // seluruh merchant yang barisnya pernah disimpan ulang.
+              DropdownButtonFormField<PenanggungBiaya>(
+                value: _penanggung,
+                decoration: const InputDecoration(
+                  labelText: 'Dibebankan ke',
+                  helperText: 'Menentukan apakah biayanya muncul di '
+                      'checkout dan struk. Tagihan bulanannya sama saja.',
+                  helperMaxLines: 3,
+                ),
+                items: const [
+                  DropdownMenuItem(
+                      value: PenanggungBiaya.pelanggan,
+                      child: Text('Pelanggan')),
+                  DropdownMenuItem(
+                      value: PenanggungBiaya.merchant,
+                      child: Text('Merchant')),
+                ],
+                onChanged: (v) => setState(
+                    () => _penanggung = v ?? PenanggungBiaya.pelanggan),
+              ),
+              const SizedBox(height: 8),
+              Builder(builder: (context) {
+                final muted = KaataTheme.mutedOf(context);
+                return Text(
+                  _penanggung == PenanggungBiaya.merchant
+                      ? 'Pelanggan tidak melihatnya: tidak muncul di '
+                          'checkout, tidak tercetak di struk, dan tidak '
+                          'menambah total. Ditagihkan ke merchant pada '
+                          'tanggal tagih, sebesar tarif ini dikali jumlah '
+                          'transaksi yang lunas.'
+                      : 'Muncul di checkout dan di struk sebagai '
+                          '"${TarifLayananAplikasi.label}", menambah total '
+                          'yang dibayar pelanggan. Merchant meneruskannya, '
+                          'lalu ditagihkan kembali pada tanggal tagih.',
+                  style: TextStyle(fontSize: 11.5, height: 1.4, color: muted),
+                );
+              }),
             ],
             const SizedBox(height: 16),
 

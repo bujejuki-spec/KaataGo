@@ -56,6 +56,17 @@ enum ModeBiayaLayanan {
   persen,
 }
 
+/// Siapa yang menanggung Biaya Layanan Aplikasi.
+enum PenanggungBiaya {
+  /// Pelanggan. Biayanya muncul di checkout, tercetak di struk, dan
+  /// menambah total yang dibayar. Merchant cuma meneruskannya.
+  pelanggan,
+
+  /// Merchant. Pelanggan tidak pernah melihatnya dan totalnya tidak
+  /// bertambah — biayanya langsung masuk tagihan bulanan merchant.
+  merchant,
+}
+
 /// Tarif Biaya Layanan Aplikasi sebuah merchant, disetel KaataGo Admin.
 ///
 /// Angka yang dipakai MENAGIH dihitung server — pemicu di
@@ -72,24 +83,42 @@ class TarifLayananAplikasi {
   /// Persen dari subtotal, saat [mode] adalah [ModeBiayaLayanan.persen].
   final double persen;
 
+  /// Siapa yang menanggungnya.
+  final PenanggungBiaya penanggung;
+
   const TarifLayananAplikasi({
     this.mode = ModeBiayaLayanan.mati,
     this.tetap = 0,
     this.persen = 0,
+    this.penanggung = PenanggungBiaya.pelanggan,
   });
 
   static const mati = TarifLayananAplikasi();
 
-  bool get memungut => untuk(1000000) > 0;
+  /// Apakah ada yang ditagihkan ke merchant tiap bulan.
+  ///
+  /// Dihitung dari [akrual], BUKAN dari [untuk]. Keduanya berbeda persis
+  /// pada merchant yang menanggung biayanya sendiri: [untuk] nol di
+  /// sana, dan dipakai di sini ia akan membuat merchant itu terbaca
+  /// gratis — padahal justru dialah yang ditagih seluruhnya.
+  ///
+  /// Yang membaca ini antara lain `RestoBilling.gratis`, dan dari situ
+  /// layar yang memutuskan perlu-tidaknya mengingatkan merchant soal
+  /// tagihan. Merchant "gratis" tidak diingatkan apa pun.
+  bool get memungut => akrual(1000000) > 0;
 
-  /// Biaya untuk satu pesanan ber-[subtotal] ini.
+  /// Yang DITAGIHKAN ke merchant untuk satu pesanan ber-[subtotal] ini.
+  ///
+  /// Tidak peduli siapa penanggungnya: tarifnya sama, dan tagihan
+  /// bulanannya sama. Yang berbeda cuma apakah pelanggan ikut
+  /// membayarnya di kasir.
   ///
   /// Rupiah tetap dikenakan PER PESANAN, bukan per baris: satu pesanan
   /// berisi sepuluh menu tetap Rp 1.000, bukan Rp 10.000. Per baris,
   /// pelanggan yang memesan banyak dihukum karena memesan banyak — dan
   /// kasir yang memecah satu pesanan jadi beberapa akan ditagih lebih
   /// mahal tanpa sebab yang bisa dijelaskan.
-  int untuk(int subtotal) {
+  int akrual(int subtotal) {
     if (subtotal <= 0) return 0;
     switch (mode) {
       case ModeBiayaLayanan.mati:
@@ -100,6 +129,20 @@ class TarifLayananAplikasi {
         return (subtotal * persen / 100).round();
     }
   }
+
+  /// Yang DIBAYAR PELANGGAN untuk satu pesanan ber-[subtotal] ini.
+  ///
+  /// Nol kalau merchant yang menanggung. Inilah yang dipakai checkout,
+  /// struk, dan perhitungan total — jadi memindahkan beban ke merchant
+  /// cukup satu setelan, tanpa satu pun layar perlu tahu soal
+  /// penanggung.
+  ///
+  /// Server menegakkan hal yang sama dari sisinya: `tarif_layanan_
+  /// aplikasi()` menjawab 'off' untuk yang ditanggung merchant, supaya
+  /// APK versi lama yang belum tahu soal penanggung ikut benar tanpa
+  /// dipasangi apa pun.
+  int untuk(int subtotal) =>
+      penanggung == PenanggungBiaya.merchant ? 0 : akrual(subtotal);
 
   /// Label barisnya di layar dan di struk.
   ///
@@ -117,7 +160,16 @@ class TarifLayananAplikasi {
         },
         tetap: (map['flat'] as num?)?.toInt() ?? 0,
         persen: (map['persen'] as num?)?.toDouble() ?? 0,
+        // Bawaannya pelanggan: itu keadaan yang sudah berjalan, dan
+        // satu-satunya yang pernah ada sebelum setelan ini.
+        penanggung: map['penanggung'] == 'merchant'
+            ? PenanggungBiaya.merchant
+            : PenanggungBiaya.pelanggan,
       );
+
+  /// Kode penanggung seperti yang disimpan server.
+  String get kodePenanggung =>
+      penanggung == PenanggungBiaya.merchant ? 'merchant' : 'customer';
 }
 
 /// One line to be charged, priced at its **original** (pre-tax) amount.

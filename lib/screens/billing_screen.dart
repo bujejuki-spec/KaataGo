@@ -416,6 +416,18 @@ class _KartuPaket extends StatelessWidget {
                     '${s.billingDay}. Tagihannya terbit tiap tanggal '
                     '${s.billingDay}, tempo ${s.termDays} hari, tenggang '
                     '${s.graceDays} hari sesudahnya.'
+                    // Merchant yang menanggung biayanya sendiri harus
+                    // melihat itu tertulis. Tagihan untuk biaya yang
+                    // tidak pernah dia pungut dari siapa pun adalah
+                    // tagihan yang dia bantah — dan tanpa baris ini dia
+                    // benar, karena tidak ada satu pun tempat di
+                    // aplikasinya yang pernah menyebutkannya.
+                    '${s.tarifLayanan.penanggung == PenanggungBiaya.merchant
+                        ? '\nBiaya ini ditanggung merchant: tidak '
+                            'ditambahkan ke total pelanggan dan tidak '
+                            'tercetak di struk.'
+                        : '\nBiaya ini dipungut dari pelanggan tiap '
+                            'pesanan, lalu ditagihkan kembali di sini.'}'
                     '${potongan > 0 ? '\nSudah termasuk potongan '
                         '${_rupiah.format(potongan)} pada tagihan berjalan.' : ''}',
             style: const TextStyle(color: Colors.white70, fontSize: 12),
