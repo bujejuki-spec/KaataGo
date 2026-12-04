@@ -49,43 +49,17 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
   /// ditelusuri ke mana pun, dan kasir yang terlanjur melayani sepuluh
   /// pesanan tidak bisa mundur lagi.
   ///
-  /// Null berarti belum diketahui. Selama itu yang ditampilkan tetap
-  /// yang sempit: menu yang sempat muncul lalu hilang sendiri lebih
-  /// membingungkan daripada menu yang datang belakangan.
-  bool? _shiftSaya;
-
   @override
   void initState() {
     super.initState();
-    // Ikut penanda mengambang, bukan cuma memeriksa sendiri saat
-    // kembali dari layar Shift Kasir. Layar itu bisa dibuka dari
-    // pilnya — dan waktu itu layar ini tidak ikut dilewati saat
-    // kembali, jadi menunya tetap terbuka padahal shiftnya sudah
-    // ditutup.
-    ShiftBerjalan.instance.addListener(_ikutPenanda);
     WidgetsBinding.instance.addPostFrameCallback((_) => _periksaShift());
-  }
-
-  @override
-  void dispose() {
-    ShiftBerjalan.instance.removeListener(_ikutPenanda);
-    super.dispose();
-  }
-
-  void _ikutPenanda() {
-    final shift = ShiftBerjalan.instance;
-    if (!shift.diketahui || !mounted) return;
-    setState(() => _shiftSaya = shift.aktif);
   }
 
   Future<void> _periksaShift() async {
     final auth = context.read<AuthProvider>();
     final restoId = auth.restoId;
     final emailSaya = auth.user?.email;
-    if (restoId == null) {
-      if (mounted) setState(() => _shiftSaya = false);
-      return;
-    }
+    if (restoId == null) return;
     try {
       final ringkas = await CashierShiftRepository().ringkasTerbuka(restoId);
       // Penandanya ikut disetel dari sini: kalau tidak, pil "buka shift
@@ -96,11 +70,10 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
       } else {
         ShiftBerjalan.instance.tandaiTutup();
       }
-      if (mounted) setState(() => _shiftSaya = ringkas.milikSaya);
     } catch (_) {
-      // Gagal bertanya bukan alasan mengunci: kasir yang jaringannya
-      // sedang buruk tetap harus bisa bekerja.
-      if (mounted) setState(() => _shiftSaya = true);
+      // Gagal bertanya bukan kegagalan layar ini. Penanda mengambang
+      // paling jauh tertinggal satu kali buka; menunya sendiri sudah
+      // tidak bergantung padanya.
     }
   }
 
@@ -154,7 +127,6 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
                 // mengambang: keterangan yang ikut tergulir hilang
                 // bersama daftarnya, padahal ia yang menjelaskan kenapa
                 // daftarnya pendek.
-                if (_shiftSaya == true) ...[
                   HubGroupTile(
                     icon: Icons.point_of_sale_outlined,
                     title: 'Penjualan',
@@ -305,7 +277,6 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
                     ],
                   ),
                   const PenilaianTile(),
-                ],
                 const InboxTile(),
               ];
 
