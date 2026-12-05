@@ -37,6 +37,14 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.23.1
+
+- **Owner bisa membuka Mapping GL Account lagi.** Nomor GL dan tarif
+  PPN/Service terlihat dan bisa disimpan dari akun Owner — sebelumnya
+  layarnya terbuka tapi isinya kosong. Datanya tidak pernah hilang;
+  yang kurang izin membacanya
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.23.0
 
 - **Impor menu borongan dari Excel.** Unduh templatnya, isi nama, harga,
