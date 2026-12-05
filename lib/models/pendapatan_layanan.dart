@@ -59,6 +59,7 @@ class PendapatanLayanan {
           'flat': map['app_fee_flat'],
           'persen': map['app_fee_percent'],
           'penanggung': map['app_fee_bearer'],
+          'bagian_pelanggan': map['app_fee_customer_percent'],
         }),
         aktif: map['aktif'] == true,
         pesanan: (map['pesanan'] as num?)?.toInt() ?? 0,

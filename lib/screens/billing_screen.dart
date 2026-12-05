@@ -422,12 +422,26 @@ class _KartuPaket extends StatelessWidget {
                     // tagihan yang dia bantah — dan tanpa baris ini dia
                     // benar, karena tidak ada satu pun tempat di
                     // aplikasinya yang pernah menyebutkannya.
-                    '${s.tarifLayanan.penanggung == PenanggungBiaya.merchant
-                        ? '\nBiaya ini ditanggung merchant: tidak '
+                    '${switch (s.tarifLayanan.penanggung) {
+                      PenanggungBiaya.merchant =>
+                        '\nBiaya ini ditanggung merchant: tidak '
                             'ditambahkan ke total pelanggan dan tidak '
-                            'tercetak di struk.'
-                        : '\nBiaya ini dipungut dari pelanggan tiap '
-                            'pesanan, lalu ditagihkan kembali di sini.'}'
+                            'tercetak di struk.',
+                      // Split perlu dua hal disebut sekaligus: bagian
+                      // yang dipungut dari pelanggan, DAN bahwa yang
+                      // ditagihkan di sini tetap utuh. Disebut cuma
+                      // yang pertama, merchant mengira tagihannya ikut
+                      // berkurang sebesar bagiannya.
+                      PenanggungBiaya.split =>
+                        '\nBiaya ini dibagi: '
+                            '${formatPercent(s.tarifLayanan.bagianPelangganPersen)} '
+                            'dipungut dari pelanggan di kasir, sisanya '
+                            'ditanggung merchant. Yang ditagihkan di '
+                            'sini tetap tarif penuhnya.',
+                      PenanggungBiaya.pelanggan =>
+                        '\nBiaya ini dipungut dari pelanggan tiap '
+                            'pesanan, lalu ditagihkan kembali di sini.',
+                    }}'
                     '${potongan > 0 ? '\nSudah termasuk potongan '
                         '${_rupiah.format(potongan)} pada tagihan berjalan.' : ''}',
             style: const TextStyle(color: Colors.white70, fontSize: 12),

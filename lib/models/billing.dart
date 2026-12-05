@@ -142,6 +142,7 @@ class RestoBilling {
         'app_fee_flat': tarifLayanan.tetap,
         'app_fee_percent': tarifLayanan.persen,
         'app_fee_bearer': tarifLayanan.kodePenanggung,
+        'app_fee_customer_percent': tarifLayanan.bagianPelangganPersen,
         'term_days': termDays,
       };
 
@@ -158,6 +159,7 @@ class RestoBilling {
           'flat': map['app_fee_flat'],
           'persen': map['app_fee_percent'],
           'penanggung': map['app_fee_bearer'],
+          'bagian_pelanggan': map['app_fee_customer_percent'],
         }),
         termDays: (map['term_days'] as num?)?.toInt() ?? 7,
       );
@@ -422,6 +424,7 @@ class BillingState {
           'flat': map['app_fee_flat'],
           'persen': map['app_fee_percent'],
           'penanggung': map['app_fee_bearer'],
+          'bagian_pelanggan': map['app_fee_customer_percent'],
         }),
         berjalan: (map['berjalan'] as num?)?.toInt() ?? 0,
         paket: (map['paket'] as String?)?.trim().isEmpty == true

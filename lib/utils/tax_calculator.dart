@@ -76,6 +76,16 @@ enum PenanggungBiaya {
   /// Merchant. Pelanggan tidak pernah melihatnya dan totalnya tidak
   /// bertambah — biayanya langsung masuk tagihan bulanan merchant.
   merchant,
+
+  /// Dibagi. Pelanggan membayar sebagian di kasir, merchant menyerap
+  /// sisanya lewat tagihan.
+  ///
+  /// Yang DITAGIHKAN tetap utuh — tarif penuh dikali jumlah transaksi,
+  /// sama seperti dua pilihan di atas. Yang berubah cuma berapa dari
+  /// jumlah itu yang sudah lebih dulu dipungut dari pelanggan di kasir.
+  /// Jadi tagihan Rp 1.000 dengan split 50% berarti pelanggan melihat
+  /// Rp 500 di struk, dan Rp 500 sisanya ditanggung merchant sendiri.
+  split,
 }
 
 /// Tarif Biaya Layanan Aplikasi sebuah merchant, disetel KaataGo Admin.
@@ -97,11 +107,20 @@ class TarifLayananAplikasi {
   /// Siapa yang menanggungnya.
   final PenanggungBiaya penanggung;
 
+  /// Berapa persen dari biayanya yang dibayar pelanggan, saat
+  /// [penanggung] adalah [PenanggungBiaya.split].
+  ///
+  /// Diabaikan untuk dua penanggung lainnya: di sana angkanya sudah
+  /// pasti 100 atau 0, dan menyimpannya dua kali berarti dua sumber
+  /// kebenaran yang bisa berselisih.
+  final double bagianPelangganPersen;
+
   const TarifLayananAplikasi({
     this.mode = ModeBiayaLayanan.mati,
     this.tetap = 0,
     this.persen = 0,
     this.penanggung = PenanggungBiaya.pelanggan,
+    this.bagianPelangganPersen = 50,
   });
 
   static const mati = TarifLayananAplikasi();
@@ -143,7 +162,8 @@ class TarifLayananAplikasi {
 
   /// Yang DIBAYAR PELANGGAN untuk satu pesanan ber-[subtotal] ini.
   ///
-  /// Nol kalau merchant yang menanggung. Inilah yang dipakai checkout,
+  /// Nol kalau merchant yang menanggung, sebagian kalau split. Inilah
+  /// yang dipakai checkout,
   /// struk, dan perhitungan total — jadi memindahkan beban ke merchant
   /// cukup satu setelan, tanpa satu pun layar perlu tahu soal
   /// penanggung.
@@ -152,8 +172,33 @@ class TarifLayananAplikasi {
   /// aplikasi()` menjawab 'off' untuk yang ditanggung merchant, supaya
   /// APK versi lama yang belum tahu soal penanggung ikut benar tanpa
   /// dipasangi apa pun.
-  int untuk(int subtotal) =>
-      penanggung == PenanggungBiaya.merchant ? 0 : akrual(subtotal);
+  int untuk(int subtotal) => switch (penanggung) {
+        PenanggungBiaya.merchant => 0,
+        PenanggungBiaya.pelanggan => akrual(subtotal),
+        PenanggungBiaya.split => tarifBagianPelanggan.akrual(subtotal),
+      };
+
+  /// Tarif yang berisi HANYA bagian pelanggan.
+  ///
+  /// Yang diskalakan tarifnya, bukan hasil hitungnya: `akrual` lalu
+  /// dibagi dua akan membulatkan dua kali, dan dua pembulatan yang
+  /// bertumpuk membuat angka di struk berselisih serupiah dari angka
+  /// yang dihitung server — selisih yang kemudian ditutup server dengan
+  /// menggeser total, jadi kasir menerima uang yang tidak sama dengan
+  /// yang tertera di layarnya.
+  ///
+  /// Server menghitung bagian pelanggan dengan rumus yang sama persis,
+  /// dan `tarif_layanan_aplikasi()` bahkan mengirimkan tarif yang SUDAH
+  /// diskalakan ini — supaya APK versi lama, yang tidak tahu split ada,
+  /// ikut menampilkan angka yang benar tanpa dipasangi apa pun.
+  TarifLayananAplikasi get tarifBagianPelanggan {
+    final p = bagianPelangganPersen.clamp(0, 100);
+    return TarifLayananAplikasi(
+      mode: mode,
+      tetap: (tetap * p / 100).round(),
+      persen: persen * p / 100,
+    );
+  }
 
   /// Label barisnya di layar dan di struk.
   ///
@@ -173,14 +218,21 @@ class TarifLayananAplikasi {
         persen: (map['persen'] as num?)?.toDouble() ?? 0,
         // Bawaannya pelanggan: itu keadaan yang sudah berjalan, dan
         // satu-satunya yang pernah ada sebelum setelan ini.
-        penanggung: map['penanggung'] == 'merchant'
-            ? PenanggungBiaya.merchant
-            : PenanggungBiaya.pelanggan,
+        penanggung: switch (map['penanggung']) {
+          'merchant' => PenanggungBiaya.merchant,
+          'split' => PenanggungBiaya.split,
+          _ => PenanggungBiaya.pelanggan,
+        },
+        bagianPelangganPersen:
+            (map['bagian_pelanggan'] as num?)?.toDouble() ?? 50,
       );
 
   /// Kode penanggung seperti yang disimpan server.
-  String get kodePenanggung =>
-      penanggung == PenanggungBiaya.merchant ? 'merchant' : 'customer';
+  String get kodePenanggung => switch (penanggung) {
+        PenanggungBiaya.merchant => 'merchant',
+        PenanggungBiaya.split => 'split',
+        PenanggungBiaya.pelanggan => 'customer',
+      };
 }
 
 /// One line to be charged, priced at its **original** (pre-tax) amount.

@@ -874,9 +874,13 @@ String _tarifRingkas(RestoBilling s) {
   // ke pelanggan di kasir, yang satu menyerapnya sendiri. Tanpa
   // keterangan ini, daftar yang terlihat seragam menyembunyikan
   // perbedaan yang paling sering ditanyakan.
-  return t.penanggung == PenanggungBiaya.merchant
-      ? '$tarif — ditanggung merchant'
-      : tarif;
+  return switch (t.penanggung) {
+    PenanggungBiaya.merchant => '$tarif — ditanggung merchant',
+    PenanggungBiaya.split =>
+      '$tarif — split ${formatPercent(t.bagianPelangganPersen)} '
+          'ke pelanggan',
+    PenanggungBiaya.pelanggan => tarif,
+  };
 }
 
 class _DialogSetelan extends StatefulWidget {
@@ -904,6 +908,8 @@ class _DialogSetelanState extends State<_DialogSetelan> {
       text: widget.awal.tarifLayanan.persen == 0
           ? ''
           : widget.awal.tarifLayanan.persen.toString());
+  late final _bagianPelanggan = TextEditingController(
+      text: widget.awal.tarifLayanan.bagianPelangganPersen.toString());
   late String _caraTagih = widget.awal.paymentMethod;
   late int _tanggalTagih = widget.awal.billingDay;
   late bool _aktif = widget.awal.active;
@@ -914,6 +920,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
     _jatuhTempo.dispose();
     _tarifTetap.dispose();
     _tarifPersen.dispose();
+    _bagianPelanggan.dispose();
     super.dispose();
   }
 
@@ -928,7 +935,40 @@ class _DialogSetelanState extends State<_DialogSetelan> {
                 0)
             .clamp(0, 100),
         penanggung: _penanggung,
+        // Dibatasi 0..100 di sini juga, bukan cuma di basis data.
+        // Batasan yang hanya ada di sana muncul sebagai galat tanpa
+        // nama kolom, di dialog yang sudah ditutup.
+        bagianPelangganPersen:
+            (double.tryParse(_bagianPelanggan.text.trim().replaceAll(',', '.')) ??
+                    50)
+                .clamp(0, 100),
       );
+
+  /// Keterangan split, dengan angkanya sendiri.
+  ///
+  /// Yang paling sering salah dipahami: split TIDAK mengurangi tagihan
+  /// merchant. Tarif penuhnya tetap ditagihkan; yang berubah cuma
+  /// berapa banyak dari jumlah itu yang sudah lebih dulu dipungut dari
+  /// pelanggan di kasir. Sisanya keluar dari kantong merchant sendiri
+  /// saat tagihan datang — dan merchant yang menyetujui split tanpa
+  /// mengerti itu akan membantah tagihannya.
+  ///
+  /// Jadi angkanya disebut, bukan dijelaskan dengan kata "sebagian".
+  String _contohSplit() {
+    final t = _tarif;
+    const contohSubtotal = 50000;
+    final penuh = t.akrual(contohSubtotal);
+    final pelanggan = t.untuk(contohSubtotal);
+    final merchant = penuh - pelanggan;
+    final dasar = t.mode == ModeBiayaLayanan.persen
+        ? 'Untuk pesanan ${_rupiah.format(contohSubtotal)}: '
+        : 'Per transaksi: ';
+    return '${dasar}pelanggan melihat dan membayar '
+        '${_rupiah.format(pelanggan)} di checkout dan di struk. '
+        'Yang ditagihkan ke merchant tetap ${_rupiah.format(penuh)} '
+        '— jadi ${_rupiah.format(merchant)} ditanggung merchant '
+        'sendiri.';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1028,24 +1068,52 @@ class _DialogSetelanState extends State<_DialogSetelan> {
                   DropdownMenuItem(
                       value: PenanggungBiaya.merchant,
                       child: Text('Merchant')),
+                  DropdownMenuItem(
+                      value: PenanggungBiaya.split,
+                      child: Text('Dibagi (split)')),
                 ],
                 onChanged: (v) => setState(
                     () => _penanggung = v ?? PenanggungBiaya.pelanggan),
               ),
+              if (_penanggung == PenanggungBiaya.split) ...[
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _bagianPelanggan,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Bagian pelanggan',
+                    suffixText: '%',
+                    helperText: 'Sisanya ditanggung merchant. Yang '
+                        'ditagihkan ke merchant tetap tarif penuh dikali '
+                        'jumlah transaksi — split cuma menentukan berapa '
+                        'yang sudah lebih dulu dipungut dari pelanggan.',
+                    helperMaxLines: 4,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ],
               const SizedBox(height: 8),
               Builder(builder: (context) {
                 final muted = KaataTheme.mutedOf(context);
                 return Text(
-                  _penanggung == PenanggungBiaya.merchant
-                      ? 'Pelanggan tidak melihatnya: tidak muncul di '
+                  switch (_penanggung) {
+                    PenanggungBiaya.merchant =>
+                      'Pelanggan tidak melihatnya: tidak muncul di '
                           'checkout, tidak tercetak di struk, dan tidak '
                           'menambah total. Ditagihkan ke merchant pada '
                           'tanggal tagih, sebesar tarif ini dikali jumlah '
-                          'transaksi yang lunas.'
-                      : 'Muncul di checkout dan di struk sebagai '
+                          'transaksi yang lunas.',
+                    // Contohnya disebut dengan angka, bukan dijelaskan
+                    // dengan kata: "sebagian" sudah salah dibaca sekali
+                    // sebagai "tagihannya ikut berkurang".
+                    PenanggungBiaya.split => _contohSplit(),
+                    PenanggungBiaya.pelanggan =>
+                      'Muncul di checkout dan di struk sebagai '
                           '"${TarifLayananAplikasi.label}", menambah total '
                           'yang dibayar pelanggan. Merchant meneruskannya, '
                           'lalu ditagihkan kembali pada tanggal tagih.',
+                  },
                   style: TextStyle(fontSize: 11.5, height: 1.4, color: muted),
                 );
               }),

@@ -308,12 +308,22 @@ class _KartuMerchantState extends State<_KartuMerchant> {
               ],
             ),
           ),
-          if (d.tarif.penanggung == PenanggungBiaya.merchant)
+          if (d.tarif.penanggung != PenanggungBiaya.pelanggan)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text('Ditanggung merchant — tidak muncul di struk',
+                // Angkanya di kolom sebelah adalah yang DITAGIHKAN, dan
+                // itu utuh untuk ketiga penanggung. Keterangan ini yang
+                // membedakan berapa dari jumlah itu sudah dipungut dari
+                // pelanggan — tanpanya, tiga merchant dengan angka yang
+                // sama terlihat identik.
+                child: Text(
+                    d.tarif.penanggung == PenanggungBiaya.merchant
+                        ? 'Ditanggung merchant — tidak muncul di struk'
+                        : 'Split — '
+                            '${formatPercent(d.tarif.bagianPelangganPersen)} '
+                            'dari biaya ini muncul di struk pelanggan',
                     style: TextStyle(fontSize: 11, color: muted)),
               ),
             ),
