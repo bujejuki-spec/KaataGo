@@ -92,8 +92,45 @@ void main() {
     test('dua tombol menghubungi, dan keduanya nyata', () {
       expect(gate, contains('bukaWhatsAppKaataGo('));
       expect(gate, contains('Chat WhatsApp KaataGo Admin'));
-      expect(gate, contains('SupportNewTicketScreen('));
-      expect(gate, contains('KaataGo Support'));
+      expect(gate, contains('SupportFab(sebagaiBaris: true)'));
+    });
+
+    test('tiket yang dikirim dari sini bisa dibuka lagi', () {
+      // Versi pertama layar ini mendorong langsung ke formulir tiket
+      // baru. Tiketnya terkirim dan dibalas, tapi merchantnya tidak
+      // punya satu pun jalan untuk membuka percakapannya lagi: beranda
+      // yang biasanya memuat tombol Support justru layar INILAH yang
+      // menggantikannya. Sesudah tiketnya terkirim dia kembali ke sini,
+      // dan tidak ada apa pun yang berubah.
+      //
+      // Yang dia lihat: pengaduannya hilang. Yang sebenarnya terjadi:
+      // balasannya ada, di tempat yang pintunya tidak pernah dipasang.
+      // Dan karena yang membalas tidak tahu pesannya tidak terbaca,
+      // keduanya menunggu satu sama lain.
+      final layar = gate.substring(gate.indexOf('class _LayarVerifikasi'),
+          gate.indexOf('class _LayarTerkunci'));
+
+      // Jalan buntunya tidak boleh kembali: formulir tiket baru yang
+      // didorong langsung dari layar ini, tanpa pintu untuk kembali ke
+      // percakapannya.
+      expect(layar, isNot(contains('SupportNewTicketScreen(')),
+          reason: 'Layar verifikasi mendorong langsung ke formulir tiket '
+              'baru lagi. Tiketnya akan terkirim dan dibalas, tapi '
+              'merchantnya tidak punya jalan untuk membacanya.');
+
+      // Yang dipakai pintu Support yang sama dengan di beranda — ia
+      // membawa daftar tiketnya dan penanda belum dibaca.
+      expect(layar, contains('_KotakSupport()'));
+    });
+
+    test('pintu Support-nya memang yang membawa daftar tiket', () {
+      // Anti-kosong: tanpa ini, SupportFab yang suatu hari berhenti
+      // menampilkan daftar tiket membuat tes di atas tetap lulus
+      // sementara jalan buntunya kembali dengan bentuk lain.
+      final fab = File('lib/widgets/support_fab.dart').readAsStringSync();
+      expect(fab, contains('SupportTicketListScreen()'));
+      expect(fab, contains('_repo.milikSaya()'));
+      expect(fab, contains('if (_belumDibaca > 0)'));
     });
 
     test('tidak ada tombol yang menjanjikan penyelesaian sendiri', () {

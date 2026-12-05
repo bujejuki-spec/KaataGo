@@ -7,7 +7,7 @@ import '../models/billing.dart';
 import '../providers/auth_provider.dart';
 import '../screens/billing_screen.dart';
 import '../screens/faq_screen.dart' show bukaWhatsAppKaataGo;
-import '../screens/support_new_ticket_screen.dart';
+import '../widgets/support_fab.dart';
 import '../theme.dart';
 import '../utils/logout_confirm.dart';
 import '../widgets/resto_switcher.dart';
@@ -314,8 +314,6 @@ class _LayarVerifikasi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = KaataTheme.mutedOf(context);
-    final restoId = context.read<AuthProvider>().restoId;
-
     return Scaffold(
       backgroundColor: KaataTheme.backgroundOf(context),
       body: SafeArea(
@@ -361,22 +359,28 @@ class _LayarVerifikasi extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => SupportNewTicketScreen(
-                          dariMerchant: true,
-                          restoId: restoId,
-                          subjekTetap: 'Verifikasi merchant',
-                        ),
-                      ),
-                    ),
-                    icon: const Icon(Icons.support_agent_outlined, size: 18),
-                    label: const Text('KaataGo Support'),
-                  ),
-                ),
+                // Pintu Support yang SAMA dengan yang ada di beranda,
+                // bukan formulir tiket baru.
+                //
+                // Versi pertama layar ini mendorong langsung ke
+                // SupportNewTicketScreen. Tiketnya terkirim dan dibalas
+                // KaataGo Admin — tapi merchantnya tidak punya satu pun
+                // jalan untuk membuka percakapannya lagi. Beranda yang
+                // biasanya memuat tombol Support justru layar inilah
+                // yang menggantikannya, jadi sesudah tiketnya terkirim
+                // dia kembali ke layar ini dan tidak ada apa pun yang
+                // berubah.
+                //
+                // Yang dia lihat: pengaduannya hilang. Yang sebenarnya
+                // terjadi: balasannya ada, di tempat yang pintunya tidak
+                // pernah dipasang. Dan karena yang membalas tidak tahu
+                // pesannya tidak terbaca, keduanya menunggu satu sama
+                // lain.
+                //
+                // SupportFab membawa daftar tiketnya, penanda belum
+                // dibaca, dan chat bebas — semuanya sudah ada, cuma
+                // tidak terpasang di sini.
+                const _KotakSupport(),
                 const SizedBox(height: 18),
                 // Merchant lain yang dia pegang tetap bisa dibuka.
                 // Tanpa ini, satu merchant baru yang belum diverifikasi
@@ -507,6 +511,29 @@ class _LayarTerkunci extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Pintu KaataGo Support di layar verifikasi, berbingkai seperti tombol.
+///
+/// Isinya [SupportFab] dalam bentuk barisnya — pintu yang sama dengan
+/// yang duduk di beranda, lengkap dengan daftar tiket dan penanda belum
+/// dibaca. Yang dibungkus cuma tampilannya: di layar ini ia berdiri
+/// sendiri di antara dua tombol, dan satu baris tanpa bingkai di tengah
+/// kolom tidak terbaca sebagai sesuatu yang bisa diketuk.
+class _KotakSupport extends StatelessWidget {
+  const _KotakSupport();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: KaataTheme.borderOf(context)),
+      ),
+      child: const SupportFab(sebagaiBaris: true),
     );
   }
 }
