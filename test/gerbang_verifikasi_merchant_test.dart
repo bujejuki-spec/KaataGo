@@ -1,0 +1,142 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:pos_app/models/billing.dart';
+
+/// Warung yang belum diberi paket oleh KaataGo Admin tidak bisa dipakai.
+///
+/// ── Yang diminta ─────────────────────────────────────────────────────
+///
+/// "Warung yang belum dikasih package basic/premium oleh KaataGo Admin
+/// tidak bisa akses ke aplikasi juga, kasih tulisannya 'Merchant anda
+/// masih dalam proses Verifikasi…' terus kasih button chat WA dan
+/// KaataGo Support."
+void main() {
+  group('keadaan belum diverifikasi', () {
+    test('tanpa paket dan tanpa masa percobaan', () {
+      const s = BillingState(active: true);
+      expect(s.belumDiverifikasi, isTrue);
+    });
+
+    test('sudah diberi paket: bukan urusan gerbang ini', () {
+      const s = BillingState(active: true, paket: 'premium');
+      expect(s.belumDiverifikasi, isFalse);
+    });
+
+    test('sedang masa percobaan: TIDAK dihadang', () {
+      // Masa percobaan menyetel paket jadi null. Disimpulkan dari paket
+      // saja, setiap merchant yang sedang mencoba akan terkunci di layar
+      // verifikasi selama masa percobaannya — persis orang-orang yang
+      // paling butuh bisa masuk.
+      final s = BillingState(
+        active: true,
+        trialSampai: DateTime.now().add(const Duration(days: 7)),
+      );
+      expect(s.belumDiverifikasi, isFalse);
+    });
+
+    test('keadaan tenang tidak pernah menghadang', () {
+      // Dipakai saat pemeriksaannya gagal — luring, atau gangguan
+      // sesaat. Menghadang di sana berarti warung yang sudah berjalan
+      // ikut terkunci tiap kali sinyalnya buruk.
+      expect(BillingState.tenang.belumDiverifikasi, isTrue,
+          reason: 'Kalau ini berubah, periksa gerbangnya: ia hanya boleh '
+              'menghadang SESUDAH pemeriksaan berhasil.');
+    });
+
+    test('dibaca dari kembalian server', () {
+      final s = BillingState.fromMap({
+        'locked': false,
+        'active': true,
+        'paket': 'basic',
+        'trial_until': null,
+      });
+      expect(s.paket, 'basic');
+      expect(s.belumDiverifikasi, isFalse);
+
+      final belum = BillingState.fromMap({'locked': false, 'active': true});
+      expect(belum.belumDiverifikasi, isTrue);
+    });
+  });
+
+  group('gerbangnya', () {
+    final gate = File('lib/widgets/billing_gate.dart').readAsStringSync();
+
+    test('hanya menghadang sesudah pemeriksaan selesai', () {
+      // `_state` bawaannya `tenang`, yang belumDiverifikasi-nya true.
+      // Tanpa penjaga ini, seluruh aplikasi menampilkan layar verifikasi
+      // selama sepersekian detik pertama — dan selamanya kalau
+      // jaringannya mati.
+      expect(gate, contains('if (!_sudahMemeriksa) return widget.child;'));
+      final i = gate.indexOf('if (!_sudahMemeriksa) return widget.child;');
+      final j = gate.indexOf('_state.belumDiverifikasi');
+      expect(i, lessThan(j),
+          reason: 'Hadangannya mendahului pemeriksaan.');
+    });
+
+    test('mendahului gerbang tagihan', () {
+      // Merchant yang belum diverifikasi tidak punya tagihan sama
+      // sekali, jadi gerbang tagihan melewatkannya begitu saja.
+      expect(gate.indexOf('_state.belumDiverifikasi'),
+          lessThan(gate.indexOf('if (_state.locked)')));
+    });
+
+    test('kalimatnya persis seperti yang diminta', () {
+      expect(
+          gate.replaceAll(RegExp(r"'\s*\n\s*'"), ''),
+          contains('Merchant anda masih dalam proses Verifikasi, silahkan '
+              'hubungi KaataGo Admin, terima kasih.'));
+    });
+
+    test('dua tombol menghubungi, dan keduanya nyata', () {
+      expect(gate, contains('bukaWhatsAppKaataGo('));
+      expect(gate, contains('Chat WhatsApp KaataGo Admin'));
+      expect(gate, contains('SupportNewTicketScreen('));
+      expect(gate, contains('KaataGo Support'));
+    });
+
+    test('tidak ada tombol yang menjanjikan penyelesaian sendiri', () {
+      // Paketnya disetel KaataGo. Tombol "Pilih Paket" di sini adalah
+      // pintu tertutup tanpa kunci yang cocok — hal yang sudah pernah
+      // terjadi di aplikasi ini.
+      final layar = gate.substring(gate.indexOf('class _LayarVerifikasi'),
+          gate.indexOf('class _LayarTerkunci'));
+      expect(layar, isNot(contains('BillingScreen(')));
+      expect(layar, isNot(contains('Pilih Paket')));
+    });
+
+    test('merchant lain yang dia pegang tetap bisa dibuka', () {
+      // Tanpa ini, satu merchant baru yang belum diverifikasi mengunci
+      // orangnya dari cabang yang sudah berjalan.
+      final layar = gate.substring(gate.indexOf('class _LayarVerifikasi'),
+          gate.indexOf('class _LayarTerkunci'));
+      expect(layar, contains('_JalanKeluarMerchant()'));
+      expect(layar, contains('Keluar'));
+    });
+
+    test('Super Admin tidak pernah kena', () {
+      // Dialah yang menyetel paketnya.
+      expect(gate, contains('auth.isSuperAdmin'));
+    });
+  });
+
+  group('servernya membawa dua kolom itu', () {
+    final sql =
+        File('supabase/penanggung_biaya_layanan.sql').readAsStringSync();
+
+    test('paket dan trial_until ikut di resto_billing_state', () {
+      final blok = sql.substring(sql.indexOf('function resto_billing_state'));
+      expect(blok, contains('  paket text,'));
+      expect(blok, contains('  trial_until date,'));
+      expect(blok, contains('    s.paket,'));
+      expect(blok, contains('    s.trial_until,'));
+    });
+
+    test('mentah, tanpa kesimpulan', () {
+      // Kolom yang sudah berisi kesimpulan "belum diverifikasi" tidak
+      // bisa dipakai untuk pertanyaan lain.
+      expect(sql, isNot(contains('belum_diverifikasi')));
+    });
+  });
+}

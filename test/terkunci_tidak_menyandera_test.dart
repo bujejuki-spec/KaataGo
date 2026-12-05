@@ -19,20 +19,28 @@ void main() {
   final rapat = gate.replaceAll(RegExp(r'\s+'), ' ');
 
   test('layar kuncinya membawa jalan keluarnya', () {
-    // Satu layar sekarang, bukan dua.
+    // Dua layar yang menutup aplikasi, dan KEDUANYA harus membawa jalan
+    // keluarnya:
     //
-    // Dulu ada dua: tagihan belum lunas, dan paket belum dipilih atau
-    // masa percobaannya habis. Yang kedua dibuang bersama alur
-    // pengajuan paket — dengan billing per transaksi tidak ada lagi
+    //   tagihan lewat tenggang       → _LayarTerkunci
+    //   belum diverifikasi KaataGo   → _LayarVerifikasi
+    //
+    // Yang ketiga pernah ada dan dibuang: "paket belum dipilih", bersama
+    // alur pengajuan paket. Dengan billing per transaksi tidak ada lagi
     // paket yang bisa dipilih merchant, jadi layar yang menghadangnya
     // sampai memilih adalah pintu tertutup tanpa kunci yang cocok.
     //
+    // Layar verifikasi lolos dari keberatan yang sama karena kuncinya
+    // memang ada di tangan orang lain, dan layarnya menunjukkan cara
+    // menghubungi orang itu alih-alih berpura-pura kuncinya ada di
+    // sana.
+    //
     // Dihitung pemakaiannya saja — deklarasi kelasnya sendiri tidak
     // dihitung.
-    expect(rapat.split('const _JalanKeluarMerchant(),').length - 1, 1,
-        reason: 'Layar kunci tagihan harus tetap membawa jalan keluar. '
-            'Tanpa itu, pemegang beberapa merchant tersandera di '
-            'merchant yang menunggak.');
+    expect(rapat.split('const _JalanKeluarMerchant(),').length - 1, 2,
+        reason: 'Tiap layar yang menutup aplikasi harus membawa jalan '
+            'keluar. Tanpa itu, pemegang beberapa merchant tersandera '
+            'di satu merchant yang bermasalah.');
   });
 
   test('jalan keluarnya adalah pemindah merchant yang sesungguhnya', () {

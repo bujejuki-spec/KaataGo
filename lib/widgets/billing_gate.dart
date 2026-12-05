@@ -6,6 +6,8 @@ import '../db/billing_repository.dart';
 import '../models/billing.dart';
 import '../providers/auth_provider.dart';
 import '../screens/billing_screen.dart';
+import '../screens/faq_screen.dart' show bukaWhatsAppKaataGo;
+import '../screens/support_new_ticket_screen.dart';
 import '../theme.dart';
 import '../utils/logout_confirm.dart';
 import '../widgets/resto_switcher.dart';
@@ -126,6 +128,22 @@ class _BillingGateState extends State<BillingGate> {
     // pintu tertutup tanpa kunci yang cocok.
     //
     // Yang MASIH mengunci: tagihan yang lewat tenggang, di bawah ini.
+
+    // Belum pernah diberi paket MAUPUN masa percobaan: merchant yang
+    // baru mendaftar dan belum disentuh KaataGo Admin.
+    //
+    // Didahulukan daripada gerbang tagihan, dan itu penting: merchant
+    // seperti ini tidak punya tagihan sama sekali, jadi gerbang tagihan
+    // akan melewatkannya begitu saja dan membuka seluruh aplikasi untuk
+    // warung yang belum diverifikasi siapa pun.
+    //
+    // Bedanya dengan terkunci karena menunggak: yang menunggak punya
+    // jalan keluarnya sendiri — bayar. Yang ini tidak bisa diselesaikan
+    // olehnya sama sekali, cuma oleh KaataGo. Jadi yang disodorkan
+    // bukan tombol bayar, melainkan dua cara menghubungi orangnya.
+    if (_state.belumDiverifikasi) {
+      return const _LayarVerifikasi();
+    }
 
     if (_state.locked) {
       return _LayarTerkunci(state: _state, restoId: restoId);
@@ -265,6 +283,121 @@ class _JalanKeluarMerchant extends StatelessWidget {
           // dan putih-di-atas-putih berarti tidak terlihat sama sekali.
           const RestoSwitcher(diAtasGradien: false),
         ],
+      ),
+    );
+  }
+}
+
+/// Merchant yang belum diberi paket oleh KaataGo Admin.
+///
+/// ── Kenapa layarnya berbeda dari layar terkunci ──────────────────────
+///
+/// Keduanya sama-sama menutup aplikasi, tapi yang bisa dilakukan
+/// orangnya berlawanan. Yang menunggak bisa membayar; yang ini tidak
+/// bisa berbuat apa-apa sendiri — paketnya disetel KaataGo, dan sampai
+/// itu terjadi tidak ada satu pun tombol di aplikasi ini yang akan
+/// mengubah keadaannya.
+///
+/// Jadi tidak ada tombol yang menjanjikan penyelesaian. Yang ada dua
+/// cara menghubungi orang yang memang bisa menyelesaikannya, dan
+/// keduanya nyata: WhatsApp membuka percakapan dengan nomor KaataGo
+/// Admin, tiket Support masuk ke antrean yang memang dibaca.
+///
+/// Pintu tertutup tanpa kunci yang cocok adalah hal yang sudah pernah
+/// terjadi di aplikasi ini — layar pilih paket yang pengajuannya tidak
+/// lagi diproses siapa pun. Yang membedakannya: di sini kuncinya
+/// memang ada di tangan orang lain, dan layarnya menunjukkan cara
+/// menghubungi orang itu alih-alih berpura-pura kuncinya ada di sini.
+class _LayarVerifikasi extends StatelessWidget {
+  const _LayarVerifikasi();
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = KaataTheme.mutedOf(context);
+    final restoId = context.read<AuthProvider>().restoId;
+
+    return Scaffold(
+      backgroundColor: KaataTheme.backgroundOf(context),
+      body: SafeArea(
+        child: ResponsiveCenter(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.verified_user_outlined,
+                      size: 44, color: Colors.blue),
+                ),
+                const SizedBox(height: 22),
+                const Text(
+                  'Menunggu Verifikasi',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Merchant anda masih dalam proses Verifikasi, silahkan '
+                  'hubungi KaataGo Admin, terima kasih.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13.5, height: 1.45, color: muted),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => bukaWhatsAppKaataGo(
+                      context,
+                      pesan: 'Halo KaataGo, merchant saya masih dalam proses '
+                          'verifikasi. Mohon dibantu ya, terima kasih.',
+                    ),
+                    icon: const Icon(Icons.chat_outlined, size: 18),
+                    label: const Text('Chat WhatsApp KaataGo Admin'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => SupportNewTicketScreen(
+                          dariMerchant: true,
+                          restoId: restoId,
+                          subjekTetap: 'Verifikasi merchant',
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.support_agent_outlined, size: 18),
+                    label: const Text('KaataGo Support'),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                // Merchant lain yang dia pegang tetap bisa dibuka.
+                // Tanpa ini, satu merchant baru yang belum diverifikasi
+                // mengunci orangnya dari cabang yang sudah berjalan.
+                const _JalanKeluarMerchant(),
+                const SizedBox(height: 6),
+                TextButton.icon(
+                  onPressed: () async {
+                    if (!await confirmLogout(context)) return;
+                    if (!context.mounted) return;
+                    await context.read<AuthProvider>().signOut();
+                    if (!context.mounted) return;
+                    Navigator.of(context).popUntil((r) => r.isFirst);
+                  },
+                  icon: const Icon(Icons.logout, size: 17),
+                  label: const Text('Keluar'),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
