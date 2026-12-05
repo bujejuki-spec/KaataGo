@@ -58,7 +58,13 @@ void main() {
     // Admin lewat Billing Merchant. Antrean yang tidak pernah terisi
     // lagi cuma menyisakan satu kartu berpenanda nol yang harus
     // dilewati tiap kali.
-    'super_admin': 15,
+    //
+    // 16: tambah 'Nomor PKS'. Penomoran Perjanjian Kerja Sama dulu
+    // diurus di luar aplikasi, dan nomor yang dibuat di luar tidak
+    // punya satu pun tempat yang tahu nomor terakhirnya — jadi dua
+    // perjanjian bisa terbit dengan nomor yang sama tanpa ada yang
+    // menyadarinya sampai keduanya ditandatangani.
+    'super_admin': 16,
     // Keluar tidak lagi jadi kartu: ia pindah ke kaki sidebar
     // cangkang, karena sebagai kartu ia menangkap context beranda —
     // yang mati begitu satu menu dibuka, dan membuat tombol keluarnya

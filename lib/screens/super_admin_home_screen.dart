@@ -21,6 +21,7 @@ import 'bank_account_screen.dart';
 import '../models/billing.dart';
 import 'super_admin_billing_screen.dart';
 import 'super_admin_pendapatan_screen.dart';
+import 'super_admin_pks_screen.dart';
 import 'super_admin_uam_paket_screen.dart';
 import 'super_admin_uam_screen.dart';
 import 'super_admin_finance_screen.dart';
@@ -83,6 +84,17 @@ class SuperAdminHomeScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                             builder: (_) => const RestaurantManageListScreen()),
+                      ),
+                    ),
+                    HubMenuTile(
+                      icon: Icons.description_outlined,
+                      title: 'Nomor PKS',
+                      subtitle:
+                          'Terbitkan & daftar nomor Perjanjian Kerja Sama',
+                      color: const Color(0xFF8B5CF6),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const SuperAdminPksScreen()),
                       ),
                     ),
                     HubMenuTile(
