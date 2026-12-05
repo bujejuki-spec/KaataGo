@@ -24,6 +24,32 @@ import 'cangkang_menu.dart';
 class TombolMenuCangkang extends StatelessWidget {
   const TombolMenuCangkang({super.key});
 
+  /// Isi slot `leading` sebuah AppBar — atau null kalau tidak ada yang
+  /// perlu digambar di sana.
+  ///
+  /// ── Kenapa null, bukan widget kosong ──────────────────────────────
+  ///
+  /// `leading` yang berisi apa pun — termasuk `SizedBox.shrink()` —
+  /// tetap memesan jatah lebarnya di AppBar, 56 piksel. Yang terlihat:
+  /// tidak ada tombol, tapi judulnya terdorong masuk sejauh itu, seolah
+  /// sengaja ditaruh agak ke tengah.
+  ///
+  /// Itu yang terjadi di layar Waiters. Dia satu-satunya beranda yang
+  /// berada DI LUAR cangkang menu — tidak ada tombol menu untuk
+  /// digambar, dan tidak ada rute di bawahnya untuk panah kembali —
+  /// jadi slotnya terisi widget kosong yang tetap menggeser namanya.
+  ///
+  /// Layar lain tidak kena karena semuanya dibuka sebagai rute di atas
+  /// yang lain: di sana selalu ada panah kembali yang memang mengisi
+  /// slot itu.
+  static Widget? atau(BuildContext context) {
+    final bisaKembali = ModalRoute.of(context)?.canPop ?? false;
+    if (bisaKembali || CangkangMenu.of(context) != null) {
+      return const TombolMenuCangkang();
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Rute di bawahnya dulu. Sub-layar di dalam menu tetap butuh panah

@@ -73,7 +73,12 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
       length: _tabs.length,
       child: Scaffold(
         appBar: AppBar(
-          leading: const TombolMenuCangkang(),
+          // `atau`, bukan widgetnya langsung: Waiters berada di luar
+          // cangkang menu dan tidak punya rute di bawahnya, jadi di
+          // sini tidak ada apa pun untuk digambar — dan slot leading
+          // yang terisi widget kosong tetap memesan 56 piksel,
+          // mendorong namanya ke tengah.
+          leading: TombolMenuCangkang.atau(context),
           toolbarHeight: 60,
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
