@@ -8,6 +8,20 @@
 -- sana, alih-alih memutuskan bebannya sendiri dari dua penanggung.
 -- Lihat alasannya di pemicunya.
 --
+-- ⚠ JANGAN dijalankan ulang sendirian di proyek yang sudah berjalan.
+--
+-- Bagian 6 di bawah mendefinisikan ulang `resto_billing_state` TANPA
+-- kolom `app_fee_customer_percent` — kolom itu baru lahir di
+-- `biaya_layanan_split.sql`. Yang berlaku di server adalah definisi
+-- yang TERAKHIR dijalankan, jadi menjalankan berkas ini sesudahnya
+-- mengembalikan fungsinya ke bentuk lamanya: layar Tagihan Langganan
+-- berhenti tahu pembagian split merchant dan jatuh ke 50% bawaan,
+-- tanpa satu pun galat.
+--
+-- Kolomnya tidak bisa ditambahkan di sini: pada proyek baru, berkas ini
+-- berjalan SEBELUM kolom itu ada. Kalau berkas ini perlu dijalankan
+-- ulang, jalankan `biaya_layanan_split.sql` sesudahnya.
+--
 -- ── Yang berubah ─────────────────────────────────────────────────────
 --
 -- Sampai sekarang biaya layanan selalu ditanggung PELANGGAN: ia muncul

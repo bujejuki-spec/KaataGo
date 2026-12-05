@@ -331,6 +331,54 @@ void main() {
       }
     });
 
+    test('definisi terbaru resto_billing_state memuat semua kolom lama', () {
+      // `resto_billing_state` didefinisikan ulang oleh LIMA migrasi,
+      // masing-masing menambah kolom. Yang berlaku di server adalah
+      // yang TERAKHIR dijalankan — jadi menjalankan ulang migrasi lama
+      // mengembalikan fungsinya ke bentuk lamanya, dan layar yang
+      // membaca kolom yang hilang jatuh ke nilai bawaannya tanpa satu
+      // pun galat.
+      //
+      // Berkas lamanya TIDAK bisa disamakan: di titik ia berjalan pada
+      // proyek baru, kolom yang ditambahkan migrasi berikutnya memang
+      // belum ada. Jadi yang dijaga di sini arahnya — definisi terbaru
+      // harus memuat seluruh kolom dari setiap definisi sebelumnya,
+      // supaya migrasi berikutnya tidak diam-diam menjatuhkan satu.
+      List<String> kolom(String isi) {
+        final i = isi.indexOf('function resto_billing_state');
+        if (i < 0) return const [];
+        final j = isi.indexOf('returns table (', i);
+        final k = isi.indexOf(')\nlanguage', j);
+        final blok = isi.substring(j + 'returns table ('.length, k);
+        return [
+          for (final m in RegExp(
+                  r'^\s*(\w+)\s+(?:boolean|date|integer|bigint|text|numeric|smallint)\s*,?\s*$',
+                  multiLine: true)
+              .allMatches(blok))
+            m.group(1)!,
+        ];
+      }
+
+      final terbaru = kolom(sql).toSet();
+      expect(terbaru, contains('app_fee_customer_percent'));
+
+      var dibandingkan = 0;
+      for (final f in Directory('supabase').listSync()) {
+        if (f is! File || !f.path.endsWith('.sql')) continue;
+        if (f.path.endsWith('JALANKAN-INI.sql')) continue;
+        if (f.path.endsWith('biaya_layanan_split.sql')) continue;
+        final lama = kolom(f.readAsStringSync());
+        if (lama.isEmpty) continue;
+        dibandingkan++;
+        expect(terbaru.containsAll(lama), isTrue,
+            reason: 'Definisi di ${f.path} punya kolom yang tidak ada di '
+                'definisi terbaru: ${lama.where((k) => !terbaru.contains(k))}');
+      }
+      // Anti-kosong: pola yang tidak lagi cocok membuat loop di atas
+      // tidak membandingkan apa pun dan lulus.
+      expect(dibandingkan, greaterThanOrEqualTo(3));
+    });
+
     test('begin dan commit-nya seimbang', () {
       expect(RegExp(r'^begin;', multiLine: true).allMatches(sql).length,
           RegExp(r'^commit;', multiLine: true).allMatches(sql).length);
