@@ -300,7 +300,8 @@ as $$
     'Pembayaran dari KaataGo', 'Periksa Pembukuan', 'Tutup Buku',
     'Rekonsiliasi Bank', 'Mapping GL Account', 'Jurnal GL',
     'Laporan Transaksi', 'Pencairan Gateway', 'Tagihan Langganan',
-    'Kelola Produk', 'Kelola Karyawan', 'Diskon', 'Kirim Pengumuman',
+    'Kelola Produk', 'Impor Menu', 'Kelola Karyawan', 'Diskon',
+    'Kirim Pengumuman',
     'Kategori', 'Level', 'Info Merchant', 'QR Meja',
     'Pengaturan Pembayaran', 'Rekening Perusahaan',
     'Absensi', 'Absensi Karyawan', 'Payroll', 'Printer'

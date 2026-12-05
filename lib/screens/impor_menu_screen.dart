@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../utils/impor_menu.dart';
 import '../utils/pesan_galat.dart';
 import '../widgets/app_toast.dart';
+import '../widgets/dialog_actions.dart';
 import '../widgets/responsive.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 
@@ -106,6 +107,10 @@ class _ImporMenuScreenState extends State<ImporMenuScreen> {
 
     final lanjut = await showDialog<bool>(
       context: context,
+      // Navigator yang bersarang, bukan yang akar: layar ini hidup di
+      // dalam cangkang menu, dan dialog yang naik ke akar tidak bisa
+      // ditutup oleh pop dari dalam cangkangnya.
+      useRootNavigator: false,
       builder: (c) => AlertDialog(
         title: const Text('Simpan menu?'),
         content: Text(
@@ -118,12 +123,10 @@ class _ImporMenuScreenState extends State<ImporMenuScreen> {
           'ditimpa — ia ditambahkan sebagai menu kedua.',
         ),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Batal')),
-          FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Simpan')),
+          DialogActions(
+            confirmLabel: 'Simpan',
+            onConfirm: () => Navigator.pop(c, true),
+          ),
         ],
       ),
     );
@@ -177,6 +180,7 @@ class _ImporMenuScreenState extends State<ImporMenuScreen> {
 
   Future<void> _tampilkanGagal(List<String> gagal) => showDialog<void>(
         context: context,
+        useRootNavigator: false,
         builder: (c) => AlertDialog(
           title: const Text('Yang bermasalah'),
           content: SizedBox(

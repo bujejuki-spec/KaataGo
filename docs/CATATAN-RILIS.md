@@ -37,6 +37,38 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.23.0
+
+- **Impor menu borongan dari Excel.** Unduh templatnya, isi nama, harga,
+  kategori, level, topping, dan nama berkas fotonya, taruh fotonya di
+  folder `foto/`, lalu zip keduanya dan impor. Levelnya dan toppingnya
+  ikut terbentuk, fotonya ikut terpasang. Sebelum menyimpan, laporannya
+  menyebutkan baris mana yang bermasalah dan apa sebabnya — nomor
+  barisnya sama dengan yang terlihat di Excel. Ada di Pengelolaan →
+  Impor Menu
+- **Cetak Dapur, terpisah dari Cetak Struk.** Setelah pembayaran
+  berhasil sekarang ada dua tombol. Tiket dapur memuat menu, jumlah,
+  level, topping, dan catatannya — tanpa satu angka rupiah pun. Nama
+  menunya dicetak tinggi ganda supaya terbaca dari jarak satu meter, dan
+  catatannya berdiri sebagai barisnya sendiri, bukan berderet di
+  belakang nama menu
+- **Pembulatan total, bisa diatur per merchant.** Total Rp 68.765
+  dibulatkan KE BAWAH jadi Rp 68.700, jadi tidak perlu lagi mencari uang
+  receh. Selisihnya muncul sebagai baris "Pembulatan" di layar checkout
+  dan di struk. Pilihannya Mati, Rp 100, Rp 500, atau Rp 1.000; disetel
+  di Mapping GL Account. Bawaannya Mati, jadi yang sudah berjalan tidak
+  berubah. Dibulatkan ke bawah, bukan ke terdekat — pelanggan tidak
+  pernah membayar lebih dari harga menu yang dia lihat
+- **Nama merchant di struk tidak lagi memakan empat baris.** Sebelumnya
+  dicetak dua kali lebar, jadi nama sepanjang "Kaata Teman Jajan" pecah
+  jadi dua baris setinggi dua baris masing-masing. Sekarang satu baris,
+  dan tetap lebih tinggi dari baris lainnya
+- **Layar Menunggu Verifikasi: tombol KaataGo Support sekarang membuka
+  daftar tiketnya**, bukan cuma formulir tiket baru. Tiket yang sudah
+  dikirim dari layar itu bisa dibuka lagi, lengkap dengan penanda jumlah
+  balasan yang belum dibaca
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.22.0
 
 - **Merchant yang belum diverifikasi KaataGo melihat layar
