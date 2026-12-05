@@ -44,7 +44,7 @@ class DatabaseHelper {
   Future<Database> _openAt(String path) {
     return openDatabase(
       path,
-      version: 19,
+      version: 20,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE products (
@@ -86,6 +86,7 @@ class DatabaseHelper {
             serviceAmount INTEGER,
             ppnAmount INTEGER,
             appFeeAmount INTEGER,
+            roundingAmount INTEGER,
             orderNo INTEGER
           )
         ''');
@@ -258,6 +259,17 @@ class DatabaseHelper {
           // barisnya tepat saat jaringannya sedang lambat.
           await db.execute(
               'ALTER TABLE transactions ADD COLUMN appFeeAmount INTEGER');
+        }
+        if (oldVersion < 20) {
+          // Pembulatan total. Disimpan lokal untuk alasan yang sama
+          // dengan appFeeAmount: struk yang dicetak langsung sesudah
+          // pembayaran dibangun dari baris ini, dan struk yang
+          // kehilangan baris Pembulatan tidak lagi berjumlah sama
+          // dengan uang yang diterima kasir.
+          try {
+            await db.execute(
+                'ALTER TABLE transactions ADD COLUMN roundingAmount INTEGER');
+          } catch (_) {}
         }
       },
     );

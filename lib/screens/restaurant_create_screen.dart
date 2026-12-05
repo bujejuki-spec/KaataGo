@@ -51,6 +51,11 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
   late final TextEditingController _emailCtrl;
   late final TextEditingController _ppnCtrl;
   late final TextEditingController _serviceCtrl;
+
+  /// Kelipatan pembulatan total. 0 berarti mati, dan itu bawaannya —
+  /// merchant baru tidak boleh mulai mengurangi totalnya sendiri
+  /// sebelum ada yang memilihnya.
+  int _pembulatan = 0;
   final _gatewayAccountCtrl = TextEditingController();
   String? _category;
   bool _dineIn = true;
@@ -97,6 +102,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
     _ppnCtrl = TextEditingController(text: _pctText(r?.ppnPercent ?? 11));
     _serviceCtrl =
         TextEditingController(text: _pctText(r?.servicePercent ?? 5));
+    _pembulatan = r?.roundingStep ?? 0;
     _category = r?.category;
     _latitude = r?.latitude;
     _longitude = r?.longitude;
@@ -175,6 +181,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
       'email': _emailCtrl.text,
       'ppn': _ppnCtrl.text,
       'service': _serviceCtrl.text,
+      'pembulatan': '$_pembulatan',
       'category': _category,
     };
     _snapshotDineIn = _dineIn;
@@ -198,6 +205,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
     _emailCtrl.text = _snapshot['email'] ?? '';
     _ppnCtrl.text = _snapshot['ppn'] ?? '';
     _serviceCtrl.text = _snapshot['service'] ?? '';
+    _pembulatan = int.tryParse(_snapshot['pembulatan'] ?? '0') ?? 0;
     _category = _snapshot['category'];
     _dineIn = _snapshotDineIn;
     _takeAway = _snapshotTakeAway;
@@ -368,6 +376,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
             double.tryParse(_ppnCtrl.text.trim().replaceAll(',', '.')) ?? 0,
         servicePercent:
             double.tryParse(_serviceCtrl.text.trim().replaceAll(',', '.')) ?? 0,
+        roundingStep: _pembulatan,
         category: _category,
         latitude: _latitude,
         longitude: _longitude,
@@ -570,6 +579,42 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
               Text(
                 'Harga menu ditampilkan sudah termasuk keduanya. Service hanya '
                 'dikenakan untuk Dine In.',
+                style: TextStyle(
+                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+              ),
+              const SizedBox(height: 14),
+              // Pilihan tetap, bukan kotak isian. Kotak isian menerima
+              // 10000, dan kelipatan 10000 pada tagihan Rp 12.000
+              // membuangnya jadi Rp 10.000 — seperlima pendapatan
+              // merchant, hilang tanpa satu pun galat.
+              const Text('Pembulatan Total',
+                  style:
+                      TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final e in const <int, String>{
+                    0: 'Mati',
+                    100: 'Rp 100',
+                    500: 'Rp 500',
+                    1000: 'Rp 1.000',
+                  }.entries)
+                    ChoiceChip(
+                      label: Text(e.value),
+                      selected: _pembulatan == e.key,
+                      onSelected: _editing
+                          ? (_) => setState(() => _pembulatan = e.key)
+                          : null,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Total dibulatkan KE BAWAH, jadi pelanggan tidak pernah '
+                'membayar lebih dari harga menunya. Rp 68.765 dengan '
+                'kelipatan Rp 100 menjadi Rp 68.700.',
                 style: TextStyle(
                     fontSize: 11.5, color: KaataTheme.mutedOf(context)),
               ),

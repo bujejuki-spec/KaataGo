@@ -36,10 +36,19 @@ class CartProvider extends ChangeNotifier {
   double ppnPercent = 0;
   double servicePercent = 0;
 
-  void setRates({required double ppn, required double service}) {
-    if (ppnPercent == ppn && servicePercent == service) return;
+  /// Kelipatan pembulatan total, rupiah. 0 atau 1 berarti mati.
+  int pembulatan = 0;
+
+  void setRates(
+      {required double ppn, required double service, int pembulatan = 0}) {
+    if (ppnPercent == ppn &&
+        servicePercent == service &&
+        this.pembulatan == pembulatan) {
+      return;
+    }
     ppnPercent = ppn;
     servicePercent = service;
+    this.pembulatan = pembulatan;
     notifyListeners();
   }
 
@@ -62,6 +71,7 @@ class CartProvider extends ChangeNotifier {
         servicePercent: servicePercent,
         serviceApplies: orderType == OrderType.dineIn,
         tarifLayanan: tarifLayanan,
+        // Pembulatannya TIDAK di sini — lihat [pembulatanFor].
       );
 
   /// Tarif Biaya Layanan Aplikasi merchant ini.
@@ -152,10 +162,29 @@ class CartProvider extends ChangeNotifier {
         .fold<int>(0, (s, l) => s + l.quantity);
   }
 
-  /// Yang benar-benar harus dibayar setelah potongan.
+  /// Pembulatan untuk tagihan ini — nol atau NEGATIF.
+  ///
+  /// ── Kenapa dihitung di sini, bukan di [chargesFor] ───────────────
+  ///
+  /// Potongan dikurangkan SESUDAH chargesFor. Dibulatkan di dalamnya,
+  /// urutannya jadi: bulatkan, lalu kurangi potongan — dan hasilnya
+  /// bukan kelipatan apa pun lagi. Potongan 15% atas Rp 68.700
+  /// meninggalkan Rp 58.395, dan kasir tetap harus mencari uang Rp 5.
+  ///
+  /// Pembulatan harus yang TERAKHIR terjadi, sesudah semua yang
+  /// menambah dan semua yang mengurangi.
+  int pembulatanFor(OrderType orderType) {
+    final sebelum = chargesFor(orderType).total -
+        (discountFor(orderType)?.amount ?? 0);
+    return bulatkanKeBawah(sebelum, pembulatan);
+  }
+
+  /// Yang benar-benar harus dibayar: setelah potongan, dan setelah
+  /// pembulatan.
   int payableFor(OrderType orderType) {
-    final total = chargesFor(orderType).total;
-    return total - (discountFor(orderType)?.amount ?? 0);
+    final sebelum = chargesFor(orderType).total -
+        (discountFor(orderType)?.amount ?? 0);
+    return sebelum + bulatkanKeBawah(sebelum, pembulatan);
   }
 
   int get itemCount => _items.fold(0, (sum, item) => sum + item.quantity);
@@ -303,7 +332,12 @@ class CartProvider extends ChangeNotifier {
   }) async {
     final tax = chargesFor(orderType);
     final applied = discountFor(orderType);
-    final payable = tax.total - (applied?.amount ?? 0);
+    final sebelumBulat = tax.total - (applied?.amount ?? 0);
+    // Pembulatan dihitung di sini juga, dari angka yang SAMA dengan
+    // yang dipakai layar checkout — bukan dari tax.total, yang belum
+    // dikurangi potongan.
+    final bulat = bulatkanKeBawah(sebelumBulat, pembulatan);
+    final payable = sebelumBulat + bulat;
 
     var tx = PosTransaction(
       id: _uuid.v4(),
@@ -321,6 +355,7 @@ class CartProvider extends ChangeNotifier {
       serviceAmount: tax.service,
       ppnAmount: tax.ppn,
       appFeeAmount: tax.appFee,
+      roundingAmount: bulat,
       items: _items
           .map((i) => TransactionItem(
                 productId: i.product.id,
@@ -385,6 +420,7 @@ class CartProvider extends ChangeNotifier {
           serviceAmount: tax.service,
           ppnAmount: tax.ppn,
           appFeeAmount: tax.appFee,
+          roundingAmount: bulat,
           discountAmount: applied?.amount ?? 0,
           discountId: applied?.discount.id,
           discountName: applied?.discount.name,

@@ -119,4 +119,15 @@ class RestaurantRepository {
       'p_service_percent': servicePercent,
     });
   }
+
+  /// Kelipatan pembulatan total. Lewat RPC definer, bukan UPDATE
+  /// langsung — alasannya sama dengan [setTaxRates]: melebarkan
+  /// kebijakan UPDATE di `restaurants` juga akan mengizinkan mengganti
+  /// nama resto, alamatnya, atau mematikannya.
+  Future<void> setRoundingStep(String restoId, int step) async {
+    await _client.rpc('set_rounding_step', params: {
+      'p_resto_id': restoId,
+      'p_step': step,
+    });
+  }
 }

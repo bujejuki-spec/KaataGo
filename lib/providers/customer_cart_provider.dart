@@ -37,10 +37,19 @@ class CustomerCartProvider extends ChangeNotifier {
   double ppnPercent = 0;
   double servicePercent = 0;
 
-  void setRates({required double ppn, required double service}) {
-    if (ppnPercent == ppn && servicePercent == service) return;
+  /// Kelipatan pembulatan total, rupiah. 0 atau 1 berarti mati.
+  int pembulatan = 0;
+
+  void setRates(
+      {required double ppn, required double service, int pembulatan = 0}) {
+    if (ppnPercent == ppn &&
+        servicePercent == service &&
+        this.pembulatan == pembulatan) {
+      return;
+    }
     ppnPercent = ppn;
     servicePercent = service;
+    this.pembulatan = pembulatan;
     notifyListeners();
   }
 
@@ -63,6 +72,7 @@ class CustomerCartProvider extends ChangeNotifier {
         servicePercent: servicePercent,
         serviceApplies: orderType == OrderType.dineIn,
         tarifLayanan: tarifLayanan,
+        // Pembulatannya TIDAK di sini — lihat [pembulatanFor].
       );
 
   /// Tarif Biaya Layanan Aplikasi merchant ini.
@@ -109,6 +119,13 @@ class CustomerCartProvider extends ChangeNotifier {
         subtotalOf: _dasarDiskon,
         qtyOf: _jumlahDiskon,
       );
+
+  /// Total sesudah potongan dan sesudah pembulatan, belum dikurangi
+  /// voucher.
+  int _totalDibayar(TaxBreakdown tax, AppliedDiscount? applied) {
+    final sebelum = tax.total - (applied?.amount ?? 0);
+    return sebelum + bulatkanKeBawah(sebelum, pembulatan);
+  }
 
   /// Nilai yang boleh dipotong untuk sebuah sasaran diskon.
   ///
@@ -160,9 +177,29 @@ class CustomerCartProvider extends ChangeNotifier {
   }
 
   /// Yang benar-benar harus dibayar setelah potongan.
+  /// Pembulatan untuk tagihan ini — nol atau NEGATIF.
+  ///
+  /// ── Kenapa dihitung di sini, bukan di [chargesFor] ───────────────
+  ///
+  /// Potongan dikurangkan SESUDAH chargesFor. Dibulatkan di dalamnya,
+  /// urutannya jadi: bulatkan, lalu kurangi potongan — dan hasilnya
+  /// bukan kelipatan apa pun lagi. Potongan 15% atas Rp 68.700
+  /// meninggalkan Rp 58.395, dan kasir tetap harus mencari uang Rp 5.
+  ///
+  /// Pembulatan harus yang TERAKHIR terjadi, sesudah semua yang
+  /// menambah dan semua yang mengurangi.
+  int pembulatanFor(OrderType orderType) {
+    final sebelum = chargesFor(orderType).total -
+        (discountFor(orderType)?.amount ?? 0);
+    return bulatkanKeBawah(sebelum, pembulatan);
+  }
+
+  /// Yang benar-benar harus dibayar: setelah potongan, dan setelah
+  /// pembulatan.
   int payableFor(OrderType orderType) {
-    final total = chargesFor(orderType).total;
-    return total - (discountFor(orderType)?.amount ?? 0);
+    final sebelum = chargesFor(orderType).total -
+        (discountFor(orderType)?.amount ?? 0);
+    return sebelum + bulatkanKeBawah(sebelum, pembulatan);
   }
 
   List<CartItem> linesOf(String productId) =>
@@ -307,7 +344,12 @@ class CustomerCartProvider extends ChangeNotifier {
       // Voucher ikut mengurangi yang dibayar. Potongannya ditanggung
       // KaataGo, tapi yang dilihat pelanggan tetap satu angka — dan
       // angka itulah yang harus tersimpan sebagai total pesanannya.
-      total: tax.total - (applied?.amount ?? 0) - voucherAmount,
+      // Pembulatan dihitung SEBELUM voucher dikurangkan, sama dengan
+      // [payableFor] yang dipakai layar keranjang. Dihitung sesudahnya,
+      // angka di layar dan angka yang tersimpan bisa berbeda pada
+      // pesanan yang memakai voucher — dan yang menemukannya pelanggan
+      // yang membandingkan keduanya.
+      total: _totalDibayar(tax, applied) - voucherAmount,
       voucherClaimId: voucherClaimId,
       voucherCode: voucherCode,
       voucherAmount: voucherAmount,
@@ -327,6 +369,8 @@ class CustomerCartProvider extends ChangeNotifier {
       serviceAmount: tax.service,
       ppnAmount: tax.ppn,
       appFeeAmount: tax.appFee,
+      roundingAmount: bulatkanKeBawah(
+          tax.total - (applied?.amount ?? 0), pembulatan),
       discountAmount: applied?.amount ?? 0,
       discountId: applied?.discount.id,
       discountName: applied?.discount.name,

@@ -75,7 +75,10 @@ class _PosHomeScreenState extends State<PosHomeScreen> {
       if (!mounted || resto == null) return;
       context
           .read<CartProvider>()
-          .setRates(ppn: resto.ppnPercent, service: resto.servicePercent);
+          .setRates(
+              ppn: resto.ppnPercent,
+              service: resto.servicePercent,
+              pembulatan: resto.roundingStep);
     } catch (_) {
       // Offline — prices fall back to the stored originals.
     }

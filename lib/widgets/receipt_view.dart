@@ -56,6 +56,10 @@ class ReceiptView extends StatelessWidget {
               _row(TarifLayananAplikasi.label,
                   currency.format(data.appFeeAmount!),
                   soft: true),
+            if ((data.roundingAmount ?? 0) != 0)
+              _row(ReceiptData.labelPembulatan,
+                  currency.format(data.roundingAmount!),
+                  soft: true),
             _row('${data.itemCount} item', '', soft: true),
             const Divider(height: 18, thickness: 1, color: _ink),
             Row(

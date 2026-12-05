@@ -243,6 +243,7 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
       context.read<CustomerCartProvider>().setRates(
             ppn: resto?.ppnPercent ?? 0,
             service: resto?.servicePercent ?? 0,
+            pembulatan: resto?.roundingStep ?? 0,
           );
 
       // Tarif Biaya Layanan Aplikasi. Dipisah dari pemuatan resto

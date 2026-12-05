@@ -90,6 +90,14 @@ class PosTransaction {
   /// Biaya Layanan Aplikasi yang dipungut di penjualan ini.
   final int? appFeeAmount;
 
+  /// Pembulatan — nol atau negatif, karena dibulatkan ke bawah.
+  ///
+  /// Disimpan, bukan dihitung ulang dari totalnya: kelipatannya bisa
+  /// berubah atau dimatikan merchant kapan saja, dan struk yang dicetak
+  /// ulang bulan depan harus memperlihatkan angka yang BENAR-BENAR
+  /// dibayar — bukan hasil hitung ulang dengan setelan yang baru.
+  final int? roundingAmount;
+
   PosTransaction({
     required this.id,
     this.orderNo,
@@ -105,6 +113,7 @@ class PosTransaction {
     this.serviceAmount,
     this.ppnAmount,
     this.appFeeAmount,
+    this.roundingAmount,
   });
 
   /// Change owed back. Null unless this was a cash sale.
@@ -124,6 +133,7 @@ class PosTransaction {
       'serviceAmount': serviceAmount,
       'ppnAmount': ppnAmount,
       'appFeeAmount': appFeeAmount,
+      'roundingAmount': roundingAmount,
       'orderNo': orderNo,
     };
   }
@@ -153,6 +163,7 @@ class PosTransaction {
         serviceAmount: serviceAmount,
         ppnAmount: ppnAmount,
         appFeeAmount: appFeeAmount,
+        roundingAmount: roundingAmount,
       );
 
   factory PosTransaction.fromMap(
@@ -182,6 +193,8 @@ class PosTransaction {
       // Dua sumber, dua nama kolom — sama seperti `orderNo` di atas.
       appFeeAmount: (map['appFeeAmount'] as num?)?.toInt() ??
           (map['app_fee_amount'] as num?)?.toInt(),
+      roundingAmount: (map['roundingAmount'] as num?)?.toInt() ??
+          (map['rounding_amount'] as num?)?.toInt(),
     );
   }
 }

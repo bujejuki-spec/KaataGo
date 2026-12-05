@@ -65,6 +65,17 @@ class Restaurant {
   final double ppnPercent;
   final double servicePercent;
 
+  /// Kelipatan pembulatan total, dalam rupiah. 0 atau 1 berarti mati.
+  ///
+  /// Dibulatkan KE BAWAH: total Rp 68.765 dengan kelipatan 100 menjadi
+  /// Rp 68.700. Alasannya ada di [bulatkanKeBawah] — ke terdekat kadang
+  /// menaikkan yang dibayar pelanggan, dan angka itu tidak pernah
+  /// disetujui siapa pun.
+  ///
+  /// Bawaannya 0, dan itu disengaja: merchant yang belum memilih tidak
+  /// boleh diam-diam mulai mengurangi totalnya sendiri.
+  final int roundingStep;
+
   /// Cara makan yang dilayani resto ini.
   ///
   /// Tidak semua resto melayani keduanya: gerai di food court dan
@@ -115,6 +126,7 @@ class Restaurant {
     this.longitude,
     this.ppnPercent = 0,
     this.servicePercent = 0,
+    this.roundingStep = 0,
     this.dineInEnabled = true,
     this.takeAwayEnabled = true,
   });
@@ -137,6 +149,7 @@ class Restaurant {
         'longitude': longitude,
         'ppn_percent': ppnPercent,
         'service_percent': servicePercent,
+        'rounding_step': roundingStep,
         'dine_in_enabled': dineInEnabled,
         'take_away_enabled': takeAwayEnabled,
         'facilities': facilities,
@@ -185,6 +198,7 @@ class Restaurant {
       longitude: (map['longitude'] as num?)?.toDouble(),
       ppnPercent: (map['ppn_percent'] as num?)?.toDouble() ?? 0,
       servicePercent: (map['service_percent'] as num?)?.toDouble() ?? 0,
+      roundingStep: (map['rounding_step'] as num?)?.toInt() ?? 0,
       dineInEnabled: map['dine_in_enabled'] as bool? ?? true,
       takeAwayEnabled: map['take_away_enabled'] as bool? ?? true,
     );

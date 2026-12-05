@@ -183,7 +183,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       if (!mounted || resto == null) return;
       context
           .read<CustomerCartProvider>()
-          .setRates(ppn: resto.ppnPercent, service: resto.servicePercent);
+          .setRates(
+              ppn: resto.ppnPercent,
+              service: resto.servicePercent,
+              pembulatan: resto.roundingStep);
     } catch (_) {
       // Offline — prices fall back to the stored originals.
     }

@@ -249,6 +249,17 @@ class StrukTeks {
       out.add(BarisStruk(_kiriKanan(_ascii(TarifLayananAplikasi.label),
           uang.format(data.appFeeAmount!), k)));
     }
+    // Pembulatan DI BAWAH pungutan, tepat sebelum TOTAL.
+    //
+    // Urutannya bukan selera: ia dihitung dari jumlah semua baris di
+    // atasnya, jadi dicetak di tengah daftar ia terbaca seolah ikut
+    // dikenai PPN. Angkanya sudah bertanda minus, jadi tidak ada tanda
+    // yang perlu ditambahkan di sini — dan tidak boleh, karena "-
+    // -100" adalah hal yang pernah tercetak di struk aplikasi lain.
+    if ((data.roundingAmount ?? 0) != 0) {
+      out.add(BarisStruk(_kiriKanan(ReceiptData.labelPembulatan,
+          uang.format(data.roundingAmount!), k)));
+    }
     out.add(BarisStruk('${data.itemCount} item'));
 
     out.add(BarisStruk('=' * k));

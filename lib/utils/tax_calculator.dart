@@ -22,6 +22,15 @@ class TaxBreakdown {
   /// naik palsu lalu jatuh sekali saat tagihannya dibayar.
   final int appFee;
 
+  /// Pembulatan — selalu nol atau NEGATIF.
+  ///
+  /// Dibulatkan ke bawah, jadi ia mengurangi yang dibayar pelanggan.
+  /// Disimpan sebagai angka minus, bukan besarannya, supaya invarian
+  /// penjumlahannya tetap satu arah: yang membaca `base + service + ppn
+  /// + appFee + rounding = total` tidak perlu tahu tanda mana yang
+  /// dipakai, dan tidak ada tempat yang bisa salah menambahkan.
+  final int rounding;
+
   /// What the customer pays.
   final int total;
 
@@ -30,16 +39,18 @@ class TaxBreakdown {
     required this.service,
     required this.ppn,
     this.appFee = 0,
+    this.rounding = 0,
     required this.total,
   });
 
-  static const zero =
-      TaxBreakdown(base: 0, service: 0, ppn: 0, appFee: 0, total: 0);
+  static const zero = TaxBreakdown(
+      base: 0, service: 0, ppn: 0, appFee: 0, rounding: 0, total: 0);
 
   bool get hasService => service > 0;
   bool get hasPpn => ppn > 0;
   bool get hasAppFee => appFee > 0;
-  bool get hasAny => hasService || hasPpn || hasAppFee;
+  bool get hasRounding => rounding != 0;
+  bool get hasAny => hasService || hasPpn || hasAppFee || hasRounding;
 }
 
 /// Bagaimana Biaya Layanan Aplikasi dihitung untuk satu merchant.
@@ -210,6 +221,7 @@ TaxBreakdown calculateCharges({
   required double servicePercent,
   required bool serviceApplies,
   TarifLayananAplikasi tarifLayanan = TarifLayananAplikasi.mati,
+  int pembulatan = 0,
 }) {
   var base = 0;
   var service = 0;
@@ -230,13 +242,47 @@ TaxBreakdown calculateCharges({
 
   final appFee = tarifLayanan.untuk(base);
 
+  // Pembulatan dihitung TERAKHIR, dari total yang sudah lengkap.
+  //
+  // Dibulatkan per komponen, tiap pembulatan kecil menumpuk dan
+  // jumlahnya tidak lagi sama dengan totalnya — dan yang menemukan
+  // selisihnya adalah yang mencocokkan setoran kasir di akhir hari.
+  final kotor = base + service + ppn + appFee;
+  final rounding = bulatkanKeBawah(kotor, pembulatan);
+
   return TaxBreakdown(
     base: base,
     service: service,
     ppn: ppn,
     appFee: appFee,
-    total: base + service + ppn + appFee,
+    rounding: rounding,
+    total: kotor + rounding,
   );
+}
+
+/// Berapa yang harus DIKURANGKAN dari [nilai] supaya ia habis dibagi
+/// [kelipatan]. Selalu nol atau negatif.
+///
+/// ── Kenapa ke bawah, bukan ke terdekat ──────────────────────────────
+///
+/// Pembulatan ke terdekat kadang MENAIKKAN yang dibayar pelanggan —
+/// Rp 68.765 jadi Rp 68.800. Angka itu tidak pernah disetujui siapa
+/// pun: pelanggan membayar Rp 35 lebih dari harga menu yang dia lihat,
+/// dan kasir tidak punya penjelasan selain "sistemnya begitu".
+///
+/// Ke bawah selalu menguntungkan pelanggan, jadi ia tidak perlu
+/// dijelaskan. Yang ditanggung merchant paling banyak Rp 99 per
+/// transaksi, dan itu memang harga dari tidak perlu menyediakan uang
+/// receh.
+///
+/// [kelipatan] 0 atau 1 berarti mati — tidak ada pembulatan.
+int bulatkanKeBawah(int nilai, int kelipatan) {
+  if (kelipatan <= 1) return 0;
+  // Total negatif tidak pernah ada, tapi sisa bagi angka negatif di
+  // Dart bertanda sama dengan yang dibagi — dibiarkan, ia akan
+  // MENAMBAH totalnya.
+  if (nilai <= 0) return 0;
+  return -(nilai % kelipatan);
 }
 
 /// The price shown on the menu: the original price plus PPN only.

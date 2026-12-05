@@ -257,6 +257,9 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
   /// the two apart made it easy to configure one and forget the other.
   final _ppnRateCtrl = TextEditingController();
   final _serviceRateCtrl = TextEditingController();
+
+  /// Kelipatan pembulatan total. 0 berarti mati.
+  int _pembulatan = 0;
   final _restoRepo = RestaurantRepository();
 
   List<ExpenseGlAccount> _expenseAccounts = [];
@@ -318,6 +321,7 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
       final resto = results[2] as Restaurant?;
       _ppnRateCtrl.text = _pctText(resto?.ppnPercent ?? 0);
       _serviceRateCtrl.text = _pctText(resto?.servicePercent ?? 0);
+      _pembulatan = resto?.roundingStep ?? 0;
       setState(() {
         _expenseAccounts = results[1] as List<ExpenseGlAccount>;
         _loading = false;
@@ -357,6 +361,7 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
       },
       'rate_ppn': _ppnRateCtrl.text,
       'rate_service': _serviceRateCtrl.text,
+      'pembulatan': '$_pembulatan',
     };
     setState(() => _editing = true);
   }
@@ -368,6 +373,7 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
     }
     _ppnRateCtrl.text = _snapshot['rate_ppn'] ?? '';
     _serviceRateCtrl.text = _snapshot['rate_service'] ?? '';
+    _pembulatan = int.tryParse(_snapshot['pembulatan'] ?? '0') ?? 0;
     _formKey.currentState?.reset();
     setState(() => _editing = false);
   }
@@ -396,6 +402,11 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
         ppnPercent: _parseRate(_ppnRateCtrl.text),
         servicePercent: _parseRate(_serviceRateCtrl.text),
       );
+      // RPC-nya sendiri: tarif dan pembulatan dijaga peran yang
+      // berbeda di server, dan menggabungkannya jadi satu panggilan
+      // berarti yang boleh mengubah salah satunya ikut boleh mengubah
+      // keduanya.
+      await _restoRepo.setRoundingStep(restoId, _pembulatan);
 
       if (!mounted) return;
       setState(() => _editing = false);
@@ -649,6 +660,12 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
                                 ppnCtrl: _ppnRateCtrl,
                                 serviceCtrl: _serviceRateCtrl,
                                 editing: _editing,
+                              ),
+                              _PembulatanRow(
+                                nilai: _pembulatan,
+                                editing: _editing,
+                                onPilih: (v) =>
+                                    setState(() => _pembulatan = v),
                               ),
                               for (final m in _taxMethods)
                                 _GlAccountRow(
@@ -1417,6 +1434,92 @@ class _TaxRateRow extends StatelessWidget {
             style:
                 TextStyle(fontSize: 10.5, color: KaataTheme.mutedOf(context))),
       ],
+    );
+  }
+}
+
+/// Kelipatan pembulatan total, sebagai pilihan tetap — bukan kotak isian.
+///
+/// ── Kenapa pilihan, bukan angka bebas ───────────────────────────────
+///
+/// Kotak isian menerima 10000, dan kelipatan 10000 pada tagihan
+/// Rp 12.000 membuangnya jadi Rp 10.000 — seperlima pendapatan
+/// merchant, hilang tanpa satu pun galat. Yang menemukannya baru
+/// sesudah sehari penuh berjualan.
+///
+/// Server memang menolak di atas 1000, tapi penolakan yang datang
+/// sebagai pesan galat sesudah tombol Simpan ditekan lebih buruk
+/// daripada pilihan yang tidak pernah menawarkan angka itu.
+class _PembulatanRow extends StatelessWidget {
+  final int nilai;
+  final bool editing;
+  final ValueChanged<int> onPilih;
+
+  const _PembulatanRow({
+    required this.nilai,
+    required this.editing,
+    required this.onPilih,
+  });
+
+  static const _pilihan = <int, String>{
+    0: 'Mati',
+    100: 'Rp 100',
+    500: 'Rp 500',
+    1000: 'Rp 1.000',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = KaataTheme.mutedOf(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+      decoration: BoxDecoration(
+        color: _taxColor.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _taxColor.withOpacity(0.18)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Pembulatan Total',
+            style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: _taxColor),
+          ),
+          const SizedBox(height: 6),
+          if (editing)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final e in _pilihan.entries)
+                  ChoiceChip(
+                    label: Text(e.value),
+                    selected: nilai == e.key,
+                    onSelected: (_) => onPilih(e.key),
+                  ),
+              ],
+            )
+          else
+            Text(
+              _pilihan[nilai] ?? 'Rp $nilai',
+              style:
+                  const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+            ),
+          const SizedBox(height: 8),
+          Text(
+            'Total dibulatkan KE BAWAH ke kelipatan ini, jadi pelanggan '
+            'tidak pernah membayar lebih dari harga menunya. Contoh: '
+            'Rp 68.765 dengan kelipatan Rp 100 menjadi Rp 68.700. '
+            'Selisihnya muncul sebagai baris "Pembulatan" di layar '
+            'checkout dan di struk.',
+            style: TextStyle(fontSize: 11, color: muted, height: 1.3),
+          ),
+        ],
+      ),
     );
   }
 }

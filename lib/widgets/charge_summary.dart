@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-
-import '../theme.dart';
 import 'package:intl/intl.dart';
 
+import '../models/receipt_data.dart';
+import '../theme.dart';
 import '../utils/tax_calculator.dart';
 
 /// Rincian tagihan di atas tombol bayar: harga barang, service, PPN,
@@ -25,6 +25,19 @@ class ChargeSummary extends StatelessWidget {
   final bool serviceApplies;
   final NumberFormat currency;
 
+  /// Pembulatan — nol atau NEGATIF.
+  ///
+  /// Nol kalau tagihan ini punya potongan: di sana pembulatannya
+  /// dihitung SESUDAH potongan, jadi barisnya duduk di kotak potongan
+  /// bersama angka yang benar-benar dibayar. Dua baris Pembulatan di
+  /// satu layar lebih membingungkan daripada satu di tempat yang
+  /// sedikit tidak terduga.
+  final int pembulatan;
+
+  /// Total yang ditampilkan, kalau bukan [charges.total] — dipakai saat
+  /// pembulatan sudah masuk ke dalamnya.
+  final int? totalTampil;
+
   const ChargeSummary({
     super.key,
     required this.charges,
@@ -32,6 +45,8 @@ class ChargeSummary extends StatelessWidget {
     required this.servicePercent,
     required this.serviceApplies,
     required this.currency,
+    this.pembulatan = 0,
+    this.totalTampil,
   });
 
   @override
@@ -45,7 +60,7 @@ class ChargeSummary extends StatelessWidget {
 
     return Column(
       children: [
-        if (showService || showPpn || showAppFee) ...[
+        if (showService || showPpn || showAppFee || pembulatan != 0) ...[
           _row(context, 'Subtotal', currency.format(charges.base),
               muted: true),
           if (showService) ...[
@@ -80,6 +95,18 @@ class ChargeSummary extends StatelessWidget {
               muted: true,
             ),
           ],
+          if (pembulatan != 0) ...[
+            const SizedBox(height: 4),
+            // Angkanya sudah bertanda minus. Tidak ada tanda yang
+            // ditambahkan di sini, dan tidak boleh — "− -100" adalah
+            // hal yang pernah tampil di aplikasi kasir lain.
+            _row(
+              context,
+              ReceiptData.labelPembulatan,
+              currency.format(pembulatan),
+              muted: true,
+            ),
+          ],
           const Divider(height: 16),
         ],
         Row(
@@ -87,7 +114,7 @@ class ChargeSummary extends StatelessWidget {
           children: [
             const Text('Total', style: TextStyle(fontSize: 18)),
             Text(
-              currency.format(charges.total),
+              currency.format(totalTampil ?? charges.total),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ],

@@ -311,6 +311,10 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data,
             kv(TarifLayananAplikasi.label,
                 currency.format(data.appFeeAmount!),
                 soft: true),
+          if ((data.roundingAmount ?? 0) != 0)
+            kv(ReceiptData.labelPembulatan,
+                currency.format(data.roundingAmount!),
+                soft: true),
           kv('${data.itemCount} item', '', soft: true),
           pw.Padding(
             padding: const pw.EdgeInsets.symmetric(vertical: 7),

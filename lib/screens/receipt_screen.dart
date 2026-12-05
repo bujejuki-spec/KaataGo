@@ -120,6 +120,7 @@ class _ReceiptScreenState extends State<ReceiptScreen>
       serviceAmount: tx.serviceAmount,
       ppnAmount: tx.ppnAmount,
       appFeeAmount: tx.appFeeAmount,
+      roundingAmount: tx.roundingAmount,
       cashReceived: tx.cashReceived,
       footerRows: [
         ('Metode', _paymentLabel(tx.paymentMethod)),

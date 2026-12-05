@@ -132,6 +132,11 @@ class CustomerOrder {
   /// sini. Lihat `supabase/biaya_layanan_aplikasi.sql`.
   final int? appFeeAmount;
 
+  /// Pembulatan — nol atau NEGATIF. Server yang berhak menentukannya
+  /// (lihat `pembulatan_total.sql`); yang dikirim di sini akan ditimpa
+  /// kalau tidak cocok dengan setelan merchant.
+  final int? roundingAmount;
+
   /// Uang yang diserahkan pelanggan saat melunasi di meja kasir. Null
   /// selama pesanannya belum dibayar tunai di sana.
   final int? cashReceived;
@@ -185,6 +190,7 @@ class CustomerOrder {
     this.serviceAmount,
     this.ppnAmount,
     this.appFeeAmount,
+    this.roundingAmount,
     this.cashReceived,
     this.buktiBayarUrl,
     this.buktiBayarBase64,
@@ -218,6 +224,7 @@ class CustomerOrder {
         if (serviceAmount != null) 'service_amount': serviceAmount,
         if (ppnAmount != null) 'ppn_amount': ppnAmount,
         if (appFeeAmount != null) 'app_fee_amount': appFeeAmount,
+        if (roundingAmount != null) 'rounding_amount': roundingAmount,
         if (cashReceived != null) 'cash_received': cashReceived,
         'discount_amount': discountAmount,
         if (discountId != null) 'discount_id': discountId,
@@ -413,6 +420,7 @@ class CustomerOrder {
       serviceAmount: (data['service_amount'] as num?)?.toInt(),
       ppnAmount: (data['ppn_amount'] as num?)?.toInt(),
       appFeeAmount: (data['app_fee_amount'] as num?)?.toInt(),
+      roundingAmount: (data['rounding_amount'] as num?)?.toInt(),
       cashReceived: (data['cash_received'] as num?)?.toInt(),
       buktiBayarUrl: data['bukti_bayar_url'] as String?,
       buktiBayarBase64: data['bukti_bayar_base64'] as String?,

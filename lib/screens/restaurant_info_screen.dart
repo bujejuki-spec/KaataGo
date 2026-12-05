@@ -82,6 +82,16 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
   double _ppnPercent = 0;
   double _servicePercent = 0;
 
+  /// Dibaca lalu dikirim kembali tanpa diubah.
+  ///
+  /// Layar ini TIDAK menyetel pembulatan — tempatnya di Mapping GL
+  /// Account (Owner/Finance) dan di form resto KaataGo Admin. Tapi
+  /// `Restaurant.toMap()` selalu mengirim `rounding_step`, dan nilai
+  /// bawaannya 0: tidak dibawa di sini, menyimpan Info Resto akan
+  /// MEMATIKAN pembulatan yang sudah disetel orang lain, tanpa satu pun
+  /// galat dan tanpa ada yang menyentuh setelannya.
+  int _roundingStep = 0;
+
   bool _saving = false;
 
   /// Captured when Edit is tapped so Batal can restore it verbatim.
@@ -133,6 +143,7 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
       _longitude = resto.longitude;
       _ppnPercent = resto.ppnPercent;
       _servicePercent = resto.servicePercent;
+      _roundingStep = resto.roundingStep;
       _phoneCtrl.text = resto.phone ?? '';
       _emailCtrl.text = resto.email ?? '';
       _fasilitas
@@ -409,6 +420,7 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
         longitude: _longitude,
         ppnPercent: _ppnPercent,
         servicePercent: _servicePercent,
+        roundingStep: _roundingStep,
         category: _selectedCategory,
         logoBase64: logoBase64,
         active: _active,

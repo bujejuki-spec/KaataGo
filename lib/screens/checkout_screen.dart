@@ -2,6 +2,7 @@ import '../widgets/app_toast.dart';
 import '../db/tarif_layanan_repository.dart';
 import '../db/metode_bayar_repository.dart';
 import '../models/metode_bayar.dart';
+import '../models/receipt_data.dart';
 import '../db/customer_display_repository.dart';
 import '../db/bank_account_repository.dart';
 import '../models/bank_account.dart';
@@ -187,6 +188,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       context.read<CartProvider>().setRates(
             ppn: resto?.ppnPercent ?? 0,
             service: resto?.servicePercent ?? 0,
+            pembulatan: resto?.roundingStep ?? 0,
           );
       await _muatTarifLayanan();
     } catch (_) {
@@ -413,18 +415,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         onChanged: (_) => setState(() {}),
                       ),
                     const SizedBox(height: 16),
+                    // Pembulatannya ikut ke kotak potongan kalau ada
+                    // potongan: di sana ia dihitung SESUDAH potongan,
+                    // dan angka yang benar-benar dibayar ada di situ
+                    // juga.
                     ChargeSummary(
                       charges: cart.chargesFor(_orderType),
                       ppnPercent: _ppnPercent,
                       servicePercent: _servicePercent,
                       serviceApplies: _isDineIn,
                       currency: currency,
+                      pembulatan: cart.discountFor(_orderType) == null
+                          ? cart.pembulatanFor(_orderType)
+                          : 0,
+                      totalTampil: cart.discountFor(_orderType) == null
+                          ? cart.payableFor(_orderType)
+                          : null,
                     ),
                     if (cart.discountFor(_orderType) case final applied?) ...[
                       const SizedBox(height: 8),
                       _DiscountLine(
                         name: applied.discount.name,
                         amount: applied.amount,
+                        pembulatan: cart.pembulatanFor(_orderType),
                         payable: cart.payableFor(_orderType),
                         currency: currency,
                       ),
@@ -688,12 +701,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 class _DiscountLine extends StatelessWidget {
   final String name;
   final int amount;
+  final int pembulatan;
   final int payable;
   final NumberFormat currency;
 
   const _DiscountLine({
     required this.name,
     required this.amount,
+    required this.pembulatan,
     required this.payable,
     required this.currency,
   });
@@ -728,6 +743,20 @@ class _DiscountLine extends StatelessWidget {
                       color: Color(0xFF15803D))),
             ],
           ),
+          if (pembulatan != 0) ...[
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(ReceiptData.labelPembulatan,
+                    style: TextStyle(
+                        fontSize: 12.5, color: KaataTheme.mutedOf(context))),
+                Text(currency.format(pembulatan),
+                    style: TextStyle(
+                        fontSize: 12.5, color: KaataTheme.mutedOf(context))),
+              ],
+            ),
+          ],
           const Divider(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

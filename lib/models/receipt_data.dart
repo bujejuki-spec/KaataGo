@@ -60,6 +60,10 @@ class ReceiptData {
   /// ditagihkan kembali tiap bulan.
   final int? appFeeAmount;
 
+  /// Pembulatan — nol atau NEGATIF. Dibulatkan ke bawah, jadi ia
+  /// mengurangi yang dibayar.
+  final int? roundingAmount;
+
   /// Explains that the listed prices already include these charges.
   final String? inclusiveNote;
 
@@ -85,6 +89,7 @@ class ReceiptData {
     this.serviceAmount,
     this.ppnAmount,
     this.appFeeAmount,
+    this.roundingAmount,
     this.inclusiveNote,
     this.cashReceived,
     this.paid = true,
@@ -99,13 +104,22 @@ class ReceiptData {
   /// persentase service dan PPN di struk dihitung TERHADAP subtotal ini
   /// (lihat [serviceLabel]), persen yang tercetak ikut salah. Satu
   /// kelalaian, tiga angka keliru, dan tidak ada satu pun galat.
+  /// `roundingAmount` ikut dikeluarkan, dan karena ia NEGATIF ia
+  /// dikurangi — bukan ditambah. Angka minus yang ditambahkan akan
+  /// mengecilkan subtotal dua kali lipat besar pembulatannya, dan
+  /// hasilnya struk yang baris-barisnya tidak berjumlah totalnya.
   int get subtotal =>
-      total - (serviceAmount ?? 0) - (ppnAmount ?? 0) - (appFeeAmount ?? 0);
+      total -
+      (serviceAmount ?? 0) -
+      (ppnAmount ?? 0) -
+      (appFeeAmount ?? 0) -
+      (roundingAmount ?? 0);
 
   bool get hasCharges =>
       (serviceAmount ?? 0) > 0 ||
       (ppnAmount ?? 0) > 0 ||
-      (appFeeAmount ?? 0) > 0;
+      (appFeeAmount ?? 0) > 0 ||
+      (roundingAmount ?? 0) != 0;
 
   /// Label baris service, dengan persentasenya — "Biaya Service 5%".
   ///
@@ -123,6 +137,11 @@ class ReceiptData {
   String get ppnLabel =>
       labelPungutan('PPN', ppnAmount, subtotal + (serviceAmount ?? 0));
 
+
+  /// Label baris pembulatan — sama dengan yang dipakai POS lain di
+  /// Indonesia, supaya kasir yang pindah dari aplikasi sebelumnya tidak
+  /// perlu menerka maksudnya.
+  static const labelPembulatan = 'Pembulatan';
 
   int? get changeDue => cashReceived == null ? null : cashReceived! - total;
 
