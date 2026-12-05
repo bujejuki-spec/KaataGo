@@ -201,7 +201,9 @@ void main() {
       // keduanya ikut jadi teks, strukmnya kehilangan kepalanya tanpa
       // ada yang gagal.
       expect(sumber, contains('g.image(logo'));
-      expect(sumber, contains('g.image(ikon'));
+      // Ikon KaataGo tidak lagi dikirim sendirian: ia sekarang bagian
+      // dari satu strip "Powered by [logo] KaataGo".
+      expect(sumber, contains('g.image(strip'));
       expect(sumber, contains('assets/icon/kaata_icon.png'));
     });
 
@@ -243,7 +245,7 @@ void main() {
           .map((b) => b.teks).join('\n');
       for (final harus in [
         'Warung Maman',
-        'powered by KaataGo',
+        'Powered by KaataGo',
         '08123456789',
         'Kasir',
         'Budi',
@@ -294,6 +296,50 @@ void main() {
           reason: 'Lebar dan tingginya harus dua-duanya.');
       expect(pdf, isNot(contains('width: 46,')),
           reason: 'Angka 46 poin yang lama masih tertinggal.');
+    });
+  });
+
+  group('Powered by, logo, KaataGo — satu baris', () {
+    final sumber = File('lib/utils/struk_teks.dart').readAsStringSync();
+
+    test('tidak lagi dua baris terpisah', () {
+      // Dulu ikonnya satu baris sendiri dan kalimatnya baris di
+      // bawahnya. Diminta jadi satu baris.
+      final teks = StrukTeks.baris(contoh().copyUji(), 58)
+          .map((b) => b.teks)
+          .toList();
+      expect(teks, contains('Powered by KaataGo'));
+      expect(teks.where((t) => t.toLowerCase().contains('kaatago')).length, 1,
+          reason: 'KaataGo disebut lebih dari sekali di kepala struk.');
+    });
+
+    test('stripnya digambar pas selebar cetaknya, tidak diperkecil', () {
+      // Keburukan struk-sebagai-gambar datang dari penskalaan: 693
+      // piksel diperas jadi 384, dan huruf setipis satu piksel hilang
+      // separuh. Satu piksel gambar harus sama dengan satu titik
+      // printer.
+      expect(sumber, contains('width: titik(lebarMm), height: tinggi'));
+      expect(sumber, isNot(contains('copyResize(kanvas')));
+    });
+
+    test('tinggi barisnya diukur, bukan dipatok', () {
+      // "Powered by" punya huruf y, dan ekornya turun di bawah garis
+      // dasar. Dipatok setinggi kotak ikon, ekor itu terpenggal rapi di
+      // satu garis lurus — tidak terlihat rusak, cuma salah.
+      expect(sumber, contains('_tinggiTeks('));
+      expect(sumber, contains('tinggiTeks > sisiIkon ? tinggiTeks : sisiIkon'));
+    });
+
+    test('kalimatnya tetap tercetak walau logonya gagal dibaca', () {
+      // Struk tanpa logo masih struk yang sah; struk tanpa penyebutan
+      // KaataGo tidak.
+      expect(sumber, contains('b.addAll(g.text(baris.teks,'));
+    });
+
+    test('jalur PDF mengeja yang sama', () {
+      final pdf = File('lib/utils/receipt_image.dart').readAsStringSync();
+      expect(pdf, contains("pw.Text('Powered by'"));
+      expect(pdf, isNot(contains("pw.Text('powered by'")));
     });
   });
 }

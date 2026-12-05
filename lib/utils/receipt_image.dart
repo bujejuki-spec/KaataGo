@@ -238,7 +238,11 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data,
             mainAxisAlignment: pw.MainAxisAlignment.center,
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
-              pw.Text('powered by',
+              // Huruf besar di depan, sama dengan jalur termal. Dua
+              // jalur cetak yang menulis kalimat yang sama dengan dua
+              // ejaan membuat yang membandingkan keduanya menyangka
+              // salah satunya rusak.
+              pw.Text('Powered by',
                   style: const pw.TextStyle(
                       fontSize: 8, color: PdfColors.grey700)),
               pw.SizedBox(width: 3),

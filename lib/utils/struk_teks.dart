@@ -75,7 +75,7 @@ class StrukTeks {
   /// Perintah lengkap satu struk, siap dikirim ke printer.
   ///
   /// Hanya perender: isinya ditentukan [baris], logonya oleh [_logoResto]
-  /// dan [_ikonKaataGo].
+  /// dan [_barisKaataGo].
   static Future<List<int>> susun(ReceiptData data, int lebarMm) async {
     final kertas = lebarMm >= 80 ? PaperSize.mm80 : PaperSize.mm58;
     final g = Generator(kertas, await CapabilityProfile.load());
@@ -88,9 +88,17 @@ class StrukTeks {
     }
 
     for (final baris in baris(data, lebarMm)) {
-      if (baris.teks == _penandaIkon) {
-        final ikon = await _ikonKaataGo(lebarMm);
-        if (ikon != null) b.addAll(g.image(ikon, align: PosAlign.center));
+      if (baris.teks == _penandaKaataGo) {
+        final strip = await _barisKaataGo(lebarMm);
+        if (strip != null) {
+          b.addAll(g.image(strip, align: PosAlign.center));
+        } else {
+          // Ikonnya gagal dibaca. Kalimatnya tetap tercetak sebagai
+          // teks biasa — struk tanpa logo masih struk yang sah,
+          // struk tanpa penyebutan KaataGo tidak.
+          b.addAll(g.text(baris.teks,
+              styles: const PosStyles(align: PosAlign.center)));
+        }
         continue;
       }
       if (baris.teks.isEmpty) {
@@ -147,7 +155,12 @@ class StrukTeks {
   static const umpanPenutup = 1;
 
   /// Penanda tempat ikon KaataGo disisipkan di antara baris teks.
-  static const _penandaIkon = '\u0000ikon';
+  /// Penanda baris "Powered by [logo] KaataGo".
+  ///
+  /// Diganti satu gambar sempit saat dirender. Tetap disebut sebagai
+  /// baris supaya [baris] tetap murni — penjaga yang membaca tata
+  /// letaknya sebagai teks masih bisa melihat kalimat ini ada.
+  static const _penandaKaataGo = 'Powered by KaataGo';
 
   /// Seluruh isi struk sebagai baris teks, sudah rata dan terbungkus.
   ///
@@ -164,8 +177,7 @@ class StrukTeks {
     for (final b in _bungkus(_ascii(data.restoName), k ~/ 2)) {
       out.add(BarisStruk(b, tengah: true, tebal: true, besar: true));
     }
-    out.add(const BarisStruk(_penandaIkon));
-    out.add(const BarisStruk('powered by KaataGo', tengah: true));
+    out.add(const BarisStruk(_penandaKaataGo));
 
     final alamat = data.restoAddress?.trim();
     if (alamat != null && alamat.isNotEmpty) {
@@ -369,14 +381,104 @@ class StrukTeks {
     }
   }
 
-  static Future<img.Image?> _ikonKaataGo(int lebarMm) async {
+  /// Satu baris: "Powered by", logo kecil, "KaataGo".
+  ///
+  /// ── Kenapa baris ini gambar, sementara sisanya teks ───────────────
+  ///
+  /// ESC/POS tidak bisa menaruh raster dan teks di baris yang sama:
+  /// perintah gambar selalu memakai barisnya sendiri. Jadi logo di
+  /// tengah kalimat cuma mungkin kalau seluruh kalimatnya ikut jadi
+  /// gambar.
+  ///
+  /// Yang membuatnya tetap tajam: strip ini digambar PAS selebar
+  /// cetaknya dan tidak pernah diperkecil. Keburukan struk-sebagai-
+  /// gambar dulu datang dari penskalaan — 693 piksel diperas jadi 384,
+  /// dan huruf setipis satu piksel hilang separuh. Di sini satu piksel
+  /// gambar sama dengan satu titik printer.
+  ///
+  /// Tingginya 24, sama dengan tinggi huruf font A printer (12×24
+  /// titik), supaya barisnya tidak terlihat lebih besar atau lebih
+  /// kecil daripada baris di atas dan di bawahnya.
+  static Future<img.Image?> _barisKaataGo(int lebarMm) async {
     try {
       final data = await rootBundle.load('assets/icon/kaata_icon.png');
-      return _siapCetak(
-          img.decodeImage(data.buffer.asUint8List()), lebarMm >= 80 ? 64 : 48);
+      final ikonAsli = img.decodeImage(data.buffer.asUint8List());
+      if (ikonAsli == null) return null;
+
+      final font = img.arial24;
+      const sisiIkon = 24;
+      const jarak = 6;
+      const kiri = 'Powered by';
+      const kanan = 'KaataGo';
+
+      final lebarKiri = _lebarTeks(kiri, font);
+      final lebarKanan = _lebarTeks(kanan, font);
+      final total = lebarKiri + jarak + sisiIkon + jarak + lebarKanan;
+
+      // Tingginya diukur, bukan dipatok 24.
+      //
+      // "Powered by" punya huruf y, dan ekornya turun di bawah garis
+      // dasar. Kanvas setinggi kotak ikon memotong ekor itu — hurufnya
+      // tetap terbaca, jadi tidak ada yang terlihat rusak, cuma
+      // terpenggal rapi di satu garis lurus di seluruh barisnya.
+      final tinggiTeks = _tinggiTeks('$kiri$kanan', font);
+      final tinggi = tinggiTeks > sisiIkon ? tinggiTeks : sisiIkon;
+
+      final kanvas =
+          img.Image(width: titik(lebarMm), height: tinggi, numChannels: 3)
+            ..clear(img.ColorRgb8(255, 255, 255));
+
+      var x = ((kanvas.width - total) / 2).round();
+      if (x < 0) x = 0;
+      final yTeks = ((tinggi - tinggiTeks) / 2).round();
+      final yIkon = ((tinggi - sisiIkon) / 2).round();
+
+      img.drawString(kanvas, kiri,
+          font: font, x: x, y: yTeks, color: img.ColorRgb8(0, 0, 0));
+      x += lebarKiri + jarak;
+
+      final ikon = img.copyResize(ikonAsli,
+          width: sisiIkon,
+          height: sisiIkon,
+          interpolation: img.Interpolation.average);
+      img.compositeImage(kanvas, ikon, dstX: x, dstY: yIkon);
+      x += sisiIkon + jarak;
+
+      img.drawString(kanvas, kanan,
+          font: font, x: x, y: yTeks, color: img.ColorRgb8(0, 0, 0));
+
+      final hitamPutih = img.grayscale(kanvas);
+      img.contrast(hitamPutih, contrast: 140);
+      return hitamPutih;
     } catch (_) {
       return null;
     }
+  }
+
+  /// Lebar sebuah teks dalam font bitmap, dalam piksel.
+  ///
+  /// Dihitung sendiri karena `drawString` hanya bisa memusatkan teks
+  /// pada SELURUH kanvas. Yang dibutuhkan di sini memusatkan tiga
+  /// potong sekaligus — teks, logo, teks — sebagai satu kelompok.
+  /// Tinggi sebuah teks dalam font bitmap, ekor huruf ikut terhitung.
+  static int _tinggiTeks(String teks, img.BitmapFont font) {
+    var h = 0;
+    for (final c in teks.codeUnits) {
+      final ch = font.characters[c];
+      if (ch == null) continue;
+      final bawah = ch.height + ch.yOffset;
+      if (bawah > h) h = bawah;
+    }
+    return h;
+  }
+
+  static int _lebarTeks(String teks, img.BitmapFont font) {
+    var w = 0;
+    for (final c in teks.codeUnits) {
+      final ch = font.characters[c];
+      if (ch != null) w += ch.xAdvance;
+    }
+    return w;
   }
 
   /// Menskalakan dan menegaskan gambar supaya layak dicetak termal.
