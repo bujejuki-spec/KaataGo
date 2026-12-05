@@ -16,9 +16,10 @@ create index if not exists idx_expense_gl_accounts_resto on expense_gl_accounts(
 
 alter table expense_gl_accounts enable row level security;
 
+-- Owner ikut — lihat owner_bisa_baca_gl.sql.
 create policy "expense_gl_accounts: finance/admin read" on expense_gl_accounts
-  for select using (is_resto_employee(resto_id, array['admin', 'finance']));
+  for select using (is_resto_employee(resto_id, array['owner', 'admin', 'finance']));
 create policy "expense_gl_accounts: finance/admin insert" on expense_gl_accounts
-  for insert with check (is_resto_employee(resto_id, array['admin', 'finance']));
+  for insert with check (is_resto_employee(resto_id, array['owner', 'admin', 'finance']));
 create policy "expense_gl_accounts: finance/admin delete" on expense_gl_accounts
-  for delete using (is_resto_employee(resto_id, array['admin', 'finance']));
+  for delete using (is_resto_employee(resto_id, array['owner', 'admin', 'finance']));

@@ -26,8 +26,12 @@ security definer
 set search_path = public
 as $$
 begin
+  -- Owner ikut: tarifnya disetel dari Mapping GL Account, yang ada di
+  -- hub Owner. Tanpa owner di sini, Owner yang bisa MEMBACA layarnya
+  -- tetap gagal saat menekan Simpan.
   if not (is_super_admin()
-          or is_resto_employee(p_resto_id, array['finance', 'admin'])) then
+          or is_resto_employee(p_resto_id,
+                               array['owner', 'finance', 'admin'])) then
     raise exception 'Tidak punya akses mengubah tarif PPN/service';
   end if;
 

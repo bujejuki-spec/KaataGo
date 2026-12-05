@@ -43,13 +43,18 @@ alter table expenses enable row level security;
 -- resto's GL mapping and expenses. Nobody else (including other
 -- employee roles or the public) has any access — no policy means denied
 -- by default once RLS is enabled.
+-- Owner ikut, dan itu bukan kelonggaran: Mapping GL Account ADA di hub
+-- Owner dan di katalog UAM peran owner. Tanpa owner di sini, Owner
+-- membuka layar yang memang disediakan untuknya lalu melihat 20 kotak
+-- kosong — dan yang dia isi lalu simpan ditolak diam-diam. Rinciannya
+-- di owner_bisa_baca_gl.sql.
 create policy "gl_accounts: finance/admin read" on gl_accounts
-  for select using (is_resto_employee(resto_id, array['admin', 'finance']));
+  for select using (is_resto_employee(resto_id, array['owner', 'admin', 'finance']));
 create policy "gl_accounts: finance/admin write" on gl_accounts
-  for insert with check (is_resto_employee(resto_id, array['admin', 'finance']));
+  for insert with check (is_resto_employee(resto_id, array['owner', 'admin', 'finance']));
 create policy "gl_accounts: finance/admin update" on gl_accounts
-  for update using (is_resto_employee(resto_id, array['admin', 'finance']))
-  with check (is_resto_employee(resto_id, array['admin', 'finance']));
+  for update using (is_resto_employee(resto_id, array['owner', 'admin', 'finance']))
+  with check (is_resto_employee(resto_id, array['owner', 'admin', 'finance']));
 
 create policy "expenses: finance/admin read" on expenses
   for select using (is_resto_employee(resto_id, array['admin', 'finance']));

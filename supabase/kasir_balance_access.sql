@@ -29,7 +29,7 @@ create policy "expenses: finance/admin/kasir insert" on expenses
 
 drop policy if exists "expense_gl_accounts: finance/admin read" on expense_gl_accounts;
 create policy "expense_gl_accounts: finance/admin/kasir read" on expense_gl_accounts
-  for select using (is_resto_employee(resto_id, array['admin', 'finance', 'kasir']));
+  for select using (is_resto_employee(resto_id, array['owner', 'admin', 'finance', 'kasir']));
 
 drop policy if exists "petty_cash_entries: finance/admin read" on petty_cash_entries;
 create policy "petty_cash_entries: finance/admin/kasir read" on petty_cash_entries
