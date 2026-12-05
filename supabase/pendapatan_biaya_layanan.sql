@@ -186,7 +186,25 @@ grant execute on function kaatago_rincian_biaya_harian(uuid, date, date)
 commit;
 
 -- ── Laporan ─────────────────────────────────────────────────────────
-select count(*) as merchant_terbaca,
-       coalesce(sum(biaya), 0) as total_berjalan,
-       coalesce(sum(pesanan), 0) as total_pesanan
-from kaatago_pendapatan_berjalan();
+--
+-- Yang dilaporkan keberadaan fungsinya, BUKAN hasil pemanggilannya.
+--
+-- Versi pertama berkas ini menutup dengan `select * from
+-- kaatago_pendapatan_berjalan()`, dan skripnya gagal di baris terakhir
+-- dengan "Hanya KaataGo Admin." — peran login CLI memang bukan super
+-- admin. Kedua fungsinya sudah terpasang dengan baik; yang gagal cuma
+-- laporannya. Tapi yang terlihat di layar adalah satu galat merah di
+-- ujung skrip, dan kesimpulan yang wajar dari itu adalah "tidak
+-- berhasil" — lalu skripnya dijalankan ulang, dan gagal lagi di tempat
+-- yang sama.
+--
+-- Penjaganya benar dan tidak dilunakkan. Yang diganti laporannya.
+select p.proname as fungsi,
+       pg_get_function_identity_arguments(p.oid) as argumen,
+       'terpasang' as status
+  from pg_proc p
+  join pg_namespace ns on ns.oid = p.pronamespace
+ where ns.nspname = 'public'
+   and p.proname in ('kaatago_pendapatan_berjalan',
+                     'kaatago_rincian_biaya_harian')
+ order by 1;
