@@ -228,10 +228,15 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data,
           ),
           pw.SizedBox(height: 7),
           pw.Center(
+            // 12,5 — turun dari 15, mengikuti jalur termal yang nama
+            // restonya tidak lagi dicetak lebar ganda. Dua jalur cetak
+            // dengan proporsi kepala yang berbeda membuat struk PDF dan
+            // struk termal dari transaksi yang sama terlihat seperti
+            // berasal dari dua aplikasi.
             child: pw.Text(data.restoName,
                 textAlign: pw.TextAlign.center,
-                style:
-                    pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
+                style: pw.TextStyle(
+                    fontSize: 12.5, fontWeight: pw.FontWeight.bold)),
           ),
           pw.SizedBox(height: 3),
           pw.Row(

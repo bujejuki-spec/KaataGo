@@ -78,35 +78,67 @@ void main() {
         final k = StrukTeks.kolom(lebar);
 
         for (final baris in garis) {
-          // Baris lebar ganda memuat separuh karakter: tiap hurufnya
-          // memakan dua kolom kertas.
-          final muat = baris.besar ? k ~/ 2 : k;
-          expect(baris.teks.length, lessThanOrEqualTo(muat),
+          // Tidak ada lagi baris lebar ganda. `besar` sekarang cuma
+          // menggandakan TINGGI-nya, jadi semua baris memuat k kolom
+          // penuh — termasuk nama restonya.
+          expect(baris.teks.length, lessThanOrEqualTo(k),
               reason: 'Baris "${baris.teks}" (${baris.teks.length} '
-                  'karakter) lebih panjang dari $muat kolom — '
+                  'karakter) lebih panjang dari $k kolom — '
                   'kelebihannya dibuang printer tanpa galat.');
         }
       });
     }
 
-    test('nama resto panjang dibungkus di separuh kolom', () {
-      // Nama dicetak dua kali lebar, jadi yang muat separuh kolom.
+    test('nama resto panjang dibungkus di selebar kertas', () {
       final garis = StrukTeks.baris(
           contoh(nama: 'Warung Nasi Padang Sederhana Bahari Jaya'), 58);
       final namanya = garis.where((b) => b.besar).toList();
       expect(namanya, isNotEmpty,
           reason: 'Nama restonya tidak tercetak sama sekali.');
-      expect(namanya.length, greaterThan(1),
-          reason: 'Nama sepanjang ini harus pecah jadi beberapa baris; '
-              'satu baris berarti sisanya terpotong di tepi kertas.');
       for (final b in namanya) {
-        expect(b.teks.length, lessThanOrEqualTo(16),
-            reason: 'Baris nama "${b.teks}" lebih panjang dari 16 — pada '
-                'lebar ganda ia terpotong di tepi kertas.');
+        expect(b.teks.length, lessThanOrEqualTo(32),
+            reason: 'Baris nama "${b.teks}" lebih panjang dari 32 — '
+                'kelebihannya dibuang printer tanpa galat.');
       }
       expect(namanya.map((b) => b.teks).join(' '),
           'Warung Nasi Padang Sederhana Bahari Jaya',
           reason: 'Tidak ada kata yang boleh hilang saat dibungkus.');
+    });
+
+    test('nama sepanjang warung biasa cukup satu baris', () {
+      // Inilah yang dibeli dengan mengecilkan lebarnya.
+      //
+      // Pada lebar ganda, "Kaata Teman Jajan" (17 karakter) tidak muat
+      // di 16 kolom — jadi ia pecah jadi dua baris, masing-masing
+      // setinggi dua baris. Empat baris kertas untuk nama warung, di
+      // tiap struk yang dicetak.
+      for (final nama in [
+        'Kaata Teman Jajan',
+        'Warung Kang Usman',
+        'Roti Bakar & Milkshake',
+        'Soto Betawi Arman',
+      ]) {
+        final namanya = StrukTeks.baris(contoh(nama: nama), 58)
+            .where((b) => b.besar)
+            .toList();
+        expect(namanya.length, 1,
+            reason: '"$nama" pecah jadi ${namanya.length} baris.');
+      }
+    });
+
+    test('lebarnya tunggal, tingginya ganda', () {
+      // Penjaga di tingkat perintah printer: yang menentukan kertas
+      // terpakai adalah PosStyles-nya, bukan panjang teksnya.
+      //
+      // `width: size2` yang kembali membuat seluruh tes di atas tetap
+      // lulus — teksnya memang muat 32 karakter — sementara printernya
+      // memotongnya di tengah.
+      final sumber = File('lib/utils/struk_teks.dart').readAsStringSync();
+      expect(sumber, contains('width: PosTextSize.size1,'));
+      expect(sumber,
+          contains('height: baris.besar ? PosTextSize.size2 : '
+              'PosTextSize.size1,'));
+      expect(sumber, isNot(contains('width: baris.besar ?')));
     });
   });
 
@@ -154,7 +186,7 @@ void main() {
           ]),
           58);
       for (final baris in garis) {
-        expect(baris.teks.length, lessThanOrEqualTo(baris.besar ? 16 : 32));
+        expect(baris.teks.length, lessThanOrEqualTo(32));
       }
     });
   });

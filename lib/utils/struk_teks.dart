@@ -50,6 +50,12 @@ class BarisStruk {
   final bool tebal;
 
   /// Dicetak dua kali lebar, jadi lebar bacanya separuh kolom.
+  /// Tinggi ganda — lebarnya tetap tunggal.
+  ///
+  /// Namanya tetap `besar` karena itu memang yang dimaksudkannya di
+  /// struk: satu baris yang lebih tinggi dari yang lain. Yang berubah
+  /// cuma lebarnya, yang dulu ikut digandakan dan memakan kertas tanpa
+  /// menambah keterbacaan.
   final bool besar;
 
   const BarisStruk(this.teks,
@@ -109,8 +115,19 @@ class StrukTeks {
           styles: PosStyles(
             align: baris.tengah ? PosAlign.center : PosAlign.left,
             bold: baris.tebal,
+            // Tinggi ganda, lebar TUNGGAL.
+            //
+            // Dulu keduanya ganda, dan nama restoran memakan ruang yang
+            // tidak sebanding dengan gunanya: lebarnya cuma 16 karakter
+            // di kertas 58 mm, jadi "Kaata Teman Jajan" pecah jadi dua
+            // baris setinggi dua baris masing-masing — empat baris
+            // kertas hanya untuk nama warung, di tiap struk.
+            //
+            // Lebar tunggal memuatnya 32 karakter, jadi satu baris, dan
+            // tingginya yang tetap ganda membuatnya masih terbaca
+            // sebagai kepala struk — bukan sekadar baris pertama.
             height: baris.besar ? PosTextSize.size2 : PosTextSize.size1,
-            width: baris.besar ? PosTextSize.size2 : PosTextSize.size1,
+            width: PosTextSize.size1,
           )));
     }
 
@@ -174,7 +191,7 @@ class StrukTeks {
     final out = <BarisStruk>[];
 
     // ── Kepala: nama resto, ikon KaataGo, alamat ─────────────────────
-    for (final b in _bungkus(_ascii(data.restoName), k ~/ 2)) {
+    for (final b in _bungkus(_ascii(data.restoName), k)) {
       out.add(BarisStruk(b, tengah: true, tebal: true, besar: true));
     }
     out.add(const BarisStruk(_penandaKaataGo));
