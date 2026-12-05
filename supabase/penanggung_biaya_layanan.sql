@@ -292,6 +292,20 @@ returns table (
   app_fee_flat bigint,
   app_fee_percent numeric,
   app_fee_bearer text,
+
+  -- Paket yang berjalan, dan sampai kapan masa percobaannya.
+  --
+  -- Dibawa di sini supaya gerbang aplikasi tidak perlu memanggil
+  -- `keadaan_langganan` sebagai permintaan KEDUA tiap kali aplikasi
+  -- dibuka. Dua panggilan untuk satu keputusan berarti dua kali
+  -- menunggu, di layar pertama yang dilihat orang.
+  --
+  -- Keduanya mentah, tanpa kesimpulan: yang menyimpulkan "belum
+  -- diverifikasi" adalah aplikasinya, dan kolom yang sudah berisi
+  -- kesimpulan tidak bisa dipakai untuk pertanyaan lain.
+  paket text,
+  trial_until date,
+
   next_due_date date,
   berjalan bigint
 )
@@ -338,6 +352,8 @@ as $$
     coalesce(s.app_fee_flat, 0),
     coalesce(s.app_fee_percent, 0),
     coalesce(s.app_fee_bearer, 'customer'),
+    s.paket,
+    s.trial_until,
 
     case
       when not coalesce(s.active, false)

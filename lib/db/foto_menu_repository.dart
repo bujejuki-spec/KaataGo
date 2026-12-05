@@ -98,7 +98,8 @@ class FotoMenuRepository {
         final b = r['base64']?.toString();
         if (id == null || b == null || b.isEmpty) continue;
         _ingatan[id] = b;
-        await _Simpanan.tulis(id, r['updated_at']?.toString() ?? '', b);
+        await _Simpanan.tulis(id, r['updated_at']?.toString() ?? '', b,
+            restoId: restoId);
       }
     }
 
@@ -108,15 +109,33 @@ class FotoMenuRepository {
     // di perangkat yang pernah menyimpannya — dan menolak mengakui
     // penghapusan itu sama salahnya dengan menghilangkan fotonya
     // sendiri.
+    //
+    // ── Hanya foto MERCHANT INI ──────────────────────────────────────
+    //
+    // `penanda` disaring `resto_id`, sementara simpanan lokal memuat
+    // foto SEMUA merchant yang pernah dibuka di perangkat ini. Tanpa
+    // penyaringan di sini, membuka merchant B menghapus seluruh foto
+    // merchant A — dan `_sudahMuat` sudah berisi A, jadi kembali ke A
+    // tidak mengambilnya lagi. Menunya kosong sampai aplikasinya
+    // dimatikan, tanpa satu pun galat.
+    //
+    // Itu bentuk kegagalan yang paling sulit dilacak: yang melihatnya
+    // cuma merchant dengan lebih dari satu cabang, dan fotonya kembali
+    // sendiri begitu aplikasinya dibuka ulang.
+    //
+    // Baris lama (sebelum skema 19) belum punya pemiliknya. Null
+    // berarti "belum diketahui punya siapa", dan yang tidak diketahui
+    // tidak dihapus — ia akan tertulis ulang dengan pemiliknya pada
+    // pengambilan berikutnya.
     final adaDiServer = {
       for (final r in penanda)
         if (r['product_id'] != null) r['product_id'].toString(),
     };
-    for (final id in tersimpan.keys) {
-      if (!adaDiServer.contains(id)) {
-        _ingatan.remove(id);
-        await _Simpanan.hapus(id);
-      }
+    for (final e in tersimpan.entries) {
+      if (e.value.restoId != restoId) continue;
+      if (adaDiServer.contains(e.key)) continue;
+      _ingatan.remove(e.key);
+      await _Simpanan.hapus(e.key);
     }
 
     _sudahMuat.add(restoId);
@@ -144,7 +163,8 @@ class FotoMenuRepository {
     });
     _ingatan[productId] = b64;
     await _Simpanan.tulis(
-        productId, DateTime.now().toUtc().toIso8601String(), b64);
+        productId, DateTime.now().toUtc().toIso8601String(), b64,
+        restoId: restoId);
   }
 
   Future<void> hapus(String productId) async {
@@ -173,7 +193,8 @@ class _Simpanan {
   /// masih menjaga agar sekali per sesi, bukan sekali per layar.
   static bool get _mati => kIsWeb;
 
-  static Future<Map<String, ({String updatedAt, String base64})>> semua() async {
+  static Future<Map<String, ({String updatedAt, String base64, String? restoId})>>
+      semua() async {
     if (_mati) return {};
     try {
       final db = await DatabaseHelper.instance.database;
@@ -183,6 +204,7 @@ class _Simpanan {
           r['product_id'] as String: (
             updatedAt: r['updated_at'] as String,
             base64: r['base64'] as String,
+            restoId: r['resto_id'] as String?,
           ),
       };
     } catch (_) {
@@ -190,13 +212,19 @@ class _Simpanan {
     }
   }
 
-  static Future<void> tulis(String id, String updatedAt, String base64) async {
+  static Future<void> tulis(String id, String updatedAt, String base64,
+      {String? restoId}) async {
     if (_mati) return;
     try {
       final db = await DatabaseHelper.instance.database;
       await db.insert(
         'foto_menu',
-        {'product_id': id, 'updated_at': updatedAt, 'base64': base64},
+        {
+          'product_id': id,
+          'updated_at': updatedAt,
+          'base64': base64,
+          'resto_id': restoId,
+        },
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     } catch (_) {}

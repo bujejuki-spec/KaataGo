@@ -44,7 +44,7 @@ class DatabaseHelper {
   Future<Database> _openAt(String path) {
     return openDatabase(
       path,
-      version: 18,
+      version: 19,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE products (
@@ -120,7 +120,8 @@ class DatabaseHelper {
         CREATE TABLE IF NOT EXISTS foto_menu (
             product_id TEXT PRIMARY KEY,
             updated_at TEXT NOT NULL,
-            base64 TEXT NOT NULL
+            base64 TEXT NOT NULL,
+            resto_id TEXT
           )
         ''');
       },
@@ -232,6 +233,22 @@ class DatabaseHelper {
             base64 TEXT NOT NULL
           )
           ''');
+        }
+        if (oldVersion < 19) {
+          // Pemilik fotonya ikut dicatat.
+          //
+          // Tanpa kolom ini, pembersihan di FotoMenuRepository.muat()
+          // tidak bisa membedakan foto merchant yang sedang dibuka dari
+          // foto merchant lain yang dipegang orang yang sama — dan ia
+          // menghapus yang kedua.
+          //
+          // Baris lama dibiarkan null: null berarti "belum diketahui
+          // punya siapa", dan yang tidak diketahui tidak dihapus.
+          try {
+            await db.execute('ALTER TABLE foto_menu ADD COLUMN resto_id TEXT');
+          } catch (_) {
+            // Pemasangan baru sudah punya kolomnya dari onCreate.
+          }
         }
         if (oldVersion < 18) {
           // Biaya Layanan Aplikasi, bagian KaataGo yang ditampung

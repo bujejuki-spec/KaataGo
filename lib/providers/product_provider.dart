@@ -71,9 +71,16 @@ class ProductProvider extends ChangeNotifier {
     if (restoId == null) return;
     try {
       await FotoMenuRepository().muat(restoId!);
-    } catch (_) {
+    } catch (e) {
       // Menu tanpa gambar masih bisa dipesan; menu yang gagal dimuat
       // seluruhnya tidak.
+      //
+      // Ditelan, TAPI dicatat. Kegagalan di sini tidak terlihat sebagai
+      // galat di mana pun — yang terlihat cuma menu tanpa gambar, yang
+      // persis sama dengan menu yang memang belum diberi foto. Tanpa
+      // satu baris log, dua keadaan yang sangat berbeda itu tidak bisa
+      // dibedakan dari luar.
+      debugPrint('[Galat] foto menu gagal dimuat: ${e.runtimeType}: $e');
     }
   }
 

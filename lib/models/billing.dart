@@ -336,6 +336,26 @@ class BillingState {
   /// tagihan yang dibantah.
   final int berjalan;
 
+  /// Paket yang berjalan — null kalau belum pernah disetel KaataGo.
+  final String? paket;
+
+  /// Sampai kapan masa percobaannya, kalau sedang diberi.
+  final DateTime? trialSampai;
+
+  /// Belum pernah diberi paket MAUPUN masa percobaan.
+  ///
+  /// Merchant yang baru mendaftar dan belum disentuh KaataGo Admin.
+  /// Bukan "paketnya habis" dan bukan "tagihannya menunggak" — dua
+  /// keadaan itu punya jalan keluarnya sendiri, sementara yang ini cuma
+  /// bisa diselesaikan orang lain.
+  ///
+  /// Dihitung dari dua kolom mentah, bukan dibaca sebagai kesimpulan
+  /// dari server: masa percobaan menyetel paket jadi null, jadi paket
+  /// kosong saja TIDAK berarti belum diverifikasi — dan merchant yang
+  /// sedang mencoba akan terkunci di layar verifikasi selama masa
+  /// percobaannya.
+  bool get belumDiverifikasi => paket == null && trialSampai == null;
+
   const BillingState({
     this.locked = false,
     this.dueDate,
@@ -348,6 +368,8 @@ class BillingState {
     this.active = false,
     this.nextDueDate,
     this.tarifLayanan = TarifLayananAplikasi.mati,
+    this.paket,
+    this.trialSampai,
     this.berjalan = 0,
   });
 
@@ -402,6 +424,12 @@ class BillingState {
           'penanggung': map['app_fee_bearer'],
         }),
         berjalan: (map['berjalan'] as num?)?.toInt() ?? 0,
+        paket: (map['paket'] as String?)?.trim().isEmpty == true
+            ? null
+            : map['paket'] as String?,
+        trialSampai: map['trial_until'] == null
+            ? null
+            : DateTime.tryParse(map['trial_until'].toString()),
       );
 }
 

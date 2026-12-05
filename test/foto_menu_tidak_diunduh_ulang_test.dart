@@ -77,8 +77,12 @@ void main() {
     test('foto yang dihapus merchant ikut dibuang dari perangkat', () {
       // Dibiarkan, yang menghapus foto menunya tetap melihatnya di
       // perangkat yang pernah menyimpannya.
-      expect(foto, contains('if (!adaDiServer.contains(id))'));
-      expect(foto, contains('_Simpanan.hapus(id)'));
+      // Bentuknya berubah sejak pembersihannya disaring per merchant —
+      // lihat test/foto_menu_antar_merchant_test.dart. Yang dijaga di
+      // sini tetap sama: ada yang dibuang, dan yang dibuang adalah yang
+      // tidak lagi ada di server.
+      expect(foto, contains('adaDiServer.contains(e.key)'));
+      expect(foto, contains('_Simpanan.hapus(e.key)'));
     });
 
     test('kegagalan cache tidak menggagalkan pengambilan foto', () {
