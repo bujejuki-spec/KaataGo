@@ -68,6 +68,9 @@ create policy "product_reviews: own write" on product_reviews
       from orders o
       where o.customer_label = auth.jwt() ->> 'email'
         and o.payment_status = 'paid'
+        -- Pesanan kasir tidak memberi hak menilai: labelnya milik
+        -- kasirnya, isinya pesanan tamu yang dia layani.
+        and o.source = 'customer'
         and o.items @> jsonb_build_array(
               jsonb_build_object('productId', product_reviews.product_id))
         -- Baris lama tanpa order_id tetap boleh disunting pemiliknya.

@@ -49,10 +49,15 @@ begin
     from orders ord
     join restaurants r on r.id = ord.resto_id
     where ord.payment_status = 'paid'
+      -- Hanya pesanan yang dibuat pelanggan sendiri. Pesanan kasir
+      -- menyimpan email kasirnya di customer_label, dan mengajak kasir
+      -- menilai restonya sendiri tiap kali dia menutup penjualan bukan
+      -- ajakan — itu notifikasi sepanjang shift.
+      and ord.source = 'customer'
       and ord.created_at < now() - interval '1 hour'
       and ord.created_at > now() - interval '3 hours'
-      -- Hanya akun terdaftar. Pesanan kasir memakai nama tamu yang
-      -- diketik di tempat; tidak ada perangkat yang bisa dituju.
+      -- Hanya akun terdaftar. Pesanan tamu memakai nama yang diketik
+      -- di tempat; tidak ada perangkat yang bisa dituju.
       and exists (select 1 from customers c where c.email = ord.customer_label)
       -- Yang sudah menilai tempat ini tidak diajak lagi.
       and not exists (

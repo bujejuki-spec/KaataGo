@@ -374,7 +374,14 @@ class _CustomerHistoryScreenState extends State<CustomerHistoryScreen> {
               // tetap ada setelah semuanya selesai adalah ajakan yang
               // tidak punya isi — dan yang menekannya menemukan daftar
               // yang seluruhnya sudah bertanda.
+              //
+              // Dan hanya pesanan yang dibuat pelanggan sendiri. Pesanan
+              // kasir menyimpan email KASIRNYA di customer_label, jadi
+              // ia muncul di riwayat kasir yang juga punya akun
+              // pelanggan — padahal yang memakan makanannya tamu yang
+              // dia layani. Basis data sekarang menolaknya juga.
               if (order.paymentStatus == OrderPaymentStatus.paid &&
+                  order.source == OrderSource.customer &&
                   context.read<AuthProvider>().user != null &&
                   order.items.isNotEmpty &&
                   !_semuaDinilai(order))
