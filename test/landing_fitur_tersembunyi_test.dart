@@ -69,6 +69,22 @@ void main() {
   });
 
   group('peran', () {
+    test('tidak ada "chef" yang terbaca pembaca', () {
+      // Nama kelas CSS dan komentarnya biarkan — yang dijaga teks dan
+      // atribut yang sampai ke mata orang. Dulu ada empat: kartu
+      // perannya, kartu akses peran, penanda adegan demo, dan satu
+      // kalimat di bagian "Cara Kerja" yang paling mudah terlewat
+      // karena ia huruf kecil di tengah paragraf.
+      final tanpaGaya = dirender
+          .replaceAll(RegExp(r'<style>.*?</style>', dotAll: true), '')
+          .replaceAll(RegExp(r'<script>.*?</script>', dotAll: true), '')
+          // Atribut class dan id memang bernama chef; itu tidak dibaca
+          // siapa pun.
+          .replaceAll(RegExp(r'class="[^"]*"'), '')
+          .replaceAll(RegExp(r'id="[^"]*"'), '');
+      expect(tanpaGaya.toLowerCase(), isNot(contains('chef')));
+    });
+
     test('Chef sudah berganti nama jadi Waiters', () {
       // Di dalam aplikasi itulah sebutannya di setiap layar — yang
       // masih 'chef' cuma kunci peran di basis data, dan kunci itu
