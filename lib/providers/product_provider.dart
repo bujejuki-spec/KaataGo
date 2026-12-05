@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../db/firestore_product_repository.dart';
 import '../db/product_repository.dart';
 import '../db/foto_menu_repository.dart';
+import '../utils/pesan_galat.dart';
 import '../models/product.dart';
 
 class ProductProvider extends ChangeNotifier {
@@ -242,6 +243,81 @@ class ProductProvider extends ChangeNotifier {
     await _repo.insert(product, restoId);
     _mirrorToFirestore(product);
     await load();
+  }
+
+  /// Menyimpan banyak produk sekaligus — impor menu borongan.
+  ///
+  /// ── Kenapa tidak memanggil [addProduct] berulang kali ────────────
+  ///
+  /// [addProduct] memanggil `load()` di ujungnya, dan itu benar untuk
+  /// satu produk: layarnya harus langsung memperlihatkan yang baru
+  /// ditambahkan. Dipanggil 200 kali, ia memuat ulang seluruh katalog
+  /// 200 kali — termasuk mengambil seluruh fotonya dari server tiap
+  /// kali. Impor 200 menu akan memakan waktu beberapa menit dan
+  /// menimbun ratusan permintaan jaringan yang hasilnya langsung
+  /// dibuang.
+  ///
+  /// Mengembalikan jumlah yang benar-benar tersimpan. Yang gagal
+  /// DILEWATI, bukan membatalkan sisanya: merchant yang 198 menunya
+  /// berhasil lebih baik daripada merchant yang harus mengulang
+  /// semuanya karena dua baris bermasalah.
+  /// [untukResto] dipakai KaataGo Admin yang mengimpor UNTUK sebuah
+  /// merchant. Diisi, produknya ditulis HANYA ke server — tidak ke
+  /// salinan lokal perangkat ini.
+  ///
+  /// Salinan lokal itu milik perangkat merchantnya, bukan milik yang
+  /// mengimpor. Ditulis ke sini juga, katalog merchant lain menumpuk di
+  /// perangkat KaataGo Admin — dan pada perangkat yang pernah memegang
+  /// satu merchant, menu merchant lain ikut muncul di daftarnya.
+  Future<({int berhasil, List<String> gagal})> simpanBorongan(
+    List<Product> produk, {
+    Map<String, Uint8List> foto = const {},
+    void Function(int selesai, int total)? kabar,
+    String? untukResto,
+  }) async {
+    final resto = untukResto ?? restoId;
+    final hanyaServer = untukResto != null;
+    final gagal = <String>[];
+    var berhasil = 0;
+
+    for (var i = 0; i < produk.length; i++) {
+      final p = produk[i];
+      try {
+        if (_tanpaSalinanLokal || hanyaServer) {
+          if (resto == null) throw StateError('resto belum dipilih');
+          await _firestoreRepo.upsert(p, resto);
+        } else {
+          await _repo.insert(p, resto);
+          _mirrorToFirestore(p);
+        }
+
+        // Fotonya SESUDAH produknya, dan kegagalannya tidak
+        // menggagalkan produknya. Menu tanpa gambar tetap bisa dijual;
+        // menu yang tidak ada sama sekali tidak.
+        final bita = foto[p.id];
+        if (bita != null && resto != null) {
+          try {
+            await FotoMenuRepository()
+                .simpan(restoId: resto, productId: p.id, bytes: bita);
+          } catch (e) {
+            gagal.add('${p.name}: fotonya gagal diunggah '
+                '(${pesanGalat(e)}) — menunya tersimpan');
+          }
+        }
+        berhasil++;
+      } catch (e) {
+        gagal.add('${p.name}: ${pesanGalat(e)}');
+      }
+      kabar?.call(i + 1, produk.length);
+    }
+
+    // Sekali, di ujung. Inilah seluruh alasan metode ini ada.
+    //
+    // Dilewati saat mengimpor untuk merchant lain: `load()` memuat
+    // katalog resto YANG SEDANG DIBUKA, dan memanggilnya di sini cuma
+    // memuat ulang hal yang tidak berubah.
+    if (!hanyaServer) await load();
+    return (berhasil: berhasil, gagal: gagal);
   }
 
   /// Menandai produk habis atau tersedia lagi, tanpa membuka

@@ -39,6 +39,7 @@ import 'transfer_saldo_cash_screen.dart';
 import 'pos_home_screen.dart';
 import 'publish_announcement_screen.dart';
 import 'employee_management_screen.dart';
+import 'impor_menu_screen.dart';
 import 'product_list_screen.dart';
 import 'settings_menu_screen.dart';
 import 'merchant_report_screen.dart';
@@ -366,6 +367,14 @@ class OwnerHomeScreen extends StatelessWidget {
             color: const Color(0xFF8B5CF6),
             onTap: () => _open(context, const ProductListScreen()),
             destination: () => const ProductListScreen(),
+          ),
+          HubMenuTile(
+            icon: Icons.upload_file_outlined,
+            title: 'Impor Menu',
+            subtitle: 'Borongan dari Excel, berikut foto menunya',
+            color: const Color(0xFF14B8A6),
+            onTap: () => _open(context, const ImporMenuScreen()),
+            destination: () => const ImporMenuScreen(),
           ),
           HubMenuTile(
             icon: Icons.badge_outlined,

@@ -143,6 +143,22 @@ dependencies:
   sqflite_common_ffi_web: ^0.4.5+4
   archive: ^4.0.9
 
+  # Impor menu borongan: merchant menyerahkan satu ZIP berisi Excel dan
+  # folder fotonya.
+  #
+  # Tanpa paket `excel`, yang menuntut archive ^3 sementara aplikasi ini
+  # sudah di ^4 — dan menurunkan archive berarti menyentuh jalur ZIP yang
+  # sudah dipakai di tempat lain. .xlsx itu sendiri cuma ZIP berisi XML,
+  # jadi `archive` + `xml` sudah cukup untuk membacanya DAN menulis
+  # templatnya. `xml` sudah ada sebagai dependensi turunan; di sini ia
+  # disebut langsung supaya versinya tidak berubah diam-diam saat paket
+  # lain diperbarui.
+  xml: ^6.5.0
+
+  # Memilih ZIP-nya. image_picker hanya mau gambar, dan open_filex hanya
+  # membuka berkas — tidak memilih.
+  file_picker: ^8.1.7
+
   # Grafik di Laporan Penjualan. Murni Dart di atas CustomPaint — tidak
   # ada kode platform, jadi ia ikut apa adanya ke Android maupun web
   # tanpa menambah satu pun izin atau berkas build.

@@ -6,6 +6,7 @@ import '../utils/kontak_merchant.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/kotak_cari.dart';
 import '../widgets/resto_logo_avatar.dart';
+import 'impor_menu_screen.dart';
 import 'restaurant_create_screen.dart';
 import '../widgets/dialog_actions.dart';
 import '../widgets/responsive.dart';
@@ -269,6 +270,16 @@ class _RestaurantManageListScreenState
                                                 );
                                               case 'ubah':
                                                 _edit(resto);
+                                              case 'impor':
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        ImporMenuScreen(
+                                                      restoId: resto.id,
+                                                      namaResto: resto.name,
+                                                    ),
+                                                  ),
+                                                );
                                               case 'hapus':
                                                 _hapus(resto);
                                             }
@@ -280,6 +291,24 @@ class _RestaurantManageListScreenState
                                             // "nomor tidak valid" terlihat
                                             // seperti WhatsApp-nya yang rusak,
                                             // bukan datanya yang kosong.
+                                            // Onboarding merchant baru:
+                                            // menunya diserahkan sebagai
+                                            // satu berkas, bukan diketik
+                                            // ulang satu per satu oleh
+                                            // yang mendaftarkannya.
+                                            const PopupMenuItem(
+                                              value: 'impor',
+                                              child: ListTile(
+                                                contentPadding:
+                                                    EdgeInsets.zero,
+                                                dense: true,
+                                                leading: Icon(
+                                                    Icons
+                                                        .upload_file_outlined,
+                                                    color: Color(0xFF14B8A6)),
+                                                title: Text('Impor Menu'),
+                                              ),
+                                            ),
                                             if (punyaWhatsApp(resto.phone))
                                               const PopupMenuItem(
                                                 value: 'wa',

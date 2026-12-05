@@ -102,6 +102,7 @@ const katalogMenu = <String, List<String>>{
     'Jurnal GL',
     'Laporan Transaksi',
     'Kelola Produk',
+    'Impor Menu',
     'Kelola Karyawan',
     'Diskon',
     'Kirim Pengumuman',

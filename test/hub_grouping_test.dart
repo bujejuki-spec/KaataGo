@@ -64,7 +64,7 @@ void main() {
     // yang mati begitu satu menu dibuka, dan membuat tombol keluarnya
     // diam saja. Lalu "Pesanan Masuk" + "Riwayat Kasir" jadi satu
     // "Riwayat Pesanan", dan "Pengeluaran" masuk sebagai menu baru.
-    'owner': 33,
+    'owner': 34,
   };
 
   String isi(String peran) =>
