@@ -50,6 +50,8 @@ import 'restaurant_info_screen.dart';
 import 'restaurant_manage_list_screen.dart';
 import 'settings_screen.dart';
 import 'super_admin_billing_screen.dart';
+import 'super_admin_pendapatan_screen.dart';
+import 'super_admin_pks_screen.dart';
 import 'super_admin_finance_screen.dart';
 import 'support_admin_screen.dart';
 import 'table_qr_generator_screen.dart';
@@ -252,6 +254,11 @@ const _superAdmin = <MenuWeb>[
     layar: RestaurantManageListScreen.new,
   ),
   MenuWeb(
+    ikon: Icons.description_outlined,
+    judul: 'Nomor PKS',
+    layar: SuperAdminPksScreen.new,
+  ),
+  MenuWeb(
     ikon: Icons.badge_outlined,
     judul: 'Kelola Karyawan',
     layar: EmployeeManagementScreen.new,
@@ -281,6 +288,11 @@ const _superAdmin = <MenuWeb>[
     ikon: Icons.receipt_long_outlined,
     judul: 'Billing Merchant',
     layar: SuperAdminBillingScreen.new,
+  ),
+  MenuWeb(
+    ikon: Icons.trending_up,
+    judul: 'Pendapatan Biaya Layanan',
+    layar: SuperAdminPendapatanScreen.new,
   ),
   // Isi hub Finance KaataGo dibongkar ke sidebar.
   //
