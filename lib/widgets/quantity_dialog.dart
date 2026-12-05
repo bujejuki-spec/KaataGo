@@ -166,6 +166,94 @@ class _QuantityDialogState extends State<QuantityDialog> {
   /// perlu ditambahkan.
   int _hargaTampil(int amount) => amount;
 
+  /// Pengatur jumlah: kurang, angka, tambah.
+  ///
+  /// Satu tempat, dipakai di kepala dialog pada layar lebar dan di
+  /// bawah pada layar sempit. Disalin jadi dua, suatu hari yang satu
+  /// diperbaiki dan yang lain ketinggalan — dan yang ketinggalan adalah
+  /// yang mengatur berapa banyak yang ditagihkan.
+  Widget _pengaturJumlah({MainAxisAlignment rata = MainAxisAlignment.center}) =>
+      Row(
+        mainAxisAlignment: rata,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton.filledTonal(
+            icon: const Icon(Icons.remove),
+            onPressed: () => _setQuantity(_quantity - 1),
+          ),
+          SizedBox(
+            width: 56,
+            child: TextField(
+              controller: _qtyCtrl,
+              textAlign: TextAlign.center,
+              keyboardType: TextInputType.number,
+              style:
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              decoration: const InputDecoration(border: InputBorder.none),
+              onChanged: (v) {
+                final parsed = int.tryParse(v);
+                if (parsed != null) _setQuantity(parsed);
+              },
+            ),
+          ),
+          IconButton.filledTonal(
+            icon: const Icon(Icons.add),
+            onPressed: () => _setQuantity(_quantity + 1),
+          ),
+        ],
+      );
+
+  /// Kepala dialog untuk layar lebar: foto petak, harga, pengatur
+  /// jumlah — semuanya satu baris.
+  Widget _kepalaRingkas(NumberFormat currency, int priceDelta, int shownBase,
+      int shownDelta, int unitPrice) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (FotoMenu.punyaFoto(widget.product)) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 96,
+              height: 96,
+              child: FotoMenu(
+                product: widget.product,
+                kosong: const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                currency.format(unitPrice),
+                style: const TextStyle(
+                    fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              if (priceDelta != 0)
+                Text(
+                  'dasar ${currency.format(shownBase)} '
+                  '+ ${currency.format(shownDelta)}',
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+              if (_stockNote.isNotEmpty)
+                Text(
+                  _stockNote.trim(),
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        _pengaturJumlah(rata: MainAxisAlignment.end),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currency = NumberFormat.currency(
@@ -199,6 +287,7 @@ class _QuantityDialogState extends State<QuantityDialog> {
     // tiap sisi di sana adalah ruang kosong yang dibayar dengan
     // gulungan.
     final jarakTepi = layar.width >= Breakpoints.tablet ? 24.0 : 16.0;
+    final lebar = layar.width >= Breakpoints.tablet;
 
     return AlertDialog(
       // Dialog ini melebar mengikuti layar, bukan dibiarkan selebar
@@ -236,32 +325,55 @@ class _QuantityDialogState extends State<QuantityDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (FotoMenu.punyaFoto(widget.product))
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                // 4:3, bukan tinggi tetap 120.
-                //
-                // Tinggi tetap pada kotak selebar dialog memotong
-                // fotonya jadi pita — yang tersisa cuma sejalur tengah
-                // gambarnya, dan makanannya jadi tidak dikenali. Dengan
-                // perbandingan sisi, tingginya ikut lebar dialognya di
-                // layar mana pun.
-                child: AspectRatio(
-                  aspectRatio: 4 / 3,
-                  child: FotoMenu(
-                    product: widget.product,
-                    kosong: const SizedBox.shrink(),
+            // ── Kepala dialog ────────────────────────────────────────
+            //
+            // Di layar lebar fotonya mengecil jadi petak di kiri, dan
+            // harga serta pengatur jumlah duduk di sebelahnya.
+            //
+            // Foto 4:3 selebar dialog tablet berarti satu gambar
+            // setinggi 400-an piksel sebelum satu pun pilihan terlihat:
+            // level es, level gula, ukuran, topping, dan catatan semua
+            // terdorong ke bawah lipatan. Kasir yang sedang melayani
+            // antrean menggulir melewati foto yang tidak dia butuhkan —
+            // dia sudah tahu menu apa yang dipesan, yang dia butuhkan
+            // pilihannya.
+            //
+            // Di ponsel fotonya tetap besar. Di sana lebar dialognya
+            // sendiri yang sempit, petak kecil di kiri menyisakan kolom
+            // kurus di kanan, dan yang memesan dari HP justru pelanggan
+            // yang memang sedang memilih dengan mata.
+            if (lebar)
+              _kepalaRingkas(
+                  currency, priceDelta, shownBase, shownDelta, unitPrice)
+            else ...[
+              if (FotoMenu.punyaFoto(widget.product))
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  // 4:3, bukan tinggi tetap 120.
+                  //
+                  // Tinggi tetap pada kotak selebar dialog memotong
+                  // fotonya jadi pita — yang tersisa cuma sejalur tengah
+                  // gambarnya, dan makanannya jadi tidak dikenali. Dengan
+                  // perbandingan sisi, tingginya ikut lebar dialognya di
+                  // layar mana pun.
+                  child: AspectRatio(
+                    aspectRatio: 4 / 3,
+                    child: FotoMenu(
+                      product: widget.product,
+                      kosong: const SizedBox.shrink(),
+                    ),
                   ),
                 ),
+              if (FotoMenu.punyaFoto(widget.product))
+                const SizedBox(height: 12),
+              Text(
+                priceDelta == 0
+                    ? '${currency.format(shownBase)} / item$_stockNote'
+                    : '${currency.format(unitPrice)} / item (dasar ${currency.format(shownBase)} + ${currency.format(shownDelta)})$_stockNote',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.grey),
               ),
-            if (FotoMenu.punyaFoto(widget.product)) const SizedBox(height: 12),
-            Text(
-              priceDelta == 0
-                  ? '${currency.format(shownBase)} / item$_stockNote'
-                  : '${currency.format(unitPrice)} / item (dasar ${currency.format(shownBase)} + ${currency.format(shownDelta)})$_stockNote',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.grey),
-            ),
+            ],
             // Label dan bintang diulang di sini, tidak dianggap sudah
             // terbaca di kartunya. Inilah layar tempat orang benar-benar
             // memutuskan — dan yang membukanya dari keranjang tidak
@@ -337,26 +449,45 @@ class _QuantityDialogState extends State<QuantityDialog> {
                       style: const TextStyle(
                           fontWeight: FontWeight.w600, fontSize: 13)),
                 ),
-                const SizedBox(height: 4),
-                DropdownButtonFormField<String>(
-                  value: _selectedLevels[group],
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    border: OutlineInputBorder(),
-                    contentPadding:
-                        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                  items: LevelGroupRegistry.optionsOf(group)
-                      .map((opt) =>
-                          DropdownMenuItem(value: opt, child: Text(opt)))
-                      .toList(),
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() => _selectedLevels[group] = value);
-                  },
+                const SizedBox(height: 6),
+                // Pilihan yang langsung terlihat, bukan dropdown.
+                //
+                // Dropdown menyembunyikan pilihannya di balik satu
+                // ketukan, lalu menuntut ketukan kedua untuk memilih.
+                // Pesanan dengan tiga kelompok level berarti enam
+                // ketukan sebelum satu item masuk keranjang — di depan
+                // antrean, dan di layar yang sebenarnya sanggup
+                // menampilkan semua pilihannya sekaligus.
+                //
+                // Harganya ikut tertulis pada pilihan yang menambah
+                // harga. Tanpa itu, yang memilih "Large" baru tahu
+                // harganya berubah saat melihat subtotal di bawah —
+                // dan yang membacakan harga ke pelanggan adalah kasir,
+                // sebelum sempat menggulir ke sana.
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final opt in LevelGroupRegistry.optionsOf(group))
+                      () {
+                        final tambahan =
+                            widget.product.priceDeltaFor(group, opt);
+                        return ChoiceChip(
+                          label: Text(tambahan == 0
+                              ? opt
+                              : '$opt +${currency.format(_hargaTampil(tambahan))}'),
+                          selected: _selectedLevels[group] == opt,
+                          // Ketukan pada yang sudah terpilih diabaikan,
+                          // bukan melepasnya: kelompok level harus
+                          // selalu punya satu pilihan, dan yang kosong
+                          // terkirim ke dapur tanpa level sama sekali.
+                          onSelected: (_) =>
+                              setState(() => _selectedLevels[group] = opt),
+                        );
+                      }(),
+                  ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
               ],
             ],
             if (widget.product.toppings.isNotEmpty) ...[
@@ -439,35 +570,12 @@ class _QuantityDialogState extends State<QuantityDialog> {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               ),
             ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton.filledTonal(
-                  icon: const Icon(Icons.remove),
-                  onPressed: () => _setQuantity(_quantity - 1),
-                ),
-                SizedBox(
-                  width: 64,
-                  child: TextField(
-                    controller: _qtyCtrl,
-                    textAlign: TextAlign.center,
-                    keyboardType: TextInputType.number,
-                    style: const TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.bold),
-                    decoration: const InputDecoration(border: InputBorder.none),
-                    onChanged: (v) {
-                      final parsed = int.tryParse(v);
-                      if (parsed != null) _setQuantity(parsed);
-                    },
-                  ),
-                ),
-                IconButton.filledTonal(
-                  icon: const Icon(Icons.add),
-                  onPressed: () => _setQuantity(_quantity + 1),
-                ),
-              ],
-            ),
+            // Di layar lebar pengaturnya sudah ada di kepala dialog,
+            // sebaris dengan foto dan harganya.
+            if (!lebar) ...[
+              const SizedBox(height: 20),
+              _pengaturJumlah(),
+            ],
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
