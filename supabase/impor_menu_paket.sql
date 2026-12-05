@@ -42,12 +42,30 @@ revoke all on function _menu_semua() from public, anon;
 
 commit;
 
--- Laporan: ada atau tidak di daftarnya, dan terkunci untuk Basic.
-select 'Impor Menu di _menu_semua()' as pemeriksaan,
-       ('Impor Menu' = any (_menu_semua()))::text as hasil
+-- Laporan
+--
+-- Yang diperiksa keberadaannya di dua daftar, bukan hasil pemanggilan
+-- `menu_terkunci_paket()` — fungsi itu TIDAK ADA. Versi pertama berkas
+-- ini memanggilnya, dan skripnya gagal di baris terakhir dengan
+-- "function menu_terkunci_paket(unknown) does not exist". Fungsinya
+-- sudah terpasang dengan baik; yang gagal cuma laporannya.
+--
+-- Penguncian paket tidak bekerja lewat fungsi yang menjawab "terkunci
+-- atau tidak". `terapkan_paket()` MENULIS baris `menu_access` berlevel
+-- 'none' untuk tiap menu di `_menu_semua()` yang tidak ada di
+-- `_menu_paket_basic()`. Jadi yang menentukan keduanya daftar itu.
+select 'ada di _menu_semua()' as pemeriksaan,
+       ('Impor Menu' = any (_menu_semua()))::text as hasil,
+       'kalau false, menunya TIDAK PERNAH dikunci paket mana pun'
+         as artinya
 union all
-select 'terkunci untuk Basic',
-       ('Impor Menu' = any (menu_terkunci_paket('basic')))::text
+select 'ada di _menu_paket_basic()',
+       ('Impor Menu' = any (_menu_paket_basic()))::text,
+       'sengaja false: impor borongan adalah kemampuan Premium'
 union all
-select 'terkunci untuk Premium',
-       ('Impor Menu' = any (menu_terkunci_paket('premium')))::text;
+select 'merchant Basic yang sudah terkunci',
+       count(*)::text,
+       'terisi sesudah paketnya disetel ulang — terapkan_paket() yang '
+         'menuliskannya, dan ia berjalan saat paket merchant diubah'
+  from menu_access
+ where menu_key = 'Impor Menu' and sumber = 'paket' and level = 'none';
