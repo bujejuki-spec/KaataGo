@@ -104,9 +104,14 @@ create policy "orders: public insert" on orders
 -- Updates (kitchen_status, payment_status, ...) are now employee-only —
 -- this is the fix for guests being able to mark their own order "paid"
 -- by hitting the API directly instead of actually paying.
+-- Owner ikut, dan ketiadaannya pernah membuat merchant yang karyawannya
+-- cuma owner tidak bisa menutup satu pun pesanannya — lihat
+-- supabase/owner_bisa_menutup_pesanan.sql untuk gejala lengkapnya.
 create policy "orders: employees update" on orders
-  for update using (is_resto_employee(resto_id, array['admin','kasir','chef']))
-  with check (is_resto_employee(resto_id, array['admin','kasir','chef']));
+  for update
+  using (is_resto_employee(resto_id, array['owner','admin','kasir','chef']))
+  with check (
+    is_resto_employee(resto_id, array['owner','admin','kasir','chef']));
 create policy "orders: admin delete" on orders
   for delete using (is_resto_employee(resto_id, array['admin']));
 
