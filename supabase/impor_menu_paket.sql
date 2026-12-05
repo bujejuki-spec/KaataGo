@@ -4,8 +4,18 @@
 --
 -- `_menu_semua()` adalah daftar SELURUH menu berpaket yang dikenal
 -- server. Menu aplikasi yang tidak ada di situ TIDAK PERNAH dikunci:
--- `menu_terkunci_paket()` menyaring dari daftar itu, jadi yang tidak
--- disebut lolos untuk semua paket — termasuk Basic.
+-- `terapkan_paket()` menulis baris penguncinya dengan menyilangkan
+-- daftar itu dengan daftar peran, lalu membuang yang ada di
+-- `_menu_paket_basic()`. Yang tidak disebut `_menu_semua()` tidak
+-- pernah ikut disilangkan, jadi ia lolos untuk semua paket — termasuk
+-- Basic.
+--
+-- ── Penguncinya baru lahir saat paketnya disetel ULANG ──────────────
+--
+-- `terapkan_paket()` berjalan saat paket merchant diubah, bukan terus-
+-- menerus. Jadi sesudah skrip ini, merchant Basic yang paketnya sudah
+-- lama terpasang BELUM terkunci dari Impor Menu — barisnya baru terbit
+-- begitu paketnya disetel sekali lagi di Billing Merchant.
 --
 -- Impor Menu sengaja TIDAK masuk `_menu_paket_basic()`. Impor borongan
 -- adalah kemampuan Premium; Basic tetap bisa menambah menu satu per

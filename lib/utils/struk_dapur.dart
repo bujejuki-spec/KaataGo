@@ -55,6 +55,25 @@ class BarisDapur {
 class StrukDapur {
   StrukDapur._();
 
+  /// Satu-satunya pintu menambah baris.
+  ///
+  /// ── Kenapa tidak `out.add` langsung ──────────────────────────────
+  ///
+  /// Versi pertama memanggil `StrukTeks.ascii()` pada tiap potongan
+  /// yang berasal dari data — nama menu, catatan, nama pelanggan — dan
+  /// MELEWATKAN yang ditulis sebagai teks tetap di kodenya sendiri.
+  /// Pemisah `·` di "Dine In · 10:13" termasuk yang terlewat, dan di
+  /// kertas ia keluar sebagai "Dine In À 10:13": codepage printer
+  /// termal tidak punya titik tengah, dan bita yang sama di sana
+  /// berarti À.
+  ///
+  /// Dilipat di satu pintu, tidak ada lagi tempat yang bisa lupa. Teks
+  /// tetap maupun teks dari data lewat jalan yang sama.
+  static void _tambah(List<BarisStruk> out, String teks,
+          {bool tengah = false, bool tebal = false, bool besar = false}) =>
+      out.add(BarisStruk(StrukTeks.ascii(teks),
+          tengah: tengah, tebal: tebal, besar: besar));
+
   static List<BarisStruk> baris({
     required String? nomor,
     required String referensi,
@@ -67,30 +86,29 @@ class StrukDapur {
     final k = StrukTeks.kolom(lebarMm);
     final out = <BarisStruk>[];
 
-    out.add(const BarisStruk('PESANAN DAPUR', tengah: true, tebal: true));
-    out.add(BarisStruk('-' * k));
+    _tambah(out, 'PESANAN DAPUR', tengah: true, tebal: true);
+    _tambah(out, '-' * k);
 
     // Nomor pesanan dicetak besar: inilah yang dipanggil saat
     // makanannya siap.
     if (nomor != null && nomor.isNotEmpty) {
-      out.add(BarisStruk(StrukTeks.ascii(nomor),
-          tengah: true, tebal: true, besar: true));
+      _tambah(out, nomor, tengah: true, tebal: true, besar: true);
     } else {
-      out.add(BarisStruk(StrukTeks.ascii(referensi), tengah: true, tebal: true));
+      _tambah(out, referensi, tengah: true, tebal: true);
     }
 
     final jam = '${waktu.hour.toString().padLeft(2, '0')}'
         ':${waktu.minute.toString().padLeft(2, '0')}';
-    out.add(BarisStruk('${StrukTeks.ascii(tipe)} · $jam', tengah: true));
+    _tambah(out, '$tipe - $jam', tengah: true);
 
     final pelanggan = namaPelanggan?.trim();
     if (pelanggan != null && pelanggan.isNotEmpty) {
       for (final b in StrukTeks.bungkus(StrukTeks.ascii(pelanggan), k)) {
-        out.add(BarisStruk(b, tengah: true));
+        _tambah(out, b, tengah: true);
       }
     }
 
-    out.add(BarisStruk('=' * k));
+    _tambah(out, '=' * k);
 
     for (final it in item) {
       // "2x Ayam Geprek" — jumlahnya ikut tinggi ganda bersama namanya,
@@ -98,7 +116,7 @@ class StrukDapur {
       // satu porsi jadi dua.
       final judul = '${it.jumlah}x ${StrukTeks.ascii(it.nama)}';
       for (final b in StrukTeks.bungkus(judul, k)) {
-        out.add(BarisStruk(b, tebal: true, besar: true));
+        _tambah(out, b, tebal: true, besar: true);
       }
 
       final catatan = it.catatan?.trim();
@@ -111,17 +129,16 @@ class StrukDapur {
           if (isi.isEmpty) continue;
           for (final b in StrukTeks.bungkus(
               '> ${StrukTeks.ascii(isi)}', k - 2)) {
-            out.add(BarisStruk('  $b'));
+            _tambah(out, '  $b');
           }
         }
       }
       out.add(const BarisStruk(''));
     }
 
-    out.add(BarisStruk('-' * k));
+    _tambah(out, '-' * k);
     final porsi = item.fold<int>(0, (a, b) => a + b.jumlah);
-    out.add(BarisStruk('Total $porsi porsi · ${item.length} menu',
-        tengah: true));
+    _tambah(out, 'Total $porsi porsi - ${item.length} menu', tengah: true);
     return out;
   }
 

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_app/utils/struk_dapur.dart';
+import 'package:pos_app/utils/struk_teks.dart';
 
 /// Tiket dapur: apa yang harus dimasak, dan tidak satu angka rupiah pun.
 ///
@@ -139,7 +140,7 @@ void main() {
 
     test('tipe, jam, dan nama pelanggan ikut', () {
       final t = teks();
-      expect(t, contains('Dine In · 19:07'));
+      expect(t, contains('Dine In - 19:07'));
       expect(t, contains('Budi'));
     });
 
@@ -157,7 +158,7 @@ void main() {
         ],
         lebarMm: 58,
       ).map((b) => b.teks);
-      expect(t, contains('Total 5 porsi · 2 menu'));
+      expect(t, contains('Total 5 porsi - 2 menu'));
     });
   });
 
@@ -228,6 +229,77 @@ void main() {
       // ikut mati, dan kasir menyangka cetakan keduanya gagal.
       expect(layar, contains('bool _printing = false;'));
       expect(layar, contains('bool _printingDapur = false;'));
+    });
+  });
+
+  group('tidak ada huruf yang tidak dipunyai printernya', () {
+    /// Bug yang membuat grup ini ada.
+    ///
+    /// Pemisah di "Dine In · 10:13" keluar di kertas sebagai
+    /// "Dine In À 10:13". Codepage printer termal tidak punya titik
+    /// tengah, dan bita yang sama di sana berarti À.
+    ///
+    /// Sebabnya bukan `StrukTeks.ascii` — ia memang memetakan `·` jadi
+    /// `-`. Sebabnya pemisah itu ditulis sebagai teks TETAP di kode,
+    /// di luar potongan yang di-ascii-kan. Yang dilipat cuma yang
+    /// datang dari data; yang ditulis sendiri dilewati.
+    void semuaAscii(List<BarisStruk> garis) {
+      for (final b in garis) {
+        for (final r in b.teks.runes) {
+          expect(r, lessThan(127),
+              reason: 'Baris "${b.teks}" memuat '
+                  '"${String.fromCharCode(r)}" (U+${r.toRadixString(16)}), '
+                  'yang tidak ada di codepage printer termal — di kertas '
+                  'ia keluar sebagai huruf lain.');
+        }
+      }
+    }
+
+    test('baris tetapnya bersih', () {
+      semuaAscii(StrukDapur.baris(
+        nomor: '#012',
+        referensi: '#A1',
+        tipe: 'Dine In',
+        namaPelanggan: 'Budi',
+        waktu: DateTime(2026, 12, 5, 19, 7),
+        item: const [BarisDapur(nama: 'Mie', jumlah: 1)],
+        lebarMm: 58,
+      ));
+    });
+
+    test('data yang kotor ikut dibersihkan', () {
+      // Nama menu dan catatan sering dibawa dari tempelan — tanda
+      // kutip miring, en dash, dan titik tengah ikut masuk tanpa
+      // disengaja siapa pun.
+      semuaAscii(StrukDapur.baris(
+        nomor: null,
+        referensi: '#A1',
+        tipe: 'Take Away',
+        namaPelanggan: 'Budi “Si Bos”',
+        waktu: DateTime(2026, 12, 5, 19, 7),
+        item: const [
+          BarisDapur(
+              nama: 'Kopi Susu — Gula Aren',
+              jumlah: 2,
+              catatan: 'Level Es: Normal · jangan terlalu manis… ya'),
+        ],
+        lebarMm: 80,
+      ));
+    });
+
+    test('semua baris lewat satu pintu', () {
+      // Dilipat di satu pintu, tidak ada lagi tempat yang bisa lupa.
+      // `out.add` yang dipanggil langsung adalah tempat bug ini lahir.
+      final s = File('lib/utils/struk_dapur.dart').readAsStringSync();
+      final fungsi = s.substring(s.indexOf('static List<BarisStruk> baris({'),
+          s.indexOf('/// Perintah lengkap satu tiket dapur'));
+      // Satu-satunya out.add yang dibolehkan: baris kosong, yang tidak
+      // punya huruf untuk dirusak.
+      final langsung = RegExp(r'out\.add\(').allMatches(fungsi).length;
+      expect(langsung, 1,
+          reason: 'Ada $langsung pemanggilan out.add langsung di baris() — '
+              'pakai _tambah(), yang melipat teksnya ke ASCII.');
+      expect(fungsi, contains("out.add(const BarisStruk(''))"));
     });
   });
 }
