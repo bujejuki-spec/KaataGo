@@ -37,6 +37,24 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.22.0
+
+- **Merchant yang belum diverifikasi KaataGo melihat layar
+  penjelasannya**, bukan aplikasi yang setengah bekerja. Di layar itu
+  ada tombol chat WhatsApp dan tombol KaataGo Support, supaya yang perlu
+  ditanyakan bisa langsung ditanyakan
+- **KaataGo Admin: menu Pendapatan Biaya Layanan.** Berapa yang sedang
+  terkumpul dari tiap merchant di periode tagih yang sedang berjalan,
+  dengan rincian per hari — berapa pesanan, berapa biayanya
+- **Popup jumlah pesanan di tablet dirapikan.** Fotonya tidak lagi
+  memakan separuh layar, dan pilihan level serta tambahan sekarang
+  terlihat tanpa digeser dulu
+- **Logo "Powered by KaataGo" di struk jadi satu baris** bersama
+  tulisannya, bukan dua
+- **Nama pengguna di halaman awal Waiters rata kiri.** Sebelumnya
+  terdorong ke tengah oleh ruang tombol menu yang tidak ada di layar itu
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.21.0
 
 - **Biaya Layanan Aplikasi sekarang bisa ditanggung merchant, bukan
