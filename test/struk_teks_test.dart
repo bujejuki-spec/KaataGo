@@ -179,8 +179,11 @@ void main() {
       // Nol: baris terakhir masih di dalam printer saat kertasnya
       // disobek, jadi yang menyobek memotong tepat di tengah barisnya.
       // Berlebihan: kertas terbuang tiap transaksi.
-      expect(StrukTeks.umpanPenutup, greaterThanOrEqualTo(3));
-      expect(StrukTeks.umpanPenutup, lessThanOrEqualTo(4));
+      expect(StrukTeks.umpanPenutup, greaterThanOrEqualTo(1));
+      expect(StrukTeks.umpanPenutup, lessThanOrEqualTo(2),
+          reason: 'Diminta sependek jarak antar baris penutupnya — satu '
+              'baris kosong, sama seperti di atas "Terima kasih sudah '
+              'memesan!".');
     });
 
     test('penutupnya pendek dan berakhir dengan perintah potong', () async {

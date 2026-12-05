@@ -126,9 +126,16 @@ class StrukTeks {
   /// printer saat kertasnya disobek — dan yang menyobek memotong tepat
   /// di tengah barisnya.
   ///
-  /// Empat baris ≈ 12 mm pada 203 dpi: cukup melewati bilah sobek
-  /// maupun pisau pemotong otomatis, dan tiga baris lebih sedikit
-  /// daripada sebelumnya.
+  /// Satu baris, sama dengan jarak antara "PEMBAYARAN BERHASIL" dan
+  /// "Terima kasih sudah memesan!" di atasnya — itu yang diminta
+  /// sesudah melihat empat baris tercetak di kertas sungguhan.
+  ///
+  /// Yang harus diakui: satu baris ≈ 3 mm, dan jarak kepala cetak ke
+  /// bilah sobek pada kebanyakan printer termal lebih jauh dari itu.
+  /// Jadi di printer tanpa pemotong otomatis, baris terakhir bisa
+  /// berhenti persis di bibir bilahnya dan ikut tersobek. Printer
+  /// berpemotong otomatis tidak kena: `GS V 0` di bawah ini memajukan
+  /// kertasnya sendiri sampai pisau sebelum memotong.
   static List<int> penutup(Generator g) => [
         ...g.feed(umpanPenutup),
         // GS V 0 — potong penuh. Printer tanpa pemotong mengabaikannya
@@ -137,7 +144,7 @@ class StrukTeks {
       ];
 
   /// Baris kosong di ujung struk. Lihat [penutup].
-  static const umpanPenutup = 4;
+  static const umpanPenutup = 1;
 
   /// Penanda tempat ikon KaataGo disisipkan di antara baris teks.
   static const _penandaIkon = '\u0000ikon';
