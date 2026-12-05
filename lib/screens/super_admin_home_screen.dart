@@ -20,6 +20,7 @@ import 'restaurant_manage_list_screen.dart';
 import 'bank_account_screen.dart';
 import '../models/billing.dart';
 import 'super_admin_billing_screen.dart';
+import 'super_admin_pendapatan_screen.dart';
 import 'super_admin_uam_paket_screen.dart';
 import 'super_admin_uam_screen.dart';
 import 'super_admin_finance_screen.dart';
@@ -141,6 +142,28 @@ class SuperAdminHomeScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                             builder: (_) => const SuperAdminBillingScreen()),
+                      ),
+                    ),
+                    // Pendapatan KaataGo, bukan setelan tarifnya.
+                    //
+                    // Dipisah dari Billing Merchant dengan sengaja:
+                    // yang satu tempat MENGUBAH tarif, yang ini tempat
+                    // MEMBACA hasilnya. Digabung jadi satu layar,
+                    // angka pendapatan duduk sebaris dengan tombol
+                    // yang mengubah angka itu — dan yang sedang
+                    // memeriksa laporan tidak sedang bermaksud
+                    // menyetel apa pun.
+                    HubMenuTile(
+                      icon: Icons.insights_outlined,
+                      title: 'Pendapatan Biaya Layanan',
+                      subtitle:
+                          'Yang terkumpul periode berjalan tiap merchant, '
+                          'dengan rincian per hari',
+                      color: const Color(0xFF8B5CF6),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) =>
+                                const SuperAdminPendapatanScreen()),
                       ),
                     ),
                     // Rekening KaataGo sendiri, bukan rekening

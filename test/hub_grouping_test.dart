@@ -58,7 +58,7 @@ void main() {
     // Admin lewat Billing Merchant. Antrean yang tidak pernah terisi
     // lagi cuma menyisakan satu kartu berpenanda nol yang harus
     // dilewati tiap kali.
-    'super_admin': 14,
+    'super_admin': 15,
     // Keluar tidak lagi jadi kartu: ia pindah ke kaki sidebar
     // cangkang, karena sebagai kartu ia menangkap context beranda —
     // yang mati begitu satu menu dibuka, dan membuat tombol keluarnya
