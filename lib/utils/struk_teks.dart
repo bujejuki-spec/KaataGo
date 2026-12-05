@@ -311,6 +311,11 @@ class StrukTeks {
   /// Printer tidak membungkus sendiri: kelebihannya dibuang, tidak
   /// dipindahkan ke baris berikutnya. Jadi nama menu panjang yang
   /// dikirim apa adanya hilang separuh, dan tidak ada galat apa pun.
+  static List<String> bungkus(String teks, int lebar) =>
+      _bungkus(teks, lebar);
+
+  static String ascii(String teks) => _ascii(teks);
+
   static List<String> _bungkus(String teks, int lebar) {
     if (lebar < 4) return [teks];
     final hasil = <String>[];

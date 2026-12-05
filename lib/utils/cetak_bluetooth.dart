@@ -3,6 +3,7 @@ import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/receipt_data.dart';
+import 'struk_dapur.dart';
 import 'struk_teks.dart';
 import 'pesan_galat.dart';
 
@@ -99,6 +100,46 @@ class CetakBluetooth {
     try {
       await PrintBluetoothThermal.writeBytes(
           await StrukTeks.susun(data, printer.lebarMm));
+      return null;
+    } catch (e) {
+      return 'Gagal mengirim ke printer: ${pesanGalat(e)}';
+    }
+  }
+
+  /// Mencetak tiket dapur ke printer yang tersimpan.
+  ///
+  /// Dipisah dari [cetakStruk], bukan dibuat sebagai bendera di
+  /// dalamnya: isinya tidak berbagi satu baris pun, dan satu fungsi
+  /// yang mencetak dua dokumen berbeda tergantung sebuah boolean adalah
+  /// fungsi yang suatu hari mencetak harga ke dapur.
+  static Future<String?> cetakDapur({
+    required String? nomor,
+    required String referensi,
+    required String tipe,
+    String? namaPelanggan,
+    required DateTime waktu,
+    required List<BarisDapur> item,
+  }) async {
+    final printer = await tersimpan();
+    if (printer == null) return 'Belum ada printer yang dipilih.';
+
+    if (!await PrintBluetoothThermal.bluetoothEnabled) {
+      return 'Bluetooth sedang mati.';
+    }
+    if (!await pastikanTersambung(printer.mac)) {
+      return 'Tidak bisa menyambung ke ${printer.nama}.';
+    }
+
+    try {
+      await PrintBluetoothThermal.writeBytes(await StrukDapur.susun(
+        nomor: nomor,
+        referensi: referensi,
+        tipe: tipe,
+        namaPelanggan: namaPelanggan,
+        waktu: waktu,
+        item: item,
+        lebarMm: printer.lebarMm,
+      ));
       return null;
     } catch (e) {
       return 'Gagal mengirim ke printer: ${pesanGalat(e)}';

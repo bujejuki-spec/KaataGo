@@ -8,7 +8,9 @@ import '../models/receipt_data.dart';
 import '../models/restaurant.dart';
 import '../models/transaction.dart';
 import '../providers/auth_provider.dart';
+import '../utils/cetak_dapur.dart';
 import '../utils/receipt_image.dart';
+import '../utils/struk_dapur.dart';
 import '../widgets/receipt_view.dart';
 
 /// Shown right after a Kasir/Admin checkout: a success beat, then the
@@ -31,6 +33,7 @@ class _ReceiptScreenState extends State<ReceiptScreen>
   final _restoRepo = RestaurantRepository();
   Restaurant? _resto;
   bool _printing = false;
+  bool _printingDapur = false;
 
   @override
   void initState() {
@@ -131,6 +134,37 @@ class _ReceiptScreenState extends State<ReceiptScreen>
     if (mounted) setState(() => _printing = false);
   }
 
+  /// Tiket dapur: apa yang harus dimasak, tanpa satu angka rupiah pun.
+  ///
+  /// Datanya diambil dari transaksi yang sama, bukan dari [_data]:
+  /// ReceiptData sudah dibentuk untuk pertanyaan "berapa yang dibayar",
+  /// dan membangun tiket dapur dari situ berarti ikut membawa pajak,
+  /// biaya layanan, dan kembalian ke kertas yang tidak memerlukannya.
+  Future<void> _printDapur() async {
+    final tx = widget.transaction;
+    setState(() => _printingDapur = true);
+    await cetakTiketDapur(
+      context,
+      nomor: tx.punyaNomor ? tx.nomorTampil : null,
+      referensi: '#${tx.id.substring(0, 8).toUpperCase()}',
+      tipe: kOrderTypeLabels[tx.orderType]!,
+      namaPelanggan: tx.customerName,
+      waktu: tx.createdAt,
+      item: [
+        for (final i in tx.items)
+          BarisDapur(
+            nama: i.productName,
+            jumlah: i.quantity,
+            // `notes` di sini sudah berisi level, topping, dan catatan
+            // bebas yang dirangkum CartItem.noteSummary — sumber yang
+            // sama dengan yang dipakai struk dan detail pesanan.
+            catatan: i.notes,
+          ),
+      ],
+    );
+    if (mounted) setState(() => _printingDapur = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -184,18 +218,50 @@ class _ReceiptScreenState extends State<ReceiptScreen>
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Column(
                 children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      icon: _printing
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.print_outlined),
-                      label: const Text('Cetak Struk'),
-                      onPressed: _printing ? null : _print,
-                    ),
+                  // Dua tombol, bukan satu yang mencetak keduanya.
+                  //
+                  // Tidak tiap pesanan perlu tiket dapur — minuman
+                  // kemasan, rokok, dan pesanan yang sudah disiapkan
+                  // tidak dimasak siapa pun. Yang mencetak keduanya
+                  // sekaligus membuang satu lembar kertas per pesanan
+                  // seperti itu, dan di warung yang ramai itu terasa.
+                  //
+                  // Labelnya menyebut tujuannya, bukan isinya: "Struk"
+                  // untuk pelanggan, "Dapur" untuk juru masak. Kasir
+                  // yang baru masuk hari pertama tidak perlu diberi
+                  // tahu mana yang mana.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: _printing
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2))
+                              : const Icon(Icons.receipt_long_outlined,
+                                  size: 18),
+                          label: const Text('Struk'),
+                          onPressed: _printing ? null : _print,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: _printingDapur
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2))
+                              : const Icon(Icons.soup_kitchen_outlined,
+                                  size: 18),
+                          label: const Text('Dapur'),
+                          onPressed: _printingDapur ? null : _printDapur,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
