@@ -152,7 +152,13 @@ void main() {
 
     test('dua kolom, dua arti', () {
       expect(sql, contains('add column if not exists app_fee_accrued'));
-      expect(sql, contains("app_fee_bearer in ('customer', 'merchant')"));
+      // Tiga nilai, bukan dua: 'split' lahir di
+      // `biaya_layanan_split.sql`, dan berkas ini ikut menyebutnya
+      // supaya daftarnya tidak MENYEMPIT saat ia dijalankan ulang
+      // sesudahnya — daftar yang menyempit menolak baris yang sudah
+      // memakai nilai baru, dan galatnya menuduh datanya yang salah.
+      expect(
+          sql, contains("app_fee_bearer in ('customer', 'merchant', 'split')"));
     });
 
     test('pesanan lama diisi, supaya tagihannya tidak jadi nol', () {
@@ -170,8 +176,14 @@ void main() {
     });
 
     test('hanya bagian pelanggan yang masuk total', () {
-      expect(sql, contains(
-          "v_beban := case when v_penanggung = 'merchant' then 0 else v_akrual end"));
+      // Bebannya tidak lagi diputuskan di dalam berkas ini. Sejak
+      // penanggung ketiga lahir, berkas ini yang dijalankan ULANG akan
+      // menimpa pemicu yang tahu soal split dengan pemicu yang tidak —
+      // dan merchant 'split' memungut biaya PENUH dari pelanggan tanpa
+      // satu pun galat. Jadi keputusannya dibaca dari satu fungsi yang
+      // dipakai bersama.
+      expect(sql, contains('bagian_pelanggan_biaya(new.resto_id'));
+      expect(sql, isNot(contains("v_penanggung = 'merchant'")));
       expect(sql, contains('new.app_fee_accrued := v_akrual;'));
       expect(sql, contains('new.app_fee_amount := v_beban;'));
     });

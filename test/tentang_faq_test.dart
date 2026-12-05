@@ -46,7 +46,11 @@ void main() {
       // Dua nomor terpisah akan berpisah suatu saat, dan yang
       // menemukannya adalah orang yang mengirim pesan ke nomor yang
       // sudah tidak dipakai.
-      expect(kWhatsAppKaataGo, '6281316090867');
+      // Nomor cadangannya, bukan nomor yang sedang dipakai: yang
+      // dipakai dibaca dari setelan platform, dan sengaja bisa diganti
+      // tanpa merilis APK. Yang dijaga di sini cuma bahwa cadangan di
+      // aplikasi dan cadangan di landing page tidak pernah berpisah.
+      expect(kWhatsAppKaataGo, '6287761875706');
       expect(web, contains('wa.me/$kWhatsAppKaataGo'));
     });
 

@@ -76,7 +76,7 @@ class SetelanPlatformRepository {
   /// Sama alasannya dengan tautan situs: tombol "Chat KaataGo Admin"
   /// yang mati karena gagal memuat nomornya lebih buruk daripada nomor
   /// yang barangkali sudah tua.
-  static const nomorWhatsAppBawaan = '6281316090867';
+  static const nomorWhatsAppBawaan = '6287761875706';
 
   static const _kunciWhatsApp = 'whatsapp_admin';
 

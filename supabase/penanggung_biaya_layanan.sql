@@ -3,6 +3,11 @@
 -- Dijalankan di SQL Editor proyek KaataGo, SESUDAH
 -- `biaya_layanan_aplikasi.sql`. Aman diulang.
 --
+-- Sejak penanggung ketiga lahir, ia juga butuh `biaya_layanan_split.sql`
+-- sudah jalan: pemicu di bawah membaca `bagian_pelanggan_biaya()` dari
+-- sana, alih-alih memutuskan bebannya sendiri dari dua penanggung.
+-- Lihat alasannya di pemicunya.
+--
 -- ── Yang berubah ─────────────────────────────────────────────────────
 --
 -- Sampai sekarang biaya layanan selalu ditanggung PELANGGAN: ia muncul
@@ -75,8 +80,15 @@ alter table resto_billing add column if not exists app_fee_bearer text
   not null default 'customer';
 
 alter table resto_billing drop constraint if exists resto_billing_app_fee_bearer_check;
+-- 'split' ikut di sini, meski penanggung ketiga itu baru lahir di
+-- `biaya_layanan_split.sql`.
+--
+-- Bukan untuk berkas ini, tapi untuk hari berkas ini dijalankan ULANG
+-- sesudahnya. Daftar yang menyempit menolak baris yang sudah memakai
+-- nilai baru, dan pesan galatnya menuduh datanya yang salah — tiga
+-- migrasi berturut-turut sudah gagal dengan sebab yang sama.
 alter table resto_billing add constraint resto_billing_app_fee_bearer_check
-  check (app_fee_bearer in ('customer', 'merchant'));
+  check (app_fee_bearer in ('customer', 'merchant', 'split'));
 
 comment on column resto_billing.app_fee_bearer is
   'customer: biaya muncul di checkout dan struk, menambah total. '
@@ -158,20 +170,31 @@ set search_path = public
 as $$
 declare
   v_dikirim integer := coalesce(new.app_fee_amount, 0);
+  v_subtotal integer := coalesce(new.base_amount, new.total);
   v_akrual integer;
   v_beban integer;
-  v_penanggung text;
 begin
-  v_akrual := coalesce(
-    hitung_biaya_layanan(new.resto_id,
-                         coalesce(new.base_amount, new.total)),
-    0);
-  v_penanggung := coalesce(penanggung_biaya_layanan(new.resto_id), 'customer');
-
   -- Dicatat untuk ditagihkan, siapa pun penanggungnya.
+  v_akrual := coalesce(hitung_biaya_layanan(new.resto_id, v_subtotal), 0);
   new.app_fee_accrued := v_akrual;
 
-  v_beban := case when v_penanggung = 'merchant' then 0 else v_akrual end;
+  -- Bebannya lewat `bagian_pelanggan_biaya`, bukan dihitung di sini
+  -- dari dua penanggung.
+  --
+  -- Versi pertama berkas ini memutuskannya sendiri: nol untuk merchant,
+  -- penuh untuk selainnya. Itu benar sampai penanggung ketiga lahir di
+  -- `biaya_layanan_split.sql` — dan sejak itu, berkas ini yang
+  -- dijalankan ULANG akan menimpa pemicu yang sudah tahu soal split
+  -- dengan pemicu yang tidak. Merchant yang penanggungnya 'split' lalu
+  -- memungut biaya PENUH dari pelanggan, tanpa satu pun galat; yang
+  -- menemukannya pelanggan yang membandingkan struk dengan harga menu.
+  --
+  -- Jadi keputusannya dipindahkan ke satu fungsi yang dibaca keduanya.
+  -- Berkas ini butuh `biaya_layanan_split.sql` sudah jalan; dijalankan
+  -- di proyek yang belum punya fungsi itu, ia gagal dengan nama fungsi
+  -- yang jelas — dan itu jauh lebih baik daripada berhasil lalu
+  -- memungut salah.
+  v_beban := coalesce(bagian_pelanggan_biaya(new.resto_id, v_subtotal), 0);
   new.app_fee_amount := v_beban;
 
   -- Perangkat yang belum tahu penanggungnya berubah masih mengirim

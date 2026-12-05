@@ -37,6 +37,23 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.24.0
+
+- **Biaya Layanan Aplikasi bisa dibagi.** Penanggungnya sekarang tiga:
+  pelanggan, merchant, atau dibagi. Yang dibagi menampilkan hanya bagian
+  pelanggan di checkout dan di struk — tarif Rp 1.000 dengan bagian 50%
+  tampil Rp 500 — sementara yang ditagihkan ke merchant tetap tarif
+  penuhnya, jadi selisihnya ditanggung merchant sendiri. Layar Tagihan
+  Langganan menyebutkan pembagiannya, dan menyebutkan juga bahwa yang
+  ditagihkan di sana tetap utuh. Disetel KaataGo Admin per merchant;
+  yang penanggungnya tidak diubah tidak terpengaruh sama sekali
+- **Nomor PKS, untuk KaataGo Admin.** Penomoran Perjanjian Kerja Sama
+  berformat `0042/PKS-KTG/0137/2026` diterbitkan dan didaftar dari
+  aplikasi, lengkap dengan merchant, tanggal, dan siapa yang
+  menerbitkannya. Nomor yang salah terbit dibatalkan, bukan dihapus —
+  dan tidak pernah dipakai ulang
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.23.1
 
 - **Owner bisa membuka Mapping GL Account lagi.** Nomor GL dan tarif
