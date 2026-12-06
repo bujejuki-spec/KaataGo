@@ -151,10 +151,15 @@ class PetaRestoLama {
     final ingat = _slug[uuid];
     if (ingat != null) return ingat;
     try {
+      // untuk_qr dulu: satu resto bisa punya beberapa slug, dan yang
+      // lain adalah id warisan yang sengaja dibiarkan hidup supaya
+      // stiker QR yang sudah tercetak tetap bisa dipindai. Tanpa
+      // urutan ini, QR baru bisa memuat `a` atau `220896`.
       final baris = await Supabase.instance.client
           .from('resto_id_lama')
           .select('slug')
           .eq('uuid_baru', uuid)
+          .order('untuk_qr', ascending: false)
           .limit(1)
           .maybeSingle();
       final slug = (baris?['slug'] as String?)?.trim();
