@@ -51,6 +51,16 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
   Future<void> _loadRestoName() async {
     final restoId = context.read<AuthProvider>().restoId;
     if (restoId == null) return;
+
+    // Slugnya dicari lebih dulu dan terpisah dari nama restonya: yang
+    // satu menentukan ISI stiker, yang satu cuma judul di layar. Nama
+    // yang gagal dimuat tidak boleh membuat QR-nya kembali memakai
+    // uuid.
+    PetaRestoLama.slugUntuk(restoId).then((slug) {
+      if (!mounted || slug == restoId) return;
+      setState(() => _slugResto = slug);
+    });
+
     try {
       final resto = await _restoRepo.getOnce(restoId);
       if (!mounted) return;
@@ -70,8 +80,12 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
     super.dispose();
   }
 
+  /// Slug resto, kalau sudah diketahui. Null berarti belum terjawab —
+  /// dan selama itu QR-nya memakai uuid, yang tetap bekerja.
+  String? _slugResto;
+
   String _payloadFor(String table, String restoId) =>
-      tautanMeja(restoId, table);
+      tautanMeja(_slugResto ?? restoId, table);
 
   /// Daftar meja yang sedang dipilih — satu isinya di mode tunggal,
   /// serentetan di mode banyak.

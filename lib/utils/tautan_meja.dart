@@ -125,6 +125,51 @@ class PetaRestoLama {
 
   static bool sudahUuid(String id) => _polaUuid.hasMatch(id);
 
+  /// Slug untuk dipakai DI DALAM QR, kebalikan dari [terjemahkan].
+  ///
+  /// ── Kenapa QR tidak berisi uuid ────────────────────────────────────
+  ///
+  /// Uuid resto bukan rahasia — yang memindai QR meja memang harus
+  /// bisa melihat menu resto itu, dan yang menjaga sisanya RLS. Tapi
+  /// ia identitas internal basis data, dan stiker di meja umum bukan
+  /// tempatnya.
+  ///
+  /// `?resto=kopi-maman&meja=3` juga lebih pendek, yang berarti kode QR
+  /// dengan kotak lebih besar — dan kotak yang lebih besar terbaca
+  /// kamera murah di ruangan remang.
+  ///
+  /// ── Mengembalikan uuid-nya kalau slugnya belum ada ────────────────
+  ///
+  /// Resto yang belum punya slug tetap menghasilkan QR yang BEKERJA,
+  /// cuma isinya uuid seperti sebelumnya. Stiker yang gagal dicetak
+  /// jauh lebih buruk daripada stiker yang isinya kurang rapi.
+  ///
+  /// Slugnya diisi `supabase/slug_resto_untuk_qr.sql`.
+  static final Map<String, String> _slug = {};
+
+  static Future<String> slugUntuk(String uuid) async {
+    final ingat = _slug[uuid];
+    if (ingat != null) return ingat;
+    try {
+      final baris = await Supabase.instance.client
+          .from('resto_id_lama')
+          .select('slug')
+          .eq('uuid_baru', uuid)
+          .limit(1)
+          .maybeSingle();
+      final slug = (baris?['slug'] as String?)?.trim();
+      if (slug == null || slug.isEmpty) return uuid;
+      _slug[uuid] = slug;
+      return slug;
+    } catch (_) {
+      // Gagal bertanya bukan alasan gagal mencetak.
+      return uuid;
+    }
+  }
+
+  /// Hanya untuk tes.
+  static void kosongkanSlug() => _slug.clear();
+
   /// Mengembalikan uuid merchantnya, atau [id] apa adanya kalau ia
   /// memang sudah uuid.
   ///
