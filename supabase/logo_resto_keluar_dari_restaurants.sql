@@ -85,9 +85,20 @@ select 'masih di restaurants (sengaja, untuk APK lama)',
   from restaurants
  where logo_base64 is not null and logo_base64 <> ''
 union all
-select 'sekali buka daftar resto sesudah dikosongkan nanti',
+-- Dua angka, supaya selisihnya terlihat. Yang pertama biaya sekali
+-- buka daftar resto HARI INI — logonya masih ikut di barisnya. Yang
+-- kedua biayanya sesudah kolom lamanya dikosongkan, yaitu barisnya
+-- tanpa logo.
+select 'sekali buka daftar resto, hari ini',
        count(*)::text || ' resto',
-       pg_size_pretty(coalesce(avg(pg_column_size(r.*)),0)::bigint
-                      * greatest(count(*),1))
+       pg_size_pretty(coalesce(sum(pg_column_size(r.*)),0)::bigint)
+  from restaurants r
+ where r.is_deleted = false and r.active = true
+union all
+select 'sekali buka daftar resto, sesudah dikosongkan nanti',
+       count(*)::text || ' resto',
+       pg_size_pretty(coalesce(sum(pg_column_size(r.*)
+                                   - coalesce(length(r.logo_base64), 0)),
+                               0)::bigint)
   from restaurants r
  where r.is_deleted = false and r.active = true;
