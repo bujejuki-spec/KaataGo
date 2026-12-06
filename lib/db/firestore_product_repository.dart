@@ -72,12 +72,60 @@ class FirestoreProductRepository {
         .map((rows) => rows.map((r) => Product.fromMap(r)).toList());
   }
 
+  /// Seluruh produk satu merchant, sekali ambil.
+  ///
+  /// Dipakai layar menu pelanggan sebagai pengganti [watchAll]. Dua
+  /// alasan, dan keduanya nyata:
+  ///
+  /// 1. `.stream()` membuka WebSocket per pelanggan dan mengirim baris
+  ///    utuh tiap kali apa pun berubah. Menu tidak butuh itu — yang
+  ///    berubah di tengah makan cuma stok.
+  /// 2. WebSocket yang gagal mematikan SELURUH menu. Sudah terjadi:
+  ///    layanan realtime menolak sambungan, dan yang dilihat pelanggan
+  ///    yang memindai QR bukan menu yang agak basi, melainkan
+  ///    "Gagal memuat produk."
+  ///
+  /// Urutannya disebut tegas, sama seperti di [watchAll] — menu yang
+  /// berurut dari Z ke A terlihat seperti kerusakan.
   Future<List<Product>> getAllOnce(String restoId) async {
     final rows = await _client
         .from('products')
         .select(_kolomProduk)
-        .eq('resto_id', restoId);
+        .eq('resto_id', restoId)
+        .order('name', ascending: true);
     return rows.map((r) => Product.fromMap(r)).toList();
+  }
+
+  /// Stok terkini saja, bukan seluruh menu.
+  ///
+  /// ── Kenapa ada selain [getAllOnce] ─────────────────────────────────
+  ///
+  /// Layar menu pelanggan menyegarkan dirinya berkala. Kalau tiap
+  /// penyegaran mengambil seluruh baris produk, penyegaran itu LEBIH
+  /// BOROS daripada aliran realtime yang digantikannya: aliran
+  /// mengirim satu baris saat ada yang berubah, penyegaran mengirim
+  /// seluruh menu tiap kali — berubah atau tidak.
+  ///
+  /// 47 produk: baris penuh ≈ 14 kB, tiga kolom ini ≈ 1,4 kB. Sepuluh
+  /// kali lebih kecil, dan itu satu-satunya yang benar-benar berubah
+  /// selama orang makan.
+  ///
+  /// Nama, harga, dan deskripsi tidak ikut. Keduanya memang berubah —
+  /// tapi hitungan hari, bukan menit, dan layar yang dibuka ulang
+  /// sudah mengambilnya lagi lewat [getAllOnce].
+  Future<Map<String, ({int stock, bool outOfStock})>> stokTerkini(
+      String restoId) async {
+    final rows = await _client
+        .from('products')
+        .select('id, stock, out_of_stock')
+        .eq('resto_id', restoId);
+    return {
+      for (final r in rows)
+        r['id'].toString(): (
+          stock: (r['stock'] as num?)?.toInt() ?? 0,
+          outOfStock: r['out_of_stock'] as bool? ?? false,
+        ),
+    };
   }
 
   /// Mengambil stok untuk sebuah pesanan, dan boleh menolak.

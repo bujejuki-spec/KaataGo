@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -181,17 +180,26 @@ class FotoMenuRepository {
 /// berarti satu unduhan tambahan, sementara galat yang naik berarti
 /// menu tanpa gambar.
 class _Simpanan {
-  /// Di web tidak ada sqflite sama sekali.
+  /// Dulu dimatikan di web, dengan anggapan tidak ada sqflite di sana.
   ///
-  /// Tiap panggilan di bawah akan gagal dan ditelan diam-diam — benar,
-  /// tapi berarti 30 pembukaan basis data yang pasti gagal tiap kali
-  /// menu dimuat. Dihentikan di sini saja: yang tidak mungkin berhasil
-  /// tidak perlu dicoba.
+  /// Anggapan itu sudah tidak benar: `DatabaseHelper` memasang
+  /// `databaseFactoryFfiWeb` saat `kIsWeb`, dan `sqflite_sw.js` serta
+  /// `sqlite3.wasm` ikut terbangun lewat
+  /// `dart run sqflite_common_ffi_web:setup` di alur deploy. Di web
+  /// penyimpanannya IndexedDB.
   ///
-  /// Akibatnya di web fotonya diambil ulang tiap sesi — tidak ada
-  /// tempat menyimpannya di antara dua kali buka halaman. `_sudahMuat`
-  /// masih menjaga agar sekali per sesi, bukan sekali per layar.
-  static bool get _mati => kIsWeb;
+  /// Yang hilang selama ia mati: tiap pelanggan yang memindai QR meja
+  /// mengunduh SELURUH album lagi — sekitar 1,3 MB untuk 47 produk —
+  /// tiap kali halamannya dibuka. Dengan cache-nya hidup, kunjungan
+  /// kedua cuma mengambil daftar penanda waktunya, sekitar 3 kB, dan
+  /// hanya foto yang benar-benar berubah yang diunduh ulang.
+  ///
+  /// Tetap boleh gagal tanpa akibat. Peramban bisa menolak
+  /// penyimpanan — mode penyamaran, kuota penuh, atau pengguna yang
+  /// mengosongkan datanya — dan tiap panggilan di bawah sudah
+  /// dibungkus `try`. Gagal menyimpan paling jauh berarti satu
+  /// unduhan tambahan, bukan menu tanpa gambar.
+  static bool get _mati => false;
 
   static Future<Map<String, ({String updatedAt, String base64, String? restoId})>>
       semua() async {

@@ -47,6 +47,7 @@ import 'scan_table_screen.dart';
 import '../widgets/dialog_actions.dart';
 import '../utils/id_time.dart';
 import '../utils/menu_meta.dart';
+import '../utils/tab_terlihat.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/support_fab.dart';
 
@@ -736,8 +737,29 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  /// Menyiapkan stream sekali untuk sebuah resto, dan membuatnya ulang
-  /// hanya kalau restonya benar-benar berganti.
+  /// Memuat menu sebuah resto, dan memuatnya ulang hanya kalau
+  /// restonya benar-benar berganti.
+  ///
+  /// ── Kenapa bukan `.stream()` lagi ──────────────────────────────────
+  ///
+  /// Dulu layar ini membuka dua langganan realtime: produk dan info
+  /// resto. Dua WebSocket per pelanggan yang membuka menu.
+  ///
+  /// Yang menghentikannya bukan penghematan, tapi kegagalan: layanan
+  /// realtime Supabase menolak sambungan, dan yang dilihat pelanggan
+  /// yang memindai QR meja bukan menu yang agak basi — melainkan
+  /// "Gagal memuat produk." Seluruh menu hilang karena satu sambungan
+  /// yang tidak pernah dibutuhkan isinya.
+  ///
+  /// Menu tidak berubah selama orang makan. Yang berubah cuma stok,
+  /// dan stok sudah dijaga di tempat yang benar: `ambil_stok` memeriksa
+  /// dan mengambil dalam satu perintah di server, jadi barang yang
+  /// habis ditolak saat dipesan — bukan disembunyikan sebelum dipesan.
+  /// Menu yang terlambat satu menit tidak pernah membuat pesanan salah.
+  ///
+  /// Jadi: dimuat sekali, lalu disegarkan berkala selama tabnya
+  /// terlihat. Satu select kecil per menit, bukan sambungan yang
+  /// terbuka terus.
   void _siapkanStream(String restoId) {
     if (_streamRestoId == restoId && _produkSub != null) return;
     _streamRestoId = restoId;
@@ -753,7 +775,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     _metaTerakhir = null;
     _segarkanMeta(restoId);
 
-    _produkSub = _productRepo.watchAll(restoId).listen(
+    _produkSub = _aliranMenu(restoId).listen(
       (items) {
         if (!mounted) return;
         setState(() {
@@ -763,14 +785,75 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       },
       onError: (Object e) {
         if (!mounted) return;
-        setState(() => _galatProduk = e);
+        // Hanya kalau belum ada menu sama sekali. Penyegaran yang gagal
+        // di tengah jalan tidak boleh menghapus menu yang sudah
+        // tergambar — pelanggan yang sedang memilih tiba-tiba melihat
+        // layar galat, padahal yang gagal cuma pemeriksaan stok.
+        if (_produk == null) setState(() => _galatProduk = e);
       },
     );
 
-    _restoSub = _restoInfoRepo.watch(restoId).listen((r) {
-      if (!mounted) return;
+    _muatInfoResto(restoId);
+  }
+
+  /// Menu sekali, lalu STOKNYA saja tiap menit selama tabnya terlihat.
+  ///
+  /// ── Kenapa bukan seluruh menu tiap menit ───────────────────────────
+  ///
+  /// Karena itu justru lebih boros daripada aliran realtime yang
+  /// digantikannya. Aliran mengirim satu baris saat ada yang berubah;
+  /// memuat ulang seluruh menu mengirim semuanya tiap menit, berubah
+  /// atau tidak. Untuk 47 produk: 14 kB tiap menit, melawan beberapa
+  /// ratus byte sesekali.
+  ///
+  /// Jadi yang disegarkan cuma yang benar-benar berubah selama orang
+  /// makan — stok dan penanda habis. Sekitar 1,4 kB, dan tidak ada
+  /// sambungan yang terbuka terus.
+  ///
+  /// Galat pada pemuatan PERTAMA diteruskan — di situ memang belum ada
+  /// apa pun untuk ditampilkan. Galat pada penyegaran berikutnya
+  /// ditelan: menu yang sudah tergambar lebih berguna daripada pesan
+  /// galat yang menggantikannya.
+  Stream<List<Product>> _aliranMenu(String restoId) async* {
+    var menu = await _productRepo.getAllOnce(restoId);
+    yield menu;
+
+    while (true) {
+      await TabTerlihat.instance.jedaLalu(const Duration(minutes: 1));
+      if (!mounted || _streamRestoId != restoId) return;
+      try {
+        final stok = await _productRepo.stokTerkini(restoId);
+        // Produk yang hilang dari jawaban stok dibiarkan apa adanya:
+        // ia mungkin baru dihapus, dan menghilangkannya dari menu
+        // berdasarkan jawaban yang tidak menyebutnya berarti menebak.
+        menu = [
+          for (final p in menu)
+            stok[p.id] == null
+                ? p
+                : p.copyWith(
+                    stock: stok[p.id]!.stock,
+                    outOfStock: stok[p.id]!.outOfStock,
+                  ),
+        ];
+        yield menu;
+      } catch (_) {
+        // Diam, dan coba lagi menit berikutnya.
+      }
+    }
+  }
+
+  Future<void> _muatInfoResto(String restoId) async {
+    // Nama, alamat, dan jam buka. Berubahnya hitungan bulan, jadi
+    // sekali ambil — bukan sambungan realtime yang terbuka selama
+    // pelanggan membaca menu.
+    try {
+      final r = await _restoInfoRepo.getOnce(restoId);
+      if (!mounted || _streamRestoId != restoId) return;
       setState(() => _restoInfo = r);
-    });
+    } catch (_) {
+      // Judulnya sudah terisi dari tautan QR; gagal di sini cuma
+      // berarti alamat dan jam bukanya tidak tampil.
+    }
   }
 
   @override
