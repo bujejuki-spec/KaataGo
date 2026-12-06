@@ -27,6 +27,7 @@ import 'payment_qris_screen.dart';
 import 'payment_transfer_screen.dart';
 import '../utils/lebar_web.dart';
 import '../utils/pesan_galat.dart';
+import '../db/bukti_bayar_repository.dart';
 
 /// Antrean pesanan yang dipesan sendiri dari HP pelanggan, dipilih bayar
 /// tunai, dan menunggu dilunasi di meja kasir.
@@ -908,8 +909,7 @@ class _DialogBuktiQris extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = KaataTheme.mutedOf(context);
-    final adaBukti = order.buktiBayarBase64?.isNotEmpty == true ||
-        order.buktiBayarUrl?.isNotEmpty == true;
+    final adaBukti = order.adaBuktiBayar;
 
     return AlertDialog(
       title: Text('Pesanan #${refOf(order.id)}',
@@ -931,11 +931,26 @@ class _DialogBuktiQris extends StatelessWidget {
                 child: SizedBox(
                   height: 260,
                   width: double.infinity,
-                  child: GambarTersimpan(
-                    base64: order.buktiBayarBase64,
-                    jalurLama: order.buktiBayarUrl,
-                    ember: 'bukti-bayar',
-                    fit: BoxFit.contain,
+                  // Gambarnya diambil di sini, saat dialognya dibuka
+                  // — yaitu saat seseorang memang mau melihatnya.
+                  // Dulu ia ikut di tiap baris pesanan, tersiar ke
+                  // semua layar tiap kali statusnya berubah.
+                  child: FutureBuilder<String?>(
+                    future: order.buktiBayarBase64?.isNotEmpty == true
+                        ? Future.value(order.buktiBayarBase64)
+                        : BuktiBayarRepository().gambar(order.id),
+                    builder: (context, snap) {
+                      if (snap.connectionState == ConnectionState.waiting) {
+                        return const Center(
+                            child: CircularProgressIndicator());
+                      }
+                      return GambarTersimpan(
+                        base64: snap.data,
+                        jalurLama: order.buktiBayarUrl,
+                        ember: 'bukti-bayar',
+                        fit: BoxFit.contain,
+                      );
+                    },
                   ),
                 ),
               )

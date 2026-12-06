@@ -127,6 +127,57 @@ void main() {
     });
   });
 
+  group('bukti bayar sudah keluar dari orders', () {
+    final sql =
+        File('supabase/bukti_bayar_keluar_dari_orders.sql').readAsStringSync();
+
+    test('ada tabelnya sendiri', () {
+      expect(sql, contains('create table if not exists bukti_bayar_pesanan'));
+      expect(sql, contains('enable row level security'));
+    });
+
+    test('tidak ada kebijakan menulis — hanya lewat fungsinya', () {
+      // Tabel yang bisa ditulis langsung berarti siapa pun yang punya
+      // id pesanan bisa menempelkan gambar apa pun sebagai bukti
+      // bayar, lalu mengambil pesanannya.
+      expect(sql, isNot(contains('for all using')));
+      expect(sql, isNot(contains('for insert')));
+      expect(sql, contains('grant select on bukti_bayar_pesanan'));
+      expect(sql, isNot(contains('grant insert, update, delete on '
+          'bukti_bayar_pesanan')));
+    });
+
+    test('syaratnya tetap diperiksa di satu tempat', () {
+      // Pemeriksaan yang ditiru di kebijakan tabel adalah tempat kedua
+      // yang harus setuju selamanya.
+      expect(sql, contains('tidak dibayar lewat QRIS Statis'));
+      expect(sql, contains('sudah selesai pembayarannya'));
+      expect(sql, contains('security definer'));
+    });
+
+    test('penanda ringan tetap ikut mengalir', () {
+      // Kasir perlu tahu pesanan mana yang sudah berbukti tanpa
+      // membukanya satu per satu — tapi yang ikut mengalir cuma satu
+      // boolean, bukan gambarnya.
+      expect(sql, contains('add column if not exists ada_bukti_bayar'));
+      final model = File('lib/models/customer_order.dart').readAsStringSync();
+      expect(model, contains('final bool adaBuktiBayar'));
+      final layar = File('lib/screens/pending_payment_screen.dart')
+          .readAsStringSync()
+          .replaceAll(RegExp(r'^\s*//.*$', multiLine: true), '');
+      expect(layar, contains('order.adaBuktiBayar'));
+      // Gambarnya diambil saat dialognya dibuka.
+      expect(layar, contains('BuktiBayarRepository().gambar('));
+    });
+
+    test('baris lama tetap dikenali walau belum ditandai', () {
+      final model = File('lib/models/customer_order.dart').readAsStringSync();
+      // Penanda yang null pada baris lama tidak boleh berarti "tidak
+      // ada bukti" — buktinya ada, cuma kolomnya belum terisi.
+      expect(model, contains("(data['ada_bukti_bayar'] as bool?) ??"));
+    });
+  });
+
   group('yang belum dipindah — daftar yang harus mengecil', () {
     // Sengaja dicatat sebagai daftar, bukan dibiarkan jadi ingatan
     // seseorang. Tiap baris yang hilang dari sini adalah satu kolom
@@ -134,7 +185,6 @@ void main() {
     const belum = {
       'cash_deposits': 'proof_base64',
       'cash_deposits ': 'receipt_proof',
-      'orders': 'bukti_bayar_base64',
     };
 
     test('daftarnya masih sesuai kenyataan', () {
@@ -165,6 +215,7 @@ void main() {
     test('yang sudah dipindah TIDAK ada di daftar', () {
       expect(belum.values, isNot(contains('qris_static_base64')));
       expect(belum.values, isNot(contains('logo_base64')));
+      expect(belum.values, isNot(contains('bukti_bayar_base64')));
     });
   });
 }

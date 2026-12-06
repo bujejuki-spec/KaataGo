@@ -150,6 +150,19 @@ class CustomerOrder {
   final String? buktiBayarUrl;
   final String? buktiBayarBase64;
 
+  /// Apakah pelanggan sudah melampirkan bukti.
+  ///
+  /// Gambarnya sendiri tidak lagi di baris ini — lihat
+  /// [BuktiBayarRepository]. `orders` adalah tabel yang paling sering
+  /// dialirkan di aplikasi ini, dan .stream() mengirim baris utuh:
+  /// satu pesanan yang berjalan dari masuk ke dimasak ke siap
+  /// menyiarkan buktinya tiga kali penuh ke setiap perangkat yang
+  /// mendengarkan.
+  ///
+  /// Yang ikut mengalir cuma penanda ini, karena kasir perlu tahu
+  /// pesanan mana yang sudah berbukti tanpa membukanya satu per satu.
+  final bool adaBuktiBayar;
+
   /// Potongan yang benar-benar diberikan pada pesanan ini.
   ///
   /// Disimpan di barisnya sendiri, bukan dihitung ulang dari aturan
@@ -194,6 +207,7 @@ class CustomerOrder {
     this.cashReceived,
     this.buktiBayarUrl,
     this.buktiBayarBase64,
+    this.adaBuktiBayar = false,
     this.discountAmount = 0,
     this.discountId,
     this.discountName,
@@ -424,6 +438,12 @@ class CustomerOrder {
       cashReceived: (data['cash_received'] as num?)?.toInt(),
       buktiBayarUrl: data['bukti_bayar_url'] as String?,
       buktiBayarBase64: data['bukti_bayar_base64'] as String?,
+      // Penandanya dulu disimpulkan dari ada-tidaknya gambar di baris
+      // ini. Sesudah gambarnya pindah, baris lama yang belum sempat
+      // ditandai masih bisa dikenali dari dua kolom peninggalan itu.
+      adaBuktiBayar: (data['ada_bukti_bayar'] as bool?) ??
+          ((data['bukti_bayar_base64'] as String?)?.isNotEmpty ?? false) ||
+              ((data['bukti_bayar_url'] as String?)?.isNotEmpty ?? false),
       discountAmount: (data['discount_amount'] as num?)?.toInt() ?? 0,
       discountId: data['discount_id'] as String?,
       discountName: data['discount_name'] as String?,

@@ -125,7 +125,13 @@ void main() {
     test('buktinya ditampilkan, bukan sekadar ditautkan', () {
       final layar = baca('lib/screens/pending_payment_screen.dart');
       expect(layar, contains('GambarTersimpan('));
-      expect(layar, contains('base64: order.buktiBayarBase64'));
+      // Gambarnya tidak lagi ikut di baris pesanan — `orders` tabel
+      // yang paling sering dialirkan, dan .stream() mengirim baris
+      // utuh. Ia diambil saat dialognya dibuka, yaitu saat kasir
+      // memang mau melihatnya. Yang dijaga tetap sama: yang muncul
+      // gambarnya, bukan tautan yang harus diketuk lagi.
+      expect(layar, contains('BuktiBayarRepository().gambar(order.id)'));
+      expect(layar, contains('base64: snap.data'));
     });
   });
 
