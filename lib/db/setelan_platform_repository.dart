@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../utils/tautan_meja.dart';
+
 /// Setelan milik KaataGo sendiri, bukan milik merchant mana pun.
 ///
 /// Dibaca siapa pun — termasuk sebelum login — dan hanya bisa diubah
@@ -13,20 +15,22 @@ class SetelanPlatformRepository {
   /// login, sering tanpa sinyal yang bagus — dan tombol "Situs KaataGo"
   /// yang tidak bisa ditekan karena gagal memuat alamatnya lebih buruk
   /// daripada membuka alamat yang barangkali sudah sedikit tua.
-  /// Saat pindah ke kaatago.app nanti, nilai ini ikut berubah.
   ///
-  /// Situs proyek dilayani di bawah domain situs PENGGUNA. Begitu
-  /// `bujejuki-spec.github.io` memakai kaatago.app, landing page-nya
-  /// pindah sendiri ke `kaatago.app/KaataGo-LandingPage/` — bukan
-  /// pilihan, melainkan akibat.
+  /// ── Diturunkan dari [kAlamatWeb], bukan ditulis lagi ───────────────
+  ///
+  /// Landing page sekarang ikut dibangun bersama konsolnya dan terbit
+  /// di `<alamat web>/landing-page/`. Menuliskannya lagi di sini
+  /// berarti dua alamat yang harus setuju selamanya — dan yang satu
+  /// pasti tertinggal saat pindah ke kaatago.app.
+  ///
+  /// Jadi ia mengikuti: ganti `WEB_BASE_URL`, tautan ini ikut.
   ///
   /// Dan nilai di BASIS DATA yang berlaku, bukan yang di sini; ini cuma
   /// cadangan saat basis datanya belum terbaca. Semaiannya memakai
-  /// `on conflict do nothing`, jadi baris yang sudah ada tidak ikut
+  /// `on conflict do nothing`, jadi baris yang sudah ada TIDAK ikut
   /// berubah — nilainya harus diubah dari Superadmin → Setelan
-  /// Platform, atau dengan satu `update` manual.
-  static const tautanSitusBawaan =
-      'https://bujejuki-spec.github.io/KaataGo-LandingPage/';
+  /// Platform, atau dengan `supabase/tautan_situs_ke_landing_page.sql`.
+  static const tautanSitusBawaan = '${kAlamatWeb}landing-page/';
 
   static const _kunciTautanSitus = 'tautan_situs';
 

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pos_app/db/setelan_platform_repository.dart';
 import 'package:pos_app/supabase_config.dart';
 
 /// Landing page tinggal di repo ini, dilayani di `/landing-page`.
@@ -216,15 +217,32 @@ void main() {
   });
 
   group('alamat lamanya tetap dilayani', () {
-    test('nilai bawaan tombol Situs KaataGo masih menunjuk repo lama', () {
-      // Nilai di BASIS DATA yang berlaku; ini cadangan saat basis
-      // datanya belum terbaca. Mengubahnya ke /landing-page sebelum
-      // alamat itu benar-benar hidup berarti tombol yang membuka
-      // halaman kosong, justru dalam keadaan jaringan buruk — satu-
-      // satunya keadaan yang membuat cadangan ini terpakai.
-      final repo = File('lib/db/setelan_platform_repository.dart')
-          .readAsStringSync();
-      expect(repo, contains('bujejuki-spec.github.io/KaataGo-LandingPage/'));
+    test('tombol Situs KaataGo mengikuti alamat web, tidak ditulis lagi', () {
+      // Dua alamat yang harus setuju selamanya adalah dua alamat yang
+      // salah satunya pasti tertinggal. Jadi ia diturunkan dari
+      // kAlamatWeb: ganti WEB_BASE_URL, tautan ini ikut.
+      final repo =
+          File('lib/db/setelan_platform_repository.dart').readAsStringSync();
+      expect(repo, contains(r"'${kAlamatWeb}landing-page/'"));
+      expect(SetelanPlatformRepository.tautanSitusBawaan,
+          endsWith('/landing-page/'));
+      // Dan cadangannya harus lolos pemeriksaannya sendiri, kalau
+      // tidak tombolnya rusak persis saat basis data tak terbaca.
+      expect(
+          SetelanPlatformRepository.tautanSah(
+              SetelanPlatformRepository.tautanSitusBawaan),
+          isTrue);
+    });
+
+    test('nilai di basis data punya skripnya sendiri', () {
+      // Semaian aslinya `on conflict do nothing`, jadi baris yang
+      // sudah ada tidak pernah berubah oleh semaian. Tanpa skrip ini,
+      // kode diganti dan tombolnya tetap membuka alamat lama — karena
+      // yang berlaku nilai di basis data.
+      final sql =
+          File('supabase/tautan_situs_ke_landing_page.sql').readAsStringSync();
+      expect(sql, contains('on conflict (kunci) do update'));
+      expect(sql, contains('/landing-page/'));
     });
 
     test('pembaruan APK tetap diunduh dari repo lama', () {
