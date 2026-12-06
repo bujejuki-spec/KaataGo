@@ -98,8 +98,14 @@ void main() {
       // .env yang tidak terbaca menghasilkan APK dengan alamat bawaan,
       // dan itu baru ketahuan sesudah terpasang di ponsel orang — saat
       // QR yang dibuat menunjuk alamat lama.
-      expect(isi, contains('strings "\$APK" | grep -q "\$HOST"'));
       expect(isi, contains('.env tidak terbaca saat build'));
+      // `grep -c`, bukan `grep -q`: yang kedua berhenti begitu ketemu,
+      // `strings` mati kena SIGPIPE, dan `set -o pipefail` membacanya
+      // sebagai pipeline gagal. Penjaganya menyala tepat saat
+      // alamatnya ADA — satu rilis yang benar sudah ditolak karena
+      // ini.
+      expect(isi, contains(r'grep -cF "$HOST"'));
+      expect(isi, isNot(contains(r'grep -q "$HOST"')));
     });
 
     test('menolak rilis dari pohon kerja yang kotor', () {

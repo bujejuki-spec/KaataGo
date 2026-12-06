@@ -72,8 +72,14 @@ APK=build/app/outputs/flutter-apk/app-release.apk
 ALAMAT=$(grep -E '^WEB_BASE_URL=' .env 2>/dev/null | cut -d= -f2- || true)
 if [ -n "$ALAMAT" ]; then
   HOST=$(printf '%s' "$ALAMAT" | sed -E 's#https?://([^/]+).*#\1#')
-  if strings "$APK" | grep -q "$HOST"; then
-    hijau "Alamat QR terbawa: $HOST"
+  # `grep -c`, bukan `grep -q`. Yang kedua berhenti begitu ketemu,
+  # `strings` mati kena SIGPIPE, dan `set -o pipefail` membaca matinya
+  # `strings` sebagai pipeline GAGAL — padahal grep justru berhasil.
+  # Jadi penjaganya menyala tepat saat alamatnya ada, dan rilis yang
+  # benar ditolak.
+  JEJAK=$(strings "$APK" | grep -cF "$HOST" || true)
+  if [ "${JEJAK:-0}" -gt 0 ]; then
+    hijau "Alamat QR terbawa: $HOST ($JEJAK kali)"
   else
     merah "APK tidak memuat $HOST — .env tidak terbaca saat build."
     exit 1
