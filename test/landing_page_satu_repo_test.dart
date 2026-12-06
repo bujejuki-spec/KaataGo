@@ -1,0 +1,117 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pos_app/supabase_config.dart';
+
+/// Landing page tinggal di repo ini, dilayani di `/landing-page`.
+///
+/// ── Kenapa digabung ────────────────────────────────────────────────
+///
+/// Dulu repo terpisah, dan terpisahnya itu yang jadi masalah: halaman
+/// harga publiknya memanggil `rpc/paket_publik` dengan URL dan kunci
+/// proyek Supabase LAMA sampai hari proyek itu dimatikan. Tidak ada
+/// yang salah di repo ini, dan tidak ada tes di repo ini yang bisa
+/// melihatnya.
+///
+/// Sekarang ia ikut dibangun bersama konsolnya: berkasnya di `web/`,
+/// yang isinya disalin apa adanya oleh Flutter ke `build/web/`.
+///
+/// ── Yang TIDAK pindah ──────────────────────────────────────────────
+///
+/// Repo `KaataGo-LandingPage` tetap hidup, dan tidak boleh dihapus:
+///
+///   1. Alamat lamanya, `bujejuki-spec.github.io/KaataGo-LandingPage/`,
+///      sudah beredar — ia nilai bawaan tombol "Situs KaataGo" di layar
+///      Tentang, dan tersimpan di `setelan_platform` basis data.
+///   2. APK-nya dirilis dari sana. Pembaruan di aplikasi yang sudah
+///      terpasang mengunduh dari
+///      `releases/latest/download/KaataGo.apk` — memindahkan rilisnya
+///      berarti setiap APK yang sudah ada di tangan orang berhenti
+///      bisa memperbarui diri.
+void main() {
+  final halaman = File('web/landing-page/index.html');
+
+  group('halamannya ada dan utuh', () {
+    test('ada di web/landing-page/', () {
+      expect(halaman.existsSync(), isTrue);
+      // Halaman sungguhan, bukan sisa berkas kosong.
+      expect(halaman.readAsStringSync().length, greaterThan(50000));
+    });
+
+    test('berkas pendampingnya ikut', () {
+      // downloads.json diambil dengan jalur RELATIF oleh halamannya —
+      // tanpa ia, angka unduhan yang sudah dipanen hilang dan
+      // hitungannya mundur ke angka rilis terakhir saja.
+      expect(File('web/landing-page/downloads.json').existsSync(), isTrue);
+      expect(File('web/landing-page/kaata-icon.png').existsSync(), isTrue);
+    });
+  });
+
+  group('menunjuk proyek Supabase yang sama dengan aplikasinya', () {
+    final isi = halaman.readAsStringSync();
+
+    test('URL-nya sama', () {
+      // Ini kegagalan yang sudah pernah terjadi, dan alasan halaman ini
+      // digabung ke sini.
+      expect(isi, contains(SupabaseConfig.url));
+    });
+
+    test('kuncinya sama', () {
+      expect(isi, contains(SupabaseConfig.anonKey));
+    });
+
+    test('tidak ada kunci rahasia di halaman publik', () {
+      for (final r in const ['service_role', 'sb_secret_', 'eyJ']) {
+        expect(isi, isNot(contains(r)),
+            reason: '$r tidak boleh di halaman yang dibuka siapa pun');
+      }
+    });
+  });
+
+  group('Vercel melayaninya sebagai berkas, bukan sebagai aplikasi', () {
+    final vercel = File('vercel.json').readAsStringSync();
+
+    test('aturan rewrite mengecualikan /landing-page', () {
+      // Tanpa pengecualian ini, aturan SPA menelan /landing-page dan
+      // yang terbuka aplikasi Flutter-nya — halaman penjualannya tidak
+      // bisa dibuka sama sekali, dan tidak ada galat yang menyertainya.
+      expect(vercel, contains('(?!landing-page)'));
+    });
+
+    test('tanpa garis miring di ujung pun terbuka', () {
+      // Orang menulis alamatnya tanpa garis miring. Tanpa aturan ini,
+      // /landing-page jatuh ke aturan berikutnya atau ke 404.
+      expect(vercel, contains('"/landing-page/index.html"'));
+    });
+
+    test('urutannya benar: yang khusus sebelum yang menangkap semua', () {
+      // Vercel memakai aturan PERTAMA yang cocok. Yang menangkap semua
+      // di depan berarti pengecualiannya tidak pernah terbaca.
+      expect(vercel.indexOf('/landing-page/index.html'),
+          lessThan(vercel.indexOf('(?!landing-page)')));
+    });
+  });
+
+  group('alamat lamanya tetap dilayani', () {
+    test('nilai bawaan tombol Situs KaataGo masih menunjuk repo lama', () {
+      // Nilai di BASIS DATA yang berlaku; ini cadangan saat basis
+      // datanya belum terbaca. Mengubahnya ke /landing-page sebelum
+      // alamat itu benar-benar hidup berarti tombol yang membuka
+      // halaman kosong, justru dalam keadaan jaringan buruk — satu-
+      // satunya keadaan yang membuat cadangan ini terpakai.
+      final repo = File('lib/db/setelan_platform_repository.dart')
+          .readAsStringSync();
+      expect(repo, contains('bujejuki-spec.github.io/KaataGo-LandingPage/'));
+    });
+
+    test('pembaruan APK tetap diunduh dari repo lama', () {
+      // APK yang sudah terpasang mengunduh dari alamat ini. Mengubahnya
+      // tidak mengubah aplikasi yang sudah ada di tangan orang — yang
+      // berubah cuma tempat yang dicari oleh versi berikutnya.
+      final layar = File('lib/screens/publish_announcement_screen.dart')
+          .readAsStringSync();
+      expect(layar,
+          contains('KaataGo-LandingPage/releases/latest/download/KaataGo.apk'));
+    });
+  });
+}

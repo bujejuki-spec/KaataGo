@@ -94,11 +94,16 @@ void main() {
   });
 
   test('landing page menunjuk proyek baru', () {
-    // Repo terpisah, dan justru karena terpisah ia terlewat: halaman
-    // harga publik memanggil rpc/paket_publik dengan URL dan kunci
-    // proyek lama sampai hari proyek itu dimatikan.
-    final web = File('../KaataGo Web/index.html');
-    if (!web.existsSync()) return; // repo web tidak ikut di-clone
+    // Dulu repo terpisah, dan justru karena terpisah ia terlewat:
+    // halaman harga publik memanggil rpc/paket_publik dengan URL dan
+    // kunci proyek lama sampai hari proyek itu dimatikan.
+    //
+    // Sekarang halamannya ada di repo ini, di web/landing-page/, jadi
+    // tidak ada lagi alasan melewatkannya — dan tidak ada lagi
+    // `existsSync` yang membuat tes ini lulus tanpa memeriksa apa pun.
+    final web = File('web/landing-page/index.html');
+    expect(web.existsSync(), isTrue,
+        reason: 'landing page hilang dari web/landing-page/');
     final isi = web.readAsStringSync();
     expect(isi, isNot(contains(_refLama)),
         reason: 'Landing page masih memanggil proyek Supabase lama.');

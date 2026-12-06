@@ -1,0 +1,2082 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KaataGo — Kasir & Self-Order untuk Resto Indonesia</title>
+<meta name="description" content="Satu aplikasi untuk kasir, dapur, dan keuangan resto. Customer pesan sendiri dari QR di meja, pembukuan jalan otomatis sampai jurnal GL.">
+
+<meta property="og:title" content="KaataGo — Kasir & Self-Order untuk Resto Indonesia">
+<meta property="og:description" content="Customer pesan sendiri dari QR di meja. Kasir, dapur, dan pembukuan jalan dalam satu aplikasi.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="kaata-icon.png?v=2">
+<link rel="icon" href="kaata-icon.png?v=2">
+<link rel="apple-touch-icon" href="kaata-icon.png?v=2">
+
+<style>
+  :root{
+    --brand:#4F46E5;
+    --brand-dark:#3730A3;
+    --accent:#F59E0B;
+    --bg:#F4F5FB;
+    --ink:#14152A;
+    --muted:#5B5D77;
+    --line:#E3E4F0;
+    --card:#FFFFFF;
+    --radius:18px;
+    --max:1120px;
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  img{max-width:100%;display:block}
+  a{color:inherit}
+
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+
+  /* ---------- nav ---------- */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(244,245,251,.85);
+    backdrop-filter:saturate(160%) blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{display:flex;align-items:center;gap:16px;height:66px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;font-size:18px;text-decoration:none}
+  .brand img{width:30px;height:30px;border-radius:8px}
+  .nav-links{margin-left:auto;display:flex;align-items:center;gap:26px}
+  .nav-links a{color:var(--muted);text-decoration:none;font-size:14.5px;font-weight:500}
+  .nav-links a:hover{color:var(--brand)}
+  /* Beats the rule above, which is more specific than .btn-primary and
+     was painting the Download pill's label muted grey on indigo. */
+  .nav-links a.btn-primary,
+  .nav-links a.btn-primary:hover{color:#fff}
+  @media (max-width:760px){ .nav-links a:not(.btn){display:none} }
+
+  /* ---------- buttons ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    padding:13px 22px;border-radius:999px;
+    font-weight:700;font-size:15px;text-decoration:none;
+    border:1.5px solid transparent;transition:transform .12s ease, box-shadow .12s ease;
+    white-space:nowrap;
+  }
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 8px 22px rgba(79,70,229,.28)}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(79,70,229,.34)}
+  .btn-ghost{border-color:var(--line);background:#fff;color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--brand);color:var(--brand)}
+  .btn svg{width:18px;height:18px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:82px 0 66px;position:relative;overflow:hidden}
+  .hero::before{
+    content:"";position:absolute;inset:-220px 0 auto -10%;height:620px;
+    background:radial-gradient(60% 60% at 30% 40%, rgba(79,70,229,.16), transparent 70%),
+               radial-gradient(50% 50% at 78% 30%, rgba(245,158,11,.14), transparent 70%);
+    pointer-events:none;
+  }
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center;position:relative}
+  @media (max-width:900px){ .hero-grid{grid-template-columns:1fr;gap:40px} }
+
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;
+    background:rgba(79,70,229,.10);color:var(--brand-dark);
+    padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;
+    margin-bottom:20px;
+  }
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+
+  h1{
+    font-size:clamp(34px,5.2vw,54px);line-height:1.12;letter-spacing:-.03em;
+    margin:0 0 18px;font-weight:800;
+  }
+  h1 .hl{color:var(--brand);}
+  .lead{font-size:clamp(16px,2vw,18.5px);color:var(--muted);margin:0 0 28px;max-width:52ch}
+  .cta-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .cta-note{font-size:13px;color:var(--muted);margin-top:14px}
+
+  /* phone mock */
+  .phone{
+    width:290px;margin:0 auto;
+    border-radius:38px;border:10px solid #1B1C2E;
+    background:#fff;box-shadow:0 30px 70px rgba(20,21,42,.24);
+    overflow:hidden;
+  }
+  .phone-bar{background:var(--brand);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+  .phone-bar b{font-size:14px}
+  .phone-body{padding:14px;background:var(--bg)}
+  .mock-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+  .mock-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .mock-name{font-weight:700;font-size:13.5px}
+  .mock-price{color:var(--brand);font-weight:800;font-size:13.5px}
+  .mock-opt{display:inline-block;font-size:10.5px;background:#F1F2F9;border:1px solid var(--line);border-radius:6px;padding:2px 7px;margin-top:7px;margin-right:5px;color:var(--muted)}
+  .mock-total{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px}
+  .mock-total .grand{display:flex;justify-content:space-between;font-weight:800;font-size:15px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+  .mock-total .sub{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px}
+
+
+  /* ---------- animated phone demo ---------- */
+  .demo{display:flex;flex-direction:column;align-items:center;gap:18px}
+
+  .phone-screen{
+    position:relative;height:412px;background:var(--bg);overflow:hidden;
+  }
+  .scene{
+    position:absolute;inset:0;padding:14px;
+    display:flex;flex-direction:column;
+    opacity:0;transform:translateY(14px) scale(.985);
+    transition:opacity .42s ease, transform .42s ease;
+    pointer-events:none;
+    overflow:hidden;
+  }
+  .scene.is-active{opacity:1;transform:none}
+  .scene-title{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+
+  .mock-card{position:relative}
+  .mock-qty{
+    position:absolute;right:12px;bottom:10px;
+    background:var(--brand);color:#fff;font-size:11px;font-weight:800;
+    min-width:22px;height:22px;border-radius:7px;display:grid;place-items:center;padding:0 5px;
+  }
+  .mock-bar{
+    margin-top:auto;
+    background:#fff;border:1px solid var(--line);border-radius:14px;
+    padding:10px 14px;display:flex;align-items:center;gap:10px;
+    font-size:12.5px;color:var(--muted);
+    box-shadow:0 6px 18px rgba(20,21,42,.08);
+  }
+  .mock-bar-cta{margin-left:auto;background:var(--brand);color:#fff;font-weight:800;font-size:12.5px;padding:7px 15px;border-radius:999px}
+  .mock-bar.is-primary{justify-content:center}
+
+
+  /* scene — lokasi resto di HP customer */
+  .scene-lokasi{display:flex;flex-direction:column}
+  .map-box{
+    position:relative;height:150px;border-radius:14px;overflow:hidden;
+    border:1px solid var(--line);
+    background:
+      linear-gradient(#EEF0FA,#E5E8F6);
+  }
+  /* Jalan-jalan palsu: cukup untuk terbaca sebagai peta tanpa memuat
+     petak peta sungguhan, yang berarti permintaan ke server pihak lain
+     dari halaman yang seharusnya berdiri sendiri. */
+  .map-box::before,.map-box::after{
+    content:"";position:absolute;background:#fff;
+  }
+  .map-box::before{left:-10%;right:-10%;top:52%;height:13px;transform:rotate(-7deg)}
+  .map-box::after{top:-10%;bottom:-10%;left:32%;width:11px;transform:rotate(9deg)}
+  .map-pin{
+    position:absolute;left:50%;top:46%;transform:translate(-50%,-100%);
+    width:26px;height:26px;border-radius:50% 50% 50% 0;
+    background:var(--brand);rotate:-45deg;
+    box-shadow:0 6px 14px rgba(79,70,229,.4);
+  }
+  .map-pin span{
+    position:absolute;inset:6px;border-radius:50%;background:#fff;rotate:45deg;
+  }
+  .scene-lokasi.is-active .map-pin{animation:pin-drop .6s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes pin-drop{
+    0%{opacity:0;transform:translate(-50%,-190%)}
+    100%{opacity:1;transform:translate(-50%,-100%)}
+  }
+  /* Lingkaran yang melebar dari kaki pin — "ini posisimu sekarang". */
+  .map-ping{
+    position:absolute;left:50%;top:46%;width:14px;height:14px;margin:-7px 0 0 -7px;
+    border-radius:50%;border:2px solid var(--brand);opacity:0;
+  }
+  .scene-lokasi.is-active .map-ping{animation:ping 2.1s ease-out .4s infinite}
+  @keyframes ping{
+    0%{transform:scale(.6);opacity:.7}
+    100%{transform:scale(4.2);opacity:0}
+  }
+  .loc-card{
+    margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;
+  }
+  .loc-name{font-size:14px;font-weight:800}
+  .loc-addr{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.45}
+  .loc-maps{
+    margin-top:11px;display:flex;align-items:center;justify-content:center;gap:7px;
+    background:var(--brand);color:#fff;font-weight:800;font-size:12.5px;
+    padding:9px 14px;border-radius:999px;
+  }
+  .loc-maps svg{width:15px;height:15px}
+  .scene-lokasi.is-active .loc-maps{animation:tap-press 2.2s ease .9s infinite}
+  @keyframes tap-press{
+    0%,72%,100%{transform:none;box-shadow:none}
+    80%{transform:scale(.955);box-shadow:0 0 0 6px rgba(79,70,229,.16)}
+    90%{transform:none;box-shadow:0 0 0 12px rgba(79,70,229,0)}
+  }
+
+  /* scene — kartu QR Meja, bentuknya sama dengan yang dicetak resto */
+  .scene-qrmeja{display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .qr-card{
+    position:relative;width:196px;padding:14px;border-radius:16px;
+    background:linear-gradient(135deg,var(--brand),var(--brand-dark));
+    box-shadow:0 14px 30px rgba(79,70,229,.32);
+  }
+  /* Siku amber di keempat pojok — penanda merek yang tetap terbaca
+     walau kartunya dicetak hitam putih. */
+  .qr-card i{position:absolute;background:#F59E0B;border-radius:2px}
+  .qr-card i:nth-child(1){left:7px;top:7px;width:20px;height:2.5px}
+  .qr-card i:nth-child(2){left:7px;top:7px;width:2.5px;height:20px}
+  .qr-card i:nth-child(3){right:7px;top:7px;width:20px;height:2.5px}
+  .qr-card i:nth-child(4){right:7px;top:7px;width:2.5px;height:20px}
+  .qr-card i:nth-child(5){left:7px;bottom:7px;width:20px;height:2.5px}
+  .qr-card i:nth-child(6){left:7px;bottom:7px;width:2.5px;height:20px}
+  .qr-card i:nth-child(7){right:7px;bottom:7px;width:20px;height:2.5px}
+  .qr-card i:nth-child(8){right:7px;bottom:7px;width:2.5px;height:20px}
+  .qr-brand{
+    display:flex;align-items:center;justify-content:center;gap:5px;
+    color:#fff;font-weight:800;font-size:12.5px;letter-spacing:.02em;
+  }
+  .qr-brand img{width:15px;height:15px;border-radius:4px}
+  .qr-kicker{
+    text-align:center;color:#F59E0B;font-size:7px;letter-spacing:.16em;
+    text-transform:uppercase;margin-top:2px;
+  }
+  .qr-inner{
+    margin-top:9px;background:#fff;border-radius:12px;padding:11px 10px;text-align:center;
+  }
+  .qr-resto{font-size:11.5px;font-weight:800}
+  .qr-sub{font-size:8px;color:var(--muted);margin-bottom:7px}
+  .qr-inner .qr{width:108px;height:108px;margin:0 auto}
+  .qr-inner .qr rect{fill:var(--brand-dark)}
+  .qr-meja{
+    display:inline-block;margin-top:8px;background:#F59E0B;color:#fff;
+    font-weight:800;font-size:12px;padding:4px 14px;border-radius:999px;
+  }
+  .qr-foot{margin-top:9px;text-align:center;color:rgba(255,255,255,.85);font-size:8.5px}
+  .scene-qrmeja.is-active .qr-card{animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+
+  /* scene 3 — QR */
+  .scene-pay{display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .qr-wrap{
+    position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;
+    padding:14px;margin-top:6px;overflow:hidden;
+  }
+  .qr{width:170px;height:170px;display:block}
+  .qr rect{fill:#14152A}
+  /* Sweep that reads as "sedang dipindai" without needing a camera
+     mockup — starts only when this scene is on screen. */
+  .qr-scan{
+    position:absolute;left:14px;right:14px;top:14px;height:3px;border-radius:3px;
+    background:linear-gradient(90deg,transparent,var(--brand),transparent);
+    opacity:0;
+  }
+  .scene-pay.is-active .qr-scan{animation:scan 2.1s ease-in-out infinite}
+  @keyframes scan{
+    0%{opacity:0;transform:translateY(0)}
+    12%{opacity:1}
+    88%{opacity:1}
+    100%{opacity:0;transform:translateY(168px)}
+  }
+  .pay-amount{margin-top:14px;font-size:23px;font-weight:800;letter-spacing:-.02em}
+  .pay-note{font-size:12px;color:var(--muted)}
+
+  /* scene 4 — success */
+  .scene-done{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .tick{
+    width:62px;height:62px;border-radius:50%;background:#10B981;color:#fff;
+    display:grid;place-items:center;margin-bottom:14px;
+  }
+  .tick svg{width:30px;height:30px}
+  .scene-done.is-active .tick{animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+  .done-title{font-size:17px;font-weight:800}
+  .done-ref{
+    font-size:12px;font-weight:800;color:var(--brand-dark);
+    background:rgba(79,70,229,.10);padding:4px 12px;border-radius:999px;margin-top:8px;
+  }
+  .done-rows{margin-top:16px;display:flex;flex-direction:column;gap:7px;width:100%}
+  .done-rows div{
+    background:#fff;border:1px solid var(--line);border-radius:10px;
+    padding:8px 12px;font-size:12px;color:var(--muted);text-align:left;
+  }
+  .done-rows div::before{content:"\2713";color:#10B981;font-weight:800;margin-right:8px}
+
+
+  /* adegan Admin */
+  .mock-stock{font-size:10.5px;color:var(--muted);background:#F1F2F9;border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+  .price-pair{
+    display:flex;align-items:center;gap:7px;margin-top:8px;
+    font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;
+  }
+  .price-pair b{font-weight:800;color:var(--ink)}
+  .price-pair .arrow{color:var(--brand);font-weight:800}
+  .price-pair .sell b{color:var(--brand)}
+  .note-strip{
+    /* Didorong ke bawah oleh margin, bukan ditempel absolut: strip
+       absolut akan menimpa isi begitu adegannya lebih panjang dari
+       tinggi bingkai. */
+    margin-top:auto;
+    text-align:center;line-height:1.35;
+    background:rgba(79,70,229,.08);border:1px solid rgba(79,70,229,.20);
+    border-radius:10px;padding:8px 11px;font-size:11px;color:var(--brand-dark);font-weight:600;
+  }
+  .note-strip.is-ok{background:rgba(16,185,129,.10);border-color:rgba(16,185,129,.28);color:#046C4E}
+
+  /* adegan Finance */
+  .saldo-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .saldo{
+    background:#fff;border:1px solid var(--line);border-radius:11px;
+    padding:9px 8px;text-align:center;
+  }
+  .saldo span{display:block;font-size:9.5px;color:var(--muted);letter-spacing:.02em}
+  .saldo b{display:block;font-size:12.5px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .jrnl{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .jrnl-row{
+    display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px;
+    padding:8px 11px;font-size:11.5px;border-bottom:1px solid var(--line);
+  }
+  .jrnl-row:last-child{border-bottom:0}
+  .jrnl-gl{font-size:10px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+  .jrnl-nm{color:var(--ink)}
+  .jrnl-amt{font-weight:700;font-variant-numeric:tabular-nums}
+  .jrnl-dc{
+    width:17px;height:17px;border-radius:5px;display:grid;place-items:center;
+    font-size:9.5px;font-weight:800;
+  }
+  .jrnl-dc.is-d{background:rgba(79,70,229,.12);color:var(--brand-dark)}
+  .jrnl-dc.is-k{background:rgba(16,185,129,.14);color:#046C4E}
+
+
+  /* adegan Chef */
+  .chef-ref{font-style:normal;font-weight:600;font-size:10.5px;color:var(--muted);margin-left:5px}
+  .chef-items{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;font-size:11.5px;color:var(--muted)}
+  .chef-note{font-style:italic}
+  .st{
+    font-size:10px;font-weight:800;letter-spacing:.03em;
+    padding:3px 9px;border-radius:999px;white-space:nowrap;
+  }
+  .st-new{background:rgba(245,158,11,.16);color:#92400E}
+  .st-cook{background:rgba(79,70,229,.14);color:var(--brand-dark)}
+  .st-ready{background:rgba(16,185,129,.16);color:#046C4E}
+
+  /* Status yang benar-benar bergerak, bukan sekadar dua label sejajar —
+     inti fitur chef adalah memajukan pesanan, jadi demonya harus
+     memperlihatkan perpindahannya. */
+  .pill-status{position:relative;display:inline-grid}
+  .pill-status .st{grid-area:1/1}
+  .chef-card .st-ready{opacity:0}
+  .scene-chef.is-active .chef-card .st-cook{animation:st-out .5s ease 1.15s forwards}
+  .scene-chef.is-active .chef-card .st-ready{animation:st-in .5s ease 1.15s forwards}
+  @keyframes st-out{to{opacity:0;transform:translateY(-6px)}}
+  @keyframes st-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* adegan Saldo */
+  .saldo-hero{
+    background:linear-gradient(135deg,var(--brand),var(--brand-dark));
+    color:#fff;border-radius:14px;padding:14px 16px;
+  }
+  .saldo-hero span{display:block;font-size:10.5px;opacity:.82;letter-spacing:.04em;text-transform:uppercase}
+  .saldo-hero b{display:block;font-size:23px;font-weight:800;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums}
+  .saldo-hero em{display:block;font-size:10.5px;opacity:.82;font-style:normal;margin-top:2px}
+  .split{background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:9px;overflow:hidden}
+  .split-row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:7px 12px;font-size:11.5px;border-bottom:1px solid var(--line);
+  }
+  .split-row:last-child{border-bottom:0}
+  .split-nm{color:var(--muted)}
+  .split-amt{font-weight:700;font-variant-numeric:tabular-nums}
+  .scene-saldo .saldo-row{grid-template-columns:repeat(2,1fr)}
+
+
+  /* adegan Setor & Konfirmasi */
+  .cash-hero{
+    background:linear-gradient(135deg,#0EA5E9,#0369A1);
+    color:#fff;border-radius:14px;padding:13px 15px;
+  }
+  .cash-hero span{display:block;font-size:10.5px;opacity:.85;letter-spacing:.04em;text-transform:uppercase}
+  .cash-hero b{display:block;font-size:21px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+  .proof-strip{
+    display:flex;align-items:center;gap:6px;margin-top:8px;
+    background:#F1F2F9;border:1px solid var(--line);border-radius:8px;
+    padding:5px 9px;font-size:10.5px;color:var(--muted);
+  }
+  .warn-box{
+    display:flex;gap:8px;align-items:flex-start;
+    background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);
+    border-radius:11px;padding:10px 12px;font-size:11.5px;color:#92400E;line-height:1.4;
+  }
+  .warn-ico{
+    flex:none;width:17px;height:17px;border-radius:50%;background:#F59E0B;color:#fff;
+    font-weight:800;font-size:11px;display:grid;place-items:center;
+  }
+  .flowline{display:flex;align-items:center;gap:8px;margin:12px 0}
+  .flow-node{
+    flex:1;text-align:center;font-size:10.5px;font-weight:700;
+    background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 4px;color:var(--muted);
+  }
+  .flow-node.is-target{
+    border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.10);color:#046C4E;
+  }
+  .flow-arrow{color:var(--brand);font-weight:800}
+  /* Uangnya terlihat berpindah, bukan sekadar dua kotak berdampingan —
+     itulah inti alur approval-nya. */
+  .scene-konfirmasi.is-active .flow-node.is-target{animation:land .6s ease .5s both}
+  @keyframes land{
+    0%{transform:scale(.9);opacity:.35}
+    60%{transform:scale(1.04)}
+    100%{transform:scale(1);opacity:1}
+  }
+  .scene-konfirmasi.is-active .flow-arrow{animation:nudge .9s ease .3s 2}
+  @keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+
+  /* Notifikasi mengambang */
+  .notif-pop{
+    position:absolute;left:14px;right:14px;top:12px;z-index:3;
+    display:flex;align-items:center;gap:10px;
+    background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:9px 12px;box-shadow:0 8px 20px rgba(20,21,42,.16);
+    opacity:0;transform:translateY(-14px);
+  }
+  .scene.is-active .notif-pop{animation:notif-in .55s cubic-bezier(.2,.9,.3,1.2) .35s forwards}
+  @keyframes notif-in{to{opacity:1;transform:translateY(0)}}
+  .notif-ico{font-size:16px}
+  .notif-pop b{display:block;font-size:12px}
+  .notif-pop em{display:block;font-size:10.5px;font-style:normal;color:var(--muted)}
+
+  /* Pemilih perangkat */
+  .device-switch{
+    display:inline-flex;gap:4px;padding:4px;margin-bottom:14px;
+    background:rgba(79,70,229,.08);border-radius:999px;
+  }
+  .device-switch button{
+    border:0;background:transparent;cursor:pointer;
+    padding:6px 16px;border-radius:999px;
+    font-size:12.5px;font-weight:700;color:var(--muted);
+    font-family:inherit;transition:background .2s ease, color .2s ease;
+  }
+  .device-switch button.is-on{background:var(--brand);color:#fff}
+  .device-switch button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+  /* Mode tablet: bingkainya melebar dan keranjang jadi panel samping,
+     persis seperti aplikasinya di monitor kasir. */
+  .phone{transition:width .35s ease}
+  .phone.is-tablet{width:496px;border-radius:26px;border-width:12px}
+  .tablet-cart{display:none}
+  /* flex-direction disebut tegas: .scene sekarang kolom flex demi
+     mendorong strip catatan ke bawah, dan tanpa ini adegan menu ikut
+     menumpuk ke bawah alih-alih bersanding dengan keranjang. */
+  .phone.is-tablet .scene-menu{display:flex;flex-direction:row;gap:10px}
+  .phone.is-tablet .scene-menu .menu-col{flex:1;min-width:0}
+  .phone.is-tablet .tablet-cart{
+    display:flex;flex-direction:column;width:150px;flex:none;
+    background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;
+  }
+  .phone.is-tablet .mock-bar{display:none}
+  .tablet-cart h4{margin:0 0 7px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  .tc-row{display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:5px}
+  .tc-total{margin-top:auto;border-top:1px solid var(--line);padding-top:8px}
+  .tc-total b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+  .tc-btn{
+    margin-top:8px;background:var(--brand);color:#fff;border-radius:8px;
+    text-align:center;padding:7px;font-size:11px;font-weight:800;
+  }
+  @media (max-width:520px){
+    .phone.is-tablet{width:290px}
+    .phone.is-tablet .scene-menu{display:block}
+    .phone.is-tablet .tablet-cart{display:none}
+    .phone.is-tablet .mock-bar{display:flex}
+  }
+
+  /* caption + dots */
+  .demo-caption{position:relative;text-align:center;min-height:58px;width:100%}
+  .demo-step{
+    position:absolute;left:0;right:0;top:0;margin:0;
+    font-size:14px;font-weight:600;color:var(--muted);
+    opacity:0;transform:translateY(6px);transition:opacity .35s ease, transform .35s ease;
+  }
+  .demo-step.is-active{opacity:1;transform:none}
+  .dots{position:absolute;left:0;right:0;top:30px;display:flex;gap:7px;justify-content:center}
+  .dot-i{width:7px;height:7px;border-radius:50%;background:#CFD1E4;border:0;padding:0;cursor:pointer;transition:background .3s ease, width .3s ease}
+  .dot-i:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+  .dot-i.is-on{background:var(--brand);width:20px;border-radius:999px}
+
+  @media (prefers-reduced-motion:reduce){
+    .scene{transition:none}
+    .qr-scan{display:none}
+    .scene-chef .chef-card .st-cook{display:none}
+    .scene-chef .chef-card .st-ready{opacity:1}
+  }
+
+  /* ---------- sections ---------- */
+  section{padding:74px 0}
+  .sec-head{max-width:660px;margin:0 0 44px}
+  .kicker{color:var(--brand);font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 10px}
+  h2{font-size:clamp(26px,3.6vw,36px);line-height:1.2;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+  .sec-head p{color:var(--muted);margin:0;font-size:16.5px}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  @media (max-width:900px){ .cards{grid-template-columns:1fr 1fr} }
+  @media (max-width:620px){ .cards{grid-template-columns:1fr} }
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px 24px;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+  }
+  .card:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(20,21,42,.07);border-color:#D3D5EA}
+  .card .ico{
+    width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+    background:rgba(79,70,229,.10);color:var(--brand);margin-bottom:16px;
+  }
+  .card .ico svg{width:22px;height:22px}
+  .card h3{margin:0 0 8px;font-size:17.5px;letter-spacing:-.01em}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+
+  /* paket langganan — dipajang, bukan dijual dari sini */
+  .paket-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;max-width:820px}
+  @media (max-width:720px){ .paket-grid{grid-template-columns:1fr} }
+
+  /* Kartu harga berdiri lebih tegas daripada kartu fitur.
+     Ia satu-satunya tempat di halaman ini tempat orang memutuskan
+     sesuatu, jadi ia boleh terlihat seperti tempat keputusan. */
+  .paket{
+    position:relative;background:var(--card);border:1px solid var(--line);
+    border-radius:22px;padding:30px 26px 28px;display:flex;flex-direction:column;
+    transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  }
+  .paket:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(20,21,42,.10)}
+
+  /* Premium dibedakan dengan cincin dan dasar yang sedikit berwarna,
+     bukan dengan tulisan "disarankan" — mata menangkapnya lebih dulu
+     daripada kata. */
+  .paket.is-utama{
+    border-color:transparent;
+    background:
+      linear-gradient(var(--card),var(--card)) padding-box,
+      linear-gradient(135deg,var(--brand),#7C3AED 55%,#0EA5E9) border-box;
+    border:2px solid transparent;
+    box-shadow:0 18px 44px rgba(79,70,229,.16);
+  }
+  .paket.is-utama:hover{box-shadow:0 24px 54px rgba(79,70,229,.22)}
+
+  /* Pita sudut untuk yang paling lengkap. */
+  .paket .tanda{
+    position:absolute;top:-1px;right:22px;transform:translateY(-50%);
+    background:linear-gradient(135deg,var(--brand),#7C3AED);color:#fff;
+    font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+    padding:6px 12px;border-radius:999px;box-shadow:0 6px 16px rgba(79,70,229,.35);
+    white-space:nowrap;
+  }
+
+  .paket .lencana{
+    align-self:flex-start;font-size:11.5px;font-weight:800;letter-spacing:.06em;
+    text-transform:uppercase;padding:5px 11px;border-radius:999px;margin:0 0 16px;
+  }
+  .paket .lencana.basic{background:rgba(245,158,11,.16);color:#92400E}
+  .paket .lencana.premium{background:rgba(79,70,229,.12);color:var(--brand-dark)}
+
+  /* Harganya satu baris. Dulu tiga bagian — "Rp", angkanya, "/bulan" —
+     dan dua penyertanya sengaja lebih redup. Sekarang isinya cuma
+     "Gratis"; kelasnya ditinggalkan karena ia masih mengatur jarak dan
+     perataannya. */
+  .paket .baris-harga{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .paket .mata{font-size:19px;font-weight:700;color:var(--muted)}
+  /* Sedikit lebih kecil daripada saat ia berisi angka: "Gratis" enam
+     huruf, dan pada 42px ia menabrak tepi kartu di layar sempit. */
+  .paket .angka{font-size:clamp(30px,4.4vw,38px);font-weight:800;letter-spacing:-.03em;line-height:1}
+  .paket .per{font-size:14px;color:var(--muted);font-weight:600}
+  .paket .satuan{color:var(--muted);font-size:13px;margin:8px 0 0}
+
+  .paket .pisah{height:1px;background:var(--line);margin:20px 0 18px}
+  .paket .ket{color:var(--muted);font-size:14.5px;line-height:1.6;margin:0 0 20px}
+
+  /* Bukan tombol: halaman ini memajang, tidak menjual. Barisnya
+     menyebut di mana berlangganan benar-benar dilakukan. */
+  .paket .jalan{
+    margin-top:auto;display:flex;align-items:center;gap:8px;
+    font-size:13px;font-weight:600;color:var(--brand-dark);
+  }
+  .paket .jalan svg{width:15px;height:15px;flex:none}
+
+  .paket-memuat{color:var(--muted);font-size:14.5px}
+  .paket-catatan{color:var(--muted);font-size:13.5px;line-height:1.6;max-width:820px;margin:18px 0 0}
+  .paket-catatan b{color:var(--ink)}
+
+  /* Disebut di judul bagiannya. Dulu harga termurah dari basis data,
+     sekarang satu kata: gratis. */
+  .harga-mulai{font-weight:800;color:var(--ink)}
+
+  /* roles */
+  .roles{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media (max-width:900px){ .role-grid{grid-template-columns:1fr 1fr} }
+  @media (max-width:620px){ .role-grid{grid-template-columns:1fr} }
+  .role{border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--bg)}
+  .role .tag{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--brand-dark);background:rgba(79,70,229,.10);padding:4px 10px;border-radius:999px;margin-bottom:12px}
+  .role h3{margin:0 0 8px;font-size:16.5px}
+  .role ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px}
+  .role li{margin-bottom:5px}
+
+  /* flow */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:step}
+  @media (max-width:900px){ .steps{grid-template-columns:1fr 1fr} }
+  @media (max-width:560px){ .steps{grid-template-columns:1fr} }
+  .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;position:relative}
+  .step::before{
+    counter-increment:step;content:counter(step);
+    display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+    background:var(--brand);color:#fff;font-weight:800;font-size:14px;margin-bottom:13px;
+  }
+  .step h3{margin:0 0 6px;font-size:15.5px}
+  .step p{margin:0;color:var(--muted);font-size:14px}
+
+  .dl-count{
+    display:inline-flex;align-items:center;gap:9px;
+    margin:26px auto 8px;padding:9px 18px;
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);
+    border-radius:999px;color:#fff;font-size:14px;
+  }
+  /* Atribut `hidden` menyembunyikan lewat display:none bawaan browser,
+     yang kalah oleh display:inline-flex di atas — tanpa baris ini pilnya
+     tetap tampil dan memajang angka nol. */
+  .dl-count[hidden]{display:none}
+  .dl-count svg{width:16px;height:16px;opacity:.85}
+  .dl-count b{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+
+  /* download */
+  .download{
+    background:linear-gradient(135deg,var(--brand),var(--brand-dark));
+    color:#fff;border-radius:26px;padding:52px 40px;text-align:center;
+    box-shadow:0 26px 60px rgba(55,48,163,.32);
+  }
+  .download h2{color:#fff;margin-bottom:12px}
+  .download p{color:rgba(255,255,255,.86);margin:0 auto 26px;max-width:56ch;font-size:16px}
+  .download .btn-primary{background:#fff;color:var(--brand-dark);box-shadow:0 10px 26px rgba(0,0,0,.18)}
+  .download .btn-ghost{background:transparent;border-color:rgba(255,255,255,.45);color:#fff}
+  .download .btn-ghost:hover{border-color:#fff;color:#fff}
+  .meta{margin-top:18px;font-size:13px;color:rgba(255,255,255,.78)}
+  .meta code{background:rgba(255,255,255,.16);padding:2px 7px;border-radius:5px;font-size:12.5px}
+
+  .install{margin-top:34px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:left}
+  @media (max-width:760px){ .install{grid-template-columns:1fr} }
+  .install div{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.20);border-radius:14px;padding:16px}
+  .install b{display:block;font-size:14px;margin-bottom:4px}
+  .install span{font-size:13.5px;color:rgba(255,255,255,.84)}
+
+  /* faq */
+  details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:12px}
+  details[open]{border-color:#D3D5EA}
+  summary{cursor:pointer;font-weight:700;font-size:15.5px;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";float:right;color:var(--brand);font-weight:800;font-size:19px;line-height:1}
+  details[open] summary::after{content:"\2013"}
+  details p{margin:12px 0 0;color:var(--muted);font-size:14.5px}
+
+  /* Footer disusun sebagai kolom, bukan satu baris yang membungkus.
+     Baris yang membungkus terlihat rapi di layar lebar dan berantakan di
+     HP: potongannya jatuh di tempat yang berbeda tiap lebar layar, dan
+     yang membacanya tidak pernah tahu mana yang satu kelompok dengan
+     mana. Kolom jatuhnya selalu sama — bertumpuk, berurutan. */
+  footer{border-top:1px solid var(--line);padding:44px 0 0;
+    color:var(--muted);font-size:14px}
+  .foot-grid{display:grid;gap:32px;
+    grid-template-columns:1.6fr 1fr 1.4fr;align-items:start}
+  .foot-brand .brand{font-size:17px;margin-bottom:10px}
+  .foot-brand p{margin:0;max-width:34ch;line-height:1.6}
+  .foot-col h4{margin:0 0 12px;font-size:13px;letter-spacing:.04em;
+    text-transform:uppercase;color:var(--ink);font-weight:800}
+  .foot-col ul{list-style:none;margin:0;padding:0;
+    display:flex;flex-direction:column;gap:9px}
+  .foot-col a{text-decoration:none;color:var(--muted)}
+  .foot-col a:hover{color:var(--brand)}
+  /* Tautan kontak di footer. Ikonnya inline SVG, bukan berkas atau
+     pustaka ikon: satu permintaan jaringan lagi untuk dua gambar kecil
+     berarti footer yang kosong sepersekian detik di koneksi lambat —
+     dan yang mencari nomor kontak biasanya sedang di koneksi itu. */
+  .foot-social{display:flex;flex-direction:column;gap:9px;align-items:stretch}
+  .foot-social a{display:inline-flex;align-items:center;gap:9px;
+    padding:9px 14px;border-radius:12px;border:1px solid var(--line);
+    font-size:14px;text-decoration:none;color:var(--ink);background:#fff}
+  .foot-social a:hover{border-color:var(--brand);color:var(--brand)}
+  .foot-social svg{width:16px;height:16px;flex:none;color:var(--brand)}
+  .foot-bottom{margin-top:36px;border-top:1px solid var(--line);
+    padding:18px 0 30px;display:flex;gap:12px;align-items:center;
+    flex-wrap:wrap;font-size:13.5px}
+  .foot-bottom .foot-right{margin-left:auto}
+  @media (max-width:820px){
+    .foot-grid{grid-template-columns:1fr 1fr;gap:28px}
+    .foot-brand{grid-column:1/-1}
+  }
+  @media (max-width:560px){
+    .foot-grid{grid-template-columns:1fr}
+    .foot-bottom{flex-direction:column;align-items:flex-start;gap:6px}
+    .foot-bottom .foot-right{margin-left:0}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top">
+      <img src="kaata-icon.png" alt="">
+      KaataGo
+    </a>
+    <div class="nav-links">
+      <a href="#fitur">Fitur</a>
+      <a href="#peran">Untuk Tim</a>
+      <a href="#cara">Cara Kerja</a>
+      <a href="#paket">Harga</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn btn-primary" href="#download">Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="pill"><span class="dot"></span> Untuk resto, warung, dan kafe di Indonesia</span>
+      <h1>Customer pesan sendiri.<br>Pembukuan <span class="hl">jalan sendiri.</span></h1>
+      <p class="lead">
+        KaataGo menyatukan self-order dari QR meja, kasir, layar dapur, dan
+        keuangan dalam satu aplikasi. Setiap pesanan yang lunas langsung
+        tercatat sampai ke jurnal General Ledger — tanpa rekap manual di
+        akhir hari.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#download">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Download APK
+        </a>
+        <a class="btn btn-ghost" href="#fitur">Lihat fitur</a>
+      </div>
+      <p class="cta-note">Coba dulu tanpa biaya · Android · Tidak perlu mesin kasir khusus</p>
+    </div>
+
+    <div class="demo">
+      <div class="device-switch" role="group" aria-label="Pilih tampilan perangkat">
+        <button type="button" id="mode-hp" class="is-on">HP</button>
+        <button type="button" id="mode-tab">Tablet</button>
+      </div>
+      <div class="phone" id="device-frame" aria-hidden="true">
+        <div class="phone-bar">
+          <b id="bar-title">Meja A-04</b>
+          <span id="bar-tag" style="margin-left:auto;font-size:12px;opacity:.85">Kaata Resto</span>
+        </div>
+
+        <div class="phone-screen">
+          <!-- 1. Pilih menu -->
+          <!-- Lokasi resto -->
+          <div class="scene scene-lokasi is-active" data-bar="Kaata Resto" data-tag="Lokasi" data-scene="0">
+            <div class="scene-title">Cari resto terdekat</div>
+            <div class="map-box">
+              <div class="map-ping"></div>
+              <div class="map-pin"><span></span></div>
+            </div>
+            <div class="loc-card">
+              <div class="loc-name">Kaata Resto &mdash; Cabang Dago</div>
+              <div class="loc-addr">Jl. Ir. H. Juanda No. 128, Dago, Bandung</div>
+              <div class="loc-maps">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+                Buka di Google Maps
+              </div>
+            </div>
+          </div>
+
+          <!-- QR Meja -->
+          <div class="scene scene-qrmeja" data-bar="QR Meja" data-tag="Admin" data-scene="1">
+            <div class="qr-card">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <div class="qr-brand"><img src="kaata-icon.png" alt="">KaataGo</div>
+              <div class="qr-kicker">Pesan sendiri dari meja</div>
+              <div class="qr-inner">
+                <div class="qr-resto">Kaata Resto</div>
+                <div class="qr-sub">Scan untuk pesan dari meja ini</div>
+                <svg class="qr" viewBox="0 0 21 21" shape-rendering="crispEdges" role="img" aria-label="Contoh kode QR meja"></svg>
+                <div class="qr-meja">MEJA A-04</div>
+              </div>
+              <div class="qr-foot">Arahkan kamera HP ke kode di atas</div>
+            </div>
+          </div>
+
+          <div class="scene scene-menu" data-bar="Meja A-04" data-tag="Kaata Resto" data-scene="2">
+            <div class="menu-col">
+            <div class="mock-card">
+              <div class="mock-row">
+                <span class="mock-name">Nasi Goreng</span>
+                <span class="mock-price">Rp 27.750</span>
+              </div>
+              <span class="mock-opt">Level Pedas: Pedas</span>
+            </div>
+            <div class="mock-card">
+              <div class="mock-row">
+                <span class="mock-name">Nasi Goreng</span>
+                <span class="mock-price">Rp 27.750</span>
+              </div>
+              <span class="mock-opt">Level Pedas: Tidak Pedas</span>
+            </div>
+            <div class="mock-card">
+              <div class="mock-row">
+                <span class="mock-name">Es Teh Manis</span>
+                <span class="mock-price">Rp 5.550</span>
+              </div>
+              <span class="mock-opt">Ukuran: Regular</span>
+            </div>
+            <div class="mock-bar">
+              <span>3 item</span>
+              <span class="mock-bar-cta">Keranjang</span>
+            </div>
+            </div>
+            <!-- Hanya tampil di mode tablet: di layar lebar keranjang
+                 jadi panel tetap, jadi kasir bisa mencocokkan pesanan
+                 sambil pelanggan masih membacakannya. -->
+            <div class="tablet-cart">
+              <h4>Keranjang</h4>
+              <div class="tc-row"><span>Nasi Goreng</span><span>27.750</span></div>
+              <div class="tc-row"><span>Nasi Goreng</span><span>27.750</span></div>
+              <div class="tc-row"><span>Es Teh Manis</span><span>5.550</span></div>
+              <div class="tc-total">
+                <span style="font-size:10.5px;color:var(--muted)">3 item</span>
+                <b>Rp 61.050</b>
+                <div class="tc-btn">Bayar</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Keranjang -->
+          <div class="scene" data-bar="Keranjang" data-tag="Meja A-04" data-scene="3">
+            <div class="scene-title">Keranjang</div>
+            <div class="mock-card">
+              <div class="mock-row">
+                <span class="mock-name">Nasi Goreng</span>
+                <span class="mock-price">27.750</span>
+              </div>
+              <span class="mock-opt">Pedas</span>
+              <span class="mock-qty">1</span>
+            </div>
+            <div class="mock-card">
+              <div class="mock-row">
+                <span class="mock-name">Nasi Goreng</span>
+                <span class="mock-price">27.750</span>
+              </div>
+              <span class="mock-opt">Tidak Pedas</span>
+              <span class="mock-qty">1</span>
+            </div>
+            <div class="mock-total">
+              <div class="sub"><span>Subtotal</span><span>61.050</span></div>
+              <div class="sub"><span>Biaya Service 5%</span><span>3.053</span></div>
+              <div class="grand"><span>Total</span><span>Rp 64.103</span></div>
+            </div>
+            <div class="mock-bar is-primary">
+              <span class="mock-bar-cta" style="margin:0 auto">Bayar Sekarang</span>
+            </div>
+          </div>
+
+          <!-- 3. Bayar QRIS -->
+          <div class="scene scene-pay" data-bar="Pembayaran" data-tag="Meja A-04" data-scene="4">
+            <div class="scene-title">Scan untuk bayar</div>
+            <div class="qr-wrap">
+              <svg class="qr" viewBox="0 0 21 21" shape-rendering="crispEdges" role="img" aria-label="Contoh kode QR"></svg>
+              <div class="qr-scan"></div>
+            </div>
+            <div class="pay-amount">Rp 64.103</div>
+            <div class="pay-note">QRIS · berlaku 15 menit</div>
+          </div>
+
+          <!-- 4. Berhasil -->
+          <div class="scene scene-done" data-bar="Selesai" data-tag="Meja A-04" data-scene="5">
+            <div class="notif-pop">
+              <span class="notif-ico">🔔</span>
+              <div>
+                <b>Pesanan kamu siap! 🎉</b>
+                <em>Selamat menikmati — #A1B2C3</em>
+              </div>
+            </div>
+            <div class="tick">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 6 6L20 6"/></svg>
+            </div>
+            <div class="done-title">Pembayaran Berhasil</div>
+            <div class="done-ref">Pesanan #A1B2C3D4</div>
+            <div class="done-rows">
+              <div><span>Pesanan diteruskan ke dapur</span></div>
+              <div><span>Struk siap disimpan</span></div>
+              <div><span>Masuk jurnal GL otomatis</span></div>
+            </div>
+          </div>
+
+          <!-- Chef — menggerakkan status pesanan -->
+          <div class="scene scene-chef" data-bar="Pesanan Masuk" data-tag="Waiters" data-scene="6">
+            <div class="notif-pop">
+              <span class="notif-ico">🔔</span>
+              <div>
+                <b>Pesanan baru masuk</b>
+                <em>Meja A-04 · 3 item</em>
+              </div>
+            </div>
+            <div class="scene-title">Antrean dapur</div>
+
+            <div class="mock-card chef-card is-moving">
+              <div class="mock-row">
+                <span class="mock-name">Meja A-04 <em class="chef-ref">#A1B2C3D4</em></span>
+                <span class="pill-status">
+                  <span class="st st-cook">Dimasak</span>
+                  <span class="st st-ready">Siap</span>
+                </span>
+              </div>
+              <div class="chef-items">
+                <span>2&times; Nasi Goreng</span>
+                <span class="chef-note">1 pedas &middot; 1 tidak pedas</span>
+              </div>
+              <div class="chef-items"><span>1&times; Es Teh Manis</span></div>
+            </div>
+
+            <div class="mock-card">
+              <div class="mock-row">
+                <span class="mock-name">Meja B-02 <em class="chef-ref">#7F30E1A9</em></span>
+                <span class="st st-new">Baru</span>
+              </div>
+              <div class="chef-items"><span>1&times; Bakmi Goreng Sapi</span></div>
+            </div>
+
+            <div class="note-strip">Sekali tap: Baru &rarr; Dimasak &rarr; Siap</div>
+          </div>
+
+
+          <!-- Kasir — setor tunai, menunggu konfirmasi -->
+          <div class="scene scene-setor" data-bar="Setor Saldo Cash" data-tag="Kasir" data-scene="7">
+            <div class="cash-hero">
+              <span>Tunai di Laci</span>
+              <b>Rp 1.240.000</b>
+            </div>
+            <div class="mock-card" style="margin-top:10px">
+              <div class="mock-row">
+                <span class="mock-name">Rp 800.000</span>
+                <span class="st st-cook">Pending</span>
+              </div>
+              <div class="chef-items"><span>BCA · 1234567890 · a.n. Kaata Resto</span></div>
+              <div class="proof-strip">
+                <span class="proof-ico">📎</span>
+                <span>bukti-transfer.jpg</span>
+              </div>
+            </div>
+            <div class="note-strip">Uang keluar dari laci, ditahan di GL Suspense</div>
+          </div>
+
+          <!-- Finance — konfirmasi setoran -->
+          <div class="scene scene-konfirmasi" data-bar="Konfirmasi Setoran" data-tag="Finance" data-scene="8">
+            <div class="warn-box">
+              <span class="warn-ico">!</span>
+              <span>Pastikan nominal di Saldo Rekening sudah sesuai: <b>Rp 800.000</b></span>
+            </div>
+            <div class="flowline">
+              <div class="flow-node">GL Suspense</div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-node is-target">GL Total Saldo</div>
+            </div>
+            <div class="mock-card">
+              <div class="mock-row">
+                <span class="mock-name">Rp 800.000</span>
+                <span class="st st-ready">Completed</span>
+              </div>
+              <div class="chef-items"><span>Dikonfirmasi oleh finance@kaata.id</span></div>
+            </div>
+            <div class="note-strip is-ok">Baru setelah dikonfirmasi, uangnya masuk pembukuan</div>
+          </div>
+
+          <!-- Admin — kelola produk & harga -->
+          <div class="scene scene-admin" data-bar="Kelola Produk" data-tag="Admin" data-scene="9">
+            <div class="scene-title">Menu &amp; harga</div>
+            <div class="mock-card">
+              <div class="mock-row">
+                <span class="mock-name">Nasi Goreng</span>
+                <span class="mock-stock">stok 179</span>
+              </div>
+              <div class="price-pair">
+                <span>Original <b>25.000</b></span>
+                <span class="arrow">&rarr;</span>
+                <span class="sell">Jual <b>27.750</b></span>
+              </div>
+            </div>
+            <div class="mock-card">
+              <div class="mock-row">
+                <span class="mock-name">Bakmi Goreng Sapi</span>
+                <span class="mock-stock">stok 495</span>
+              </div>
+              <div class="price-pair">
+                <span>Original <b>35.000</b></span>
+                <span class="arrow">&rarr;</span>
+                <span class="sell">Jual <b>38.850</b></span>
+              </div>
+            </div>
+            <div class="mock-card">
+              <div class="mock-row">
+                <span class="mock-name">Es Teh Manis</span>
+                <span class="mock-stock">stok 180</span>
+              </div>
+              <div class="price-pair">
+                <span>Original <b>5.000</b></span>
+                <span class="arrow">&rarr;</span>
+                <span class="sell">Jual <b>5.550</b></span>
+              </div>
+            </div>
+            <div class="note-strip">Harga jual mengikuti PPN 11% &mdash; tidak dihitung tangan</div>
+          </div>
+
+          <!-- Finance — saldo pendapatan -->
+          <div class="scene scene-saldo" data-bar="Saldo &amp; Pendapatan" data-tag="Finance" data-scene="10">
+            <div class="scene-title">Saldo penghasilan</div>
+            <div class="saldo-hero">
+              <span>Total hari ini</span>
+              <b>Rp 2.847.650</b>
+              <em>dari 43 transaksi</em>
+            </div>
+            <div class="split">
+              <div class="split-row">
+                <span class="split-nm">Tunai</span>
+                <span class="split-amt">980.000</span>
+              </div>
+              <div class="split-row">
+                <span class="split-nm">QRIS</span>
+                <span class="split-amt">1.512.550</span>
+              </div>
+              <div class="split-row">
+                <span class="split-nm">Transfer</span>
+                <span class="split-amt">355.100</span>
+              </div>
+            </div>
+            <div class="saldo-row" style="margin-top:9px">
+              <div class="saldo"><span>Petty Cash</span><b>250.000</b></div>
+              <div class="saldo"><span>Pengeluaran</span><b>38.000</b></div>
+            </div>
+            <div class="note-strip">Tiap metode bayar punya akun GL sendiri</div>
+          </div>
+
+          <!-- Finance — jurnal GL -->
+          <div class="scene scene-finance" data-bar="Jurnal GL" data-tag="Finance" data-scene="11">
+            <div class="saldo-row">
+              <div class="saldo"><span>Penghasilan</span><b>64.103</b></div>
+              <div class="saldo"><span>Petty Cash</span><b>250.000</b></div>
+              <div class="saldo"><span>Pengeluaran</span><b>38.000</b></div>
+            </div>
+            <div class="scene-title" style="margin-top:12px">Pesanan #A1B2C3D4</div>
+            <div class="jrnl">
+              <div class="jrnl-row">
+                <span class="jrnl-gl">1&#8209;1100</span>
+                <span class="jrnl-nm">Kas QRIS</span>
+                <span class="jrnl-amt">64.103</span>
+                <span class="jrnl-dc is-d">D</span>
+              </div>
+              <div class="jrnl-row">
+                <span class="jrnl-gl">4&#8209;1000</span>
+                <span class="jrnl-nm">Penjualan</span>
+                <span class="jrnl-amt">55.000</span>
+                <span class="jrnl-dc is-k">K</span>
+              </div>
+              <div class="jrnl-row">
+                <span class="jrnl-gl">2&#8209;2100</span>
+                <span class="jrnl-nm">PPN Keluaran</span>
+                <span class="jrnl-amt">6.353</span>
+                <span class="jrnl-dc is-k">K</span>
+              </div>
+              <div class="jrnl-row">
+                <span class="jrnl-gl">2&#8209;2200</span>
+                <span class="jrnl-nm">Biaya Service</span>
+                <span class="jrnl-amt">2.750</span>
+                <span class="jrnl-dc is-k">K</span>
+              </div>
+            </div>
+            <div class="note-strip is-ok">Debit = Kredit &mdash; seimbang tanpa input manual</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo-caption">
+        <p class="demo-step is-active" data-step="0">Customer temukan resto, sekali tap buka Google Maps</p>
+        <p class="demo-step" data-step="1">QR meja bergaya KaataGo, dicetak sendiri oleh resto</p>
+        <p class="demo-step" data-step="2">Customer pilih menu langsung dari HP-nya</p>
+        <p class="demo-step" data-step="3">Satu menu, dua level pedas — tetap terpisah</p>
+        <p class="demo-step" data-step="4">Bayar QRIS tanpa memanggil pelayan</p>
+        <p class="demo-step" data-step="5">Lunas, dapur jalan, pembukuan beres</p>
+        <p class="demo-step" data-step="6">Dapur menggerakkan status pesanan sekali tap</p>
+        <p class="demo-step" data-step="7">Kasir setor tunai, lengkap dengan bukti transfernya</p>
+        <p class="demo-step" data-step="8">Finance mengonfirmasi setelah uangnya benar-benar masuk</p>
+        <p class="demo-step" data-step="9">Admin cukup isi harga bersih, PPN dihitung sendiri</p>
+        <p class="demo-step" data-step="10">Pendapatan terpisah rapi per metode bayar</p>
+        <p class="demo-step" data-step="11">Finance terima jurnal yang sudah seimbang</p>
+        <div class="dots">
+          <span class="dot-i is-on"></span><span class="dot-i"></span><span class="dot-i"></span><span class="dot-i"></span><span class="dot-i"></span><span class="dot-i"></span><span class="dot-i"></span><span class="dot-i"></span><span class="dot-i"></span><span class="dot-i"></span><span class="dot-i"></span><span class="dot-i"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="fitur">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">Kenapa KaataGo</p>
+      <h2>Bukan cuma mesin kasir</h2>
+      <p>Yang bikin repot bukan mencatat pesanan — tapi merapikan semuanya
+         setelah resto tutup. Bagian itu yang KaataGo ambil alih.</p>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg></div>
+        <h3>Self-order dari QR meja</h3>
+        <p>Cetak QR untuk tiap meja sekaligus, langsung dari aplikasi. Pelanggan tinggal memindainya pakai kamera HP lalu memesan sendiri — <b>tanpa perlu install apa pun</b>.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v13H4z"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="M8 9h8M8 13h5"/></svg></div>
+        <h3>Kasir tetap siap</h3>
+        <p>Pesan lewat kasir juga bisa. Tunai dengan kembalian dihitung otomatis, QRIS, atau transfer. Struknya bisa langsung dicetak.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 3-4 4 3 5-7"/></svg></div>
+        <h3>Jurnal GL otomatis</h3>
+        <p>Tiap pesanan yang lunas langsung tercatat di pembukuan, lengkap dengan pos masing-masing. Tidak ada yang perlu dicatat ulang.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 6v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <h3>Akses sesuai peran</h3>
+        <p>Kasir tidak bisa mengubah harga, waiters cuma lihat antrean pesanan, finance yang pegang uang. Dikunci di server, bukan cuma disembunyikan.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg></div>
+        <h3>PPN & service otomatis</h3>
+        <p>Atur tarifnya sekali. Harga menu tampil sudah termasuk PPN, dan biaya service otomatis ditambahkan khusus untuk makan di tempat.</p>
+      </div>
+
+
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg></div>
+        <h3>Setoran kas berjenjang</h3>
+        <p>Kasir setor tunai berikut foto buktinya. Uangnya baru dihitung masuk setelah Finance melihatnya sendiri di rekening — bukan saat dijanjikan.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
+        <h3>Kas kecil & pengeluaran</h3>
+        <p>Belanja galon, parkir, atau plastik dicatat berikut foto notanya, dan saldonya langsung berkurang. Kasir kehabisan kembalian? Ajukan tambahan, Finance yang menyetujui.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+        <h3>Notifikasi ke dapur & customer</h3>
+        <p>Dapur berbunyi begitu pesanan masuk. Pelanggan dikabari saat pesanannya mulai dimasak dan saat siap diambil.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 20h8M12 18v2"/><path d="M2 9h20"/></svg></div>
+        <h3>Konsol web untuk pemilik</h3>
+        <!-- HR sengaja tidak ikut disebut: kartu perannya disembunyikan
+             bersama Absensi dan Payroll, jadi halaman ini tidak lagi
+             punya tempat yang menjelaskan peran itu. Menyebutnya di
+             sini meninggalkan satu nama peran yang tidak pernah
+             diterangkan. -->
+        <p>Owner, Admin, dan Finance bisa buka KaataGo dari komputer. Datanya sama persis dengan yang di HP, cuma jauh lebih enak dibaca di layar lebar.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg></div>
+        <h3>Shift kasir & selisih laci</h3>
+        <p>Hitung isi laci saat buka, hitung lagi saat tutup. Kalau ada selisih, ketahuan hari itu juga — bukan bulan depan saat tidak ada lagi yang ingat. Yang menutup shift harus orang yang membukanya.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg></div>
+        <h3>Stok yang benar-benar menahan</h3>
+        <p>Sisa satu, dua orang pesan bersamaan? Yang duluan dapat, yang lain ditolak berikut nama barangnya. Stok habis otomatis ditandai.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></div>
+        <h3>Saldo perusahaan: tunai & bank</h3>
+        <p>Berapa uang perusahaan sekarang, dan di mana — di tangan atau di rekening. Pembayaran QRIS dan transfer masuk ke saldo bank, dibukukan tiap jam 5 pagi dengan tanggal pesanannya sendiri — jadi penjualan tanggal 30 tidak pindah ke bulan berikutnya.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="15" height="10" rx="2"/><path d="M16 10h3l3 3v3h-6z"/><circle cx="6" cy="18" r="1.8"/><circle cx="18" cy="18" r="1.8"/></svg></div>
+        <h3>Cash pickup & serah terima</h3>
+        <p>Uang laci yang dijemput belum dianggap sampai sebelum diterima Finance atau Owner — lengkap dengan nomor segel dan foto dari kedua sisi. Jadi ketahuan uang mana yang masih di jalan.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18"/><path d="M8 3v4M16 3v4"/><rect x="3" y="7" width="18" height="14" rx="2"/><path d="m9 14 2 2 4-4"/></svg></div>
+        <h3>Tutup buku harian</h3>
+        <p>Angka sehari dikunci setelah diperiksa. Koreksi yang datang belakangan muncul sebagai selisih, bukan diam-diam mengubah angka yang sudah ditandatangani.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10l-3-3"/><path d="M17 16H7l3 3"/></svg></div>
+        <h3>Rekonsiliasi mutasi bank</h3>
+        <p>Cocokkan mutasi rekening dengan catatan di aplikasi. Yang tidak punya pasangan ditampilkan sendiri — misalnya setoran yang keluar laci tapi tidak pernah sampai ke bank.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13l3 3v13H4z"/><path d="M8 10h8M8 14h5"/></svg></div>
+        <h3>Pengeluaran yang menyebut sumbernya</h3>
+        <p>Tiap pengeluaran menyebut uangnya diambil dari mana — kas kecil kasir, tunai perusahaan, atau rekening. Pertanyaan “ini uang dari mana” terjawab di baris yang sama.</p>
+      </div>
+
+      <!-- DISEMBUNYIKAN sampai diminta ditampilkan lagi.
+           Dikomentari, bukan dihapus: fiturnya ada dan jalan di dalam
+           aplikasi, yang ditunda cuma memajangnya di sini. Dihapus,
+           yang menghidupkannya kembali harus menulis ulang kartunya
+           dari nol — berikut ikonnya.
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg></div>
+        <h3>Rekening perusahaan</h3>
+        <p>Simpan rekening merchant sekali, pakai berulang. Setor ke bank dimulai dari memilih nomor rekening — nama dan banknya mengikuti sendiri.</p>
+      </div>
+      -->
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8z"/><path d="M13 15h3v1h-3z"/></svg></div>
+        <h3>QRIS milik merchant sendiri</h3>
+        <p>Pelanggan memindai QR statis merchant, lalu mengunggah bukti bayarnya. Kasir yang menyetujui, dan pembukuannya dipisah dari tunai supaya tidak tercampur.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M6 9h7M6 12h4"/></svg></div>
+        <h3>Layar pelanggan yang bicara</h3>
+        <p>Layar kedua yang menghadap pelanggan menampilkan rincian pesanannya — QR untuk dipindai, nomor rekening, atau total yang harus dibayar.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6z"/><path d="M9 12h6M12 9v6"/></svg></div>
+        <h3>Akses menu yang bisa diatur</h3>
+        <p>Atur sendiri menu mana yang muncul dan boleh diubah, per peran dan per merchant. Kasir di satu cabang bisa beda dari kasir di cabang lain.</p>
+      </div>
+
+      <!-- DISEMBUNYIKAN sampai diminta ditampilkan lagi.
+           Dikomentari, bukan dihapus: fiturnya ada dan jalan di dalam
+           aplikasi, yang ditunda cuma memajangnya di sini. Dihapus,
+           yang menghidupkannya kembali harus menulis ulang kartunya
+           dari nol — berikut ikonnya.
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg></div>
+        <h3>Absensi wajah &amp; titik GPS</h3>
+        <p>Karyawan absen lewat kamera depan, dan wajahnya dicocokkan dengan yang didaftarkan di awal. Absen di luar radius merchant ditolak, jadi tidak bisa dititipkan. Pencocokannya di HP karyawan sendiri — fotonya tidak dikirim ke mana pun, dan dia menyetujuinya lebih dulu. Yang berhalangan mengajukan izin atau sakit berikut suratnya. Absensi semua karyawan bisa dipantau Owner, Admin, Finance, dan HR (Human Resource).</p>
+      </div>
+      -->
+
+      <!-- DISEMBUNYIKAN sampai diminta ditampilkan lagi.
+           Dikomentari, bukan dihapus: fiturnya ada dan jalan di dalam
+           aplikasi, yang ditunda cuma memajangnya di sini. Dihapus,
+           yang menghidupkannya kembali harus menulis ulang kartunya
+           dari nol — berikut ikonnya.
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></div>
+        <h3>Payroll yang menghitung sendiri</h3>
+        <p>Isi gaji, tanggal gajian, dan potongan BPJS sekali. Sisanya dihitung sendiri dari absensi, termasuk potongan hari tidak masuk. Rekapnya keluar jadi PDF atau Excel berikut kode bank, siap dipakai transfer — dan karyawan bisa unduh slip gajinya sendiri.</p>
+      </div>
+      -->
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></div>
+        <h3>Laporan penjualan bergrafik</h3>
+        <p>Lihat omzet, jumlah pesanan, dan porsi terjual dalam grafik — harian, mingguan, atau bulanan. Jam ramai dan jam sepi kelihatan, jadi jadwal shift punya dasarnya.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+        <h3>Pemeriksa pembukuan</h3>
+        <p>Sekali klik, aplikasi memeriksa pembukuannya sendiri dan cuma melaporkan yang bermasalah. Tidak perlu paham akuntansi untuk tahu ada yang tidak beres.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <h3>Bantuan langsung dari aplikasi</h3>
+        <p>Ada kendala? Kirim pengaduan berikut foto layarnya lewat tombol KaataGo Support. Statusnya terlihat, balasannya masuk sebagai notifikasi.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/></svg></div>
+        <h3>Impor menu sekaligus, foto ikut</h3>
+        <p>Punya 200 menu? Unduh templat Excel-nya, isi, masukkan fotonya ke satu folder, lalu kirim sebagai ZIP. Semuanya masuk dalam sekali jalan — <b>tidak perlu menambah menu satu per satu</b>.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <h3>Pembulatan yang tidak bikin ribut</h3>
+        <p>Total Rp 68.765 jadi Rp 68.700, dibulatkan ke bawah sesuai kelipatan yang kamu tentukan sendiri. Penyesuaiannya tertulis di layar bayar dan di struk, jadi tidak ada angka yang muncul tanpa penjelasan.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div>
+        <h3>Tiket dapur, bukan struk kedua</h3>
+        <p>Satu tombol khusus untuk dapur: menu, jumlah, level, dan catatannya dicetak besar — <b>tanpa harga</b>. Yang di belakang tidak perlu membaca angka yang bukan urusannya.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8L3.5 9.2l5.9-.9z"/></svg></div>
+        <h3>Bintang dan ulasan dari pelanggan</h3>
+        <p>Pelanggan menilai restonya dan menilai menunya satu per satu, boleh berikut foto. Bintang dan angka terjual tampil di kartu menu, dan yang hanya bisa menilai menu yang benar-benar pernah dia pesan — aturannya di server, bukan cuma di tampilan.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12 22l-9-9V3h10z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>
+        <h3>Diskon yang kasirnya tidak perlu hafal</h3>
+        <p>Potongan persen atau rupiah, untuk menu tertentu atau untuk belanja minimum. Dipakai sendiri oleh sistem saat syaratnya terpenuhi, dan tercatat di struk — jadi tidak ada potongan yang diberikan karena ingat, atau terlewat karena lupa.</p>
+      </div>
+
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="11" rx="2"/><path d="M8 20h8"/><path d="M7 9h7"/></svg></div>
+        <h3>Banner promo di halaman menu</h3>
+        <p>Pasang banner promomu sendiri di halaman yang dibuka customer setelah memindai QR meja. Bannernya milik resto — customer hanya melihat banner resto yang sedang dia buka.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section class="roles" id="peran">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">Satu aplikasi, semua peran</p>
+      <h2>Tiap orang lihat yang dia butuhkan saja</h2>
+      <p>Login dengan akun masing-masing, dan aplikasi langsung terbuka di
+         halaman kerja mereka.</p>
+    </div>
+
+    <div class="role-grid">
+      <div class="role">
+        <span class="tag">Pemilik / Admin</span>
+        <h3>Pegang kendali penuh</h3>
+        <ul>
+          <li>Kelola menu, harga, dan stok</li>
+          <li>Atur karyawan dan hak aksesnya</li>
+          <li>Cetak QR meja</li>
+          <li>Pantau semua transaksi</li>
+        </ul>
+      </div>
+
+      <div class="role">
+        <span class="tag">Kasir</span>
+        <h3>Fokus melayani</h3>
+        <ul>
+          <li>Input pesanan Dine In / Take Away</li>
+          <li>Tunai, QRIS, atau transfer</li>
+          <li>Cetak struk</li>
+          <li>Riwayat transaksi per hari</li>
+        </ul>
+      </div>
+
+      <!-- Perannya bernama Waiters, bukan Chef.
+           Di dalam aplikasi itulah sebutannya di setiap layar; yang
+           masih "Chef" cuma kunci perannya di basis data, dan kunci itu
+           tidak pernah dibaca siapa pun. Halaman ini menyebut nama yang
+           akan dilihat orang saat dia login. -->
+      <div class="role">
+        <span class="tag">Waiters</span>
+        <h3>Antrean yang jelas</h3>
+        <ul>
+          <li>Pesanan masuk real-time</li>
+          <li>Catatan dan level pedas terbaca</li>
+          <li>Tandai pesanan selesai sekali tap</li>
+          <li>Dikelompokkan per meja, jadi tahu mau diantar ke mana</li>
+        </ul>
+      </div>
+
+      <div class="role">
+        <span class="tag">Finance</span>
+        <h3>Pembukuan tanpa rekap</h3>
+        <ul>
+          <li>Saldo perusahaan: tunai &amp; bank</li>
+          <li>Tutup buku &amp; rekonsiliasi mutasi bank</li>
+          <li>Terima cash pickup berikut buktinya</li>
+          <li>Jurnal GL &amp; laporan per periode, siap ekspor PDF</li>
+        </ul>
+      </div>
+
+      <!-- DISEMBUNYIKAN bersama Absensi dan Payroll.
+           Tiga dari empat butirnya adalah dua fitur yang barusan
+           disembunyikan: memantau absensi, memeriksa foto absen, dan
+           tidak memegang gaji. Ditinggalkan tampil, bagian peran ini
+           memajang persis yang tidak mau dipajang di bagian fitur —
+           dan yang tersisa cuma "kelola data karyawan", yang sudah
+           disebut kartu Pemilik / Admin di atas.
+
+           Perannya sendiri ADA dan jalan di aplikasi. Yang ditunda
+           cuma memajangnya di sini; hapus komentar ini untuk
+           menampilkannya kembali.
+      <div class="role">
+        <span class="tag">HR (Human Resource)</span>
+        <h3>Urus orang, bukan uang</h3>
+        <ul>
+          <li>Tambah dan kelola data karyawan</li>
+          <li>Pantau absensi dan jam kerja semua karyawan</li>
+          <li>Periksa foto absen dan reset wajah karyawan</li>
+          <li>Tidak memegang gaji — itu tetap urusan Owner &amp; Finance</li>
+        </ul>
+      </div>
+      -->
+
+      <div class="role">
+        <span class="tag">Customer</span>
+        <h3>Pesan tanpa ribet</h3>
+        <ul>
+          <li>Scan QR, langsung lihat menu</li>
+          <li>Custom level pedas per porsi</li>
+          <li>Bayar QRIS dari HP sendiri</li>
+          <li>Simpan struk ke galeri</li>
+        </ul>
+      </div>
+
+      <div class="role">
+        <span class="tag">Multi Resto</span>
+        <h3>Punya lebih dari satu cabang?</h3>
+        <ul>
+          <li>Data tiap resto terpisah penuh</li>
+          <li>Karyawan terikat ke restonya</li>
+          <li>Pindah resto tanpa logout</li>
+          <li>Laporan per resto</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="cara">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">Cara kerja</p>
+      <h2>Dari scan sampai terjurnal</h2>
+      <p>Empat langkah, tanpa satu pun pekerjaan tambahan di akhir hari.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <h3>Customer scan QR</h3>
+        <p>QR di meja membuka menu resto kamu, lengkap dengan foto dan harga
+           yang sudah termasuk PPN.</p>
+      </div>
+      <div class="step">
+        <h3>Pesan &amp; bayar</h3>
+        <p>Pilih menu, atur level pedas per porsi, bayar QRIS. Bisa juga lewat
+           kasir kalau pelanggan lebih nyaman begitu.</p>
+      </div>
+      <div class="step">
+        <h3>Dapur masak</h3>
+        <p>Pesanan muncul di layar waiters begitu itu juga, dengan nomor meja dan
+           catatan tiap porsi.</p>
+      </div>
+      <div class="step">
+        <h3>Otomatis terjurnal</h3>
+        <p>Begitu lunas, nilai penjualan, PPN, dan biaya service masuk ke akun
+           GL masing-masing. Finance tinggal membaca.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="paket">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">Paket</p>
+      <h2>Aplikasinya <span class="harga-mulai" id="harga-mulai">gratis</span></h2>
+      <p>Tanpa biaya langganan bulanan, tanpa kartu kredit, tanpa biaya
+         pasang. Pilih paketnya dari dalam aplikasi, dan naik atau turun
+         paket kapan saja. <b>Ketentuan berlaku</b> — chat kami lewat
+         WhatsApp untuk detailnya.</p>
+    </div>
+
+    <div class="paket-grid" id="paket-grid">
+      <p class="paket-memuat">Memuat paket…</p>
+    </div>
+
+    <!-- Disebut sekali lagi di bawah kartunya, bukan cuma di pengantar.
+         "Gratis" yang berdiri sendiri di dalam kartu adalah janji, dan
+         janji yang ketentuannya cuma tertulis di paragraf di atasnya
+         sudah dilewati oleh orang yang menggulir langsung ke kartunya. -->
+    <p class="paket-catatan">Gratis untuk pemakaian aplikasinya.
+       <b>Ketentuan berlaku</b> — sebagian layanan dan biaya disepakati
+       per merchant. <a class="js-wa"
+       href="https://wa.me/6287761875706?text=Halo%2C%20saya%20mau%20tanya%20ketentuan%20paket%20KaataGo."
+       target="_blank" rel="noopener">Tanya ketentuannya lewat WhatsApp</a>.</p>
+
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="download">
+      <h2>Coba di resto kamu hari ini</h2>
+      <p>Unduh APK-nya, install di HP Android mana pun, lalu buat resto pertama
+         kamu. Tidak perlu mesin kasir khusus — HP atau tablet yang sudah ada
+         sudah cukup. Coba dulu, baru bicara langganan.</p>
+
+      <div class="cta-row" style="justify-content:center">
+        <a class="btn btn-primary" id="download-apk" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Download APK
+        </a>
+        <a class="btn btn-ghost" href="#faq">Baca dulu FAQ</a>
+      </div>
+
+      <!-- Nomor versi dan ukuran ditulis ulang oleh scripts/release.sh di
+           repo aplikasi setiap kali rilis, jadi jangan diedit tangan —
+           suntingannya akan tertimpa pada rilis berikutnya. -->
+      <!-- Disembunyikan sampai angkanya benar-benar diterima. Penghitung
+           yang menampilkan "0" atau garis strip justru melemahkan pesan
+           yang mau dibawanya. -->
+      <div class="dl-count" id="dl-count" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span><b id="dl-number">0</b> kali diunduh</span>
+      </div>
+
+      <p class="meta">Versi <code id="app-version">3.24.0</code> · Android 6.0 ke atas · <span id="app-size">± 108 MB</span></p>
+
+      <div class="install">
+        <div>
+          <b>1. Unduh file APK</b>
+          <span>Tekan tombol di atas dari HP Android kamu.</span>
+        </div>
+        <div>
+          <b>2. Izinkan pemasangan</b>
+          <span>Android akan minta izin “install dari sumber tidak dikenal”. Aktifkan untuk browser kamu.</span>
+        </div>
+        <div>
+          <b>3. Buka &amp; mulai</b>
+          <span>Login dengan Google, buat resto, dan tambahkan menu pertama.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="padding-top:20px">
+  <div class="wrap" style="max-width:820px">
+    <div class="sec-head">
+      <p class="kicker">FAQ</p>
+      <h2>Pertanyaan yang sering muncul</h2>
+    </div>
+
+    <details open>
+      <summary>Apakah customer perlu install aplikasi juga?</summary>
+      <p>Tidak wajib. Customer bisa langsung memesan ke kasir yang sudah
+         menggunakan KaataGo.</p>
+    </details>
+
+    <details>
+      <summary>Kenapa customer perlu install KaataGo?</summary>
+      <p>Karena bisa dapat info promo menarik dari resto yang sudah bekerja
+         sama dengan KaataGo — langsung masuk ke kotak masuk di HP-nya,
+         lengkap dengan nama restonya — dan bahkan bisa dapat voucher
+         menarik juga dari KaataGo.</p>
+      <p>Riwayat pesanannya juga tersimpan dan ikut terbawa saat ganti HP.</p>
+    </details>
+
+    <details>
+      <summary>Bagaimana kalau internet mati?</summary>
+      <p>Data menu dan transaksi kasir disimpan juga di HP, jadi kasir tetap
+         bisa jalan. Begitu koneksi kembali, datanya menyusul ke server.</p>
+    </details>
+
+    <details>
+      <summary>Apakah pembayaran QRIS diproses oleh KaataGo?</summary>
+      <p>Tidak, dan uangnya tidak pernah lewat KaataGo. QR yang dipindai
+         customer adalah <b>QRIS milik merchant sendiri</b>, jadi dananya
+         masuk langsung ke akun merchant — sama seperti kalau QR itu
+         ditempel di meja kasir.</p>
+      <p>Yang KaataGo lakukan cuma menampilkan QR-nya di HP customer,
+         menerima bukti bayar yang dia unggah, lalu menunggu
+         <b>kasir memastikannya</b>. Kasir yang memutuskan, bukan
+         aplikasi: QR statis tidak membawa nominal, jadi tidak ada kabar
+         dari mana pun yang bisa dipakai menyatakan sebuah pesanan lunas
+         dengan sendirinya. Pesanan yang buktinya belum disetujui duduk
+         di Pending Payment, bukan dihitung sebagai penjualan.</p>
+    </details>
+
+    <details>
+      <summary>Tarif PPN dan biaya service bisa diatur?</summary>
+      <p>Bisa, per resto, dari menu Finance. Harga menu yang dilihat customer
+         otomatis sudah termasuk PPN, sedangkan biaya service hanya ditambahkan
+         untuk pesanan Dine In. Produk tertentu juga bisa dikecualikan.</p>
+    </details>
+
+    <details>
+      <summary>Datanya aman dan terpisah antar resto?</summary>
+      <p>Ya. Setiap data terikat ke resto-nya dan dijaga aturan akses di sisi
+         server, bukan cuma disembunyikan di tampilan. Karyawan satu resto tidak
+         bisa membaca data resto lain.</p>
+    </details>
+
+    <details>
+      <summary>Berapa biaya langganan per bulannya?</summary>
+      <p>Tidak ada. Aplikasinya <b>gratis</b> dipakai — tanpa langganan
+         bulanan dan tanpa biaya di muka. <b>Ketentuan berlaku</b>:
+         sebagian layanan dan biaya disepakati per merchant, jadi hubungi
+         tim kami untuk hitungan yang pas dengan ukuran resto kamu.</p>
+      <p><a class="btn btn-primary" id="contact-cta" href="#" style="margin-top:6px">
+        Tanya harga &amp; promo
+      </a></p>
+    </details>
+
+    <!-- Sebagian orang memang lebih memilih menulis surel: yang mengurus
+         langganan atau menagih bukti pembayaran butuh jejak yang bisa
+         dibuka lagi bulan depan, bukan gulungan obrolan. -->
+    <p style="margin-top:22px;text-align:center;color:var(--muted);font-size:15px">
+      Masih ada yang mau ditanyakan? Chat kami di
+      <a class="js-wa" href="https://wa.me/6287761875706?text=Halo%2C%20saya%20mau%20tanya%20soal%20KaataGo."
+         target="_blank" rel="noopener">WhatsApp</a>
+      atau kirim surel ke
+      <a href="mailto:kaatago.app@gmail.com?subject=Pertanyaan%20soal%20KaataGo">kaatago.app@gmail.com</a>.
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#top">
+          <img src="kaata-icon.png" alt="" style="width:24px;height:24px">
+          KaataGo
+        </a>
+        <p>Kasir &amp; self-order untuk resto Indonesia. Pesanan, pembayaran,
+           shift kasir, sampai jurnalnya — rapi dalam satu aplikasi.</p>
+      </div>
+
+      <div class="foot-col">
+        <h4>Produk</h4>
+        <ul>
+          <li><a href="#fitur">Fitur</a></li>
+          <li><a href="#peran">Untuk Tim</a></li>
+          <li><a href="#cara">Cara Kerja</a></li>
+          <li><a href="#faq">Pertanyaan Umum</a></li>
+          <li><a href="#download">Unduh Aplikasi</a></li>
+        </ul>
+      </div>
+
+      <div class="foot-col">
+        <h4>Hubungi Kami</h4>
+        <div class="foot-social">
+          <a class="js-wa" href="https://wa.me/6287761875706?text=Halo%2C%20saya%20mau%20tanya%20soal%20KaataGo."
+             target="_blank" rel="noopener" aria-label="WhatsApp KaataGo">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15
+            -.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47
+            -.88-.79-1.47-1.76-1.64-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52
+            .15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.6-.92-2.2
+            -.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.01-1.04
+            2.47 0 1.46 1.06 2.87 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49
+            1.69.63.71.22 1.36.19 1.87.12.57-.09 1.75-.72 2-1.41.25-.69.25-1.28
+            .17-1.41-.07-.13-.27-.2-.57-.35zM12.04 2C6.58 2 2.13 6.45 2.13 11.91
+            c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21
+            h.01c5.46 0 9.91-4.45 9.91-9.91C21.96 6.45 17.5 2 12.04 2zm0 18.02h-.01
+            c-1.53 0-3.03-.41-4.34-1.19l-.31-.18-3.22.84.86-3.14-.2-.32
+            c-.86-1.37-1.31-2.95-1.31-4.57 0-4.74 3.86-8.6 8.61-8.6 2.3 0 4.46.9
+            6.08 2.52 1.62 1.62 2.52 3.79 2.52 6.09 0 4.75-3.86 8.61-8.6 8.61z"/>
+        </svg>
+            WhatsApp
+          </a>
+          <a href="https://instagram.com/kaatago" target="_blank" rel="noopener"
+             aria-label="Instagram KaataGo">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22
+            .96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07
+            1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56
+            -.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06
+            -1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41
+            -.56-.22-.96-.48-1.38-.9-.42-.42-.68-.82-.9-1.38-.16-.42-.36-1.06
+            -.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17
+            .25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16
+            1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zm0 1.44c-3.14 0-3.51.01
+            -4.75.07-1.15.05-1.77.24-2.18.4-.55.21-.94.47-1.35.88-.41.41-.67.8
+            -.88 1.35-.16.41-.35 1.03-.4 2.18-.06 1.24-.07 1.61-.07 4.75
+            s.01 3.51.07 4.75c.05 1.15.24 1.77.4 2.18.21.55.47.94.88 1.35.41.41
+            .8.67 1.35.88.41.16 1.03.35 2.18.4 1.24.06 1.61.07 4.75.07s3.51-.01
+            4.75-.07c1.15-.05 1.77-.24 2.18-.4.55-.21.94-.47 1.35-.88.41-.41
+            .67-.8.88-1.35.16-.41.35-1.03.4-2.18.06-1.24.07-1.61.07-4.75
+            s-.01-3.51-.07-4.75c-.05-1.15-.24-1.77-.4-2.18-.21-.55-.47-.94-.88
+            -1.35-.41-.41-.8-.67-1.35-.88-.41-.16-1.03-.35-2.18-.4-1.24-.06
+            -1.61-.07-4.75-.07zm0 3.67a4.73 4.73 0 110 9.46 4.73 4.73 0 010
+            -9.46zm0 7.8a3.07 3.07 0 100-6.14 3.07 3.07 0 000 6.14zm6.02-7.98
+            a1.1 1.1 0 11-2.21 0 1.1 1.1 0 012.21 0z"/>
+        </svg>
+            @kaatago
+          </a>
+          <a href="mailto:kaatago.app@gmail.com?subject=Pertanyaan%20soal%20KaataGo"
+             aria-label="Email KaataGo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+             aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="2"/>
+          <path d="m2 7 10 6 10-6"/>
+        </svg>
+            kaatago.app@gmail.com
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot-bottom">
+      <span>Android 6.0 ke atas · Konsol web untuk Owner, Admin, Finance, dan HR</span>
+      <span class="foot-right">&copy; <span id="year">2026</span> KaataGo</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Alamat unduh yang tidak pernah berubah: GitHub selalu mengarahkannya
+  // ke rilis terbaru, jadi halaman ini tidak perlu disentuh saat versi
+  // baru keluar — cukup nomor versinya, yang ditulis oleh skrip rilis.
+  //
+  // Sebelumnya ini mengarah ke Google Drive, yang untuk file sebesar APK
+  // selalu menyisipkan halaman peringatan "tidak dapat memindai virus"
+  // lebih dulu. GitHub mengirimkan filenya langsung.
+  var APK_URL = "https://github.com/bujejuki-spec/KaataGo-LandingPage/releases/download/v3.24.0/KaataGo-3.24.0.apk";
+
+
+
+  // ── Penghitung unduhan ────────────────────────────────────────────────
+  // Dijumlahkan dari dua sumber: unduhan rilis yang sedang berjalan
+  // (langsung dari API GitHub) ditambah saldo rilis-rilis sebelumnya yang
+  // sudah dipanen ke downloads.json. Angka unduhan menempel pada rilisnya
+  // dan ikut terhapus bersamanya, jadi tanpa saldo itu penghitungnya
+  // kembali nol tiap kali versi baru terbit.
+  (function downloadCount(){
+    var box = document.getElementById("dl-count");
+    var out = document.getElementById("dl-number");
+    if(!box || !out) return;
+
+    function render(total){
+      if(total <= 0) return;            // biarkan tersembunyi
+      box.hidden = false;
+
+      // Dihitung naik dari nol: angka yang bergerak menarik mata ke
+      // sesuatu yang kalau diam saja gampang terlewat.
+      var start = performance.now(), dur = 900;
+      (function step(now){
+        var t = Math.min(1, (now - start) / dur);
+        var eased = 1 - Math.pow(1 - t, 3);
+        out.textContent = Math.round(total * eased).toLocaleString("id-ID");
+        if(t < 1) requestAnimationFrame(step);
+      })(start);
+    }
+
+    var carried = 0, live = 0, pending = 2;
+    function done(){ if(--pending === 0) render(carried + live) }
+
+    fetch("downloads.json", {cache: "no-store"})
+      .then(function(r){ return r.ok ? r.json() : {} })
+      .then(function(d){ carried = Number(d.carried) || 0 })
+      .catch(function(){})
+      .then(done);
+
+    fetch("https://api.github.com/repos/bujejuki-spec/KaataGo-LandingPage/releases/latest")
+      .then(function(r){ return r.ok ? r.json() : {} })
+      .then(function(d){
+        live = (d.assets || []).reduce(function(sum, a){
+          return sum + (a.download_count || 0);
+        }, 0);
+      })
+      // Kuota API GitHub untuk pengunjung anonim terbatas per jam. Kalau
+      // habis, saldo yang tersimpan tetap tampil — lebih baik angka yang
+      // sedikit tertinggal daripada tidak ada angka sama sekali.
+      .catch(function(){})
+      .then(done);
+  })();
+
+  // ── QR palsu ──────────────────────────────────────────────────────────
+  // Digambar, bukan gambar asli: sebuah QR sungguhan yang bisa dipindai
+  // justru berbahaya di halaman promosi — orang bisa saja memindainya dan
+  // mengira itu tautan pembayaran betulan.
+  (function drawQr(){
+    var svgs = [].slice.call(document.querySelectorAll(".qr"));
+    if(!svgs.length) return;
+    var N = 21, seed = 20260811, out = "";
+
+    function rnd(){ seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    function isFinder(x,y){
+      return (x<7&&y<7) || (x>=N-7&&y<7) || (x<7&&y>=N-7);
+    }
+    // Tiga kotak sudut, sama seperti QR asli — itu yang bikin bentuknya
+    // langsung dikenali sebagai kode QR.
+    function finder(ox,oy){
+      var r = "";
+      for(var y=0;y<7;y++) for(var x=0;x<7;x++){
+        var edge = (x===0||x===6||y===0||y===6);
+        var core = (x>=2&&x<=4&&y>=2&&y<=4);
+        if(edge||core) r += '<rect x="'+(ox+x)+'" y="'+(oy+y)+'" width="1" height="1"/>';
+      }
+      return r;
+    }
+    out += finder(0,0) + finder(N-7,0) + finder(0,N-7);
+    for(var y=0;y<N;y++) for(var x=0;x<N;x++){
+      if(isFinder(x,y)) continue;
+      if(rnd() > .52) out += '<rect x="'+x+'" y="'+y+'" width="1" height="1"/>';
+    }
+    // Semua .qr diisi pola yang sama: kartu QR Meja dan layar bayar
+    // memang menampilkan kode yang berbeda di aplikasinya, tapi di sini
+    // keduanya sama-sama hiasan, dan menggambar dua pola berbeda cuma
+    // menambah kode tanpa menambah apa pun yang terlihat.
+    svgs.forEach(function(svg){ svg.innerHTML = out });
+  })();
+
+  // ── Demo HP yang berjalan sendiri ─────────────────────────────────────
+  // Empat adegan bergilir otomatis — pilih menu, keranjang, bayar, lunas —
+  // supaya pengunjung yang cuma diam di hero tetap melihat alur lengkapnya
+  // tanpa harus menggulir. Titik di bawahnya jadi kendali manual.
+  (function phoneDemo(){
+    var phone = document.querySelector(".phone-screen");
+    if(!phone) return;
+
+    var scenes = [].slice.call(document.querySelectorAll(".scene"));
+    var steps  = [].slice.call(document.querySelectorAll(".demo-step"));
+    var dots   = [].slice.call(document.querySelectorAll(".dot-i"));
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var barTitle = document.getElementById("bar-title");
+    var barTag   = document.getElementById("bar-tag");
+
+    var SCENE_MS = 2300;
+    var current = -1;
+    var timer = null;
+
+    function show(i){
+      if(i === current) return;
+      current = i;
+      scenes.forEach(function(el,n){ el.classList.toggle("is-active", n===i) });
+
+      // Bar atas ikut berpindah konteks — tanpa ini adegan Admin dan
+      // Finance masih bertuliskan nomor meja, seolah dilihat customer.
+      var s = scenes[i];
+      if(s && barTitle && s.dataset.bar){ barTitle.textContent = s.dataset.bar }
+      if(s && barTag && s.dataset.tag){ barTag.textContent = s.dataset.tag }
+      steps.forEach(function(el,n){ el.classList.toggle("is-active", n===i) });
+      dots.forEach(function(el,n){
+        el.classList.toggle("is-on", n===i);
+        el.setAttribute("aria-selected", n===i ? "true" : "false");
+      });
+    }
+    show(0);
+
+    // Tanpa gerakan: berhenti di adegan pertama.
+    if(reduced) return;
+
+    function stop(){ if(timer){ clearInterval(timer); timer = null } }
+    function play(){
+      if(timer) return;
+      timer = setInterval(function(){ show((current + 1) % scenes.length) }, SCENE_MS);
+    }
+    // Menunda satu putaran penuh setelah pengunjung menyentuh titik, biar
+    // adegan pilihannya tidak langsung tergeser sedetik kemudian.
+    function restart(){ stop(); play() }
+
+    // Berjalan seketika dan terus-menerus. Sempat dicoba dijeda lewat
+    // IntersectionObserver saat HP keluar layar, tapi callback pertamanya
+    // bisa datang sebelum layout selesai — dilaporkan "belum terlihat",
+    // animasinya dimatikan, dan pada sebagian browser tidak pernah
+    // dilaporkan lagi. Menggilir empat kelas tiap 2,6 detik terlalu murah
+    // untuk dibayar dengan risiko diam total.
+    play();
+
+    // Tab yang disembunyikan tidak menjalankan animasi CSS dengan benar;
+    // menghentikan timer menjaga adegan tetap selaras saat kembali.
+    document.addEventListener("visibilitychange", function(){
+      document.hidden ? stop() : play();
+    });
+
+    // ── Mode perangkat ─────────────────────────────────────────────
+    // Aplikasinya memang berperilaku beda di layar lebar — keranjang
+    // pindah jadi panel samping — dan itu justru salah satu hal yang
+    // ingin ditunjukkan ke pemilik resto yang memakai tablet di kasir.
+    var frame = document.getElementById("device-frame");
+    var btnHp = document.getElementById("mode-hp");
+    var btnTab = document.getElementById("mode-tab");
+
+    function setMode(tablet){
+      frame.classList.toggle("is-tablet", tablet);
+      btnTab.classList.toggle("is-on", tablet);
+      btnHp.classList.toggle("is-on", !tablet);
+      btnTab.setAttribute("aria-pressed", tablet ? "true" : "false");
+      btnHp.setAttribute("aria-pressed", tablet ? "false" : "true");
+      // Lompat ke adegan menu — indeks 2 sejak lokasi dan QR meja ada di
+      // depannya — karena cuma di situ bedanya HP dan tablet kelihatan.
+      if(tablet){ show(2); restart() }
+    }
+    if(frame && btnHp && btnTab){
+      btnHp.addEventListener("click", function(){ setMode(false) });
+      btnTab.addEventListener("click", function(){ setMode(true) });
+      setMode(false);
+    }
+
+    // Titik-titiknya sekalian jadi kendali manual, buat yang ingin
+    // berlama-lama di satu adegan.
+    dots.forEach(function(dot, i){
+      dot.setAttribute("role", "tab");
+      dot.setAttribute("tabindex", "0");
+      dot.setAttribute("aria-label", "Adegan " + (i+1));
+      function pick(){ show(i); restart() }
+      dot.addEventListener("click", pick);
+      dot.addEventListener("keydown", function(e){
+        if(e.key === "Enter" || e.key === " "){ e.preventDefault(); pick() }
+      });
+    });
+  })();
+
+  (function () {
+    var btn = document.getElementById("download-apk");
+    if (APK_URL) {
+      btn.href = APK_URL;
+      btn.setAttribute("download", "");
+    } else {
+      // Tanpa URL, tombolnya tidak boleh diam-diam tidak melakukan apa-apa —
+      // lebih baik jujur bilang belum siap daripada terlihat rusak.
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        alert("Link download belum dipasang.\n\nBuka index.html, isi APK_URL di bagian bawah file dengan alamat APK-nya.");
+      });
+    }
+
+    /* ── Nomor WhatsApp, dibaca dari setelan KaataGo Admin ───────────
+       Diketik mati di sini, nomornya benar sampai hari ia berganti —
+       dan yang menemukannya calon merchant yang mengirim pesan ke
+       nomor yang sudah tidak dipegang siapa pun. Tidak ada galat, tidak
+       ada balasan; dari sisinya, KaataGo sekadar tidak menjawab.
+
+       Nomor di bawah tetap ada sebagai cadangan, dan tautannya sudah
+       benar sejak HTML-nya terkirim: yang gagal memuat setelannya
+       membuka nomor cadangan, bukan tautan mati.
+
+       Cadangannya disalin dari setelan yang sama saat berkas ini
+       terakhir disunting — bukan nomor pertama yang pernah dipakai
+       halaman ini. Cadangan yang tidak ikut diperbarui adalah nomor
+       yang tidak dipegang siapa pun, dan yang menemukannya calon
+       merchant yang pesannya tidak pernah dibalas. */
+    var WA_NUMBER = "6287761875706";
+
+    function pasangNomorWa(nomor){
+      if(!nomor) return;
+      var tautan = document.querySelectorAll("a.js-wa");
+      for(var i = 0; i < tautan.length; i++){
+        // Pesan pembukanya milik masing-masing tautan — yang di FAQ
+        // menanyakan harga, yang di footer menyapa biasa. Yang diganti
+        // cuma nomornya.
+        tautan[i].href = tautan[i].href.replace(
+          /wa\.me\/[0-9]+/, "wa.me/" + nomor);
+      }
+    }
+
+    var contact = document.getElementById("contact-cta");
+    if(contact){
+      contact.classList.add("js-wa");
+      contact.href = "https://wa.me/" + WA_NUMBER +
+        "?text=" + encodeURIComponent("Halo, saya mau tanya harga langganan KaataGo untuk resto saya.");
+      contact.target = "_blank";
+      contact.rel = "noopener";
+    }
+
+    fetch("https://rqxuwcylaackdoojjycv.supabase.co/rest/v1/setelan_platform"
+          + "?kunci=eq.whatsapp_admin&select=nilai", {
+      headers: { "apikey": "sb_publishable_bXrCthpp93tyt8C0rGOFKA_5oKENCvQ" }
+    })
+      .then(function(r){ return r.ok ? r.json() : null })
+      .then(function(d){
+        var n = (d && d[0] && d[0].nilai || "").replace(/[^0-9]/g, "");
+        // Dipakai hanya kalau bentuknya memang nomor Indonesia, sama
+        // dengan pemeriksaan di aplikasi. Nilai yang separuh terisi
+        // membuat tautannya mati — lebih buruk daripada nomor lama.
+        if(/^62[0-9]{8,14}$/.test(n)) pasangNomorWa(n);
+      })
+      .catch(function(){ /* nomor cadangan sudah terpasang */ });
+
+    /* ── Paket, dibaca dari basis data ───────────────────────────────
+       Nama dan isi tiap paket diketik ulang di HTML akan benar hari ini
+       dan diam-diam keliru pada hari KaataGo Admin menyesuaikannya —
+       dan yang menemukannya calon merchant yang membaca satu hal di
+       sini lalu melihat hal lain di aplikasi.
+
+       Kuncinya kunci publik yang memang sudah ikut di dalam APK, dan
+       yang dibuka fungsi paket_publik() cuma lima kolom untuk dipajang.
+       Tidak ada tombol berlangganan di sini: berlangganan dilakukan
+       dari aplikasi, supaya paketnya menempel ke merchant yang benar. */
+    (function(){
+      var kotak = document.getElementById("paket-grid");
+      if(!kotak) return;
+
+      var API = "https://rqxuwcylaackdoojjycv.supabase.co/rest/v1/rpc/paket_publik";
+      var KUNCI = "sb_publishable_bXrCthpp93tyt8C0rGOFKA_5oKENCvQ";
+
+      function aman(t){
+        var d = document.createElement("div");
+        d.textContent = t == null ? "" : String(t);
+        return d.innerHTML;
+      }
+
+      function gambar(daftar){
+        if(!daftar || !daftar.length) return gagal();
+
+        /* Harganya TIDAK lagi dipajang di sini.
+           `harga_bulanan` masih terisi di basis data, tapi billing
+           KaataGo sudah berjalan per transaksi — angka bulanan itu
+           tidak lagi menjadi yang ditagihkan ke merchant, dan
+           memajangnya berarti menjanjikan harga yang bukan harganya.
+           Yang dipajang "Gratis", berikut ketentuan berlakunya, karena
+           biaya yang sebenarnya disepakati per merchant dan bukan satu
+           angka yang sama untuk semua. */
+
+        kotak.innerHTML = daftar.map(function(p){
+          var premium = (p.kode || "").toLowerCase() === "premium";
+          return '<div class="paket' + (premium ? " is-utama" : "") + '">' +
+                   (premium ? '<span class="tanda">Paling lengkap</span>' : '') +
+                   '<span class="lencana ' + (premium ? "premium" : "basic") + '">' +
+                     aman(p.nama) +
+                   '</span>' +
+                   '<div class="baris-harga">' +
+                     '<span class="angka">Gratis</span>' +
+                   '</div>' +
+                   '<p class="satuan">per merchant, tanpa biaya pasang ' +
+                     '· ketentuan berlaku</p>' +
+                   '<div class="pisah"></div>' +
+                   '<p class="ket">' + aman(p.keterangan) + '</p>' +
+                   '<div class="jalan">' +
+                     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>' +
+                     'Dipilih dari dalam aplikasi' +
+                   '</div>' +
+                 '</div>';
+        }).join("");
+      }
+
+      /* Yang gagal dimuat tidak menampilkan harga karangan.
+         Angka yang ditebak halaman ini lebih buruk daripada tidak ada
+         angka sama sekali: yang membacanya tidak punya cara tahu ia
+         sedang membaca tebakan. */
+      function gagal(){
+        kotak.innerHTML =
+          '<p class="paket-memuat">Daftar paket sedang tidak bisa dimuat. ' +
+          'Buka aplikasi KaataGo atau hubungi kami lewat WhatsApp untuk ' +
+          'isi tiap paketnya.</p>';
+      }
+
+      fetch(API, {
+        method: "POST",
+        headers: { "apikey": KUNCI, "Content-Type": "application/json" },
+        body: "{}"
+      })
+        .then(function(r){ return r.ok ? r.json() : null })
+        .then(function(d){ Array.isArray(d) ? gambar(d) : gagal() })
+        .catch(gagal);
+    })();
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+  })();
+</script>
+
+</body>
+</html>

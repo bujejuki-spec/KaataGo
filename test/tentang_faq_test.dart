@@ -6,7 +6,7 @@ import 'package:pos_app/screens/faq_screen.dart';
 void main() {
   final faq = File('lib/screens/faq_screen.dart').readAsStringSync();
   final tentang = File('lib/screens/about_screen.dart').readAsStringSync();
-  final web = File('../KaataGo Web/index.html').readAsStringSync();
+  final web = File('web/landing-page/index.html').readAsStringSync();
 
   group('alamat surel', () {
     // Alasannya sama dengan nomor WhatsApp: dua alamat terpisah akan

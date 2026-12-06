@@ -21,7 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// lain, dihapus) sama-sama lulus, dan menampilkannya kembali sama-sama
 /// gagal.
 void main() {
-  final web = File('../KaataGo Web/index.html').readAsStringSync();
+  final web = File('web/landing-page/index.html').readAsStringSync();
 
   /// Halaman tanpa komentar HTML — yang benar-benar dirender.
   final dirender = web.replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
