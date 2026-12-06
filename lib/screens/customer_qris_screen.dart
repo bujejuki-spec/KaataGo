@@ -59,6 +59,18 @@ class _CustomerQrisScreenState extends State<CustomerQrisScreen> {
   final _orderRepo = OrderRepository();
   final _gateway = PaymentGatewayService();
 
+  /// Nama merchant dan ID QRIS, dibaca sekali.
+  ///
+  /// Dulu ini aliran realtime ke baris `settings`. Yang dipakai cuma
+  /// dua teks pendek, tapi `.stream()` tidak bisa memilih kolom: ia
+  /// mengirim baris utuh, termasuk gambar QRIS statis yang rata-rata
+  /// 82 kB — ke tiap pelanggan, selama layar pembayaran terbuka, dan
+  /// lagi tiap koneksinya tersambung ulang.
+  ///
+  /// Keduanya tidak berubah di tengah pembayaran seseorang, jadi tidak
+  /// ada yang hilang dengan membacanya sekali.
+  late final Future<Map<String, dynamic>?> _setelan;
+
   QrisCharge? _charge;
   bool _loadingCharge = true;
   bool _confirming = false;
@@ -98,6 +110,11 @@ class _CustomerQrisScreenState extends State<CustomerQrisScreen> {
     if (widget.createdAt != null) {
       _tenggangBayar = widget.createdAt!.add(CustomerOrder.paymentWindow);
     }
+    _setelan = Supabase.instance.client
+        .from('settings')
+        .select('merchant_name, qris_id')
+        .eq('resto_id', widget.restoId)
+        .maybeSingle();
     _createCharge();
     _watchOrder();
   }
@@ -238,13 +255,10 @@ class _CustomerQrisScreenState extends State<CustomerQrisScreen> {
         title: const Text('Bayar dengan QRIS'),
         automaticallyImplyLeading: false,
       ),
-      body: StreamBuilder<List<Map<String, dynamic>>>(
-        stream: Supabase.instance.client
-            .from('settings')
-            .stream(primaryKey: ['resto_id']).eq('resto_id', widget.restoId),
+      body: FutureBuilder<Map<String, dynamic>?>(
+        future: _setelan,
         builder: (context, snapshot) {
-          final data =
-              snapshot.data?.isNotEmpty == true ? snapshot.data!.first : null;
+          final data = snapshot.data;
           final merchantName = data?['merchant_name'] as String? ?? 'Toko';
           final qrisId = data?['qris_id'] as String? ?? '-';
 
