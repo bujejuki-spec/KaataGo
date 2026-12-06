@@ -42,6 +42,7 @@ void main() {
       // memberi tahu bahwa ada dua sumber untuk satu hal.
       final repo = File('lib/db/restaurant_repository.dart').readAsStringSync();
       expect(repo, isNot(contains('resto_id_lama')));
+      expect(repo, isNot(contains('resto_slug')));
     });
   });
 
@@ -86,3 +87,4 @@ void main() {
     expect(dart, contains("order('untuk_qr', ascending: false)"));
   });
 }
+

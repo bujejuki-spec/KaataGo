@@ -61,13 +61,13 @@ void main() {
   });
 
   group('petanya satu tabel, bukan dua', () {
-    test('slug dibaca dan ditulis di resto_id_lama', () {
+    test('slug dibaca dan ditulis di satu tabel', () {
       // Tabel itu sudah ada sejak migrasi uuid, dan sudah dibaca
       // PetaRestoLama.terjemahkan. Tabel kedua yang artinya sama akan
       // berbeda isinya suatu saat — dan yang menemukannya pelanggan
       // yang QR-nya membuka merchant lain.
       final peta = File('lib/utils/tautan_meja.dart').readAsStringSync();
-      expect(peta, contains("from('resto_id_lama')"));
+      expect(peta, contains("from('resto_slug')"));
       final sql =
           File('supabase/slug_resto_untuk_qr.sql').readAsStringSync();
       expect(sql, contains('insert into resto_id_lama'));

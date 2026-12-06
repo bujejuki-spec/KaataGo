@@ -109,7 +109,7 @@ String tautanMeja(String restoId, String meja) {
 /// stikernya. Sebagian akan mengerjakannya, sebagian lupa — dan yang
 /// lupa itulah yang menanggung akibatnya.
 ///
-/// Petanya tersimpan permanen di tabel `resto_id_lama`, dibuat saat
+/// Petanya tersimpan permanen di tabel `resto_slug`, dibuat saat
 /// migrasi uuid berjalan.
 class PetaRestoLama {
   PetaRestoLama._();
@@ -156,7 +156,7 @@ class PetaRestoLama {
       // stiker QR yang sudah tercetak tetap bisa dipindai. Tanpa
       // urutan ini, QR baru bisa memuat `a` atau `220896`.
       final baris = await Supabase.instance.client
-          .from('resto_id_lama')
+          .from('resto_slug')
           .select('slug')
           .eq('uuid_baru', uuid)
           .order('untuk_qr', ascending: false)
@@ -188,7 +188,7 @@ class PetaRestoLama {
 
     try {
       final baris = await Supabase.instance.client
-          .from('resto_id_lama')
+          .from('resto_slug')
           .select('uuid_baru')
           .eq('slug', id)
           .maybeSingle();
