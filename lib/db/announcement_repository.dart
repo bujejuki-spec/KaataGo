@@ -94,6 +94,28 @@ class AnnouncementRepository {
   /// milik resto saya" — dan baris untuk semua resto adalah yang
   /// resto_id-nya kosong, yang paling mudah terlewat kalau ditulis
   /// sebagai kondisi SQL.
+  /// Berapa pengumuman yang belum dibaca — dihitung di server.
+  ///
+  /// Dipakai penanda angka di sidebar, yang bertanya berkala. Memanggil
+  /// [inboxFor] untuk itu berarti mengunduh SELURUH kotak masuk dengan
+  /// semua kolom, menyaringnya di sini, menghitungnya jadi satu angka,
+  /// lalu membuang sisanya — ~139 kB tiap 40 detik, ~300 MB sehari,
+  /// untuk satu bilangan di sebelah kata "Kotak Masuk".
+  ///
+  /// `sejak` tetap dihitung di sini lalu dioper: aturannya menggabung
+  /// beberapa jejak, dan dua tempat yang harus setuju selamanya akan
+  /// berselisih suatu saat — lalu penandanya menyebut angka yang
+  /// berbeda dari isi layarnya sendiri.
+  Future<int> hitungBelumDibaca(String email, {String? restoId}) async {
+    final sejak = await _sejakDikenal();
+    final hasil = await _client.rpc('hitung_inbox_belum_dibaca', params: {
+      'p_email': email,
+      'p_resto_id': restoId,
+      'p_sejak': sejak?.toIso8601String(),
+    });
+    return (hasil as num?)?.toInt() ?? 0;
+  }
+
   Future<List<Announcement>> inboxFor(String email, {String? restoId}) async {
     final rows = await _sejakDaftar(await _client
         .from('app_announcements')

@@ -388,7 +388,11 @@ void main() {
     // membukanya.
     test('Customer Service membawa angka belum dibaca ke sidebar', () {
       expect(menu, contains('belumDibaca: _supportBelumDibaca'));
-      expect(menu, contains('SupportRepository().semua()'));
+      // Dulu `SupportRepository().semua()` — langganan realtime ke
+      // SELURUH tabel tiket, tanpa saringan dan tanpa batas, hidup
+      // selama tab terbuka, demi satu bilangan. Sekarang dihitung di
+      // server.
+      expect(menu, contains('hitungBelumDibaca'));
       expect(shell, contains('if (m.belumDibaca != null)'));
     });
 
@@ -407,13 +411,20 @@ void main() {
     test('kotak masuk dihitung per orang, bukan seluruh pengumuman', () {
       expect(menu, contains('auth.user?.email'));
       expect(menu, contains('restoId: auth.restoId'));
-      expect(menu, contains('.where((a) => !a.read)'));
+      // Penyaringan "belum dibaca" pindah ke server — dulu seluruh
+      // kotak masuk diunduh lalu disaring di browser. Yang dijaga di
+      // sini tetap sama: dua hal itu ikut dioper, jadi angkanya milik
+      // orang ini di resto ini, bukan hitungan seluruh pengumuman.
+      expect(menu, contains('hitungBelumDibaca(email'));
     });
 
     // Kotak masuk tidak punya langganan realtime: bacaannya digabung
     // dari dua tabel, dan itu tidak bisa dijadikan satu stream Postgres.
     test('kotak masuk ditanyakan berkala, gagalnya tidak menghentikan', () {
-      expect(menu, contains('Duration(seconds: 40)'));
+      // Dulu 40 detik, dipilih saat satu kali tanya berarti mengunduh
+      // seluruh kotak masuk. Sekarang jawabannya satu bilangan, dan
+      // jedanya berhenti menghitung selama tabnya tersembunyi.
+      expect(menu, contains('TabTerlihat.instance.jedaLalu'));
       expect(menu, contains('} catch (_) {'));
     });
 
@@ -429,9 +440,16 @@ void main() {
     test('angkanya mengalir, bukan dihitung berkala', () {
       expect(shell, contains('StreamBuilder<int>('));
       expect(shell, isNot(contains('Timer.periodic(')));
-      // Dari aliran tiket yang sama dengan layar Customer Service: dua
-      // sumber untuk satu angka akan berbeda cepat atau lambat.
-      expect(menu, contains('SupportRepository().semua().map('));
+      // Dulu penandanya dihitung dari aliran tiket yang sama dengan
+      // layar Customer Service, supaya tidak ada dua sumber untuk satu
+      // angka. Keberatan itu masih berlaku — tapi aliran seluruh tabel
+      // tiket yang hidup sepanjang tab terbuka terlalu mahal untuk
+      // sebuah angka, jadi sekarang dihitung di server.
+      //
+      // Gantinya, aturan keduanya dijaga tetap sama di
+      // penanda_hemat_test.dart: yang dibandingkan kapan LAWAN BICARA
+      // terakhir bicara, bukan siapa yang paling terakhir.
+      expect(menu, contains('hitungBelumDibaca'));
     });
 
     // Sidebar sudah memuat semuanya, jadi ini bukan satu-satunya jalan

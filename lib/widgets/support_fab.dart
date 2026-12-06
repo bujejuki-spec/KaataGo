@@ -12,6 +12,7 @@ import '../screens/support_chat_screen.dart';
 import '../screens/support_new_ticket_screen.dart';
 import '../theme.dart';
 import '../utils/id_time.dart';
+import '../utils/tab_terlihat.dart';
 
 /// Tombol mengambang KaataGo Support.
 ///
@@ -54,9 +55,18 @@ class _SupportFabState extends State<SupportFab> {
     //
     // Aliran realtime untuk penanda di sebuah tombol berarti langganan
     // yang hidup sepanjang aplikasi terbuka, di layar mana pun. Yang
-    // dijanjikan penanda ini cuma "ada balasan" — dan satu menit
-    // terlambat mengetahuinya tidak merugikan siapa pun.
-    _pewaktu = Timer.periodic(const Duration(minutes: 1), (_) => _muat());
+    // dijanjikan penanda ini cuma "ada balasan" — dan beberapa menit
+    // terlambat mengetahuinya tidak merugikan siapa pun. Dulu satu
+    // menit: 480 permintaan per orang per hari kerja, di lima layar,
+    // demi satu titik merah.
+    _pewaktu = Timer.periodic(const Duration(minutes: 5), (_) {
+      // Tab yang tersembunyi tidak punya siapa pun yang melihat
+      // penandanya. Di ponsel pewaktu berhenti sendiri saat aplikasinya
+      // ditutup; di konsol web satu tab yang dibiarkan terbuka
+      // semalaman akan bertanya sampai pagi.
+      if (!TabTerlihat.instance.terlihat) return;
+      _muat();
+    });
   }
 
   @override

@@ -56,6 +56,7 @@ import 'support_admin_screen.dart';
 import 'table_qr_generator_screen.dart';
 import 'voucher_screen.dart';
 import '../db/resto_platform.dart';
+import '../utils/tab_terlihat.dart';
 
 /// Satu tujuan di sidebar web.
 class MenuWeb {
@@ -94,9 +95,7 @@ class MenuWeb {
 /// angka akan berbeda cepat atau lambat, dan yang berbeda dengan isi
 /// layarnya sendiri adalah yang lebih membingungkan.
 Stream<int> _supportBelumDibaca(AuthProvider auth) =>
-    SupportRepository().semua().map(
-          (tiket) => SupportRepository.belumDibaca(tiket, sebagaiAdmin: true),
-        );
+    _penandaBerkala(() => SupportRepository().hitungBelumDibaca());
 
 /// Pengumuman yang belum dibaca di Kotak Masuk.
 ///
@@ -109,20 +108,46 @@ Stream<int> _supportBelumDibaca(AuthProvider auth) =>
 /// Sesuatu yang terbit sekali sehari tidak butuh angka yang bergerak
 /// dalam hitungan detik, dan menanyakannya lebih sering hanya menambah
 /// permintaan yang jawabannya hampir selalu sama.
-Stream<int> _inboxBelumDibaca(AuthProvider auth) async* {
+Stream<int> _inboxBelumDibaca(AuthProvider auth) {
   final email = auth.user?.email;
-  if (email == null) return;
+  if (email == null) return const Stream.empty();
   final repo = AnnouncementRepository();
+  return _penandaBerkala(
+      () => repo.hitungBelumDibaca(email, restoId: auth.restoId));
+}
 
+/// Bertanya berkala, dan berhenti saat tabnya tidak terlihat.
+///
+/// ── Kenapa berkala, bukan dialirkan ─────────────────────────────────
+///
+/// Yang dijanjikan penanda ini cuma "ada yang baru". Langganan realtime
+/// demi itu berarti koneksi hidup sepanjang aplikasi terbuka, di layar
+/// mana pun, dan untuk kotak masuk bahkan tidak mungkin: bacaannya
+/// menggabung dua tabel.
+///
+/// ── Kenapa berhenti saat tersembunyi ────────────────────────────────
+///
+/// Di ponsel, bertanya berkala berhenti sendiri saat aplikasinya
+/// ditutup. Di konsol web tidak: satu tab yang dibiarkan terbuka
+/// semalaman bertanya sampai pagi kepada layar yang tidak ditatap
+/// siapa pun. Dengan penghitungnya di server jawabannya memang sudah
+/// belasan byte, tapi permintaan yang tidak perlu tetap tidak perlu.
+///
+/// ── Kenapa satu menit ───────────────────────────────────────────────
+///
+/// Dulu empat puluh detik, dipilih saat satu kali tanya berarti
+/// mengunduh seluruh kotak masuk. Sekarang biayanya hampir nol, tapi
+/// pengumuman dan pengaduan bukan percakapan — satu menit terlambat
+/// mengetahuinya tidak merugikan siapa pun.
+Stream<int> _penandaBerkala(Future<int> Function() hitung) async* {
   while (true) {
     try {
-      final isi = await repo.inboxFor(email, restoId: auth.restoId);
-      yield isi.where((a) => !a.read).length;
+      yield await hitung();
     } catch (_) {
       // Jaringan sedang tidak bisa dihubungi. Angka yang terakhir
       // diketahui lebih berguna daripada penanda yang hilang.
     }
-    await Future<void>.delayed(const Duration(seconds: 40));
+    await TabTerlihat.instance.jedaLalu(const Duration(minutes: 1));
   }
 }
 

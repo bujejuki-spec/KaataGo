@@ -47,6 +47,25 @@ class SupportRepository {
   /// Yang terbuka lebih dulu, lalu yang pesannya paling baru. Daftar yang
   /// diurutkan waktu saja akan menenggelamkan tiket yang belum dijawab di
   /// bawah tiket yang sudah selesai tapi ramai.
+  /// Berapa tiket yang menunggu dijawab — dihitung di server.
+  ///
+  /// Penanda angka di sidebar dulu memegang [semua], yaitu langganan
+  /// realtime ke SELURUH tabel tiket tanpa saringan dan tanpa batas,
+  /// hidup selama tab terbuka — demi satu bilangan.
+  ///
+  /// Layar Customer Service tetap memakai [semua]: di sana isinya
+  /// memang ditampilkan, dan realtime memang yang diinginkan.
+  Future<int> hitungBelumDibaca({
+    bool sebagaiAdmin = true,
+    String? email,
+  }) async {
+    final hasil = await _client.rpc('hitung_tiket_belum_dibaca', params: {
+      'p_sebagai_admin': sebagaiAdmin,
+      'p_email': email,
+    });
+    return (hasil as num?)?.toInt() ?? 0;
+  }
+
   Stream<List<SupportTicket>> semua() {
     return _client
         .from('support_tickets')
