@@ -57,17 +57,22 @@ $$;
 -- bukan hal aneh, dan slug yang bentrok berarti QR satu cabang membuka
 -- menu cabang lain — kesalahan yang paling sulit dipercaya saat
 -- dilaporkan.
+--
+-- Diurutkan berdasarkan id saja: restaurants tidak punya created_at,
+-- jadi "yang terdaftar lebih dulu dapat slug tanpa angka" tidak bisa
+-- diketahui dari tabel ini. Yang penting urutannya tetap sama kalau
+-- berkas ini dijalankan dua kali, dan id memenuhi itu.
 insert into resto_id_lama (slug, uuid_baru)
 select s.slug, s.id
   from (
     select r.id,
            case
              when row_number() over (partition by dasar.slug
-                                     order by r.created_at, r.id) = 1
+                                     order by r.id) = 1
                then dasar.slug
              else dasar.slug || '-' ||
                   row_number() over (partition by dasar.slug
-                                     order by r.created_at, r.id)::text
+                                     order by r.id)::text
            end as slug
       from restaurants r
       cross join lateral (
