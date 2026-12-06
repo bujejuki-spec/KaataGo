@@ -9,6 +9,14 @@
   ],
   "rewrites": [
     {
+      "source": "/bo-merchant",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/bo-merchant/(.*)",
+      "destination": "/index.html"
+    },
+    {
       "source": "/((?!landing-page)(?!.*\\.).*)",
       "destination": "/index.html"
     }

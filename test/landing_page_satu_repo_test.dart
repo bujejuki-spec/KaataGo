@@ -137,9 +137,50 @@ void main() {
       // aplikasi Flutter-nya.
       final c = jsonDecode(vercel) as Map<String, dynamic>;
       final semua = (c['rewrites'] as List).cast<Map<String, dynamic>>();
-      expect(semua, hasLength(1));
-      expect(semua.single['source'], contains('(?!landing-page)'));
-      expect(semua.single['destination'], '/index.html');
+      // Yang terakhir aturan tangkap-semua; di depannya alias
+      // /bo-merchant, yang memang harus didahulukan karena Vercel
+      // memakai aturan pertama yang cocok.
+      expect(semua.last['source'], contains('(?!landing-page)'));
+      expect(semua.last['destination'], '/index.html');
+      expect(semua.where((r) => r['source'].toString().contains('landing-page')),
+          hasLength(1),
+          reason: 'lebih dari satu aturan menyebut landing-page: yang '
+              'kedua tidak akan pernah terbaca');
+    });
+  });
+
+  /// `/bo-merchant` bukan pengaman. Bundelnya publik dan `/` membuka
+  /// layar masuk yang sama; yang menjaga tetap RLS dan pemeriksaan
+  /// peran. Ia hanya alamat yang dibagikan ke merchant — berguna untuk
+  /// "jangan dipajang", bukan untuk "tidak bisa dimasuki".
+  group('/bo-merchant: alias konsol, bukan pemindahan', () {
+    final c =
+        jsonDecode(File('vercel.json').readAsStringSync()) as Map<String, dynamic>;
+    final tulis = (c['rewrites'] as List).cast<Map<String, dynamic>>();
+
+    test('ada aturannya sendiri, bukan kebetulan', () {
+      // Tanpa aturan ini /bo-merchant tetap jalan — tertangkap aturan
+      // SPA yang mengirim tiap jalur tanpa titik ke index.html. Tapi
+      // itu kebetulan: siapa pun yang memperketat aturan itu nanti
+      // mematikan alamat yang sudah dibagikan ke merchant, dan tidak
+      // ada satu pun tes yang gagal.
+      expect(tulis.any((r) => r['source'] == '/bo-merchant'), isTrue);
+      expect(tulis.any((r) => r['source'] == '/bo-merchant/(.*)'), isTrue);
+    });
+
+    test('alias, jadi akar HARUS tetap membuka aplikasinya', () {
+      // Akar adalah pintu masuk pelanggan: QR meja berisi
+      // ...?resto=<id>&meja=<n> tanpa jalur. Dan firebase-messaging-sw.js
+      // didaftarkan dengan jalur mutlak dari akar.
+      //
+      // Jadi /bo-merchant menambah alamat, tidak memindahkan apa pun.
+      // Aturan yang mengalihkan akar ke mana pun mematikan stiker yang
+      // sudah tertempel dan notifikasi dorong sekaligus.
+      final alih = (c['redirects'] as List).cast<Map<String, dynamic>>();
+      expect(alih.any((r) => r['source'] == '/'), isFalse,
+          reason: 'akar tidak boleh dialihkan: di situ QR meja mendarat');
+      final sapu = tulis.last;
+      expect(sapu['destination'], '/index.html');
     });
   });
 
