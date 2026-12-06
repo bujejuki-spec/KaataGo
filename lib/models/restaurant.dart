@@ -131,6 +131,36 @@ class Restaurant {
     this.takeAwayEnabled = true,
   });
 
+  /// Salinan dengan logo yang disisipkan dari tabelnya sendiri.
+  ///
+  /// Bukan copyWith umum, dan itu disengaja: satu-satunya kolom yang
+  /// pernah datang dari tempat lain adalah logonya — lihat
+  /// [LogoRestoRepository]. copyWith yang menerima dua puluh parameter
+  /// mengundang penyalinan sebagian di tempat yang tidak
+  /// membutuhkannya, dan baris resto yang disalin setengah adalah
+  /// baris yang menimpa data sungguhan saat disimpan.
+  Restaurant denganLogo(String? logo) => Restaurant(
+        id: id,
+        facilities: facilities,
+        openingHours: openingHours,
+        name: name,
+        address: address,
+        category: category,
+        active: active,
+        isDeleted: isDeleted,
+        deletedAt: deletedAt,
+        logoBase64: logo,
+        phone: phone,
+        email: email,
+        latitude: latitude,
+        longitude: longitude,
+        ppnPercent: ppnPercent,
+        servicePercent: servicePercent,
+        roundingStep: roundingStep,
+        dineInEnabled: dineInEnabled,
+        takeAwayEnabled: takeAwayEnabled,
+      );
+
   Map<String, dynamic> toMap() => {
         'name': name,
         'address': address,

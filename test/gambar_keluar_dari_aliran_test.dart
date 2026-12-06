@@ -75,13 +75,65 @@ void main() {
     });
   });
 
+  group('logo merchant sudah keluar dari restaurants', () {
+    test('ada tabelnya sendiri, dengan RLS yang sama ketatnya', () {
+      final sql = File('supabase/logo_resto_keluar_dari_restaurants.sql')
+          .readAsStringSync();
+      expect(sql, contains('create table if not exists resto_logo'));
+      expect(sql, contains('enable row level security'));
+      expect(sql,
+          contains("is_resto_employee(resto_id, array['owner', 'admin'])"));
+      // Daftar resto adalah hal pertama yang dilihat pelanggan baru,
+      // sebelum ia login.
+      expect(sql, contains('for select using (true)'));
+    });
+
+    test('diambil borongan untuk daftar, bukan satu per satu', () {
+      // Daftar resto butuh belasan logo sekaligus. Satu per satu
+      // berarti belasan permintaan berurutan tiap kali layarnya
+      // dibuka — memindahkan masalahnya dari besar jadi banyak, dan
+      // hasilnya lebih lambat daripada sebelum dipindah.
+      final repo = File('lib/db/logo_resto_repository.dart')
+          .readAsStringSync()
+          .replaceAll(RegExp(r'^\s*//.*$', multiLine: true), '');
+      expect(repo, contains("inFilter('resto_id'"));
+      final resto = File('lib/db/restaurant_repository.dart')
+          .readAsStringSync()
+          .replaceAll(RegExp(r'^\s*//.*$', multiLine: true), '');
+      expect(resto, contains('_lengkapiLogoBanyak'));
+      // Dua jalan masuk daftar resto, keduanya harus lewat yang
+      // borongan: getAll untuk super admin, getAllActive untuk
+      // pelanggan.
+      expect('_lengkapiLogoBanyak('.allMatches(resto).length,
+          greaterThanOrEqualTo(3));
+    });
+
+    test('pengosongan kolom lama terpisah, dan berpengaman', () {
+      final sql = File('supabase/logo_resto_kosongkan_kolom_lama.sql')
+          .readAsStringSync();
+      expect(sql, contains('JANGAN dijalankan sebelum'));
+      expect(sql, contains('raise exception'));
+    });
+
+    test('salinan sebagiannya tidak mungkin', () {
+      // denganLogo, bukan copyWith umum: satu-satunya kolom yang
+      // pernah datang dari tempat lain adalah logonya. copyWith
+      // dua puluh parameter mengundang penyalinan setengah, dan baris
+      // resto yang disalin setengah menimpa data sungguhan saat
+      // disimpan.
+      final model = File('lib/models/restaurant.dart').readAsStringSync();
+      expect(model, contains('Restaurant denganLogo('));
+      expect(model, isNot(contains('Restaurant copyWith(')));
+    });
+  });
+
   group('yang belum dipindah — daftar yang harus mengecil', () {
     // Sengaja dicatat sebagai daftar, bukan dibiarkan jadi ingatan
     // seseorang. Tiap baris yang hilang dari sini adalah satu kolom
     // gambar yang sudah keluar dari tabel yang dialirkan.
     const belum = {
-      'restaurants': 'logo_base64',
       'cash_deposits': 'proof_base64',
+      'cash_deposits ': 'receipt_proof',
       'orders': 'bukti_bayar_base64',
     };
 
@@ -110,8 +162,9 @@ void main() {
       }
     });
 
-    test('QRIS statis sudah TIDAK ada di daftar', () {
+    test('yang sudah dipindah TIDAK ada di daftar', () {
       expect(belum.values, isNot(contains('qris_static_base64')));
+      expect(belum.values, isNot(contains('logo_base64')));
     });
   });
 }

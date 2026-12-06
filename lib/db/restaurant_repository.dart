@@ -1,15 +1,56 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/restaurant.dart';
+import 'logo_resto_repository.dart';
 
 class RestaurantRepository {
   final _client = Supabase.instance.client;
+  final _logo = LogoRestoRepository();
 
   Future<Restaurant?> getOnce(String id) async {
     final rows =
         await _client.from('restaurants').select().eq('id', id).limit(1);
     if (rows.isEmpty) return null;
-    return Restaurant.fromMap(id, rows.first);
+    return _lengkapiLogo(Restaurant.fromMap(id, rows.first));
+  }
+
+  /// Menyisipkan logo dari tabelnya sendiri.
+  ///
+  /// Logonya tidak lagi ikut di baris `restaurants` — lihat
+  /// [LogoRestoRepository]. Disisipkan di repositori, bukan diambil
+  /// sendiri-sendiri oleh selusin layar yang memakainya: satu layar
+  /// yang ketinggalan berarti satu struk tanpa logo, dan yang
+  /// menemukannya pelanggan.
+  ///
+  /// Kolom lamanya dipakai lebih dulu kalau terisi — selama APK yang
+  /// menulis ke sana belum habis, di sanalah yang paling baru.
+  Future<Restaurant> _lengkapiLogo(Restaurant r) async {
+    if (r.logoBase64?.isNotEmpty ?? false) return r;
+    final logo = await _logo.satu(r.id);
+    if (logo == null) return r;
+    return r.denganLogo(logo);
+  }
+
+  /// Versi borongan, untuk daftar.
+  ///
+  /// Satu permintaan untuk semua logonya sekaligus. Memanggil
+  /// [_lengkapiLogo] per baris berarti belasan permintaan berurutan
+  /// tiap kali daftar resto dibuka — memindahkan masalahnya dari besar
+  /// jadi banyak.
+  Future<List<Restaurant>> _lengkapiLogoBanyak(List<Restaurant> daftar) async {
+    final perlu = [
+      for (final r in daftar)
+        if (!(r.logoBase64?.isNotEmpty ?? false)) r.id,
+    ];
+    if (perlu.isEmpty) return daftar;
+    final logo = await _logo.banyak(perlu);
+    return [
+      for (final r in daftar)
+        if (logo[r.id] != null && !(r.logoBase64?.isNotEmpty ?? false))
+          r.denganLogo(logo[r.id])
+        else
+          r,
+    ];
   }
 
   /// All restaurants (active or not) — used by Super Admin screens
@@ -26,7 +67,8 @@ class RestaurantRepository {
     var q = _client.from('restaurants').select().eq('is_platform', false);
     if (!includeDeleted) q = q.eq('is_deleted', false);
     final rows = await q.order('name');
-    return rows.map((r) => Restaurant.fromMap(r['id'] as String, r)).toList();
+    return _lengkapiLogoBanyak(
+        rows.map((r) => Restaurant.fromMap(r['id'] as String, r)).toList());
   }
 
   /// Only active restaurants — used by the customer's "Pilih Resto" list,
@@ -39,7 +81,8 @@ class RestaurantRepository {
         .eq('is_platform', false)
         .eq('is_deleted', false)
         .order('name');
-    return rows.map((r) => Restaurant.fromMap(r['id'] as String, r)).toList();
+    return _lengkapiLogoBanyak(
+        rows.map((r) => Restaurant.fromMap(r['id'] as String, r)).toList());
   }
 
   /// Menghapus resto dari daftar — atau mengembalikannya.
@@ -64,8 +107,13 @@ class RestaurantRepository {
         .from('restaurants')
         .stream(primaryKey: ['id'])
         .eq('id', id)
-        .map(
-            (rows) => rows.isEmpty ? null : Restaurant.fromMap(id, rows.first));
+        // asyncMap, bukan map: logonya dari tabel lain. Hampir selalu
+        // dari ingatan, jadi tidak menambah permintaan — tapi aliran
+        // restonya sendiri tidak lagi membawa logo tiap kali ada
+        // perubahan sekecil apa pun padanya.
+        .asyncMap((rows) async => rows.isEmpty
+            ? null
+            : _lengkapiLogo(Restaurant.fromMap(id, rows.first)));
   }
 
   /// Creates or replaces a restaurant. Insert is super_admin-only under
@@ -87,8 +135,14 @@ class RestaurantRepository {
           .insert(restaurant.toMap())
           .select('id')
           .single();
-      return baris['id'] as String;
+      final id = baris['id'] as String;
+      // Sesudah insert: idnya baru ada di sini. Resto baru tanpa logo
+      // tidak menulis apa-apa, jadi tidak ada baris kosong yang
+      // menumpuk.
+      await _logo.simpan(id, restaurant.logoBase64);
+      return id;
     }
+    await _logo.simpan(restaurant.id, restaurant.logoBase64);
     await _client.from('restaurants').upsert({
       'id': restaurant.id,
       ...restaurant.toMap(),
@@ -99,6 +153,11 @@ class RestaurantRepository {
   /// Edits an existing restaurant. Allowed for that resto's Admin as
   /// well as super_admin.
   Future<void> update(Restaurant restaurant) async {
+    // Logonya ke tabelnya sendiri, dan untuk sementara ke kolom lama
+    // juga lewat toMap(): APK yang sudah terpasang membacanya dari
+    // sana. Kolom lamanya dikosongkan nanti, lewat
+    // logo_resto_kosongkan_kolom_lama.sql.
+    await _logo.simpan(restaurant.id, restaurant.logoBase64);
     await _client
         .from('restaurants')
         .update(restaurant.toMap())
