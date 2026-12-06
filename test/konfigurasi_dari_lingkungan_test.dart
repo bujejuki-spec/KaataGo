@@ -65,6 +65,19 @@ void main() {
       expect(diContoh, equals(kKunciBangun.toSet()));
     });
 
+    test('skrip pembangun berhasil walau tidak ada kunci yang terisi', () {
+      // `[ -n "$x" ] && printf …` mewariskan statusnya ke skrip: kunci
+      // TERAKHIR yang kosong membuat skrip keluar dengan status 1, dan
+      // pemanggilnya ikut gagal. Di mesin yang punya .env lengkap itu
+      // tidak pernah terlihat — yang menemukannya build di CI, tempat
+      // .env memang tidak ada. Satu build gagal karena ini.
+      final skrip = File('tool/dart_define.sh').readAsStringSync();
+      expect(skrip, isNot(contains(r'[ -n "$nilai" ] && printf')));
+      expect(skrip.trimRight(), endsWith('exit 0'),
+          reason: 'tanpa exit 0 di ujungnya, status keluarnya ikut '
+              'perintah terakhir yang kebetulan berjalan');
+    });
+
     test('skrip pembangun membaca kunci yang sama', () {
       // Skripnya punya daftarnya sendiri — bash tidak bisa membaca
       // konstanta Dart. Dua daftar untuk satu hal akan berpisah suatu

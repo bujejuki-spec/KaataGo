@@ -23,5 +23,17 @@ for k in "${kunci[@]}"; do
     # itu berkas yang disunting dengan tangan.
     nilai=$(grep -E "^${k}=" .env | tail -1 | cut -d= -f2- || true)
   fi
-  [ -n "$nilai" ] && printf -- '--dart-define=%s=%s ' "$k" "$nilai"
+  # `if`, bukan `[ … ] && …`. Bentuk yang kedua mewariskan status
+  # keluarnya ke skrip: kunci TERAKHIR yang kosong membuat skrip ini
+  # keluar dengan status 1, dan pemanggilnya ikut gagal. Di mesin yang
+  # punya .env lengkap itu tidak pernah terlihat — yang menemukannya
+  # build di CI, tempat .env memang tidak ada.
+  if [ -n "$nilai" ]; then
+    printf -- '--dart-define=%s=%s ' "$k" "$nilai"
+  fi
 done
+
+# Tidak mencetak apa pun bukan kegagalan: SupabaseConfig punya nilai
+# bawaan, jadi build tanpa satu pun kunci tetap menghasilkan aplikasi
+# yang jalan.
+exit 0
