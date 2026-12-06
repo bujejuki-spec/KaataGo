@@ -1,7 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../models/billing.dart';
 import '../models/gl_journal_entry.dart';
+import 'resto_platform.dart';
 
 class GlJournalRepository {
   final _client = Supabase.instance.client;
@@ -25,7 +25,7 @@ class GlJournalRepository {
     final rows = await _client
         .from('gl_journal_entries')
         .select()
-        .neq('resto_id', kPlatformRestoId)
+        .neq('resto_id', await RestoPlatform.id())
         .order('entry_date', ascending: false)
         .order('entry_time', ascending: false)
         .limit(limit);

@@ -88,7 +88,16 @@ void main() {
 
     test('KaataGo punya barisnya sendiri di tabel merchant', () {
       expect(sql, contains("values ('kaatago', 'KaataGo'"));
-      expect(kPlatformRestoId, 'kaatago');
+    });
+
+    test('sisi Dart mencarinya lewat penanda, bukan menyebut slugnya', () {
+      // Slug 'kaatago' di SQL di atas cuma benih; migrasi uuid
+      // memetakannya jadi uuid yang berbeda di tiap basis data. Sisi
+      // Dart yang dulu menyebut slug itu secara harfiah ditolak
+      // `invalid input syntax for type uuid`. Yang dijaga lebih ketat
+      // di resto_platform_test.dart; di sini cukup bahwa jalannya ada.
+      final dart = File('lib/db/resto_platform.dart').readAsStringSync();
+      expect(dart, contains("eq('is_platform', true)"));
     });
 
     test('barisnya tidak aktif, supaya lolos dari saringan yang sudah ada', () {
@@ -519,12 +528,11 @@ void main() {
       // Disaring sesudah data sampai berarti baris platform ikut
       // memakan jatah batas 1.000 baris, dan yang terpotong justru
       // jurnal resto yang dicari.
-      expect(repo, contains("neq('resto_id', kPlatformRestoId)"));
+      expect(repo, contains("neq('resto_id', await RestoPlatform.id())"));
     });
 
     test('KaataGo tidak ada di daftar saringan', () {
-      expect(layar,
-          isNot(contains("kPlatformRestoId: 'KaataGo'")));
+      expect(layar, isNot(contains("RestoPlatform.id(): 'KaataGo'")));
     });
 
     test('pembukuan KaataGo tetap punya layarnya sendiri', () {

@@ -18,13 +18,13 @@ import 'printer_screen.dart';
 import 'tautan_situs_screen.dart';
 import 'restaurant_manage_list_screen.dart';
 import 'bank_account_screen.dart';
-import '../models/billing.dart';
 import 'super_admin_billing_screen.dart';
 import 'super_admin_pendapatan_screen.dart';
 import 'super_admin_pks_screen.dart';
 import 'super_admin_uam_paket_screen.dart';
 import 'super_admin_uam_screen.dart';
 import 'super_admin_finance_screen.dart';
+import '../db/resto_platform.dart';
 
 /// Home screen for the 'super_admin' role — not scoped to any single
 /// restaurant. Two jobs: manage employees across every resto (the app
@@ -191,9 +191,12 @@ class SuperAdminHomeScreen extends StatelessWidget {
                       color: const Color(0xFF0EA5E9),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => const BankAccountScreen(
-                            restoId: kPlatformRestoId,
+                          builder: (_) => PemuatRestoPlatform(
                             judul: 'Rekening KaataGo',
+                            bangun: (id) => BankAccountScreen(
+                              restoId: id,
+                              judul: 'Rekening KaataGo',
+                            ),
                           ),
                         ),
                       ),

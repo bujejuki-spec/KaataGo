@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../db/announcement_repository.dart';
 import '../db/support_repository.dart';
-import '../models/billing.dart';
 import '../providers/auth_provider.dart';
 import '../utils/akses_menu.dart';
 import '../utils/menu_dimatikan.dart';
@@ -56,6 +55,7 @@ import 'super_admin_finance_screen.dart';
 import 'support_admin_screen.dart';
 import 'table_qr_generator_screen.dart';
 import 'voucher_screen.dart';
+import '../db/resto_platform.dart';
 
 /// Satu tujuan di sidebar web.
 class MenuWeb {
@@ -127,12 +127,22 @@ Stream<int> _inboxBelumDibaca(AuthProvider auth) async* {
 }
 
 /// Pembukuan KaataGo sendiri, bukan pembukuan merchant — ketiganya
-/// selalu menunjuk resto semu 'kaatago'.
-Widget _saldoKaataGo() => const FinanceBalanceScreen(restoId: kPlatformRestoId);
-Widget _mappingKaataGo() =>
-    const FinanceGlMappingScreen(restoId: kPlatformRestoId);
-Widget _jurnalKaataGo() =>
-    const FinanceJournalScreen(restoId: kPlatformRestoId);
+/// selalu menunjuk baris platform di tabel `restaurants`.
+///
+/// Idnya dicari dulu, bukan ditulis di sini; lihat [RestoPlatform].
+/// Karena itu ketiganya tidak lagi `const`.
+Widget _saldoKaataGo() => PemuatRestoPlatform(
+      judul: 'Saldo & Pengeluaran',
+      bangun: (id) => FinanceBalanceScreen(restoId: id),
+    );
+Widget _mappingKaataGo() => PemuatRestoPlatform(
+      judul: 'Mapping GL Account',
+      bangun: (id) => FinanceGlMappingScreen(restoId: id),
+    );
+Widget _jurnalKaataGo() => PemuatRestoPlatform(
+      judul: 'Jurnal GL KaataGo',
+      bangun: (id) => FinanceJournalScreen(restoId: id),
+    );
 
 /// Tagihan langganan butuh tahu cabang mana yang sedang dibuka.
 Widget _tagihan() => Builder(builder: (context) {
@@ -190,9 +200,12 @@ List<MenuWeb> menuWebUntuk(AuthProvider auth) {
 /// Rekening platform tidak menempel ke merchant mana pun, jadi tanpa
 /// menu ini tidak ada satu layar pun yang bisa membuatnya — dan merchant
 /// yang ditagih lewat transfer melihat kolom rekening kosong.
-Widget _rekeningKaataGo() => const BankAccountScreen(
-      restoId: kPlatformRestoId,
+Widget _rekeningKaataGo() => PemuatRestoPlatform(
       judul: 'Rekening KaataGo',
+      bangun: (id) => BankAccountScreen(
+        restoId: id,
+        judul: 'Rekening KaataGo',
+      ),
     );
 
 /// Menyaring daftar menu menurut akses, tanpa kehilangan judul

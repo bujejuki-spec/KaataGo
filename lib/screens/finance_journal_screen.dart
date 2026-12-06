@@ -1,4 +1,3 @@
-import '../models/billing.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 import '../utils/periode_laporan.dart';
 import '../utils/saldo_jurnal.dart';
@@ -23,6 +22,7 @@ import '../utils/xlsx.dart';
 import '../widgets/responsive.dart';
 import '../widgets/tombol_ekspor.dart';
 import '../utils/pesan_galat.dart';
+import '../db/resto_platform.dart';
 
 const _referenceTypeLabels = {
   'order': 'Pesanan',
@@ -178,7 +178,7 @@ class _FinanceJournalScreenState extends State<FinanceJournalScreen> {
     // saat voucher terbit, jenisnya belum ada di daftar sehingga
     // seluruh pergerakannya tidak terhitung sama sekali.
     final kodeTotal = _totalBalanceGl?.glCode;
-    if (widget.restoId == kPlatformRestoId && kodeTotal != null) {
+    if (widget.restoId == RestoPlatform.tersimpan && kodeTotal != null) {
       return saldoPlatform(_entries, kodeTotal);
     }
 

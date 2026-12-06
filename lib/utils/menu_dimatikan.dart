@@ -20,7 +20,7 @@
 ///
 /// Pembukuan KaataGo sendiri tidak ikut: namanya kebetulan sama
 /// ("Saldo & Pengeluaran") tapi uangnya milik platform, bukan merchant
-/// — lihat kPlatformRestoId. Karena itu penyaringan ini hanya dipasang
+/// — lihat RestoPlatform. Karena itu penyaringan ini hanya dipasang
 /// di jalur merchant.
 const menuMerchantDimatikan = <String>{
   'Saldo & Pengeluaran',

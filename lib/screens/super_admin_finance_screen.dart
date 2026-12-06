@@ -16,6 +16,7 @@ import 'finance_balance_screen.dart';
 import 'finance_gl_mapping_screen.dart';
 import 'finance_journal_screen.dart';
 import '../utils/pesan_galat.dart';
+import '../db/resto_platform.dart';
 
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -91,8 +92,10 @@ class SuperAdminFinanceScreen extends StatelessWidget {
               subtitle: 'Petty cash dan pengeluaran KaataGo',
               color: const Color(0xFF0EA5E9),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) =>
-                    const FinanceBalanceScreen(restoId: kPlatformRestoId),
+                builder: (_) => PemuatRestoPlatform(
+                  judul: 'Saldo & Pengeluaran',
+                  bangun: (id) => FinanceBalanceScreen(restoId: id),
+                ),
               )),
             ),
             const SizedBox(height: 12),
@@ -102,8 +105,10 @@ class SuperAdminFinanceScreen extends StatelessWidget {
               subtitle: 'Nomor akun pendapatan, diskon, dan pengeluaran',
               color: const Color(0xFF8B5CF6),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) =>
-                    const FinanceGlMappingScreen(restoId: kPlatformRestoId),
+                builder: (_) => PemuatRestoPlatform(
+                  judul: 'Mapping GL Account',
+                  bangun: (id) => FinanceGlMappingScreen(restoId: id),
+                ),
               )),
             ),
             const SizedBox(height: 12),
@@ -113,8 +118,10 @@ class SuperAdminFinanceScreen extends StatelessWidget {
               subtitle: 'Pergerakan uang di pembukuan KaataGo',
               color: const Color(0xFF14B8A6),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) =>
-                    const FinanceJournalScreen(restoId: kPlatformRestoId),
+                builder: (_) => PemuatRestoPlatform(
+                  judul: 'Jurnal GL KaataGo',
+                  bangun: (id) => FinanceJournalScreen(restoId: id),
+                ),
               )),
             ),
             const SizedBox(height: 22),
@@ -484,7 +491,7 @@ class _AllRestoJournalScreenState extends State<AllRestoJournalScreen> {
                   for (final e in _namaResto.entries)
                     ListTile(
                       leading: Icon(
-                        e.key == kPlatformRestoId
+                        e.key == RestoPlatform.tersimpan
                             ? Icons.workspace_premium_outlined
                             : Icons.storefront_outlined,
                         size: 20,

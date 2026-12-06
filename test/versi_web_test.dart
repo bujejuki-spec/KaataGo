@@ -365,7 +365,7 @@ void main() {
 
     // Ketiganya membaca pembukuan KaataGo sendiri, bukan pembukuan
     // merchant mana pun — salah resto berarti angka orang lain.
-    test('pembukuan KaataGo menunjuk resto semu kaatago', () {
+    test('pembukuan KaataGo menunjuk baris platform', () {
       for (final f in ['_saldoKaataGo', '_mappingKaataGo', '_jurnalKaataGo']) {
         expect(menu, contains(f));
       }
@@ -373,7 +373,10 @@ void main() {
       // platform tidak menempel ke merchant mana pun, dan salah resto
       // di sini berarti merchant ditagih ke rekening orang lain.
       expect(menu, contains('_rekeningKaataGo'));
-      expect('restoId: kPlatformRestoId'.allMatches(menu).length, 4);
+      // Dulu keempatnya menulis `restoId: kPlatformRestoId`. Idnya kini
+      // dicari dulu lewat penanda is_platform — slug teks itu ditolak
+      // sesudah kolomnya jadi uuid — jadi keempatnya lewat pemuat.
+      expect('PemuatRestoPlatform('.allMatches(menu).length, 4);
     });
   });
 

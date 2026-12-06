@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../db/expense_gl_account_repository.dart';
 import '../utils/akses_menu.dart';
 import '../db/gl_account_repository.dart';
-import '../models/billing.dart';
 import '../models/expense_gl_account.dart';
 import '../models/gl_account.dart';
 import '../providers/auth_provider.dart';
@@ -18,6 +17,7 @@ import '../utils/field_rules.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
 import '../utils/pesan_galat.dart';
+import '../db/resto_platform.dart';
 
 // Dua rupa QRIS, dan akunnya wajib terpisah.
 //
@@ -280,7 +280,7 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
   /// Dua akun langganan hanya berarti di sana — resto tidak menagih
   /// siapa pun, dan menampilkan kolom yang tidak akan pernah dipakai
   /// membuat halaman ini lebih panjang tanpa jadi lebih berguna.
-  bool get _untukPlatform => _restoId == kPlatformRestoId;
+  bool get _untukPlatform => _restoId == RestoPlatform.tersimpan;
 
   @override
   void initState() {

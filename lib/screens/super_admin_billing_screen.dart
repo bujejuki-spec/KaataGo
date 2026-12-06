@@ -22,6 +22,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
 import '../widgets/responsive.dart';
 import '../widgets/dialog_actions.dart';
+import '../db/resto_platform.dart';
 
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -82,7 +83,8 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
       // sebagian merchant, dan daftar tagihan tetap harus terbuka.
       BankAccount? rekening;
       try {
-        rekening = await BankAccountRepository().utama(kPlatformRestoId);
+        rekening =
+            await BankAccountRepository().utama(await RestoPlatform.id());
       } catch (_) {}
       if (!mounted) return;
       setState(() {

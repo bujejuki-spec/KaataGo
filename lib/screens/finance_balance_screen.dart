@@ -1,6 +1,5 @@
 import '../utils/akses_menu.dart';
 import '../widgets/tombol_menu_cangkang.dart';
-import '../models/billing.dart';
 import '../models/gl_journal_entry.dart';
 import '../db/gl_account_repository.dart';
 import '../db/gl_journal_repository.dart';
@@ -41,6 +40,7 @@ import '../widgets/count_badge.dart';
 import '../widgets/required_label.dart';
 import '../utils/lebar_web.dart';
 import '../utils/pesan_galat.dart';
+import '../db/resto_platform.dart';
 
 /// Saldo Total = Saldo Penghasilan + Saldo Petty Cash − Saldo Pengeluaran.
 ///
@@ -124,7 +124,7 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
   /// langganan masuk, diskon dan voucher keluar. Menghitungnya dengan
   /// cara resto membuat layar ini berbunyi Rp 0 selamanya, sementara
   /// Jurnal GL di sebelahnya menyebut angka yang sebenarnya.
-  bool get _untukPlatform => widget.restoId == kPlatformRestoId;
+  bool get _untukPlatform => widget.restoId == RestoPlatform.tersimpan;
 
   /// Jurnal KaataGo, dan nomor akun GL Total Saldo-nya.
   List<GlJournalEntry> _jurnal = const [];

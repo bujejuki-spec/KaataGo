@@ -19,6 +19,7 @@ import '../widgets/dialog_belum_tersedia.dart';
 import '../widgets/responsive.dart';
 import '../widgets/dialog_actions.dart';
 import '../utils/pesan_galat.dart';
+import '../db/resto_platform.dart';
 
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -122,7 +123,8 @@ class _BillingScreenState extends State<BillingScreen> {
       BankAccount? rekening;
       if (setelan?.tagihLewatTransfer ?? false) {
         try {
-          rekening = await BankAccountRepository().utama(kPlatformRestoId);
+          rekening = await BankAccountRepository()
+              .utama(await RestoPlatform.id());
         } catch (_) {}
       }
       if (!mounted) return;

@@ -1,14 +1,5 @@
 import '../utils/tax_calculator.dart';
 
-/// Penyewa platform — KaataGo membukukan dirinya sendiri lewat mesin
-/// pembukuan yang sama persis dengan resto.
-///
-/// Barisnya ada di tabel `restaurants` dan ditandai `is_platform`, jadi
-/// seluruh layar keuangan yang sudah ada langsung bekerja untuknya.
-/// Konsekuensinya harus dijaga di sisi lain: baris itu tidak boleh
-/// muncul di daftar resto mana pun.
-const kPlatformRestoId = 'kaatago';
-
 /// Keadaan tagihan sebuah tagihan langganan.
 enum InvoiceStatus {
   /// Belum dibayar.
