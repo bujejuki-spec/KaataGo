@@ -80,16 +80,32 @@ void main() {
     expect(provider, contains('FotoMenuRepository().muat('));
   });
 
-  group('foto tidak dicoba disimpan di tempat yang tidak ada', () {
+  group('simpanan fotonya hidup, termasuk di web', () {
     final repo = File('lib/db/foto_menu_repository.dart').readAsStringSync();
 
-    test('simpanan lokal mati di web', () {
-      // sqflite tidak ada di web. Dibiarkan, tiap foto memicu satu
-      // pembukaan basis data yang pasti gagal — ditelan diam-diam, jadi
-      // benar, tapi 30 kali tiap menu dimuat.
-      expect(repo, contains('static bool get _mati => kIsWeb;'));
+    test('tidak dimatikan di web', () {
+      // Dulu `_mati => kIsWeb`, dengan anggapan tidak ada sqflite di
+      // web. Anggapan itu salah: DatabaseHelper memasang
+      // databaseFactoryFfiWeb, dan penyimpanannya IndexedDB.
+      //
+      // Yang ditanggung selama ia mati: tiap pelanggan yang memindai QR
+      // meja mengunduh SELURUH album lagi — sekitar 1,3 MB untuk 47
+      // produk — tiap kali halamannya dibuka.
+      expect(repo, contains('static bool get _mati => false;'));
+      expect(repo, isNot(contains('_mati => kIsWeb')));
+    });
+
+    test('tiap jalurnya tetap dijaga, dan tetap boleh gagal', () {
+      // Penjaganya tidak dibuang, cuma tidak lagi menyala di web:
+      // suatu hari ada platform yang benar-benar tanpa simpanan, dan
+      // satu `_mati` lebih mudah dibenarkan daripada tiga.
       expect('if (_mati)'.allMatches(repo).length, greaterThanOrEqualTo(3),
           reason: 'Tidak semua jalur simpanan lokal dijaga.');
+      // Peramban boleh menolak menyimpan — mode penyamaran, kuota
+      // penuh. Gagal menyimpan paling jauh berarti satu unduhan
+      // tambahan; galat yang naik berarti menu tanpa gambar.
+      expect('} catch (_)'.allMatches(repo).length, greaterThanOrEqualTo(3),
+          reason: 'Gagal menyimpan tidak boleh menggagalkan menu.');
     });
   });
 }
