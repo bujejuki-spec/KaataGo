@@ -2,6 +2,17 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
+      "source": "/",
+      "missing": [
+        {
+          "type": "query",
+          "key": "resto"
+        }
+      ],
+      "destination": "/landing-page/",
+      "permanent": false
+    },
+    {
       "source": "/landing-page",
       "destination": "/landing-page/",
       "permanent": true

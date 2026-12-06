@@ -168,19 +168,50 @@ void main() {
       expect(tulis.any((r) => r['source'] == '/bo-merchant/(.*)'), isTrue);
     });
 
-    test('alias, jadi akar HARUS tetap membuka aplikasinya', () {
-      // Akar adalah pintu masuk pelanggan: QR meja berisi
-      // ...?resto=<id>&meja=<n> tanpa jalur. Dan firebase-messaging-sw.js
-      // didaftarkan dengan jalur mutlak dari akar.
+    test('akar dialihkan, TAPI tidak untuk pemindai QR', () {
+      // Akar sekarang mengarah ke halaman penjualan. Yang membuatnya
+      // aman cuma satu baris: syarat `missing` pada query `resto`.
       //
-      // Jadi /bo-merchant menambah alamat, tidak memindahkan apa pun.
-      // Aturan yang mengalihkan akar ke mana pun mematikan stiker yang
-      // sudah tertempel dan notifikasi dorong sekaligus.
+      // QR meja berisi /?resto=<id>&meja=<n>, dan query ikut terkirim
+      // ke server. Tanpa syarat itu, setiap stiker yang sudah
+      // tertempel membuka halaman penjualan — dan pelanggan yang
+      // memindainya tidak punya cara tahu menu mejanya ada di mana.
       final alih = (c['redirects'] as List).cast<Map<String, dynamic>>();
-      expect(alih.any((r) => r['source'] == '/'), isFalse,
-          reason: 'akar tidak boleh dialihkan: di situ QR meja mendarat');
-      final sapu = tulis.last;
-      expect(sapu['destination'], '/index.html');
+      final akar = alih.firstWhere((r) => r['source'] == '/',
+          orElse: () => <String, dynamic>{});
+      expect(akar['destination'], '/landing-page/');
+      final syarat = (akar['missing'] as List?)?.cast<Map<String, dynamic>>();
+      expect(syarat, isNotNull,
+          reason: 'tanpa `missing`, pengalihan akar menelan QR meja');
+      expect(syarat!.any((m) => m['type'] == 'query' && m['key'] == 'resto'),
+          isTrue);
+    });
+
+    test('pengalihan akar SEMENTARA, bukan permanen', () {
+      // 301 di akar disimpan peramban dan tetap dijalankan meski
+      // aturannya sudah dicabut. Mengembalikannya berarti meminta tiap
+      // orang mengosongkan cache-nya sendiri — termasuk orang yang
+      // tidak tahu apa itu.
+      final alih = (c['redirects'] as List).cast<Map<String, dynamic>>();
+      final akar = alih.firstWhere((r) => r['source'] == '/');
+      expect(akar['permanent'], isFalse);
+    });
+
+    test('yang ikut pindah karena akar dialihkan', () {
+      // Aplikasinya memakai strategi URL hash: tiap layar beralamat
+      // /#/sesuatu, dan jalur yang sampai ke server selalu '/'. Jadi
+      // pengalihan akar mengenai SEMUA pintu masuk aplikasi, bukan
+      // cuma kunjungan polos. Dua di antaranya tidak terlihat sampai
+      // dipakai.
+      final sw = File('web/firebase-messaging-sw.js').readAsStringSync();
+      expect(sw, contains("akar + 'bo-merchant'"),
+          reason: 'ketukan notifikasi akan membuka halaman penjualan');
+
+      final manifest =
+          jsonDecode(File('web/manifest.json').readAsStringSync())
+              as Map<String, dynamic>;
+      expect(manifest['start_url'], '/bo-merchant',
+          reason: 'PWA yang dipasang akan membuka halaman penjualan');
     });
   });
 

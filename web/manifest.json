@@ -1,7 +1,7 @@
 {
     "name": "KaataGo - Order Cepat, Merchant Hebat",
     "short_name": "KaataGo",
-    "start_url": ".",
+    "start_url": "/bo-merchant",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",

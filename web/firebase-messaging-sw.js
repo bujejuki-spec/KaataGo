@@ -40,8 +40,14 @@ messaging.onBackgroundMessage((payload) => {
 // salinan yang saling tidak tahu.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const tujuan = self.registration.scope.replace(
+  // Akar sudah bukan aplikasinya — ia dialihkan ke halaman penjualan
+  // untuk pengunjung polos. Jadi tujuannya disebut eksplisit; kalau
+  // diturunkan dari scope seperti dulu, ketukan notifikasi membuka
+  // halaman penjualan dan notifikasinya terlihat 'jalan' padahal
+  // tidak sampai ke mana-mana.
+  const akar = self.registration.scope.replace(
     'firebase-cloud-messaging-push-scope/', '');
+  const tujuan = akar + 'bo-merchant';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       .then((daftar) => {
