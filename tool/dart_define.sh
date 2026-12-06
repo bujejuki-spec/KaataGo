@@ -13,7 +13,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-kunci=(SUPABASE_URL SUPABASE_ANON_KEY GOOGLE_WEB_CLIENT_ID)
+kunci=(SUPABASE_URL SUPABASE_ANON_KEY GOOGLE_WEB_CLIENT_ID WEB_BASE_URL)
 
 for k in "${kunci[@]}"; do
   nilai="${!k:-}"

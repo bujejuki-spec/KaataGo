@@ -30,7 +30,26 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Dan pindahnya mengubah alamat landing page juga, karena situs proyek
 /// dilayani di bawah domain situs pengguna — lihat
 /// `SetelanPlatformRepository.tautanSitusBawaan`.
-const kAlamatWeb = 'https://bujejuki-spec.github.io/';
+/// ── Kenapa dari lingkungan ──────────────────────────────────────────
+///
+/// Isinya tercetak ke stiker, dan stiker tidak bisa ditarik kembali.
+/// Jadi yang menentukannya harus bisa diganti tanpa menyunting kode:
+/// pindah ke kaatago.app nanti cukup satu variabel di Vercel.
+///
+/// Bawaannya `bujejuki-spec.github.io` — alamat yang dipakai stiker
+/// yang SUDAH tertempel, dan yang karena itu harus tetap dilayani.
+/// Build tanpa lingkungan apa pun menghasilkan QR yang menunjuk tempat
+/// yang memang hidup, bukan tempat yang belum ada.
+///
+/// Sekarang disetel ke domain Vercel. Itu pilihan sementara dan ada
+/// harganya: nama `*.vercel.app` ikut nama proyek, jadi mengganti nama
+/// proyek, memindah akun, atau menghapus-lalu-membuat-ulang membuat
+/// seluruh stiker yang dicetak selama masa ini mati. Yang
+/// menanggungnya merchant yang mejanya mendadak tidak bisa dipindai.
+const kAlamatWeb = String.fromEnvironment(
+  'WEB_BASE_URL',
+  defaultValue: 'https://bujejuki-spec.github.io/',
+);
 
 /// Isi QR meja: tautan, bukan teks biasa.
 ///

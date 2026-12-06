@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pos_app/kunci_bangun.dart';
 import 'package:pos_app/supabase_config.dart';
+import 'package:pos_app/utils/tautan_meja.dart';
 
 /// Konfigurasi ditentukan saat membangun, bukan ditulis di kode.
 ///
@@ -18,14 +20,17 @@ import 'package:pos_app/supabase_config.dart';
 /// langsung sebagai `const`, dan semuanya kembali seperti semula tanpa
 /// ada yang gagal.
 void main() {
-  final kode = File('lib/supabase_config.dart').readAsStringSync();
+  // Dua berkas, karena kuncinya tersebar di keduanya: yang tentang
+  // Supabase di satu, yang tercetak ke stiker di satu lagi.
+  final kode = File('lib/supabase_config.dart').readAsStringSync() +
+      File('lib/utils/tautan_meja.dart').readAsStringSync();
   final tanpaKomentar =
       kode.replaceAll(RegExp(r'^\s*///.*$', multiLine: true), '');
 
   group('tiap kunci dibaca dari lingkungan', () {
-    for (final k in SupabaseConfig.kunci) {
+    for (final k in kKunciBangun) {
       test(k, () {
-        expect(tanpaKomentar, contains("String.fromEnvironment(\n    '$k'"),
+        expect(tanpaKomentar, contains("'$k',"),
             reason: '$k tidak lagi dibaca dari --dart-define');
       });
     }
@@ -34,15 +39,16 @@ void main() {
       // `static const url = 'https://...'` adalah bentuk yang
       // dipakai sebelum ini, dan bentuk yang akan dipakai lagi oleh
       // siapa pun yang sedang buru-buru.
-      expect(tanpaKomentar,
-          isNot(matches(RegExp(r"static const \w+ = '"))));
+      expect(tanpaKomentar, isNot(matches(RegExp(r"static const \w+ = '"))));
+      expect(tanpaKomentar, isNot(matches(RegExp(r"^const kAlamatWeb = '",
+          multiLine: true))));
     });
   });
 
   group('.env.example sejalan dengan kodenya', () {
     final contoh = File('.env.example').readAsStringSync();
 
-    for (final k in SupabaseConfig.kunci) {
+    for (final k in kKunciBangun) {
       test('$k tercatat di .env.example', () {
         // Kunci yang ada di kode tapi tidak di contohnya adalah kunci
         // yang tidak akan pernah disetel siapa pun — dan diamnya
@@ -56,7 +62,7 @@ void main() {
           .allMatches(contoh)
           .map((m) => m.group(1)!)
           .toSet();
-      expect(diContoh, equals(SupabaseConfig.kunci.toSet()));
+      expect(diContoh, equals(kKunciBangun.toSet()));
     });
 
     test('skrip pembangun membaca kunci yang sama', () {
@@ -70,7 +76,7 @@ void main() {
           ?.group(1);
       expect(baris, isNotNull, reason: 'daftar kunci di dart_define.sh hilang');
       expect(baris!.split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toSet(),
-          equals(SupabaseConfig.kunci.toSet()));
+          equals(kKunciBangun.toSet()));
     });
   });
 
@@ -114,7 +120,11 @@ void main() {
       // galatnya baru terlihat sesudah dipasang di ponsel orang.
       expect(SupabaseConfig.url, startsWith('https://'));
       expect(SupabaseConfig.anonKey, isNotEmpty);
-      expect(SupabaseConfig.googleWebClientId, contains('.apps.googleusercontent.com'));
+      expect(SupabaseConfig.googleWebClientId,
+          contains('.apps.googleusercontent.com'));
+      // Bawaannya alamat stiker yang sudah tertempel — bukan alamat
+      // yang baru, dan bukan kosong.
+      expect(kAlamatWeb, 'https://bujejuki-spec.github.io/');
       expect(tanpaKomentar, contains('defaultValue'));
     });
   });

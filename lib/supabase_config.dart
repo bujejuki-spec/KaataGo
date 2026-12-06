@@ -50,12 +50,4 @@ class SupabaseConfig {
         '1015088896093-5k1bi18rhsifjd67bduvu58hhd9s7sv3.apps.googleusercontent.com',
   );
 
-  /// Nama tiap kunci, satu tempat. Dibaca skrip pembangun dan tesnya —
-  /// kunci baru yang lupa didaftarkan di sini akan ketahuan di tes,
-  /// bukan di halaman yang gagal masuk.
-  static const kunci = <String>[
-    'SUPABASE_URL',
-    'SUPABASE_ANON_KEY',
-    'GOOGLE_WEB_CLIENT_ID',
-  ];
 }
