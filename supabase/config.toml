@@ -412,3 +412,22 @@ enabled = true
 # declarative_schema_path = "./database"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+# ─────────────────────────────────────────────────────────────────────
+# Edge Functions
+# ─────────────────────────────────────────────────────────────────────
+
+# send-push dipanggil database lewat pg_net, bukan oleh pengguna, jadi
+# permintaannya tidak membawa header Authorization. Dengan verifikasi
+# JWT menyala, gerbang Supabase menolaknya 401 sebelum fungsinya sempat
+# jalan — dan `perform net.http_post` tidak membaca jawaban, jadi tidak
+# ada yang berbunyi: baris menumpuk di push_outbox tanpa terkirim.
+#
+# Dulu ini diatur lewat bendera `--no-verify-jwt` saat deploy. Bendera
+# tidak tercatat di mana pun: ia hilang begitu ada yang memasang ulang
+# tanpa mengetiknya, dan itulah yang terjadi pada 5 Desember 2026 —
+# push berhenti tanpa satu pun pesan kesalahan.
+#
+# Yang menjaga pintunya PUSH_HOOK_SECRET di dalam fungsinya sendiri.
+[functions.send-push]
+verify_jwt = false

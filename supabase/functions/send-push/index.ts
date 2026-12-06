@@ -12,10 +12,16 @@
 // selalu bisa dijawab dengan satu query.
 //
 // Deploy:
-//   supabase functions deploy send-push --project-ref rqxuwcylaackdoojjycv --no-verify-jwt
+//   supabase functions deploy send-push --project-ref rqxuwcylaackdoojjycv
 //
-// --no-verify-jwt wajib: pemanggilnya database, yang tidak punya sesi
-// pengguna. Yang menjaga pintunya adalah PUSH_HOOK_SECRET di bawah.
+// Verifikasi JWT harus mati — pemanggilnya database, yang tidak punya
+// sesi pengguna. Itu kini tercatat di supabase/config.toml, bukan lagi
+// bendera `--no-verify-jwt` yang harus diingat tiap kali: benderanya
+// hilang sekali saat deploy pada 5 Desember 2026, dan push berhenti
+// tanpa satu pun pesan kesalahan selama sehari.
+//
+// Yang menjaga pintunya PUSH_HOOK_SECRET di bawah, dan tanpa variabel
+// itu fungsinya menolak semua permintaan.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
@@ -374,13 +380,30 @@ Deno.serve(async (req) => {
   // Fungsinya di-deploy tanpa verifikasi JWT supaya bisa dipanggil
   // trigger database, dan itu berarti siapa pun yang tahu URL-nya bisa
   // memanggilnya juga — termasuk mengirim notifikasi palsu ke perangkat
-  // pengguna. Kunci bersama ini yang menutupnya.
+  // pengguna. Kunci bersama ini satu-satunya yang menutupnya.
   //
-  // Kalau secret-nya belum diset, pemeriksaannya dilewati: memaksakannya
-  // akan mematikan pengiriman yang sudah berjalan hanya karena satu
-  // langkah pemasangan belum dilakukan.
+  // Dulu baris ini berbunyi `if (expected && ...)`: kalau variabelnya
+  // belum diisi, pemeriksaannya dilewati seluruhnya. Niatnya supaya
+  // pemasangan yang belum lengkap tidak mematikan pengiriman yang sudah
+  // jalan. Akibatnya kebalikannya — variabel yang lupa diisi berubah
+  // jadi pintu terbuka, dan tidak ada yang tahu, karena yang terbuka
+  // justru berjalan mulus. Itu memang keadaan proyek ini sampai hari
+  // ini; yang menutupinya cuma verify_jwt yang kebetulan keliru
+  // menyala, dan begitu itu dibetulkan tidak ada lagi yang menjaga.
+  //
+  // Sekarang ia menolak dan berisik. Pengiriman yang mati karena satu
+  // langkah pemasangan terlewat akan ketahuan dalam hitungan menit;
+  // pintu yang terbuka tidak ketahuan sampai ada yang memakainya.
   const expected = Deno.env.get("PUSH_HOOK_SECRET");
-  if (expected && req.headers.get("x-kaata-hook-secret") !== expected) {
+  if (!expected) {
+    console.error(
+      "PUSH_HOOK_SECRET belum diset. Semua permintaan ditolak. " +
+        "Pasang dengan: supabase secrets set PUSH_HOOK_SECRET=<nilai>, " +
+        "dan simpan nilai yang sama di push_config.secret.",
+    );
+    return new Response("PUSH_HOOK_SECRET belum diset", { status: 503 });
+  }
+  if (req.headers.get("x-kaata-hook-secret") !== expected) {
     return new Response("ditolak", { status: 401 });
   }
 
