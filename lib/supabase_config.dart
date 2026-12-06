@@ -37,7 +37,7 @@ class SupabaseConfig {
   );
 
   static const anonKey = String.fromEnvironment(
-    'SUPABASE_ANON_KEY',
+    'SUPABASE_PUBLISHABLE_KEY',
     defaultValue: 'sb_publishable_bXrCthpp93tyt8C0rGOFKA_5oKENCvQ',
   );
 

@@ -10,7 +10,7 @@
 /// boleh ikut ke sini — lihat catatan di `supabase_config.dart`.
 const kKunciBangun = <String>[
   'SUPABASE_URL',
-  'SUPABASE_ANON_KEY',
+  'SUPABASE_PUBLISHABLE_KEY',
   'GOOGLE_WEB_CLIENT_ID',
   'WEB_BASE_URL',
 ];
