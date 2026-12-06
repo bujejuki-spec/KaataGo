@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -106,17 +107,39 @@ void main() {
       expect(vercel, contains('(?!landing-page)'));
     });
 
-    test('tanpa garis miring di ujung pun terbuka', () {
-      // Orang menulis alamatnya tanpa garis miring. Tanpa aturan ini,
-      // /landing-page jatuh ke aturan berikutnya atau ke 404.
-      expect(vercel, contains('"/landing-page/index.html"'));
+    test('tanpa garis miring di ujung: DIALIHKAN, bukan disajikan', () {
+      // Pernah ditulis sebagai rewrite — /landing-page menjawab 200
+      // dengan isi index.html, tanpa mengubah alamatnya. Halamannya
+      // terbuka, tapi peramban masih merasa berada di /landing-page,
+      // jadi setiap rujukan relatif di dalamnya dicari di AKAR:
+      // kaata-icon.png jadi /kaata-icon.png, dan 404.
+      //
+      // Gagalnya sebagian, dan itu yang membuatnya mahal: halamannya
+      // tampil rapi, cuma gambarnya hilang. GitHub Pages tidak kena
+      // karena ia menjawab 301 ke /landing-page/ — jadi bedanya baru
+      // terlihat di Vercel.
+      final c = jsonDecode(vercel) as Map<String, dynamic>;
+      final alih = (c['redirects'] as List)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((r) => r['source'] == '/landing-page',
+              orElse: () => <String, dynamic>{});
+      expect(alih['destination'], '/landing-page/',
+          reason: '/landing-page harus DIALIHKAN ke /landing-page/');
+
+      final tulis = (c['rewrites'] as List).cast<Map<String, dynamic>>();
+      expect(tulis.any((r) => r['source'] == '/landing-page'), isFalse,
+          reason: 'rewrite untuk /landing-page membuat rujukan relatif '
+              'di halamannya dicari di akar');
     });
 
-    test('urutannya benar: yang khusus sebelum yang menangkap semua', () {
-      // Vercel memakai aturan PERTAMA yang cocok. Yang menangkap semua
-      // di depan berarti pengecualiannya tidak pernah terbaca.
-      expect(vercel.indexOf('/landing-page/index.html'),
-          lessThan(vercel.indexOf('(?!landing-page)')));
+    test('aturan yang menangkap semua tetap mengecualikan landing-page', () {
+      // Kalau tidak, /landing-page/ ikut tertelan dan yang terbuka
+      // aplikasi Flutter-nya.
+      final c = jsonDecode(vercel) as Map<String, dynamic>;
+      final semua = (c['rewrites'] as List).cast<Map<String, dynamic>>();
+      expect(semua, hasLength(1));
+      expect(semua.single['source'], contains('(?!landing-page)'));
+      expect(semua.single['destination'], '/index.html');
     });
   });
 
