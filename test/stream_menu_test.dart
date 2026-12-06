@@ -75,8 +75,15 @@ void main() {
       // Tanpa ini, berpindah resto meninggalkan langganan yang terus
       // menulis menu resto sebelumnya ke layar.
       final blok = layar.substring(layar.indexOf('void _siapkanStream('));
-      expect(blok.indexOf('_produkSub?.cancel();'),
-          lessThan(blok.indexOf('_produkSub = _productRepo')));
+      // Dipatok pada `_produkSub = `, bukan pada nama sumbernya:
+      // sumbernya memang berganti (dulu _productRepo langsung,
+      // sekarang _aliranMenu), dan yang dijaga di sini pembatalannya,
+      // bukan dari mana datanya datang.
+      final batal = blok.indexOf('_produkSub?.cancel();');
+      final pasang = blok.indexOf('_produkSub = ');
+      expect(batal, greaterThanOrEqualTo(0), reason: 'pembatalannya hilang');
+      expect(pasang, greaterThanOrEqualTo(0), reason: 'pemasangannya hilang');
+      expect(batal, lessThan(pasang));
     });
 
     test('datanya disimpan, jadi kembali ke layar ini tidak memuat ulang', () {

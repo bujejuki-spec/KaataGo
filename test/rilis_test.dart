@@ -116,14 +116,46 @@ void main() {
   });
 
   group('tautan di landing page sejalan dengan versinya', () {
-    test('tombol Download menunjuk versi yang sedang dirilis', () {
-      // Dua tempat yang menyebut nomor versi; yang tertinggal membuat
-      // tombol Download memberi versi lama tanpa ada yang sadar.
-      final web = File('web/landing-page/index.html').readAsStringSync();
-      final url = RegExp(r'var APK_URL = "([^"]+)"').firstMatch(web)!.group(1)!;
-      expect(url, contains('/v$versi/'),
-          reason: 'pubspec $versi, tapi tombol Download menunjuk $url');
-      expect(url, endsWith('KaataGo-$versi.apk'));
+    // Tes ini TIDAK boleh menuntut tautan == versi pubspec.
+    //
+    // rilis.sh menjalankan tes di langkah 2 dan memperbarui tautannya
+    // di langkah 5 — sesudah unggahan, karena tombol Download yang
+    // menunjuk rilis yang belum ada memberi 404. Jadi selama rilis
+    // yang menaikkan versi, tautannya MEMANG tertinggal satu versi,
+    // dan menuntut keduanya sama membuat rilis menggagalkan dirinya
+    // sendiri sebelum sampai ke langkah yang membetulkannya.
+    //
+    // Yang dijaga: tautannya utuh, tidak pernah MENDAHULUI pubspec,
+    // dan rilis.sh benar-benar memperbaruinya.
+    final web = File('web/landing-page/index.html').readAsStringSync();
+    final url = RegExp(r'var APK_URL = "([^"]+)"').firstMatch(web)!.group(1)!;
+
+    test('tautannya utuh: tag dan nama berkasnya versi yang sama', () {
+      final tag = RegExp(r'/v([0-9]+\.[0-9]+\.[0-9]+)/').firstMatch(url);
+      expect(tag, isNotNull, reason: 'tidak ada /v<versi>/ di $url');
+      expect(url, endsWith('KaataGo-${tag!.group(1)}.apk'),
+          reason: 'tag dan nama berkas berbeda versi di $url');
+    });
+
+    test('tautannya tidak pernah mendahului pubspec', () {
+      // Mendahului berarti tombol Download menunjuk rilis yang belum
+      // pernah diunggah — 404 bagi calon merchant.
+      int angka(String v) {
+        final p = v.split('.').map(int.parse).toList();
+        return p[0] * 1000000 + p[1] * 1000 + p[2];
+      }
+
+      final tautan = RegExp(r'/v([0-9]+\.[0-9]+\.[0-9]+)/')
+          .firstMatch(url)!
+          .group(1)!;
+      expect(angka(tautan), lessThanOrEqualTo(angka(versi)),
+          reason: 'tautan $tautan mendahului pubspec $versi');
+    });
+
+    test('rilis.sh memperbaruinya, jadi ketertinggalannya sementara', () {
+      expect(isi, contains('var APK_URL'));
+      expect(isi, contains(r'releases/download/$TAG/$BERKAS'));
+      expect(isi, contains('web/landing-page/index.html'));
     });
   });
 }
