@@ -166,8 +166,11 @@ $(hijau "Rilis $PENUH selesai diunggah.")
 Yang TIDAK dikerjakan skrip ini, karena keduanya keputusan:
 
   1. Terbitkan pengumuman pembaruan
-     Superadmin → Pengumuman → tab "Update Aplikasi", versi $VERSI.
-     Baru sesudah ini, karena sekarang APK-nya memang sudah ada.
+     Tulis naskahnya di rilis/$VERSI.md — baris pertama judulnya —
+     lalu:  ./tool/umumkan.sh $VERSI
+     Atau lewat Superadmin → Pengumuman → tab "Update Aplikasi".
+     Baru sesudah ini, dan baru sesudah Anda memasang APK-nya di satu
+     HP: notifikasi yang terkirim tidak bisa ditarik.
 
   2. Kosongkan kolom gambar lama
      Empat berkas supabase/*_kosongkan_kolom_lama.sql — dan hanya
