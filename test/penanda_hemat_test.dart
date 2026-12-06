@@ -127,6 +127,22 @@ void main() {
     }
   });
 
+  test('satu pendetak dibagi semua penanda yang sama', () {
+    // Angka yang sama dipasang dua kali: butir sidebar, dan kartunya
+    // di Beranda. Sidebar konsol web tidak bisa disembunyikan, jadi
+    // saat orangnya di Beranda keduanya hidup bersamaan — dan tanpa
+    // berbagi, dua penanda berarti empat permintaan.
+    //
+    // Halaman itu juga yang paling sering ditinggal terbuka.
+    expect(kode(menu), contains('class _PendetakPenanda'));
+    expect(kode(menu), contains('StreamController<int>.broadcast'));
+    // Kuncinya memuat email dan resto: tanpa itu, orang yang berbeda
+    // berbagi satu angka, dan yang kedua melihat kotak masuk yang
+    // pertama.
+    expect(kode(menu), contains(r"'inbox:$email:${auth.restoId}'"));
+    expect(kode(menu), contains(r"'tiket:${auth.user?.email}'"));
+  });
+
   group('anti-kosong', () {
     test('berkasnya memang terbaca', () {
       expect(menu.length, greaterThan(10000));

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'absensi_report_screen.dart';
 import 'payroll_screen.dart';
@@ -94,8 +95,10 @@ class MenuWeb {
 /// Customer Service — bukan permintaan terpisah. Dua sumber untuk satu
 /// angka akan berbeda cepat atau lambat, dan yang berbeda dengan isi
 /// layarnya sendiri adalah yang lebih membingungkan.
-Stream<int> _supportBelumDibaca(AuthProvider auth) =>
-    _penandaBerkala(() => SupportRepository().hitungBelumDibaca());
+Stream<int> _supportBelumDibaca(AuthProvider auth) => _penandaBerkala(
+      'tiket:${auth.user?.email}',
+      () => SupportRepository().hitungBelumDibaca(),
+    );
 
 /// Pengumuman yang belum dibaca di Kotak Masuk.
 ///
@@ -113,7 +116,9 @@ Stream<int> _inboxBelumDibaca(AuthProvider auth) {
   if (email == null) return const Stream.empty();
   final repo = AnnouncementRepository();
   return _penandaBerkala(
-      () => repo.hitungBelumDibaca(email, restoId: auth.restoId));
+    'inbox:$email:${auth.restoId}',
+    () => repo.hitungBelumDibaca(email, restoId: auth.restoId),
+  );
 }
 
 /// Bertanya berkala, dan berhenti saat tabnya tidak terlihat.
@@ -139,15 +144,69 @@ Stream<int> _inboxBelumDibaca(AuthProvider auth) {
 /// mengunduh seluruh kotak masuk. Sekarang biayanya hampir nol, tapi
 /// pengumuman dan pengaduan bukan percakapan — satu menit terlambat
 /// mengetahuinya tidak merugikan siapa pun.
-Stream<int> _penandaBerkala(Future<int> Function() hitung) async* {
-  while (true) {
-    try {
-      yield await hitung();
-    } catch (_) {
-      // Jaringan sedang tidak bisa dihubungi. Angka yang terakhir
-      // diketahui lebih berguna daripada penanda yang hilang.
+///
+/// ── Kenapa dibagi, bukan satu per penanda ───────────────────────────
+///
+/// Angka yang sama dipasang di dua tempat: butir sidebar, dan kartunya
+/// di Beranda. Sidebar konsol web tidak bisa disembunyikan, jadi
+/// selama orangnya berada di Beranda — halaman tempat tab biasanya
+/// ditinggal — keduanya hidup bersamaan, dan tanpa ini masing-masing
+/// punya pendetaknya sendiri. Dua penanda jadi empat permintaan.
+///
+/// Yang dibagi satu perulangan per kunci. Kuncinya memuat email dan
+/// resto, jadi orang yang berbeda tidak pernah melihat angka orang
+/// lain lewat ingatan ini.
+Stream<int> _penandaBerkala(String kunci, Future<int> Function() hitung) =>
+    _PendetakPenanda.untuk(kunci, hitung).aliran;
+
+/// Satu perulangan, banyak pendengar.
+class _PendetakPenanda {
+  _PendetakPenanda._(this._hitung) {
+    _keran = StreamController<int>.broadcast(
+      onListen: _mulai,
+      onCancel: () {
+        // Tidak ada lagi yang melihat. Perulangannya berhenti di
+        // pemeriksaan berikutnya, dan angka terakhir tetap diingat
+        // untuk pendengar berikutnya.
+        _jalan = false;
+      },
+    );
+  }
+
+  static final _semua = <String, _PendetakPenanda>{};
+
+  static _PendetakPenanda untuk(String kunci, Future<int> Function() hitung) =>
+      _semua.putIfAbsent(kunci, () => _PendetakPenanda._(hitung));
+
+  final Future<int> Function() _hitung;
+  late final StreamController<int> _keran;
+  bool _jalan = false;
+  int? _terakhir;
+
+  /// Angka terakhir yang diketahui langsung diberikan ke pendengar
+  /// baru. Tanpa itu, berpindah halaman membuat penandanya berkedip
+  /// kosong sebentar — dan yang melihatnya membacanya sebagai "pesan
+  /// barunya sudah hilang".
+  Stream<int> get aliran async* {
+    final awal = _terakhir;
+    if (awal != null) yield awal;
+    yield* _keran.stream;
+  }
+
+  Future<void> _mulai() async {
+    if (_jalan) return;
+    _jalan = true;
+    while (_jalan) {
+      try {
+        final n = await _hitung();
+        _terakhir = n;
+        if (!_keran.isClosed) _keran.add(n);
+      } catch (_) {
+        // Jaringan sedang tidak bisa dihubungi. Angka yang terakhir
+        // diketahui lebih berguna daripada penanda yang hilang.
+      }
+      await TabTerlihat.instance.jedaLalu(const Duration(minutes: 1));
     }
-    await TabTerlihat.instance.jedaLalu(const Duration(minutes: 1));
   }
 }
 
