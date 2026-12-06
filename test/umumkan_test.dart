@@ -57,16 +57,21 @@ void main() {
       expect(kode, contains('rilis.sh'));
     });
 
-    test('minta konfirmasi yang harus diketik, bukan Enter', () {
-      // "[y/N]" dijawab dengan refleks. Mengetik satu kata memaksa
-      // orang membaca angka penerima yang baru saja tercetak.
-      expect(kode, contains('read -r jawab'));
-      expect(kode, contains(r'if [ "$jawab" != "terbitkan" ]'));
-    });
-
-    test('penjaga konfirmasi mendahului insert-nya', () {
-      expect(kode.indexOf('read -r jawab'),
-          lessThan(kode.indexOf('insert into app_announcements')));
+    test('tidak bertanya apa pun — jadi penjaganya mendahului insert', () {
+      // Konfirmasinya dihapus atas permintaan pemiliknya, 7 Des 2026.
+      // Yang hilang bukan cuma satu prompt: sejak itu penjaga otomatis
+      // di atas adalah satu-satunya yang berdiri di antara perintah
+      // dan notifikasi di layar orang. Jadi urutannya yang dijaga.
+      expect(kode, isNot(contains('read -r')));
+      final insert = kode.indexOf('insert into app_announcements');
+      for (final penjaga in [
+        r'if [ ! -f "$NASKAH" ]; then',
+        r'if [ "${PUBSPEC%%+*}" != "$VERSI" ]',
+        r'if [ "$KODE" != "200" ]',
+      ]) {
+        expect(kode.indexOf(penjaga), inInclusiveRange(0, insert),
+            reason: '$penjaga harus ada DAN mendahului insert');
+      }
     });
   });
 

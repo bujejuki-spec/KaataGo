@@ -16,6 +16,12 @@
 # Jadi urutannya disengaja: rilis dulu, pasang di satu HP, pastikan
 # jalan, baru umumkan.
 #
+# Tidak ada konfirmasi yang diminta — itu permintaan pemiliknya, 7 Des
+# 2026. Konsekuensinya: penjaga otomatis di bawah adalah SATU-SATUNYA
+# yang berdiri di antara perintah ini dan notifikasi di layar orang.
+# Memanggil skrip ini berarti menerbitkan. Jangan dijalankan untuk
+# "melihat naskahnya dulu" — untuk itu: cat rilis/<versi>.md
+#
 # ── Kenapa lewat supabase db query, bukan REST ──────────────────────
 #
 # Menulis ke app_announcements butuh kewenangan superadmin. Memakai
@@ -99,12 +105,7 @@ supabase db query --linked -f "$HITUNG" ||
   echo "(gagal menghitung — lanjut saja, angkanya cuma keterangan)"
 
 echo
-printf 'Terbitkan ke SEMUA pengguna? Notifikasi yang terkirim tidak bisa ditarik. [ketik: terbitkan] '
-read -r jawab
-if [ "$jawab" != "terbitkan" ]; then
-  echo "Dibatalkan. Tidak ada yang dikirim."
-  exit 0
-fi
+echo "Menerbitkan..."
 
 # Disusun sebagai berkas, bukan --query sebaris: isinya teks bebas
 # berisi petik dan baris baru, dan merangkainya ke satu baris perintah
