@@ -70,6 +70,34 @@ void main() {
 
   group('Vercel melayaninya sebagai berkas, bukan sebagai aplikasi', () {
     final vercel = File('vercel.json').readAsStringSync();
+    final alur = File('.github/workflows/web.yml').readAsStringSync();
+
+    test('vercel.json ikut disalin ke hasil build', () {
+      // Vercel TIDAK membangun repo ini — ia tersambung ke repo situs
+      // dan hanya menyajikan berkas yang didorong workflow. Jadi yang
+      // dibacanya vercel.json di akar REPO SITUS.
+      //
+      // Tanpa langkah penyalinan ini, berkas di akar repo sumber tidak
+      // pernah dibaca siapa pun: aturannya tertulis, dan tidak
+      // berlaku. Itu keadaan yang sudah pernah terjadi, dan tidak ada
+      // satu pun galat yang menyertainya.
+      expect(alur, contains('cp vercel.json build/web/vercel.json'));
+      expect(alur.indexOf('cp vercel.json'),
+          lessThan(alur.indexOf('Dorong ke repo situs')),
+          reason: 'disalin sesudah dorong berarti tidak pernah ikut '
+              'terdorong');
+    });
+
+    test('tidak mengaku membangun apa pun di Vercel', () {
+      // buildCommand dan outputDirectory pernah ada di sini, ditulis
+      // dengan anggapan Vercel membangun repo ini. Ia tidak. Config
+      // yang menjanjikan build yang tidak pernah berjalan membuat
+      // orang menyetel Environment Variables yang tidak dibaca siapa
+      // pun — dan menyimpulkan kodenya yang salah.
+      expect(vercel, isNot(contains('buildCommand')));
+      expect(vercel, isNot(contains('outputDirectory')));
+      expect(File('tool/vercel_build.sh').existsSync(), isFalse);
+    });
 
     test('aturan rewrite mengecualikan /landing-page', () {
       // Tanpa pengecualian ini, aturan SPA menelan /landing-page dan

@@ -82,6 +82,23 @@ jobs:
           echo "Membangun dengan: $defines"
           flutter build web --release $defines
 
+      # ── vercel.json ikut ke dalam hasil build ─────────────────────
+      #
+      # Vercel TIDAK membangun repo ini. Ia tersambung ke repo situs
+      # (REPO_SITUS di bawah) dan hanya menyajikan berkas yang
+      # didorong langkah terakhir pekerjaan ini.
+      #
+      # Artinya Vercel membaca vercel.json di AKAR REPO SITUS, bukan
+      # yang di akar repo sumber. Berkas yang tidak ikut disalin ke
+      # build/web tidak pernah dibaca siapa pun — dan itulah keadaan
+      # vercel.json sebelum baris ini ada: aturan rewrite-nya tertulis,
+      # dan tidak berlaku.
+      #
+      # Akibat yang paling mudah terlewat: tanpa rewrite, /landing-page
+      # tanpa garis miring di ujung tidak terbuka, dan tiap jalur dalam
+      # aplikasi menjawab 404 kalau dimuat ulang.
+      - run: cp vercel.json build/web/vercel.json
+
       # Jekyll mengabaikan berkas dan folder berawalan garis bawah.
       # Flutter tidak memakainya sekarang, tapi satu berkas yang hilang
       # diam-diam jauh lebih mahal daripada berkas penanda kosong.

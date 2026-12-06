@@ -1,8 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "bash tool/vercel_build.sh",
-  "outputDirectory": "build/web",
-  "installCommand": "echo 'Flutter dipasang di buildCommand'",
   "rewrites": [
     { "source": "/landing-page", "destination": "/landing-page/index.html" },
     { "source": "/((?!landing-page)(?!.*\\.).*)", "destination": "/index.html" }
