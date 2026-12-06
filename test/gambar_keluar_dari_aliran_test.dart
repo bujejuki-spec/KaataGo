@@ -178,44 +178,118 @@ void main() {
     });
   });
 
-  group('yang belum dipindah — daftar yang harus mengecil', () {
-    // Sengaja dicatat sebagai daftar, bukan dibiarkan jadi ingatan
-    // seseorang. Tiap baris yang hilang dari sini adalah satu kolom
-    // gambar yang sudah keluar dari tabel yang dialirkan.
-    const belum = {
-      'cash_deposits': 'proof_base64',
-      'cash_deposits ': 'receipt_proof',
-    };
+  group('bukti setoran sudah keluar dari cash_deposits', () {
+    final sql =
+        File('supabase/bukti_setoran_keluar_dari_cash_deposits.sql')
+            .readAsStringSync();
 
-    test('daftarnya masih sesuai kenyataan', () {
-      // Kalau salah satu sudah dipindah tapi masih tercatat di sini,
-      // tesnya gagal dan daftarnya ikut diperbarui. Daftar yang tidak
-      // pernah gagal adalah daftar yang berhenti dibaca.
-      //
-      // Dipindai seluruh direktori, bukan satu berkas: definisi
-      // kolomnya tersebar, dan menyebut satu berkas berarti tes ini
-      // diam-diam berhenti menjaga begitu definisinya pindah.
-      final sql = Directory('supabase')
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.sql'))
-          .map((f) => f.readAsStringSync())
-          .join('\n');
-      // Dicocokkan nama kolomnya saja: sebagiannya dideklarasikan di
-      // dalam `create table`, sebagian lewat `add column`, dan
-      // mengunci bentuknya berarti tes ini gagal karena gaya
-      // penulisan, bukan karena hal yang dijaganya berubah.
-      for (final e in belum.entries) {
-        expect(sql, contains(e.value),
-            reason: '${e.key}.${e.value} sudah tidak ada — '
-                'kalau sudah dipindah, coret dari daftar ini');
+    test('ada tabelnya sendiri, dengan RLS', () {
+      expect(sql, contains('create table if not exists bukti_setoran'));
+      expect(sql, contains('enable row level security'));
+      // Hak bacanya ditanyakan ke barisnya di cash_deposits, bukan
+      // ditiru dengan daftar peran kedua yang harus setuju selamanya.
+      expect(sql, contains('from cash_deposits d where d.id'));
+      // Tidak ada kebijakan menulis: yang mengisi hanya pemicunya.
+      expect(sql, isNot(contains('for insert with check')));
+      expect(sql, isNot(contains('for update using')));
+    });
+
+    test('dua penanda ikut mengalir, gambarnya tidak', () {
+      expect(sql, contains('add column if not exists ada_bukti boolean'));
+      expect(
+          sql, contains('add column if not exists ada_bukti_terima boolean'));
+    });
+
+    test('yang mencerminkan pemicunya, bukan tiap pemanggilnya', () {
+      // Yang menulis dua kolom ini ada tiga: create() dari Dart dan dua
+      // versi terima_pickup. Menitipkannya pada pemanggil berarti tiga
+      // tempat yang harus ingat menulis ke dua tempat — dan yang
+      // keempat, yang belum ditulis, tidak akan ingat.
+      expect(sql, contains('after insert or update on cash_deposits'));
+      expect(sql, contains('before insert or update on cash_deposits'));
+      expect(sql, contains('on conflict (deposit_id) do update'));
+      // coalesce pada pembaruan: menerima pickup hanya mengisi bukti
+      // terima, dan tidak boleh menghapus bukti setorannya.
+      expect(sql,
+          contains('base64 = coalesce(excluded.base64, bukti_setoran.base64)'));
+    });
+
+    test('penandanya tidak mundur saat kolom lamanya dikosongkan', () {
+      // Pemicunya tetap jalan sesudah pengosongan. Kalau ia menghitung
+      // ulang dari kolomnya saja, satu UPDATE apa pun sesudah itu
+      // membuat semua bukti terlihat tidak ada.
+      expect(sql, contains("or coalesce(new.ada_bukti, false)"));
+      expect(sql, contains("or coalesce(new.ada_bukti_terima, false)"));
+    });
+
+    test('pengosongan kolom lama terpisah, dan berpengaman', () {
+      final kosong = File('supabase/bukti_setoran_kosongkan_kolom_lama.sql')
+          .readAsStringSync();
+      expect(kosong, contains('JANGAN DIJALANKAN SEKARANG'));
+      expect(kosong, contains('raise exception'));
+      expect(kosong, contains('from bukti_setoran'));
+    });
+
+    test('aplikasi membacanya dari tabel itu', () {
+      expect(File('lib/db/bukti_setoran_repository.dart').existsSync(), isTrue);
+      for (final berkas in const [
+        'lib/screens/cash_deposit_screen.dart',
+        'lib/screens/terima_pickup_screen.dart',
+      ]) {
+        final layar = File(berkas)
+            .readAsStringSync()
+            .replaceAll(RegExp(r'^\s*//.*$', multiLine: true), '');
+        expect(layar, contains('BuktiSetoranRepository()'),
+            reason: '$berkas masih menampilkan gambar dari barisnya');
       }
     });
 
-    test('yang sudah dipindah TIDAK ada di daftar', () {
-      expect(belum.values, isNot(contains('qris_static_base64')));
-      expect(belum.values, isNot(contains('logo_base64')));
-      expect(belum.values, isNot(contains('bukti_bayar_base64')));
+    test('baris lama tetap dikenali walau belum ditandai', () {
+      final model = File('lib/models/cash_deposit.dart').readAsStringSync();
+      expect(model, contains("(map['ada_bukti'] as bool?) ??"));
+      expect(model, contains("(map['ada_bukti_terima'] as bool?) ??"));
+      // hasProof dibaca dari penandanya dulu — kalau ia tetap membaca
+      // kolomnya saja, tombol "lihat bukti" hilang begitu kolomnya
+      // dikosongkan.
+      expect(model, contains('adaBukti || (proofBase64'));
+    });
+  });
+
+  group('tidak ada lagi kolom gambar di tabel yang dialirkan', () {
+    // Daftar "yang belum dipindah" pernah ada di sini, dan sekarang
+    // kosong — empat kolomnya sudah keluar. Yang menggantikannya
+    // penjaga arah sebaliknya: kolom gambar BARU di tabel yang
+    // dialirkan harus gagal di sini, bukan ditemukan di tagihan.
+    test('empat kolom gambar punya tabelnya masing-masing', () {
+      for (final tabel in const [
+        'qris_statis_foto',
+        'resto_logo',
+        'bukti_bayar_pesanan',
+        'bukti_setoran',
+      ]) {
+        final sql = Directory('supabase')
+            .listSync()
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.sql'))
+            .map((f) => f.readAsStringSync())
+            .join('\n');
+        expect(sql, contains('create table if not exists $tabel'),
+            reason: '$tabel hilang — kolomnya kembali ke tabel yang dialirkan');
+      }
+    });
+
+    test('tiap pengosongan kolom lama punya berkasnya sendiri', () {
+      // Empat perpindahan, empat pengosongan tertunda. Yang tidak
+      // punya berkasnya berarti kolomnya pindah tapi tidak pernah
+      // dikosongkan — dan egressnya tidak pernah turun.
+      for (final berkas in const [
+        'supabase/qris_statis_kosongkan_kolom_lama.sql',
+        'supabase/logo_resto_kosongkan_kolom_lama.sql',
+        'supabase/bukti_bayar_kosongkan_kolom_lama.sql',
+        'supabase/bukti_setoran_kosongkan_kolom_lama.sql',
+      ]) {
+        expect(File(berkas).existsSync(), isTrue, reason: '$berkas tidak ada');
+      }
     });
   });
 }

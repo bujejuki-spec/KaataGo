@@ -96,6 +96,15 @@ class CashDeposit {
   final String? receivedSeal;
   final String? receiptProof;
 
+  /// Apakah ada buktinya — penanda yang ikut mengalir, gambarnya tidak.
+  ///
+  /// Gambar bukti sudah pindah ke tabel `bukti_setoran`; yang tersisa
+  /// di baris ini dua boolean, supaya layar Finance tahu mana yang
+  /// punya bukti tanpa ikut menarik 80 kB per setoran lewat aliran
+  /// realtime. Lihat [BuktiSetoranRepository].
+  final bool adaBukti;
+  final bool adaBuktiTerima;
+
   bool get sudahDiterima => receivedAt != null;
 
   /// Pending sampai ada yang menerimanya, lalu Completed.
@@ -143,12 +152,20 @@ class CashDeposit {
     this.reviewedBy,
     this.reviewedAt,
     this.reviewNote,
+    this.adaBukti = false,
+    this.adaBuktiTerima = false,
   });
 
   bool get isPending => status == DepositStatus.pending;
   bool get isApproved => status == DepositStatus.approved;
 
-  bool get hasProof => proofBase64 != null && proofBase64!.isNotEmpty;
+  /// Penandanya dulu, kolomnya sebagai jaring — baris yang ditulis
+  /// sebelum penandanya ada tetap terbaca punya bukti.
+  bool get hasProof =>
+      adaBukti || (proofBase64 != null && proofBase64!.isNotEmpty);
+
+  bool get hasReceiptProof =>
+      adaBuktiTerima || (receiptProof != null && receiptProof!.isNotEmpty);
 
   Map<String, dynamic> toMap() => {
         'resto_id': restoId,
@@ -195,6 +212,12 @@ class CashDeposit {
           ? null
           : DateTime.parse(map['reviewed_at'] as String).toUtc(),
       reviewNote: map['review_note'] as String?,
+      // Kolom lamanya jadi cadangan: baris yang belum tersentuh pemicu
+      // penanda tetap terbaca punya bukti.
+      adaBukti: (map['ada_bukti'] as bool?) ??
+          ((map['proof_base64'] as String?)?.isNotEmpty ?? false),
+      adaBuktiTerima: (map['ada_bukti_terima'] as bool?) ??
+          ((map['receipt_proof'] as String?)?.isNotEmpty ?? false),
     );
   }
 }

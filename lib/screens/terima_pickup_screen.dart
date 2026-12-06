@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../db/bukti_setoran_repository.dart';
 import '../db/cash_deposit_repository.dart';
 import '../utils/akses_menu.dart';
 import '../models/cash_deposit.dart';
@@ -297,15 +298,16 @@ class _KartuPickup extends StatelessWidget {
               const SizedBox(height: 10),
               _Bukti(
                 judul: 'Bukti pickup dari kasir',
-                base64: pickup.proofBase64!,
+                ambil: () => BuktiSetoranRepository().gambar(pickup.id),
+                cadangan: pickup.proofBase64,
               ),
             ],
-            if (pickup.receiptProof != null &&
-                pickup.receiptProof!.isNotEmpty) ...[
+            if (pickup.hasReceiptProof) ...[
               const SizedBox(height: 10),
               _Bukti(
                 judul: 'Bukti terima',
-                base64: pickup.receiptProof!,
+                ambil: () => BuktiSetoranRepository().gambarTerima(pickup.id),
+                cadangan: pickup.receiptProof,
               ),
             ],
             if (selesai) ...[
@@ -351,19 +353,70 @@ class _KartuPickup extends StatelessWidget {
 }
 
 /// Foto bukti, kecil di kartunya dan penuh saat diketuk.
-class _Bukti extends StatelessWidget {
+/// Satu bukti, gambarnya diambil saat kartunya tampil.
+///
+/// Gambarnya tidak lagi ikut di baris `cash_deposits` — dua kolomnya
+/// pindah ke tabel `bukti_setoran` supaya aliran realtime berhenti
+/// menyiarkan 80 kB tiap kali status setoran berubah.
+///
+/// [cadangan] dipakai kalau kolom lamanya masih berisi: APK yang sudah
+/// terpasang tetap mengirimnya, dan selama masa peralihan membaca yang
+/// sudah ada di tangan lebih baik daripada bertanya lagi.
+class _Bukti extends StatefulWidget {
   final String judul;
-  final String base64;
+  final Future<String?> Function() ambil;
+  final String? cadangan;
 
-  const _Bukti({required this.judul, required this.base64});
+  const _Bukti({required this.judul, required this.ambil, this.cadangan});
+
+  @override
+  State<_Bukti> createState() => _BuktiState();
+}
+
+class _BuktiState extends State<_Bukti> {
+  late final Future<String?> _isi;
+
+  @override
+  void initState() {
+    super.initState();
+    final punya = widget.cadangan;
+    _isi = (punya != null && punya.isNotEmpty)
+        ? Future.value(punya)
+        : widget.ambil();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final gambar = byteGambar(base64);
+    return FutureBuilder<String?>(
+      future: _isi,
+      builder: (context, snap) {
+        final isi = snap.data;
+        if (isi == null || isi.isEmpty) {
+          return _kerangka(context, const SizedBox(width: 72, height: 72));
+        }
+        return _gambarnya(context, byteGambar(isi));
+      },
+    );
+  }
+
+  Widget _kerangka(BuildContext context, Widget bawah) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.judul,
+              style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: KaataTheme.mutedOf(context))),
+          const SizedBox(height: 6),
+          bawah,
+        ],
+      );
+
+  Widget _gambarnya(BuildContext context, Uint8List gambar) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(judul,
+        Text(widget.judul,
             style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,

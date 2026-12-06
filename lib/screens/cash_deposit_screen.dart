@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../db/bukti_setoran_repository.dart';
 import '../db/cash_deposit_repository.dart';
 import '../db/cashier_shift_repository.dart';
 import '../db/order_repository.dart';
@@ -692,20 +693,34 @@ class _DepositTile extends StatelessWidget {
                 // berikut nomor segel dan jumlah yang benar-benar
                 // dihitung penerimanya. Dua tempat memutuskan hal yang
                 // sama berarti yang satu pasti ketinggalan.
+                // Gambarnya tidak lagi ikut di barisnya: kolomnya pindah
+                // ke tabel `bukti_setoran`, dan yang mengalir cuma
+                // penanda `ada_bukti`. Jadi diambil di sini, saat
+                // kartunya memang tampil.
                 if (deposit.hasProof && !deposit.isPickup) ...[
                   const SizedBox(height: 8),
-                  GestureDetector(
-                    onTap: () => _openProof(context),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(9),
-                      child: Image.memory(
-                        base64Decode(deposit.proofBase64!),
-                        width: 78,
-                        height: 78,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                      ),
-                    ),
+                  FutureBuilder<String?>(
+                    future: _bukti(deposit),
+                    builder: (context, snap) {
+                      final isi = snap.data;
+                      if (isi == null || isi.isEmpty) {
+                        return const SizedBox(width: 78, height: 78);
+                      }
+                      return GestureDetector(
+                        onTap: () => _openProof(context, isi),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(9),
+                          child: Image.memory(
+                            base64Decode(isi),
+                            width: 78,
+                            height: 78,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox.shrink(),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
                 if (deposit.isPickup) ...[
@@ -778,7 +793,16 @@ class _DepositTile extends StatelessWidget {
     );
   }
 
-  void _openProof(BuildContext context) {
+  /// Kolom lamanya jadi cadangan selama masa peralihan: APK yang sudah
+  /// terpasang tetap mengirimnya, dan yang sudah di tangan tidak perlu
+  /// ditanyakan lagi.
+  Future<String?> _bukti(CashDeposit deposit) {
+    final punya = deposit.proofBase64;
+    if (punya != null && punya.isNotEmpty) return Future.value(punya);
+    return BuktiSetoranRepository().gambar(deposit.id);
+  }
+
+  void _openProof(BuildContext context, String isi) {
     showDialog<void>(
       context: context,
       // Dialognya dibuka di navigator yang SAMA dengan yang
@@ -787,7 +811,7 @@ class _DepositTile extends StatelessWidget {
       builder: (_) => Dialog(
         insetPadding: insetDialogWeb(context, minimal: 16, vertikal: 16),
         child: InteractiveViewer(
-          child: Image.memory(base64Decode(deposit.proofBase64!)),
+          child: Image.memory(base64Decode(isi)),
         ),
       ),
     );
