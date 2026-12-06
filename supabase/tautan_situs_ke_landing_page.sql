@@ -20,23 +20,28 @@
 -- sudah beredar, dan repo itu juga tempat APK dirilis. Yang berubah
 -- cuma ke mana tombolnya mengarah mulai sekarang.
 
-begin;
+-- ── Satu pernyataan, bukan transaksi dengan tabel sementara ─────────
+--
+-- Versi pertama menyimpan nilai lama di `create temp table … on commit
+-- drop`, lalu melaporkannya SESUDAH commit — yang berarti tabelnya
+-- sudah dibuang saat laporannya jalan. Gagal dengan "relation
+-- _sebelum does not exist".
+--
+-- Sebagai satu pernyataan, CTE `sebelum` membaca snapshot sebelum
+-- penulisannya, jadi nilai lamanya tetap terbaca tanpa perlu
+-- menyimpannya di mana pun.
 
--- Yang lama dicatat dulu, supaya terlihat di laporan apa yang diganti.
-create temp table _sebelum on commit drop as
-select nilai from setelan_platform where kunci = 'tautan_situs';
-
-insert into setelan_platform (kunci, nilai)
-values ('tautan_situs',
-        'https://bujejuki-specgithubio.vercel.app/landing-page/')
-on conflict (kunci) do update
-   set nilai = excluded.nilai;
-
-commit;
-
-select 'sebelum' as kapan, coalesce(max(nilai), '(belum ada)') as tautan
-  from _sebelum
+with sebelum as (
+  select nilai from setelan_platform where kunci = 'tautan_situs'
+), ditulis as (
+  insert into setelan_platform (kunci, nilai)
+  values ('tautan_situs',
+          'https://bujejuki-specgithubio.vercel.app/landing-page/')
+  on conflict (kunci) do update
+     set nilai = excluded.nilai
+  returning nilai
+)
+select 'sebelum' as kapan,
+       coalesce((select nilai from sebelum), '(belum ada)') as tautan
 union all
-select 'sesudah', nilai
-  from setelan_platform
- where kunci = 'tautan_situs';
+select 'sesudah', nilai from ditulis;
