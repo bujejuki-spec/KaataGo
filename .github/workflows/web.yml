@@ -66,7 +66,20 @@ jobs:
       - run: dart run sqflite_common_ffi_web:setup
 
       # Tanpa --base-href: situsnya melayani akar domain.
-      - run: flutter build web --release
+      #
+      # Konfigurasinya dari Repository variables, bukan dari kode.
+      # Yang belum disetel jatuh ke nilai bawaan di SupabaseConfig —
+      # build tidak gagal, tapi defines-nya dicetak supaya terbaca di
+      # log halaman ini menunjuk proyek yang mana.
+      - name: Bangun
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          defines=$(./tool/dart_define.sh)
+          echo "Membangun dengan: $defines"
+          flutter build web --release $defines
 
       # Jekyll mengabaikan berkas dan folder berawalan garis bawah.
       # Flutter tidak memakainya sekarang, tapi satu berkas yang hilang

@@ -73,3 +73,8 @@ web/sqlite3.wasm
 # selamanya, jadi satu commit yang tidak sengaja tidak bisa ditarik
 # kembali dengan menghapusnya di commit berikutnya.
 migrasi-aiven/
+
+# Konfigurasi lokal. Nilainya publik, tapi berkasnya tetap tidak
+# ikut ke git: yang ikut `.env.example`, supaya tiap mesin dan tiap
+# lingkungan menyetel miliknya sendiri.
+.env
