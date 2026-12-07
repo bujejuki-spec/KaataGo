@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -34,10 +35,15 @@ class TableQrCard {
   final String badgePrefix; // sebelum [table] di lencana amber
   final String footer; // di bawah kartu putih
 
+  /// Ukuran kertas kartunya. Semua yang digambar di dalamnya ikut
+  /// mengecil atau membesar bersamanya — lihat [UkuranKartu.skala].
+  final UkuranKartu ukuran;
+
   const TableQrCard({
     required this.restoName,
     required this.table,
     required this.payload,
+    this.ukuran = UkuranKartu.bawaan,
     this.sequence,
     this.kicker = 'PESAN SENDIRI DARI MEJA',
     this.caption = 'Scan untuk pesan dari meja ini',
@@ -60,6 +66,7 @@ class TableQrCard {
     required this.payload,
   })  : table = amount,
         sequence = null,
+        ukuran = UkuranKartu.bawaan,
         kicker = 'BAYAR DENGAN QRIS',
         caption = 'Scan pakai aplikasi bank atau e-wallet',
         badgePrefix = '',
@@ -113,6 +120,84 @@ List<String> tableLabels({
   return [for (var i = 0; i < count; i++) '$prefix${mulai + i}'];
 }
 
+/// Satu titik PDF per sentimeter. PDF selalu bekerja dalam titik,
+/// sementara yang diketahui orang yang mencetaknya adalah sentimeter.
+const _cmKePt = 72 / 2.54;
+
+/// Ukuran kertas kartu QR, dalam sentimeter.
+///
+/// Yang diisi di layar adalah lebar dan tinggi, bukan satu pilihan dari
+/// daftar: percetakan dekat resto memotong apa saja, dan yang sudah
+/// punya akrilik tent card di meja tahu ukuran akriliknya — bukan nama
+/// presetnya.
+///
+/// Isi kartunya tidak ditata ulang untuk tiap ukuran. Semuanya digambar
+/// pada rancangan yang sama lalu dikalikan [skala], jadi kartu 7 cm
+/// adalah kartu 13 cm yang mengecil — bukan susunan baru yang harus
+/// diperiksa lagi satu per satu.
+class UkuranKartu {
+  final double lebarCm;
+  final double tinggiCm;
+
+  const UkuranKartu(this.lebarCm, this.tinggiCm);
+
+  /// Ukuran yang dipakai sebelum isian ini ada, dinyatakan ulang dalam
+  /// sentimeter supaya [skala]-nya tepat 1 dan kartu yang sudah pernah
+  /// dicetak tetap keluar sama persis.
+  static const bawaan = UkuranKartu(_cardWidth / _cmKePt, _cardHeight / _cmKePt);
+
+  /// Batas yang masih masuk akal untuk kartu meja.
+  ///
+  /// Bawahnya bukan batas teknis melainkan batas keterbacaan: di bawah
+  /// 5 cm QR-nya tinggal sekitar 1,8 cm dan mulai gagal dipindai HP
+  /// yang kameranya biasa saja. Atasnya menjaga satu salah ketik nol
+  /// tidak jadi poster 1 meter yang telanjur dikirim ke percetakan.
+  static const minCm = 5.0;
+  static const maxCm = 30.0;
+
+  bool get sah =>
+      lebarCm >= minCm &&
+      lebarCm <= maxCm &&
+      tinggiCm >= minCm &&
+      tinggiCm <= maxCm;
+
+  double get lebarPt => lebarCm * _cmKePt;
+  double get tinggiPt => tinggiCm * _cmKePt;
+
+  /// Pengali setiap ukuran di dalam kartu.
+  ///
+  /// Sisi yang paling sempit yang menentukan, supaya isinya tidak pernah
+  /// melewati tepi kertas. Sisa ruang di sisi yang lain diserap kartu
+  /// putih di tengah — bukan jadi pinggiran kosong di bawah.
+  double get skala =>
+      math.min(lebarPt / _cardWidth, tinggiPt / _cardHeight);
+
+  /// Sisi QR-nya setelah dicetak, dalam sentimeter.
+  double get sisiQrCm => _qrBase * skala / _cmKePt;
+
+  /// Kartu yang masih sah tapi QR-nya sudah di ambang.
+  ///
+  /// Bukan penghalang: yang memindainya mungkin memang mendekatkan HP.
+  /// Tapi orang yang mencetak 40 lembar layak diberi tahu sebelum, bukan
+  /// sesudah.
+  bool get qrMepet => sisiQrCm < 2.5;
+
+  String get label => '${teks(lebarCm)} × ${teks(tinggiCm)} cm';
+
+  /// Angka sentimeter tanpa nol yang tidak berarti: 10, bukan 10.0.
+  static String teks(double v) =>
+      v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
+
+  @override
+  bool operator ==(Object other) =>
+      other is UkuranKartu &&
+      other.lebarCm == lebarCm &&
+      other.tinggiCm == tinggiCm;
+
+  @override
+  int get hashCode => Object.hash(lebarCm, tinggiCm);
+}
+
 const _brand = PdfColor.fromInt(0xFF4F46E5);
 const _brandDark = PdfColor.fromInt(0xFF3730A3);
 const _accent = PdfColor.fromInt(0xFFF59E0B);
@@ -121,6 +206,9 @@ const _accent = PdfColor.fromInt(0xFFF59E0B);
 /// tent card 10x13 cm yang biasa dicetak lalu ditaruh berdiri di meja.
 const _cardWidth = 384.0;
 const _cardHeight = 512.0;
+
+/// Sisi QR pada rancangan dasarnya, sebelum dikalikan skala.
+const _qrBase = 196.0;
 
 /// Menyimpan satu kartu QR ke galeri.
 Future<bool> saveTableQrToGallery(
@@ -321,21 +409,28 @@ Future<pw.Document> _buildDoc(List<TableQrCard> cards) async {
 
   final doc = pw.Document();
   for (final card in cards) {
+    // Ukuran yang tidak masuk akal dikembalikan ke bawaannya, bukan
+    // dipakai apa adanya. Layarnya sudah menolaknya lebih dulu; ini
+    // penjaga terakhir supaya satu angka aneh dari pemanggil lain tidak
+    // jadi PDF berukuran nol titik yang gagal dirasterkan.
+    final ukuran = card.ukuran.sah ? card.ukuran : UkuranKartu.bawaan;
     doc.addPage(
       pw.Page(
-        pageFormat: const PdfPageFormat(_cardWidth, _cardHeight, marginAll: 0),
+        pageFormat:
+            PdfPageFormat(ukuran.lebarPt, ukuran.tinggiPt, marginAll: 0),
         theme: pw.ThemeData.withFont(base: regularFont, bold: boldFont),
-        build: (context) => _card(card, logo),
+        build: (context) => _card(card, logo, ukuran),
       ),
     );
   }
   return doc;
 }
 
-pw.Widget _card(TableQrCard card, pw.MemoryImage logo) {
+pw.Widget _card(TableQrCard card, pw.MemoryImage logo, UkuranKartu ukuran) {
+  final k = ukuran.skala;
   return pw.Container(
-    width: _cardWidth,
-    height: _cardHeight,
+    width: ukuran.lebarPt,
+    height: ukuran.tinggiPt,
     decoration: const pw.BoxDecoration(
       gradient: pw.LinearGradient(
         begin: pw.Alignment.topLeft,
@@ -349,44 +444,44 @@ pw.Widget _card(TableQrCard card, pw.MemoryImage logo) {
         // bidang ungu akan terbaca sebagai bingkai kedua yang menyempit;
         // siku terputus di tengah sisi justru membingkai isinya tanpa
         // mengecilkan ruang QR-nya.
-        ..._corners(),
+        ..._corners(k),
         pw.Padding(
-          padding: const pw.EdgeInsets.all(26),
+          padding: pw.EdgeInsets.all(26 * k),
           child: pw.Column(
             children: [
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.center,
                 crossAxisAlignment: pw.CrossAxisAlignment.center,
                 children: [
-                  pw.Image(logo, width: 22, height: 22),
-                  pw.SizedBox(width: 7),
+                  pw.Image(logo, width: 22 * k, height: 22 * k),
+                  pw.SizedBox(width: 7 * k),
                   pw.Text(
                     'KaataGo',
                     style: pw.TextStyle(
-                      fontSize: 17,
+                      fontSize: 17 * k,
                       fontWeight: pw.FontWeight.bold,
                       color: PdfColors.white,
-                      letterSpacing: 0.3,
+                      letterSpacing: 0.3 * k,
                     ),
                   ),
                 ],
               ),
-              pw.SizedBox(height: 4),
+              pw.SizedBox(height: 4 * k),
               pw.Text(
                 card.kicker,
-                style: const pw.TextStyle(
-                  fontSize: 7.5,
+                style: pw.TextStyle(
+                  fontSize: 7.5 * k,
                   color: _accent,
-                  letterSpacing: 1.8,
+                  letterSpacing: 1.8 * k,
                 ),
               ),
-              pw.SizedBox(height: 16),
-              pw.Expanded(child: _innerCard(card)),
-              pw.SizedBox(height: 12),
+              pw.SizedBox(height: 16 * k),
+              pw.Expanded(child: _innerCard(card, k)),
+              pw.SizedBox(height: 12 * k),
               pw.Text(
                 card.footer,
-                style:
-                    const pw.TextStyle(fontSize: 8.5, color: PdfColors.white),
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(fontSize: 8.5 * k, color: PdfColors.white),
               ),
             ],
           ),
@@ -396,13 +491,13 @@ pw.Widget _card(TableQrCard card, pw.MemoryImage logo) {
   );
 }
 
-pw.Widget _innerCard(TableQrCard card) {
+pw.Widget _innerCard(TableQrCard card, double k) {
   return pw.Container(
     width: double.infinity,
-    padding: const pw.EdgeInsets.fromLTRB(20, 18, 20, 18),
+    padding: pw.EdgeInsets.fromLTRB(20 * k, 18 * k, 20 * k, 18 * k),
     decoration: pw.BoxDecoration(
       color: PdfColors.white,
-      borderRadius: pw.BorderRadius.circular(20),
+      borderRadius: pw.BorderRadius.circular(20 * k),
     ),
     child: pw.Column(
       mainAxisAlignment: pw.MainAxisAlignment.center,
@@ -411,34 +506,36 @@ pw.Widget _innerCard(TableQrCard card) {
           card.restoName,
           textAlign: pw.TextAlign.center,
           maxLines: 2,
-          style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
+          style: pw.TextStyle(fontSize: 15 * k, fontWeight: pw.FontWeight.bold),
         ),
-        pw.SizedBox(height: 3),
+        pw.SizedBox(height: 3 * k),
         pw.Text(
           card.caption,
-          style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
+          textAlign: pw.TextAlign.center,
+          style: pw.TextStyle(fontSize: 8.5 * k, color: PdfColors.grey700),
         ),
-        pw.SizedBox(height: 14),
+        pw.SizedBox(height: 14 * k),
         pw.BarcodeWidget(
           barcode: pw.Barcode.qrCode(),
           data: card.payload,
-          width: 196,
-          height: 196,
+          width: _qrBase * k,
+          height: _qrBase * k,
           // Warna mereknya, bukan hitam. Kontrasnya terhadap putih masih
           // jauh di atas ambang yang dibutuhkan pemindai.
           color: _brandDark,
         ),
-        pw.SizedBox(height: 14),
+        pw.SizedBox(height: 14 * k),
         pw.Container(
-          padding: const pw.EdgeInsets.symmetric(horizontal: 22, vertical: 7),
+          padding:
+              pw.EdgeInsets.symmetric(horizontal: 22 * k, vertical: 7 * k),
           decoration: pw.BoxDecoration(
             color: _accent,
-            borderRadius: pw.BorderRadius.circular(22),
+            borderRadius: pw.BorderRadius.circular(22 * k),
           ),
           child: pw.Text(
             '${card.badgePrefix}${card.table}',
             style: pw.TextStyle(
-              fontSize: 19,
+              fontSize: 19 * k,
               fontWeight: pw.FontWeight.bold,
               color: PdfColors.white,
             ),
@@ -450,10 +547,10 @@ pw.Widget _innerCard(TableQrCard card) {
 }
 
 /// Empat siku amber, satu di tiap pojok kartu.
-List<pw.Widget> _corners() {
-  const inset = 12.0;
-  const arm = 34.0;
-  const thick = 3.0;
+List<pw.Widget> _corners(double k) {
+  final inset = 12.0 * k;
+  final arm = 34.0 * k;
+  final thick = 3.0 * k;
 
   pw.Widget bar(double w, double h) => pw.Container(
         width: w,

@@ -33,6 +33,10 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
   final _prefixCtrl = TextEditingController();
   final _countCtrl = TextEditingController(text: '10');
   final _mulaiCtrl = TextEditingController(text: '1');
+  final _lebarCtrl = TextEditingController(
+      text: UkuranKartu.teks(UkuranKartu.bawaan.lebarCm));
+  final _tinggiCtrl = TextEditingController(
+      text: UkuranKartu.teks(UkuranKartu.bawaan.tinggiCm));
   final _restoRepo = RestaurantRepository();
 
   String _restoName = '';
@@ -77,6 +81,8 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
     _prefixCtrl.dispose();
     _countCtrl.dispose();
     _mulaiCtrl.dispose();
+    _lebarCtrl.dispose();
+    _tinggiCtrl.dispose();
     super.dispose();
   }
 
@@ -117,6 +123,33 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
     return int.tryParse(teks) ?? 0;
   }
 
+  /// Ukuran kartu yang sedang diisi, apa adanya — termasuk yang belum
+  /// sah. Yang menilainya [_ukuranProblem], bukan getter ini, supaya
+  /// angka setengah diketik ("1" di jalan menuju "12") tidak langsung
+  /// diam-diam diganti jadi ukuran bawaan.
+  UkuranKartu get _ukuran => UkuranKartu(
+        _cm(_lebarCtrl.text),
+        _cm(_tinggiCtrl.text),
+      );
+
+  /// Membaca sentimeter yang diketik. Koma diterima sama seperti titik:
+  /// papan ketik angka di ponsel Indonesia memberi koma, dan menolaknya
+  /// akan membuat "13,5" terbaca nol.
+  static double _cm(String teks) =>
+      double.tryParse(teks.trim().replaceAll(',', '.')) ?? 0;
+
+  /// Keterangan kenapa ukurannya belum bisa dipakai, atau null kalau
+  /// sudah sah.
+  String? get _ukuranProblem {
+    final u = _ukuran;
+    if (u.lebarCm <= 0 || u.tinggiCm <= 0) return 'Isi lebar dan tingginya.';
+    if (!u.sah) {
+      return 'Lebar dan tinggi antara ${UkuranKartu.teks(UkuranKartu.minCm)}'
+          ' dan ${UkuranKartu.teks(UkuranKartu.maxCm)} cm.';
+    }
+    return null;
+  }
+
   /// Keterangan kenapa mode banyak belum bisa dijalankan, atau null kalau
   /// isiannya sudah sah.
   String? get _bulkProblem {
@@ -139,6 +172,7 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
           restoName: _restoName.isEmpty ? restoId : _restoName,
           table: tables[i],
           payload: _payloadFor(tables[i], restoId),
+          ukuran: _ukuran,
           // Urutannya hanya berarti kalau memang dibuat borongan.
           sequence: _bulkMode ? i + 1 : null,
         ),
@@ -187,7 +221,10 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
           ));
     }
 
-    final tables = _tables;
+    // Ukuran yang belum sah mematikan tombolnya sama seperti nomor meja
+    // yang kosong: lebih baik tombolnya mati daripada 40 kartu keluar
+    // dengan ukuran yang bukan diminta.
+    final tables = _ukuranProblem == null ? _tables : const <String>[];
     final busy = _savedSoFar != null;
     final restoName = _restoName.isEmpty ? restoId : _restoName;
 
@@ -333,6 +370,23 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
               ],
             ),
             const SizedBox(height: 14),
+            _Card(
+              icon: Icons.straighten,
+              color: KaataTheme.brandDark,
+              title: 'Ukuran Kartu',
+              subtitle: 'Ukuran kertas saat dicetak, dalam sentimeter',
+              children: [
+                _UkuranFields(
+                  lebarCtrl: _lebarCtrl,
+                  tinggiCtrl: _tinggiCtrl,
+                  ukuran: _ukuran,
+                  problem: _ukuranProblem,
+                  enabled: !busy,
+                  onChanged: () => setState(() {}),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
             if (tables.isEmpty)
               const _EmptyPreview()
             else ...[
@@ -358,6 +412,7 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
                 restoName: restoName,
                 table: tables.first,
                 payload: _payloadFor(tables.first, restoId),
+                ukuran: _ukuran,
               ),
               if (tables.length > 1) ...[
                 const SizedBox(height: 12),
@@ -526,25 +581,183 @@ class _QrPreview extends StatelessWidget {
   final String restoName;
   final String table;
   final String payload;
+  final UkuranKartu ukuran;
 
   const _QrPreview({
     required this.restoName,
     required this.table,
     required this.payload,
+    required this.ukuran,
   });
 
   @override
   Widget build(BuildContext context) {
+    // Bentuk luarnya mengikuti lebar:tinggi yang diminta, isinya
+    // dikecilkan sampai pas di dalamnya — aturan yang sama persis
+    // dengan yang dipakai PDF-nya (lihat [UkuranKartu.skala]), supaya
+    // kartu yang keluar dari printer tidak lebih langsing atau lebih
+    // gempal daripada yang terlihat di sini.
+    //
+    // Pita gradien yang muncul di sisi yang lebih longgar tidak
+    // kelihatan sebagai pita: warnanya sama dengan latar kartunya.
     return Center(
-      child: KaataQrCard(
-        data: payload,
-        title: restoName,
-        badge: 'MEJA $table',
+      child: SizedBox(
         width: 300,
+        child: AspectRatio(
+          aspectRatio: ukuran.lebarCm / ukuran.tinggiCm,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              borderRadius: BorderRadius.all(Radius.circular(18)),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [KaataTheme.brand, KaataTheme.brandDark],
+              ),
+            ),
+            child: FittedBox(
+              child: KaataQrCard(
+                data: payload,
+                title: restoName,
+                badge: 'MEJA $table',
+                width: 300,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
+
+/// Dua isian sentimeter, berdampingan.
+class _UkuranFields extends StatelessWidget {
+  final TextEditingController lebarCtrl;
+  final TextEditingController tinggiCtrl;
+  final UkuranKartu ukuran;
+  final String? problem;
+  final bool enabled;
+  final VoidCallback onChanged;
+
+  const _UkuranFields({
+    required this.lebarCtrl,
+    required this.tinggiCtrl,
+    required this.ukuran,
+    required this.problem,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  Widget _isian(
+    TextEditingController ctrl,
+    String label,
+    IconData icon,
+  ) {
+    return TextFormField(
+      controller: ctrl,
+      enabled: enabled,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+      ],
+      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon),
+        suffixText: 'cm',
+      ),
+      onChanged: (_) => onChanged(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+                child: _isian(lebarCtrl, 'Lebar', Icons.swap_horiz)),
+            const SizedBox(width: 10),
+            Expanded(
+                child: _isian(tinggiCtrl, 'Tinggi', Icons.swap_vert)),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // Pilihan cepat untuk ukuran yang paling sering dipakai. Isian
+        // di atas tetap yang menentukan — ini cuma mengisinya.
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final u in _kUkuranUmum)
+              ChoiceChip(
+                label: Text(u.label, style: const TextStyle(fontSize: 11.5)),
+                selected: u == ukuran,
+                onSelected: !enabled
+                    ? null
+                    : (_) {
+                        lebarCtrl.text = UkuranKartu.teks(u.lebarCm);
+                        tinggiCtrl.text = UkuranKartu.teks(u.tinggiCm);
+                        onChanged();
+                      },
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (problem != null)
+          _Catatan(problem!, isError: true)
+        else ...[
+          _Catatan('QR-nya jadi ${UkuranKartu.teks(ukuran.sisiQrCm)} cm '
+              'per sisi setelah dicetak.'),
+          if (ukuran.qrMepet) ...[
+            const SizedBox(height: 6),
+            const _Catatan(
+              'Di bawah 2,5 cm pelanggan harus mendekatkan HP-nya. '
+              'Masih terbaca, tapi perbesar kalau mejanya tinggi.',
+              isError: true,
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _Catatan extends StatelessWidget {
+  final String teks;
+  final bool isError;
+
+  const _Catatan(this.teks, {this.isError = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final warna = isError ? Colors.redAccent : KaataTheme.mutedOf(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(isError ? Icons.info_outline : Icons.straighten,
+            size: 15, color: warna),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(teks, style: TextStyle(fontSize: 12, color: warna)),
+        ),
+      ],
+    );
+  }
+}
+
+/// Ukuran yang paling sering diminta percetakan sekitar resto.
+///
+/// Bawaannya ikut masuk daftar supaya ada jalan kembali setelah
+/// dicoba-coba — tanpa itu, satu-satunya cara pulang adalah mengingat
+/// angkanya.
+const _kUkuranUmum = [
+  UkuranKartu(7, 10),
+  UkuranKartu(10, 15),
+  UkuranKartu.bawaan,
+  UkuranKartu(15, 21),
+];
 
 class _EmptyPreview extends StatelessWidget {
   const _EmptyPreview();
