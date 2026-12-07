@@ -151,7 +151,16 @@ class _BillingScreenState extends State<BillingScreen> {
   /// seluruh sisa fungsinya sebagai kode mati dan satu-satunya cara
   /// meredamnya adalah menghapus kodenya. Yang dihapus harus ditulis
   /// ulang dari nol saat penyedianya siap — padahal ia sudah benar.
-  bool get _vaSiap => false;
+  ///
+  /// Menyala sejak penyedianya pindah ke Midtrans. Yang membedakan uji
+  /// dari sungguhan BUKAN sakelar ini, melainkan Server Key di server:
+  /// kunci sandbox menerbitkan nomor VA yang tidak bisa dibayar di bank
+  /// mana pun, dan itu diumumkan terang-terangan di kartunya —
+  /// lihat [_KartuVa]. Nomor sandbox yang terlihat seperti nomor
+  /// sungguhan adalah satu-satunya cara fitur ini bisa merugikan
+  /// orang: tidak ada galat, merchant mencoba transfer berkali-kali,
+  /// lalu menelepon.
+  bool get _vaSiap => true;
 
   Future<void> _mintaVa(BillingInvoice inv) async {
     // Virtual Account ditahan selama penyedia pembayarannya belum siap.
@@ -224,13 +233,41 @@ class _BillingScreenState extends State<BillingScreen> {
 
   Future<void> _simulasi(BillingInvoice inv) async {
     try {
-      await _repo.simulateVaPayment(inv.id);
+      final hasil = await _repo.simulateVaPayment(inv.id);
       if (!mounted) return;
-      showAppToast(context, 'Pembayaran disimulasikan. Menunggu kabar Xendit…');
-      // Kabarnya datang lewat webhook, bukan dari jawaban panggilan ini.
-      // Jeda pendek supaya daftarnya dimuat ulang sesudah webhook-nya
-      // sempat mendarat.
-      await Future<void>.delayed(const Duration(seconds: 2));
+
+      // Midtrans tidak bisa disuruh membayar dari sini — yang
+      // dikembalikan petunjuk, bukan pelunasan. Mengatakan "sudah
+      // disimulasikan" akan membuat penguji menunggu kabar yang tidak
+      // akan pernah datang, lalu menyimpulkan webhook-nya rusak.
+      await showDialog<void>(
+        context: context,
+        useRootNavigator: false,
+        builder: (_) => AlertDialog(
+          title: const Text('Bayar di simulator Midtrans'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${hasil['pesan'] ?? ''}\n'),
+              SelectableText(
+                '${hasil['bank'] ?? '-'}  ${hasil['account_number'] ?? '-'}',
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 8),
+              SelectableText('${hasil['simulator_url'] ?? ''}',
+                  style: TextStyle(color: KaataTheme.mutedOf(context))),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Tutup'),
+            ),
+          ],
+        ),
+      );
       if (mounted) _muat();
     } catch (e) {
       if (!mounted) return;
@@ -290,7 +327,13 @@ class _BillingScreenState extends State<BillingScreen> {
                                   onBayar: bolehUbahDiSini(context)
                                       ? () => _bayar(t)
                                       : null,
-                                  onSimulasi: _modeUji && t.vaHidup
+                                  // Dari barisnya sendiri, bukan dari
+                                  // ingatan sesi ini: layar yang dimuat
+                                  // ulang tidak boleh kehilangan
+                                  // peringatannya.
+                                  modeUji: _modeUji || t.vaSandbox,
+                                  onSimulasi: (_modeUji || t.vaSandbox) &&
+                                          t.vaHidup
                                       ? () => _simulasi(t)
                                       : null,
                                 ),
@@ -490,6 +533,9 @@ class _KartuTagihan extends StatelessWidget {
   final VoidCallback? onBayar;
   final VoidCallback? onMintaVa;
   final VoidCallback? onSimulasi;
+
+  /// Nomor VA-nya dari sandbox, bukan dari bank sungguhan.
+  final bool modeUji;
   final VoidCallback? onCetak;
   final bool menerbitkanVa;
 
@@ -498,6 +544,7 @@ class _KartuTagihan extends StatelessWidget {
     this.onBayar,
     this.onMintaVa,
     this.onSimulasi,
+    this.modeUji = false,
     this.onCetak,
     this.menerbitkanVa = false,
   });
@@ -603,7 +650,7 @@ class _KartuTagihan extends StatelessWidget {
           ],
           if (invoice.vaHidup) ...[
             const SizedBox(height: 12),
-            _KartuVa(invoice: invoice),
+            _KartuVa(invoice: invoice, modeUji: modeUji),
           ],
           if (onCetak != null) ...[
             const SizedBox(height: 10),
@@ -691,7 +738,11 @@ class _KartuTagihan extends StatelessWidget {
 /// adalah tempat kesalahan ketik paling sering terjadi.
 class _KartuVa extends StatelessWidget {
   final BillingInvoice invoice;
-  const _KartuVa({required this.invoice});
+
+  /// Nomor ini dari sandbox Midtrans, bukan dari bank sungguhan.
+  final bool modeUji;
+
+  const _KartuVa({required this.invoice, this.modeUji = false});
 
   @override
   Widget build(BuildContext context) {
@@ -717,6 +768,41 @@ class _KartuVa extends StatelessWidget {
                       color: KaataTheme.brandOf(context))),
             ],
           ),
+          // Peringatan ditaruh DI ATAS nomornya, bukan di bawah.
+          //
+          // Nomor VA sandbox bentuknya sama persis dengan yang
+          // sungguhan — bisa disalin, bisa diketik di aplikasi bank,
+          // dan ditolak tanpa penjelasan apa pun. Yang membacanya
+          // setelah terlanjur menyalin nomornya sudah terlambat.
+          if (modeUji) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+              decoration: BoxDecoration(
+                color: Colors.orange.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.orange),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.science_outlined, size: 15, color: Colors.orange),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'MODE UJI — nomor ini dari sandbox dan TIDAK bisa '
+                      'dibayar lewat bank. Pakai tombol simulasi di bawah.',
+                      style: TextStyle(
+                          fontSize: 11,
+                          height: 1.3,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.orange),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           Row(
             children: [

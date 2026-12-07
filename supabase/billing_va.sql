@@ -36,7 +36,7 @@ alter table billing_invoices add column if not exists xendit_payment_id text;
 alter table billing_invoices add column if not exists paid_via text;
 alter table billing_invoices drop constraint if exists billing_invoices_paid_via_check;
 alter table billing_invoices add constraint billing_invoices_paid_via_check
-  check (paid_via is null or paid_via in ('xendit_va', 'manual', 'waived'));
+  check (paid_via is null or paid_via in ('midtrans_va', 'xendit_va', 'manual', 'waived'));
 
 create index if not exists idx_billing_invoices_va
   on billing_invoices (va_id) where va_id is not null;

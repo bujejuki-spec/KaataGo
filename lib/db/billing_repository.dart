@@ -119,8 +119,8 @@ class BillingRepository {
     }
   }
 
-  /// Kalimat penjelas dari dalam jawaban Xendit, sedalam apa pun ia
-  /// dibungkus.
+  /// Kalimat penjelas dari dalam jawaban penyedia pembayaran, sedalam
+  /// apa pun ia dibungkus.
   static String? _pesanGalat(Object? details) {
     if (details is Map) {
       for (final kunci in ['error', 'message', 'detail']) {
@@ -165,12 +165,18 @@ class BillingRepository {
     return rows.map((r) => BillingInvoice.fromMap(r)).toList();
   }
 
-  /// Menyuruh Xendit berlaku seolah uangnya sudah ditransfer.
+  /// Petunjuk membayar tagihan uji di simulator Midtrans.
   ///
-  /// Hanya bekerja dengan kunci development — ditolak Xendit sendiri
-  /// pada kunci produksi, jadi tidak ada penanda yang bisa tertinggal
-  /// menyala di rilis.
-  Future<void> simulateVaPayment(String invoiceId) async {
+  /// BUKAN pelunasan. Midtrans tidak punya endpoint "bayar saja" seperti
+  /// Xendit dulu — yang ada halaman simulator yang harus dibuka orang.
+  /// Melunasinya dari kode kami sendiri akan berarti satu jalan yang
+  /// bisa menyatakan tagihan lunas tanpa uang, persis hal yang
+  /// webhook-nya ada untuk mencegah.
+  ///
+  /// Hanya hidup dengan kunci sandbox; kunci produksi ditolak di sisi
+  /// server, jadi tidak ada penanda yang bisa tertinggal menyala di
+  /// rilis.
+  Future<Map<String, dynamic>> simulateVaPayment(String invoiceId) async {
     try {
       final res = await _client.functions.invoke('create-billing-va', body: {
         'invoice_id': invoiceId,
@@ -178,6 +184,7 @@ class BillingRepository {
       });
       final data = Map<String, dynamic>.from(res.data as Map);
       if (data['error'] != null) throw Exception(data['error']);
+      return data;
     } on FunctionException catch (e) {
       throw Exception(_pesanGalat(e.details) ?? 'Simulasi ditolak');
     }

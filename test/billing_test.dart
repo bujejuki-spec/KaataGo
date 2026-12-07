@@ -194,8 +194,9 @@ void main() {
     final sql = File('supabase/billing_va.sql').readAsStringSync();
     final fn = File('supabase/functions/create-billing-va/index.ts')
         .readAsStringSync();
-    final hook = File('supabase/functions/xendit-billing-webhook/index.ts')
+    final hook = File('supabase/functions/midtrans-billing-webhook/index.ts')
         .readAsStringSync();
+    final pindah = File('supabase/tagihan_midtrans.sql').readAsStringSync();
 
     test('VA langganan TIDAK memakai sub-akun merchant', () {
       // Ini kesalahan yang paling mahal dan paling sunyi di seluruh
@@ -203,30 +204,56 @@ void main() {
       // langganan ke rekeningnya sendiri. Tagihannya tetap lunas,
       // uangnya tidak pernah sampai, dan tidak ada galat apa pun.
       expect(fn, isNot(contains('"for-user-id"')));
-      expect(fn, contains('Sengaja TIDAK ada for-user-id'));
+      expect(fn, isNot(contains('for_user_id')));
+      // Alasannya ditulis di berkasnya, supaya yang menambahkannya
+      // suatu hari membaca akibatnya lebih dulu.
+      expect(fn, contains('QRIS pelanggan TETAP di Xendit'));
     });
 
     test('nominalnya dibaca dari database, bukan dari aplikasi', () {
-      expect(fn, contains('expected_amount: inv.amount'));
+      expect(fn, contains('gross_amount: Math.round(inv.amount)'));
       expect(fn, isNot(contains('body.amount')));
     });
 
-    test('VA tertutup dan sekali pakai', () {
-      // Tertutup: transfer kurang seribu tidak masuk diam-diam lalu
-      // meninggalkan tagihan yang tidak lunas.
-      // Sekali pakai: transfer bulan depan tidak mendarat di tagihan
-      // bulan ini.
-      expect(fn, contains('is_closed: true'));
-      expect(fn, contains('is_single_use: true'));
+    test('order_id unik tiap permintaan, tapi nomor tagihannya utuh', () {
+      // Satu tagihan bisa minta VA lebih dari sekali — bank diganti,
+      // atau yang lama kedaluwarsa. Midtrans menolak order_id yang
+      // terpakai, dan yang terbaca resto adalah tombol yang rusak.
+      expect(fn, contains(r'`${inv.id}.${percobaan}`'));
+      // Pemisahnya titik, bukan setrip: nomor tagihannya sendiri
+      // memakai setrip (INV-A1B2C3D4E5).
+      expect(fn, isNot(contains(r'`${inv.id}-${percobaan}`')));
+      expect(hook, contains("orderId.indexOf(\".\")"));
+    });
+
+    test('status pending tidak melunasi apa pun', () {
+      // `pending` justru status NORMAL sesaat setelah VA dibuat: ia
+      // berarti "menunggu dibayar". Melunasinya di situ membuka kunci
+      // resto yang belum mentransfer sepeser pun.
+      expect(hook, contains('status === "settlement" || status === "capture"'));
+      expect(hook, contains('fraud !== "deny"'));
     });
 
     test('VA yang masih hidup dipakai ulang', () {
       expect(fn, contains('reused: true'));
     });
 
-    test('webhook memeriksa token callback lebih dulu', () {
-      final sebelumBaca = hook.substring(0, hook.indexOf('req.json()'));
-      expect(sebelumBaca, contains('x-callback-token'));
+    test('webhook memeriksa tanda tangan sebelum memakai isinya', () {
+      // Midtrans tidak memberi token rahasia untuk disamakan. Yang
+      // dikirimnya SHA-512 dari order_id + status_code + gross_amount +
+      // Server Key — jadi nominalnya ikut ditandatangani dan tidak
+      // perlu dipercaya mentah-mentah.
+      final sebelumPakai = hook.substring(0, hook.indexOf('transaction_status'));
+      expect(sebelumPakai, contains('signature_key'));
+      expect(sebelumPakai, contains('sha512('));
+      expect(sebelumPakai, contains('return new Response("ditolak", { status: 401 })'));
+    });
+
+    test('tanda tangannya dibandingkan tanpa berhenti lebih awal', () {
+      // Perbandingan biasa berhenti di huruf pertama yang berbeda, dan
+      // lamanya membocorkan berapa huruf depan yang sudah benar.
+      expect(hook, contains('samaPanjangTetap'));
+      expect(hook, isNot(contains('tandaTangan === seharusnya')));
     });
 
     test('kurang bayar tidak melunasi', () {
@@ -256,28 +283,52 @@ void main() {
     });
 
     test('jalur pelunasan dibedakan mesin dan manusia', () {
-      expect(sql, contains("paid_via in ('xendit_va', 'manual', 'waived')"));
-      expect(sql, contains("paid_via = 'xendit_va'"));
       expect(sql, contains("when p_accept then 'manual'"));
     });
 
+    test('midtrans_va diizinkan sebelum satu rupiah pun masuk', () {
+      // Tanpa ini pelunasan Midtrans pertama ditolak CHECK-nya, webhook
+      // menjawab 500, Midtrans mengulanginya terus, dan tagihan yang
+      // uangnya SUDAH diterima tetap tercatat belum lunas.
+      expect(pindah, contains("paid_via in ('midtrans_va', 'xendit_va', 'manual', 'waived')"));
+      // Yang lama tidak dibuang: baris yang sudah lunas lewat Xendit
+      // masih memakainya.
+      expect(pindah, contains("'xendit_va'"));
+    });
+
+    test('kolomnya tidak lagi menyebut satu penyedia', () {
+      expect(pindah, contains('rename column xendit_payment_id to gateway_payment_id'));
+      expect(pindah, contains('p_via text default'));
+    });
+
     test('daftar bank di Dart sama dengan di database', () {
-      // Kode bank yang tidak dikenal ditolak Xendit, dan yang melihat
-      // penolakannya adalah resto yang sedang mencoba membayar.
+      // Kode bank yang tidak dikenal ditolak penyedianya, dan yang
+      // melihat penolakannya adalah resto yang sedang mencoba membayar.
       for (final b in kBankVA) {
         expect(sql, contains("'$b'"), reason: 'bank $b tidak ada di SQL');
         expect(fn, contains('"$b"'), reason: 'bank $b tidak ada di fungsi edge');
       }
     });
 
-    test('description tidak pernah dikirim ke Xendit', () {
-      // Sebagian bank menolaknya mentah-mentah — Mandiri menjawab
-      // DESCRIPTION_NOT_SUPPORTED_ERROR — dan yang mana saja berbeda per
-      // bank dan bisa berubah kapan pun di sisi Xendit. Kolomnya sendiri
-      // tidak pernah dibaca siapa pun.
-      final badan = fn.substring(fn.indexOf('external_id: inv.id'),
-          fn.indexOf('const body = await res.json()'));
-      expect(badan, isNot(contains('description:')));
+    test('penolakan yang terbungkus 200 tetap terbaca sebagai penolakan', () {
+      // Midtrans menaruh kegagalannya di status_code DI DALAM badan
+      // jawaban, bukan hanya di status HTTP-nya. Memeriksa res.ok saja
+      // meloloskan penolakan yang datang dengan 200, dan tagihan tanpa
+      // nomor VA tersimpan seolah berhasil.
+      expect(fn, contains('hasil?.status_code'));
+      expect(fn, contains('!res.ok || !(kode === "200" || kode === "201")'));
+    });
+
+    test('nomor VA dicari di tempat yang benar menurut banknya', () {
+      // Midtrans menaruhnya di tiga tempat berbeda. Yang salah tempat
+      // terbaca sebagai "tidak ada nomor", bukan sebagai galat — dan
+      // resto melihat tombol yang gagal tanpa sebab.
+      expect(fn, contains('permata_va_number'));
+      expect(fn, contains('hasil.bill_key'));
+      expect(fn, contains('hasil.va_numbers'));
+      // Mandiri bukan VA melainkan Bill Payment: kode perusahaannya
+      // harus ikut, kalau tidak transfernya pasti gagal.
+      expect(fn, contains('biller_code'));
     });
 
     test('galat penyedia disaring jadi satu kalimat', () {
@@ -289,18 +340,51 @@ void main() {
       expect(repo, contains('_pesanGalat'));
     });
 
-    test('simulasi hanya hidup di mode uji', () {
-      // Ditolak Xendit sendiri pada kunci produksi, dan ditolak lagi di
-      // sini sebelum sempat dikirim. Tidak ada penanda yang bisa
-      // tertinggal menyala di rilis: mengganti kuncinya sudah cukup.
-      expect(fn, contains('Simulasi hanya tersedia di mode uji'));
-      expect(fn, contains('secret.startsWith("xnd_development_")'));
+    test('nomor sandbox selalu ketahuan, termasuk sesudah layar dimuat ulang',
+        () {
+      // `test_mode` di jawaban hanya hidup selama satu panggilan. Tanpa
+      // penanda yang ikut TERSIMPAN, layar yang dibuka kembali
+      // menampilkan nomor sandbox tanpa peringatan apa pun — dan
+      // bentuknya sama persis dengan nomor sungguhan: bisa disalin,
+      // bisa diketik di aplikasi bank, ditolak tanpa penjelasan.
+      expect(fn, contains('testMode ? "SB:" : ""'));
+      final model = File('lib/models/billing.dart').readAsStringSync();
+      expect(model, contains("vaId?.startsWith('SB:')"));
+      final layar =
+          File('lib/screens/billing_screen.dart').readAsStringSync();
+      expect(layar, contains('_modeUji || t.vaSandbox'));
+      expect(layar, contains('MODE UJI'));
     });
 
-    test('nominal simulasi dibaca dari tagihannya', () {
-      // VA-nya tertutup di nominal itu; simulasi dengan angka lain hanya
-      // menghasilkan penolakan yang membingungkan penguji.
-      expect(fn, contains('JSON.stringify({ amount: inv.amount })'));
+    test('nomor percobaan tetap terbaca di balik penanda sandbox', () {
+      // Penandanya menempel di depan va_id yang sama, dan va_id itulah
+      // yang dipakai menghitung percobaan berikutnya. Lupa membuangnya
+      // membuat order_id kedua tetap bentrok.
+      expect(fn, contains(r'replace(/^SB:/, "")'));
+    });
+
+    test('tombol Virtual Account sudah menyala', () {
+      final layar =
+          File('lib/screens/billing_screen.dart').readAsStringSync();
+      expect(layar, contains('bool get _vaSiap => true;'));
+    });
+
+    test('simulasi hanya hidup di mode uji', () {
+      // Tidak ada penanda yang bisa tertinggal menyala di rilis:
+      // mengganti kuncinya ke produksi sudah cukup mematikannya.
+      expect(fn, contains('Simulasi hanya tersedia di mode uji'));
+      expect(fn, contains('secret.startsWith("SB-Mid-server-")'));
+    });
+
+    test('simulasi TIDAK melunasi apa pun dari dalam kode kami', () {
+      // Midtrans tidak punya endpoint "bayar saja" seperti Xendit, dan
+      // menggantinya dengan pelunasan langsung dari sini berarti satu
+      // jalan di kode kami sendiri yang bisa menyatakan tagihan lunas
+      // tanpa uang — persis hal yang webhook-nya ada untuk mencegah.
+      final blok = fn.substring(fn.indexOf('async function simulasiBayar'));
+      expect(blok, isNot(contains('settle_billing_va')));
+      expect(blok, isNot(contains("status: 'paid'")));
+      expect(blok, contains('simulator_url'));
     });
 
     test('mode uji dijawab server, bukan ditebak aplikasi', () {

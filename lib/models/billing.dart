@@ -198,6 +198,17 @@ class BillingInvoice {
   /// Virtual Account untuk membayar tagihan ini.
   final String? vaBank;
   final String? vaNumber;
+
+  /// Penanda penyedia untuk VA ini — `order_id` milik Midtrans.
+  ///
+  /// Dibaca aplikasi hanya untuk satu hal: awalan `SB:` berarti nomor
+  /// ini terbit dari sandbox dan TIDAK bisa dibayar lewat bank mana
+  /// pun. Tanpa penanda yang ikut tersimpan, layar yang dimuat ulang
+  /// kehilangan satu-satunya cara membedakannya — dan nomor sandbox
+  /// bentuknya sama persis dengan yang sungguhan.
+  final String? vaId;
+
+  bool get vaSandbox => vaId?.startsWith('SB:') ?? false;
   final DateTime? vaExpiresAt;
 
   /// Harga sebelum diskon. Null pada tagihan lama yang terbit sebelum
@@ -207,7 +218,7 @@ class BillingInvoice {
   final String? discountName;
   final int discountAmount;
 
-  /// Bagaimana tagihannya akhirnya lunas — `xendit_va`, `manual`, atau
+  /// Bagaimana tagihannya akhirnya lunas — `midtrans_va`, `manual`, atau
   /// `waived`. Dibedakan karena tingkat kepercayaannya berbeda: yang
   /// pertama terkonfirmasi mesin, yang kedua keputusan orang.
   final String? paidVia;
@@ -236,6 +247,7 @@ class BillingInvoice {
     this.discountAmount = 0,
     this.vaBank,
     this.vaNumber,
+    this.vaId,
     this.vaExpiresAt,
     this.paidVia,
     this.restoName,
@@ -278,6 +290,7 @@ class BillingInvoice {
         discountAmount: (map['discount_amount'] as num?)?.toInt() ?? 0,
         vaBank: map['va_bank'] as String?,
         vaNumber: map['va_number'] as String?,
+        vaId: map['va_id'] as String?,
         vaExpiresAt: _waktu(map['va_expires_at']),
         paidVia: map['paid_via'] as String?,
         restoName: map['restaurants'] is Map
