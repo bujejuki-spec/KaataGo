@@ -3,7 +3,8 @@
 #
 #   ./tool/umumkan.sh 3.24.1
 #
-# Membaca rilis/<versi>.md: baris pertama judulnya, sisanya isinya.
+# Membaca rilis/<versi>.md sebagai ISI pengumuman. Judulnya dibakukan:
+# "Pembaruan KaataGo <versi> sudah tersedia".
 #
 # ── Kenapa terpisah dari rilis.sh ───────────────────────────────────
 #
@@ -46,15 +47,26 @@ fi
 NASKAH="rilis/${VERSI}.md"
 if [ ! -f "$NASKAH" ]; then
   merah "$NASKAH tidak ada."
-  merah "Tulis dulu: baris pertama judulnya, sisanya isinya."
+  merah "Tulis dulu naskahnya; judulnya dibuat otomatis dari versinya."
   exit 1
 fi
 
-JUDUL=$(head -1 "$NASKAH")
-ISI=$(tail -n +2 "$NASKAH" | sed '/./,$!d')
+# Judulnya DIBAKU, bukan diambil dari baris pertama naskahnya.
+#
+# Baris pertama naskah dulu jadi judul pengumuman, dan hasilnya judul
+# seperti "Pembaruan 3.24.4 — saldo non-tunai yang hilang, dan kartu QR
+# yang tidak lagi polos": terpotong di tengah di kotak masuk, di
+# notifikasi, dan di daftar pengumuman. Yang terbaca merchant cuma
+# separuh kalimat yang berhenti tanpa sebab.
+#
+# Satu bentuk untuk semua rilis, dan versinya ikut yang benar-benar
+# dirilis. Baris pertama naskah tetap dipakai — sebagai pembuka
+# isinya, bukan dibuang: di situ biasanya tertulis pokok pembaruannya.
+JUDUL="Pembaruan KaataGo ${VERSI} sudah tersedia"
+ISI=$(sed '/./,$!d' "$NASKAH")
 
-if [ -z "${JUDUL// }" ] || [ -z "${ISI// }" ]; then
-  merah "Judul atau isinya kosong di $NASKAH."
+if [ -z "${ISI// }" ]; then
+  merah "Isinya kosong di $NASKAH."
   exit 1
 fi
 

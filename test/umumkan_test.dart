@@ -37,9 +37,30 @@ void main() {
       expect(kode, contains('rilis/${'\$'}{VERSI}.md'));
     });
 
-    test('menolak kalau judul atau isinya kosong', () {
-      expect(kode, contains(r'${JUDUL// }'));
+    test('menolak kalau isinya kosong', () {
+      // Judulnya tidak lagi bisa kosong: ia dibakukan dari versinya,
+      // bukan diambil dari baris pertama naskah. Yang tersisa untuk
+      // dijaga cuma isinya -- naskah kosong jadi pengumuman berjudul
+      // benar yang tidak mengatakan apa pun.
       expect(kode, contains(r'${ISI// }'));
+    });
+
+    test('judulnya satu bentuk, dan versinya ikut rilisnya', () {
+      // Baris pertama naskah dulu jadi judul, dan hasilnya judul
+      // seperti "Pembaruan 3.24.4 -- saldo non-tunai yang hilang, dan
+      // kartu QR yang tidak lagi polos": terpotong di tengah di kotak
+      // masuk dan di notifikasi, jadi yang terbaca merchant separuh
+      // kalimat yang berhenti tanpa sebab.
+      expect(kode,
+          contains(r'JUDUL="Pembaruan KaataGo ${VERSI} sudah tersedia"'));
+      expect(kode, isNot(contains(r'JUDUL=$(head -1')));
+    });
+
+    test('baris pertama naskah tidak hilang', () {
+      // Dulu dipotong jadi judul. Sekarang judulnya dibuat sendiri, jadi
+      // baris itu harus tetap ikut sebagai isi -- di situ biasanya
+      // tertulis pokok pembaruannya.
+      expect(kode, isNot(contains('tail -n +2')));
     });
 
     test('versinya harus cocok dengan pubspec', () {

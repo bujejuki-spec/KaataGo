@@ -166,7 +166,8 @@ $(hijau "Rilis $PENUH selesai diunggah.")
 Yang TIDAK dikerjakan skrip ini, karena keduanya keputusan:
 
   1. Terbitkan pengumuman pembaruan
-     Tulis naskahnya di rilis/$VERSI.md — baris pertama judulnya —
+     Tulis naskahnya di rilis/$VERSI.md — seluruhnya jadi isinya,
+     judulnya dibuat otomatis dari versinya —
      lalu:  ./tool/umumkan.sh $VERSI
      Atau lewat Superadmin → Pengumuman → tab "Update Aplikasi".
      Baru sesudah ini, dan baru sesudah Anda memasang APK-nya di satu
