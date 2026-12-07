@@ -286,10 +286,76 @@ void main() {
       // dikirimnya SHA-512 dari order_id + status_code + gross_amount +
       // Server Key — jadi nominalnya ikut ditandatangani dan tidak
       // perlu dipercaya mentah-mentah.
-      final sebelumPakai = hook.substring(0, hook.indexOf('transaction_status'));
-      expect(sebelumPakai, contains('signature_key'));
-      expect(sebelumPakai, contains('sha512('));
-      expect(sebelumPakai, contains('return new Response("ditolak", { status: 401 })'));
+      //
+      // Dijaga sebagai URUTAN, bukan sebagai potongan teks sampai kata
+      // tertentu. Versi sebelumnya memotong berkas sampai kemunculan
+      // 'transaction_status' pertama -- lalu sebuah parameter pencatat
+      // bernama sama muncul lebih awal, potongannya berhenti sebelum
+      // pemeriksaan tanda tangannya, dan penjaganya gagal tanpa ada
+      // yang melemah.
+      expect(hook, contains('signature_key'));
+      expect(hook, contains('sha512('));
+      expect(hook, contains('401'));
+
+      final periksa = hook.indexOf('samaPanjangTetap(tandaTangan');
+      final simpulkan = hook.indexOf('const lunas =');
+      final lunasi = hook.indexOf('settle_billing_va');
+
+      expect(periksa, greaterThan(-1));
+      expect(periksa, lessThan(simpulkan),
+          reason: 'tanda tangan harus diperiksa sebelum isinya disimpulkan');
+      expect(periksa, lessThan(lunasi),
+          reason: 'tanda tangan harus diperiksa sebelum tagihan dilunasi');
+    });
+
+    test('tiap kiriman dicatat sebelum tanda tangannya diperiksa', () {
+      // Webhook yang tidak mendarat punya dua sebab yang penanganannya
+      // berlawanan: Midtrans tidak memanggil, atau Midtrans memanggil
+      // dan kami menolaknya. Keduanya terlihat sama dari sisi tagihan --
+      // statusnya tidak berubah -- dan menebaknya berarti memperbaiki
+      // yang bukan sebabnya.
+      //
+      // Dicatat sesudah pemeriksaan, kiriman yang ditolak tidak
+      // meninggalkan jejak sama sekali, dan alat ini jadi tidak bisa
+      // membedakan kedua sebab itu -- satu-satunya gunanya.
+      final catat = hook.indexOf('async function catat(');
+      final periksa = hook.indexOf('samaPanjangTetap(tandaTangan');
+      expect(catat, greaterThan(-1));
+      expect(catat, lessThan(periksa));
+      expect(hook, contains('midtrans_webhook_log'));
+
+      // Penolakannya dicatat, dan sebabnya dibedakan.
+      expect(hook, contains('ditolak - tanda tangan tidak cocok'));
+      expect(hook, contains('ditolak - tanpa tanda tangan'));
+    });
+
+    test('pencatatan tidak boleh menjatuhkan webhook-nya', () {
+      // Pencatatan yang melempar akan membuat pembayaran gagal
+      // dilunasi gara-gara catatannya sendiri -- persis kerusakan yang
+      // alat ini ada untuk menemukannya.
+      final badan = hook.substring(
+        hook.indexOf('async function catat('),
+        hook.indexOf('async function jawab('),
+      );
+      expect(badan, contains('try {'));
+      expect(badan, contains('catch'));
+    });
+
+    test('tanda tangannya tidak ikut dicatat', () {
+      // signature_key adalah SHA-512 dari order_id, status_code,
+      // gross_amount, dan Server Key kami. Ketiganya yang pertama ada
+      // di baris catatan yang sama -- menyimpan hash-nya bersama mereka
+      // memberi siapa pun yang bisa membaca tabel itu bahan untuk
+      // menyerang Server Key secara offline.
+      final sql = File('supabase/webhook_log.sql').readAsStringSync();
+      final kode = sql
+          .split('\n')
+          .where((b) => !b.trimLeft().startsWith('--'))
+          .join('\n');
+      expect(kode, isNot(contains('signature')));
+
+      final insert = hook.substring(hook.indexOf('midtrans_webhook_log'));
+      expect(insert.substring(0, 400), isNot(contains('signature_key')));
     });
 
     test('tanda tangannya dibandingkan tanpa berhenti lebih awal', () {
@@ -531,8 +597,18 @@ void main() {
         fn.indexOf('async function periksaStatus'),
         fn.indexOf('async function simulasiBayar'),
       );
-      expect(blok, isNot(contains('hanya tersedia di mode uji')));
-      expect(blok, isNot(contains('403')));
+      //
+      // Komentarnya dibuang: doc comment milik simulasiBayar berdiri
+      // SEBELUM deklarasinya, jadi ia ikut terpotong ke dalam blok ini
+      // -- dan di situ tertulis kalimat yang menerangkan kapan 403
+      // dipakai. Penjaga yang tersandung kalimat penjelas mengundang
+      // satu jalan keluar yang salah: menghapus kalimatnya.
+      final kode = blok
+          .split('\n')
+          .where((b) => !b.trimLeft().startsWith('//'))
+          .join('\n');
+      expect(kode, isNot(contains('hanya tersedia di mode uji')));
+      expect(kode, isNot(contains('403')));
     });
 
     test('mode uji dijawab server, bukan ditebak aplikasi', () {

@@ -162,7 +162,13 @@ class BillingRepository {
   /// apa pun ia dibungkus.
   static String? _pesanGalat(Object? details) {
     if (details is Map) {
-      for (final kunci in ['error', 'message', 'detail']) {
+      // 'pesan' ikut, dan bukan tambahan sepele.
+      //
+      // Fungsi-fungsi kami menulis kalimat untuk MANUSIA di 'pesan',
+      // dan 'error' untuk kegagalan teknis. Tanpa 'pesan' di daftar
+      // ini, kalimat yang sudah ditulis dengan hati-hati di server
+      // hilang di jalan dan yang sampai ke layar cuma teks cadangan.
+      for (final kunci in ['error', 'pesan', 'message', 'detail']) {
         final nilai = details[kunci];
         if (nilai is String && nilai.isNotEmpty) return nilai;
         if (nilai is Map) {

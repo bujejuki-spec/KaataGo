@@ -421,6 +421,20 @@ async function periksaStatus(invoiceId: string, secret: string) {
 /// -diam basi ketika Midtrans mengganti satu nama, dan gejalanya adalah
 /// tombol yang bilang berhasil tanpa membayar apa pun.
 ///
+/// Gagalnya dijawab 200, bukan 502, dan itu disengaja.
+///
+/// Ia bukan galat server: yang terjadi adalah simulatornya tidak bisa
+/// ditekan dari sini, dan yang dibutuhkan orangnya satu alamat untuk
+/// membukanya sendiri — jawabannya memuat alamat itu. Dijawab 502,
+/// supabase-js melemparkannya sebagai FunctionException, lalu seluruh
+/// isinya hilang di balik satu kalimat "terjadi gangguan sesaat", dan
+/// dialog "Bayar di simulator Midtrans" yang sudah ada di layar tidak
+/// pernah terbuka.
+///
+/// Yang tetap dijawab galat: kunci produksi (403), tagihan tidak ada
+/// (404), tagihan sudah lunas atau belum punya VA (409). Ketiganya
+/// memang tidak punya langkah lanjutan.
+///
 /// Rapuh? Ya — ini halaman, bukan antarmuka yang dijanjikan. Tapi
 /// akibat kerapuhannya kecil: yang melunasi tagihan bukan jawaban
 /// halaman ini, melainkan [periksaStatus], yang menanyakannya kepada
@@ -475,7 +489,7 @@ async function simulasiBayar(invoiceId: string, secret: string) {
       pesan: "Simulatornya tidak bisa ditekan dari sini: " +
         (e instanceof Error ? e.message : String(e)) +
         ". Buka alamatnya dan bayar di sana.",
-    }, 502);
+    });
   }
 
   // Midtrans-lah yang menentukan lunas, bukan halaman simulatornya.

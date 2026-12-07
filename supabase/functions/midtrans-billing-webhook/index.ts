@@ -38,6 +38,53 @@ const admin = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
 );
 
+/// Mencatat satu kiriman, apa pun hasilnya.
+///
+/// Dipanggil SEBELUM tanda tangannya diperiksa, dan itu seluruh
+/// gunanya. Webhook yang tidak mendarat punya dua sebab yang
+/// penanganannya berlawanan: Midtrans tidak memanggil (URL-nya salah
+/// atau belum terdaftar), atau Midtrans memanggil dan kami menolaknya
+/// (tanda tangan tidak cocok). Keduanya terlihat sama dari sisi
+/// tagihan -- statusnya tidak berubah -- dan menebaknya berarti
+/// memperbaiki yang bukan sebabnya.
+///
+/// Tidak ada baris sama sekali berarti Midtrans memang tidak memanggil.
+///
+/// Gagalnya DITELAN. Pencatatan yang menjatuhkan webhook akan membuat
+/// pembayaran gagal dilunasi gara-gara catatannya sendiri -- persis
+/// kerusakan yang alat ini ada untuk menemukannya.
+async function catat(
+  orderId: string,
+  status: string,
+  fraud: string,
+  httpStatus: number,
+  catatan: string,
+) {
+  try {
+    await admin.from("midtrans_webhook_log").insert({
+      order_id: orderId || null,
+      transaction_status: status || null,
+      fraud_status: fraud || null,
+      http_status: httpStatus,
+      catatan,
+    });
+  } catch (_) {
+    // Tabelnya belum dibuat, atau gangguan sesaat. Diamkan.
+  }
+}
+
+/// Menjawab Midtrans sambil mencatat jawabannya.
+async function jawab(
+  teks: string,
+  status: number,
+  orderId: string,
+  trxStatus: string,
+  fraud: string,
+) {
+  await catat(orderId, trxStatus, fraud, status, teks.slice(0, 200));
+  return new Response(teks, { status });
+}
+
 Deno.serve(async (req) => {
   const secret = Deno.env.get("MIDTRANS_SERVER_KEY");
   if (!secret) {
@@ -48,6 +95,7 @@ Deno.serve(async (req) => {
   try {
     payload = await req.json();
   } catch {
+    await catat("", "", "", 400, "badan permintaan bukan JSON");
     return new Response("badan permintaan bukan JSON", { status: 400 });
   }
 
@@ -60,11 +108,71 @@ Deno.serve(async (req) => {
   // permintaannya dipakai. URL fungsi ini terbuka untuk umum — tanpa
   // pemeriksaan ini, siapa pun bisa mengarang kabar "sudah lunas" untuk
   // tagihan mana pun, dan membuka kunci resto yang belum membayar.
-  const seharusnya = await sha512(
-    `${orderId}${statusCode}${grossAmount}${secret}`,
-  );
-  if (!tandaTangan || !samaPanjangTetap(tandaTangan, seharusnya)) {
-    return new Response("ditolak", { status: 401 });
+  //
+  // Diperiksa terhadap beberapa bentuk masukan, bukan satu. Semuanya
+  // tetap menuntut Server Key -- jadi yang mana pun yang cocok sudah
+  // membuktikan kabar ini dari Midtrans -- dan perbedaannya hanya pada
+  // bentuk nominal dan kunci yang kami kira dipakai menandatangani:
+  //
+  //   baku        gross_amount apa adanya ("150000.00")
+  //   ga-bulat    tanpa desimal ("150000")
+  //   ga-desimal  dipaksa dua desimal
+  //   kunci-rapi  kuncinya dibuang spasi/baris baru di ujung
+  //
+  // Satu bentuk saja berarti satu salah sangka tentang bentuk nominal
+  // berakhir menolak SEMUA pembayaran, yang tidak bisa dibedakan dari
+  // kunci yang salah tanpa menebak. Nama bentuk yang cocok ikut
+  // dicatat, supaya yang dipakai sebenarnya terbaca, bukan diduga.
+  const rapi = secret.trim();
+  const gaBulat = grossAmount.replace(/\.0+$/, "");
+  const gaDesimal = gaBulat.includes(".") ? gaBulat : `${gaBulat}.00`;
+  const calon: Array<[string, string]> = [
+    ["baku", `${orderId}${statusCode}${grossAmount}${secret}`],
+    ["ga-bulat", `${orderId}${statusCode}${gaBulat}${secret}`],
+    ["ga-desimal", `${orderId}${statusCode}${gaDesimal}${secret}`],
+    ["kunci-rapi", `${orderId}${statusCode}${grossAmount}${rapi}`],
+    ["kunci-rapi+ga-bulat", `${orderId}${statusCode}${gaBulat}${rapi}`],
+  ];
+  let bentukCocok = "";
+  let seharusnya = "";
+  for (const [nama, masukan] of calon) {
+    const hasilHitung = await sha512(masukan);
+    if (!seharusnya) seharusnya = hasilHitung;
+    if (tandaTangan && samaPanjangTetap(tandaTangan, hasilHitung)) {
+      bentukCocok = nama;
+      break;
+    }
+  }
+  if (!bentukCocok) {
+    // Dicatat lengkap dengan sebabnya yang dibedakan: tanpa tanda
+    // tangan sama sekali berarti bukan Midtrans yang memanggil; tanda
+    // tangan yang ada tapi tidak cocok berarti Server Key di sini bukan
+    // yang dipakai menandatanganinya. Dua perbaikan yang berbeda.
+    // Masukan hitungannya ikut dicatat, dan itu satu-satunya cara
+    // membedakan dua sebab yang sama-sama berakhir 401:
+    //
+    //   masukannya salah  -> status_code atau gross_amount tidak
+    //                        seperti yang kami kira bentuknya
+    //   kuncinya salah    -> masukannya benar, hasilnya tetap beda
+    //
+    // Yang TIDAK dicatat: tanda tangannya, dan kuncinya. Yang dicatat
+    // dari kunci hanya panjangnya dan apakah ia berspasi di ujung --
+    // cukup untuk menemukan kunci yang tersalin bersama baris baru,
+    // yang adalah sebab paling sering, dan tidak cukup untuk apa pun
+    // yang lain.
+    const bersih = secret.trim().length === secret.length;
+    return await jawab(
+      (tandaTangan ? "ditolak - tanda tangan tidak cocok" : "ditolak - tanpa tanda tangan") +
+        ` | sc=${statusCode} ga=${grossAmount}` +
+        ` | terima=${tandaTangan.length} hitung=${seharusnya.length}` +
+        ` | kunci=${secret.length}${bersih ? "" : " BERSPASI"}` +
+        ` | sandbox=${secret.startsWith("SB-Mid-server-")}` +
+        ` | bentuk dicoba=${calon.length} tidak ada yang cocok`,
+      401,
+      orderId,
+      String(payload.transaction_status ?? ""),
+      String(payload.fraud_status ?? ""),
+    );
   }
 
   // Nomor tagihannya dipotong di TITIK pertama. Permintaan VA kedua
@@ -77,7 +185,7 @@ Deno.serve(async (req) => {
     // Dijawab 200 supaya Midtrans berhenti mengulangnya. Kabar yang
     // tidak kita mengerti tidak akan jadi lebih dimengerti pada
     // percobaan kelima.
-    return new Response("tidak ada order_id", { status: 200 });
+    return await jawab("tidak ada order_id", 200, orderId, "", "");
   }
 
   const status = String(payload.transaction_status ?? "");
@@ -92,9 +200,13 @@ Deno.serve(async (req) => {
     fraud !== "deny" && fraud !== "challenge";
 
   if (!lunas) {
-    return new Response(`ok — diabaikan, status ${status || "(kosong)"}`, {
-      status: 200,
-    });
+    return await jawab(
+      `ok — diabaikan, status ${status || "(kosong)"}`,
+      200,
+      orderId,
+      status,
+      fraud,
+    );
   }
 
   // Nominalnya dari gross_amount yang ikut ditandatangani, dan ia
@@ -113,7 +225,7 @@ Deno.serve(async (req) => {
     // 500 supaya Midtrans mengulanginya. Ini satu-satunya kegagalan yang
     // memang layak diulang: gangguan sesaat di sisi kami, sementara
     // uangnya sudah benar-benar masuk.
-    return new Response(error.message, { status: 500 });
+    return await jawab(error.message, 500, orderId, status, fraud);
   }
 
   // Jawabannya ditulis apa adanya, bukan disatukan jadi "gagal".
@@ -131,9 +243,12 @@ Deno.serve(async (req) => {
 
   // Semuanya 200: tidak satu pun dari keadaan ini jadi lebih baik kalau
   // Midtrans mengulanginya.
-  return new Response(
-    pesan[String(hasil)] ?? `hasil tidak dikenali: ${hasil}`,
-    { status: 200 },
+  return await jawab(
+    `${pesan[String(hasil)] ?? `hasil tidak dikenali: ${hasil}`} | bentuk=${bentukCocok}`,
+    200,
+    orderId,
+    status,
+    fraud,
   );
 });
 
