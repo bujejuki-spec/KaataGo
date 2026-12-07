@@ -14,7 +14,24 @@ import 'lencana_paket_aktif.dart';
 /// own accent color so the menu doesn't read as one flat block.
 class HubMenuTile extends StatelessWidget {
   final IconData icon;
+  /// KUNCI hak aksesnya, dan sekaligus label bawaannya.
+  ///
+  /// Dipakai `bolehLihatMenu` di bawah, dan nilainya tersimpan sebagai
+  /// baris di `menu_access` untuk tiap merchant dan tiap peran.
+  /// Menggantinya tidak menampilkan galat apa pun -- kartunya cuma
+  /// HILANG untuk setiap merchant yang hak aksesnya pernah disetel
+  /// menunjuk nama lama.
+  ///
+  /// Untuk mengubah yang TERLIHAT, pakai [label].
   final String title;
+
+  /// Yang dibaca orang, kalau berbeda dari [title].
+  ///
+  /// Ada karena satu nama bisa basi tanpa kuncinya ikut berganti:
+  /// "Tagihan Langganan" sudah tidak benar sejak tagihan KaataGo
+  /// dihitung per transaksi dan bukan per bulan.
+  final String? label;
+
   final String subtitle;
   final Color color;
   final VoidCallback onTap;
@@ -42,6 +59,7 @@ class HubMenuTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.label,
     required this.color,
     required this.onTap,
     this.destination,
@@ -99,7 +117,7 @@ class HubMenuTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
+                    Text(label ?? title,
                         style: const TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 15.5)),
                     const SizedBox(height: 3),

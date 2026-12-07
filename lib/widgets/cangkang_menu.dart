@@ -628,6 +628,7 @@ class CangkangMenuState extends State<CangkangMenu> {
     if (w is HubMenuTile) {
       return _Entri(
         judul: w.title,
+        label: w.label,
         ikon: w.icon,
         warna: w.color,
         buka: w.onTap,
@@ -663,6 +664,7 @@ class CangkangMenuState extends State<CangkangMenu> {
     if (w is BadgedHubTile) {
       return _Entri(
         judul: w.title,
+        label: w.label,
         ikon: w.icon,
         warna: w.color,
         muatJumlah: w.loadCount,
@@ -678,7 +680,11 @@ class CangkangMenuState extends State<CangkangMenu> {
 }
 
 class _Entri {
+  /// Kunci aksesnya, dipakai menandai menu mana yang sedang terbuka.
   final String judul;
+
+  /// Yang ditulis di sidebar. Lihat [HubMenuTile.label].
+  final String? label;
   final IconData ikon;
   final Color warna;
   final VoidCallback buka;
@@ -696,8 +702,11 @@ class _Entri {
   /// Menutup drawer di ponsel sesudah menunya diketuk.
   final VoidCallback? tutupDrawer;
 
+  String get teks => label ?? judul;
+
   const _Entri({
     required this.judul,
+    this.label,
     required this.ikon,
     required this.warna,
     required this.buka,
@@ -785,7 +794,11 @@ class _BarisMenu extends StatelessWidget {
               ],
               Expanded(
                 child: Text(
-                  entri.judul,
+                  // Yang dibaca orang, bukan kunci aksesnya. Keduanya
+                  // sama kecuali untuk menu yang namanya sudah basi
+                  // tapi kuncinya tidak bisa diganti -- lihat
+                  // MenuWeb.label.
+                  entri.teks,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

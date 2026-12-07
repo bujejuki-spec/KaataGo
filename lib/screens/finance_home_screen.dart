@@ -281,6 +281,7 @@ class FinanceHomeScreen extends StatelessWidget {
                 HubMenuTile(
                   icon: Icons.receipt_long_outlined,
                   title: 'Tagihan Langganan',
+                  label: 'Biaya Layanan Aplikasi',
                   subtitle: 'Tagihan langganan, bayar VA atau transfer',
                   color: const Color(0xFF6366F1),
                   onTap: () {

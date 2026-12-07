@@ -444,7 +444,8 @@ class OwnerHomeScreen extends StatelessWidget {
             BadgedHubTile(
               icon: Icons.receipt_long_outlined,
               title: 'Tagihan Langganan',
-              subtitle: 'Tagihan langganan, bayar VA atau transfer',
+              label: 'Biaya Layanan Aplikasi',
+              subtitle: 'Biaya per transaksi, bayar VA atau transfer',
               color: const Color(0xFF6366F1),
               loadCount: () =>
                   BillingRepository().tagihanTerbukaCount(restoId),

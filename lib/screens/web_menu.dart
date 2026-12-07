@@ -62,7 +62,27 @@ import '../utils/tab_terlihat.dart';
 /// Satu tujuan di sidebar web.
 class MenuWeb {
   final IconData ikon;
+
+  /// KUNCI hak aksesnya, dan sekaligus label bawaannya.
+  ///
+  /// Tersimpan sebagai baris di `menu_access` untuk tiap merchant dan
+  /// tiap peran. Menggantinya berarti setiap setelan UAM yang menunjuk
+  /// nama lama jadi menunjuk menu yang tidak ada -- merchant kehilangan
+  /// akses yang pernah diberikan, tanpa satu pun galat yang
+  /// menjelaskan sebabnya.
+  ///
+  /// Jadi: untuk mengubah yang TERLIHAT, pakai [label]. Jangan sentuh
+  /// yang ini.
   final String judul;
+
+  /// Yang dibaca orang, kalau berbeda dari [judul].
+  ///
+  /// Ada karena satu nama bisa basi tanpa kuncinya ikut berganti.
+  /// "Tagihan Langganan" sudah tidak benar sejak tagihan KaataGo
+  /// dihitung per transaksi, bukan per bulan -- tapi kuncinya tidak
+  /// bisa diganti tanpa mencabut akses orang.
+  final String? label;
+
   final Widget Function() layar;
 
   /// Judul kelompok di atasnya. Null berarti menyambung kelompok
@@ -84,9 +104,13 @@ class MenuWeb {
     required this.ikon,
     required this.judul,
     required this.layar,
+    this.label,
     this.kelompok,
     this.belumDibaca,
   });
+
+  /// Yang ditulis di layar.
+  String get teks => label ?? judul;
 }
 
 /// Percakapan yang menunggu jawaban KaataGo Admin.
@@ -311,6 +335,11 @@ List<MenuWeb> saringMenuWeb(BuildContext context, List<MenuWeb> semua) {
         : MenuWeb(
             ikon: m.ikon,
             judul: m.judul,
+            // Ikut dibawa. Tertinggal di sini, labelnya hilang hanya
+            // untuk menu yang kebetulan membuka kelompok baru -- satu
+            // menu bernama lama di tengah daftar yang sudah berganti
+            // nama.
+            label: m.label,
             layar: m.layar,
             kelompok: tertunda,
             belumDibaca: m.belumDibaca,
@@ -402,11 +431,13 @@ const _superAdmin = <MenuWeb>[
   MenuWeb(
     ikon: Icons.history,
     judul: 'Riwayat Langganan',
+    label: 'Riwayat Biaya Layanan',
     layar: BillingHistoryScreen.new,
   ),
   MenuWeb(
     ikon: Icons.local_offer_outlined,
     judul: 'Diskon Langganan',
+    label: 'Diskon Biaya Layanan',
     layar: BillingDiscountScreen.new,
   ),
   MenuWeb(
@@ -558,6 +589,7 @@ const _owner = <MenuWeb>[
   MenuWeb(
     ikon: Icons.receipt_long_outlined,
     judul: 'Tagihan Langganan',
+    label: 'Biaya Layanan Aplikasi',
     layar: _tagihan,
   ),
   MenuWeb(
@@ -851,9 +883,10 @@ const _finance = <MenuWeb>[
     layar: FinanceGatewaySettlementScreen.new,
   ),
   MenuWeb(
-    kelompok: 'Langganan & Pengaturan',
+    kelompok: 'Biaya Layanan & Pengaturan',
     ikon: Icons.receipt_long_outlined,
     judul: 'Tagihan Langganan',
+    label: 'Biaya Layanan Aplikasi',
     layar: _tagihan,
   ),
   MenuWeb(

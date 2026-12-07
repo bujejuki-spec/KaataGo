@@ -17,6 +17,11 @@ import 'hub_menu_tile.dart';
 class BadgedHubTile extends StatefulWidget {
   final IconData icon;
   final String title;
+
+  /// Yang dibaca orang, kalau berbeda dari [title] -- yang itu kunci
+  /// hak aksesnya. Lihat [HubMenuTile.label].
+  final String? label;
+
   final String subtitle;
   final Color color;
 
@@ -32,6 +37,7 @@ class BadgedHubTile extends StatefulWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.label,
     required this.color,
     required this.loadCount,
     required this.destination,
@@ -65,6 +71,7 @@ class _BadgedHubTileState extends State<BadgedHubTile> {
     return HubMenuTile(
       icon: widget.icon,
       title: widget.title,
+      label: widget.label,
       subtitle: widget.subtitle,
       color: widget.color,
       badgeCount: _count,
