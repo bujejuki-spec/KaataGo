@@ -10,12 +10,22 @@ final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 final _tanggal = DateFormat('d MMMM yyyy', 'id_ID');
 
-/// Bukti bayar langganan yang bisa disimpan dan dikirim.
+/// Dokumen tagihan biaya layanan aplikasi, untuk disimpan dan dikirim.
 ///
-/// Yang dicetak adalah tagihan yang **sudah lunas** — bukan surat
-/// penagihan. Karena itu nomor Virtual Account tidak ikut: nomor yang
-/// masih terbaca di sebuah dokumen bertuliskan "Lunas" adalah undangan
-/// untuk mentransfer dua kali.
+/// Judulnya ikut keadaan tagihannya — lihat [_judul]. Yang lunas jadi
+/// "Bukti Pembayaran Biaya Layanan Aplikasi"; yang belum tetap
+/// "Tagihan", karena bukti pembayaran untuk uang yang belum masuk bisa
+/// dipakai membuktikan pembayaran yang tidak pernah terjadi.
+///
+/// Nomor Virtual Account tidak pernah ikut, lunas atau belum. Di
+/// dokumen bertuliskan "Lunas" ia undangan untuk mentransfer dua kali;
+/// di dokumen tagihan ia nomor yang bisa sudah kedaluwarsa saat
+/// kertasnya dibaca, dan transfer ke VA mati tidak pernah sampai
+/// sekaligus tidak pernah ditolak di tempat.
+///
+/// [rincian] mengisi tabel Description / Biaya / QTY / Total. Ia hanya
+/// dicetak kalau berjumlah sama dengan yang ditagihkan — lihat
+/// [RincianTagihan.cocokDengan].
 ///
 /// Harga daftar dan potongannya ditulis terpisah, bukan langsung
 /// nettonya. Bagian keuangan resto mencocokkan angka ini dengan harga
@@ -26,6 +36,7 @@ Future<void> cetakInvoiceLangganan({
   required String restoName,
   int listPrice = 0,
   String? discountLabel,
+  RincianTagihan rincian = RincianTagihan.kosong,
 }) async {
   final regular = await PdfGoogleFonts.notoSansRegular();
   final bold = await PdfGoogleFonts.notoSansBold();
@@ -76,27 +87,43 @@ Future<void> cetakInvoiceLangganan({
                           style: pw.TextStyle(
                               fontSize: 22, fontWeight: pw.FontWeight.bold)),
                       pw.SizedBox(height: 2),
-                      pw.Text('Bukti Pembayaran Langganan',
+                      pw.Text(_judul(invoice),
                           style: const pw.TextStyle(
                               fontSize: 11, color: PdfColors.grey700)),
                     ],
                   ),
                 ],
               ),
-              pw.Container(
-                padding:
-                    const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: pw.BoxDecoration(
-                  color: PdfColors.green50,
-                  borderRadius: pw.BorderRadius.circular(6),
-                  border: pw.Border.all(color: PdfColors.green400),
+              if (_lunas(invoice))
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 6),
+                  decoration: pw.BoxDecoration(
+                    color: PdfColors.green50,
+                    borderRadius: pw.BorderRadius.circular(6),
+                    border: pw.Border.all(color: PdfColors.green400),
+                  ),
+                  child: pw.Text('LUNAS',
+                      style: pw.TextStyle(
+                          fontSize: 12,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.green800)),
+                )
+              else
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 6),
+                  decoration: pw.BoxDecoration(
+                    color: PdfColors.orange50,
+                    borderRadius: pw.BorderRadius.circular(6),
+                    border: pw.Border.all(color: PdfColors.orange400),
+                  ),
+                  child: pw.Text('BELUM DIBAYAR',
+                      style: pw.TextStyle(
+                          fontSize: 12,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.orange800)),
                 ),
-                child: pw.Text('LUNAS',
-                    style: pw.TextStyle(
-                        fontSize: 12,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColors.green800)),
-              ),
             ],
           ),
           pw.SizedBox(height: 22),
@@ -111,6 +138,10 @@ Future<void> cetakInvoiceLangganan({
           _baris('Jatuh Tempo', _tanggal.format(invoice.dueDate)),
           if (invoice.confirmedAt != null)
             _baris('Dibayar', _tanggal.format(invoice.confirmedAt!)),
+          if (rincian.cocokDengan(invoice.grossAmount ?? invoice.amount)) ...[
+            pw.SizedBox(height: 18),
+            _tabelRincian(rincian),
+          ],
           pw.SizedBox(height: 18),
           pw.Container(
             padding: const pw.EdgeInsets.all(14),
@@ -132,7 +163,7 @@ Future<void> cetakInvoiceLangganan({
                 pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Text('Total Dibayar',
+                    pw.Text(_lunas(invoice) ? 'Total Dibayar' : 'Total Tagihan',
                         style: pw.TextStyle(
                             fontSize: 13, fontWeight: pw.FontWeight.bold)),
                     pw.Text(_rupiah.format(invoice.amount),
@@ -190,3 +221,90 @@ pw.Widget _hitung(String label, String nilai) => pw.Padding(
         ],
       ),
     );
+
+bool _lunas(BillingInvoice invoice) =>
+    invoice.status == InvoiceStatus.paid ||
+    invoice.status == InvoiceStatus.waived;
+
+/// Judul dokumennya, menurut sudah dibayar atau belum.
+///
+/// "Bukti Pembayaran" HANYA untuk yang sudah lunas, dan pembedaan ini
+/// bukan kerewelan bahasa.
+///
+/// Dokumen bertuliskan "Bukti Pembayaran Biaya Layanan Aplikasi" adalah
+/// dokumen yang menyatakan uangnya sudah diterima. Diterbitkan untuk
+/// tagihan yang belum dibayar, ia bisa dipakai membuktikan pembayaran
+/// yang tidak pernah terjadi — kepada kami, kepada pemeriksa pajak,
+/// atau kepada siapa pun yang memintanya. Yang menandatanganinya
+/// KaataGo, lewat baris "sah tanpa tanda tangan" di bawah.
+///
+/// Jadi yang belum lunas tetap disebut Tagihan. Isinya sama, rinciannya
+/// sama; yang berbeda cuma apa yang dokumennya akui tentang dirinya.
+String _judul(BillingInvoice invoice) => _lunas(invoice)
+    ? 'Bukti Pembayaran Biaya Layanan Aplikasi'
+    : 'Tagihan Biaya Layanan Aplikasi';
+
+/// Tabel rincian: Description, Biaya, QTY, Total.
+///
+/// Dipanggil hanya kalau rinciannya berjumlah sama dengan tagihannya —
+/// lihat [RincianTagihan.cocokDengan].
+///
+/// Tarif yang berubah di tengah periode, atau tarif persen, memberi
+/// lebih dari satu baris. Barisnya ditulis semua, dan TIDAK diringkas
+/// jadi satu rata-rata: angka rata-rata yang ditulis di kolom "Biaya"
+/// tidak pernah dibebankan kepada satu transaksi pun, dan merchant yang
+/// mengalikannya dengan QTY akan mendapat angka yang bukan totalnya.
+pw.Widget _tabelRincian(RincianTagihan rincian) {
+  const abu = PdfColors.grey300;
+
+  pw.Widget sel(String teks, {bool tebal = false, bool kanan = false}) =>
+      pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: pw.Text(
+          teks,
+          textAlign: kanan ? pw.TextAlign.right : pw.TextAlign.left,
+          style: pw.TextStyle(
+            fontSize: 10.5,
+            fontWeight: tebal ? pw.FontWeight.bold : pw.FontWeight.normal,
+          ),
+        ),
+      );
+
+  return pw.Table(
+    border: pw.TableBorder.all(color: abu),
+    columnWidths: const {
+      0: pw.FlexColumnWidth(4),
+      1: pw.FlexColumnWidth(2),
+      2: pw.FlexColumnWidth(1.2),
+      3: pw.FlexColumnWidth(2),
+    },
+    children: [
+      pw.TableRow(
+        decoration: const pw.BoxDecoration(color: PdfColors.grey100),
+        children: [
+          sel('Description', tebal: true),
+          sel('Biaya', tebal: true, kanan: true),
+          sel('QTY', tebal: true, kanan: true),
+          sel('Total', tebal: true, kanan: true),
+        ],
+      ),
+      for (final b in rincian.baris)
+        pw.TableRow(children: [
+          sel('Biaya Layanan Aplikasi'),
+          sel(_rupiah.format(b.biaya), kanan: true),
+          sel('${b.jumlah}', kanan: true),
+          sel(_rupiah.format(b.subtotal), kanan: true),
+        ]),
+      if (!rincian.seragam)
+        pw.TableRow(
+          decoration: const pw.BoxDecoration(color: PdfColors.grey100),
+          children: [
+            sel('Jumlah', tebal: true),
+            sel('', kanan: true),
+            sel('${rincian.transaksi}', tebal: true, kanan: true),
+            sel(_rupiah.format(rincian.total), tebal: true, kanan: true),
+          ],
+        ),
+    ],
+  );
+}

@@ -316,6 +316,85 @@ class BillingInvoice {
 /// dalam widget pitanya — dan akibatnya tidak ada tes yang bisa
 /// menanyakan "tagihan tujuh hari lagi itu mendesak atau bukan?" tanpa
 /// membangun widget.
+/// Satu baris rincian tagihan: sejumlah transaksi yang dibebani biaya
+/// yang sama.
+///
+/// Biasanya sebuah tagihan punya SATU baris — tarifnya tetap sepanjang
+/// periode, jadi "Rp 1.000 × 120". Lebih dari satu baris berarti
+/// tarifnya berubah di tengah periode, atau tarifnya persen sehingga
+/// tiap pesanan berbeda nominalnya.
+///
+/// Di kasus itu [biaya] TIDAK boleh dikalikan dengan jumlah seluruh
+/// transaksi: hasilnya bukan total tagihannya. Pakai [RincianTagihan]
+/// yang menjumlahkan barisnya.
+class BarisRincian {
+  /// Biaya layanan yang dibebankan per transaksi, dalam rupiah.
+  final int biaya;
+
+  /// Berapa transaksi yang dibebani [biaya] ini.
+  final int jumlah;
+
+  const BarisRincian({required this.biaya, required this.jumlah});
+
+  int get subtotal => biaya * jumlah;
+
+  factory BarisRincian.fromMap(Map<String, dynamic> map) => BarisRincian(
+        biaya: (map['biaya'] as num?)?.toInt() ?? 0,
+        jumlah: (map['jumlah'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// Rincian lengkap sebuah tagihan biaya layanan aplikasi.
+class RincianTagihan {
+  final List<BarisRincian> baris;
+
+  const RincianTagihan(this.baris);
+
+  static const kosong = RincianTagihan(<BarisRincian>[]);
+
+  /// Berapa kali transaksi sepanjang periode itu.
+  int get transaksi =>
+      baris.fold(0, (jumlah, b) => jumlah + b.jumlah);
+
+  /// Jumlah seluruh biayanya.
+  int get total => baris.fold(0, (jumlah, b) => jumlah + b.subtotal);
+
+  bool get adaIsinya => baris.isNotEmpty;
+
+  /// Rinciannya berjumlah sama dengan yang ditagihkan.
+  ///
+  /// Hanya saat ini rinciannya boleh ditampilkan, dan syarat itu bukan
+  /// kehati-hatian berlebihan.
+  ///
+  /// Tagihan sebelum peralihan ke biaya per transaksi berisi harga
+  /// langganan bulanan — Rp 99.000 tetap, tidak ada hubungannya dengan
+  /// berapa kali transaksi. Rinciannya untuk tagihan seperti itu
+  /// berjumlah nol, atau beberapa ribu rupiah dari pesanan yang
+  /// kebetulan ada di periode yang sama. Dicetak apa adanya, dokumennya
+  /// akan berbunyi "4 transaksi × Rp 1.000, Total Rp 99.000" — sebuah
+  /// tagihan yang membantah dirinya sendiri, dan merchant yang
+  /// membacanya benar untuk menolak membayarnya.
+  ///
+  /// Selisih juga muncul pada tagihan yang sudah terbit lalu pesanannya
+  /// dibatalkan, atau dilunasi terlambat sehingga baru masuk hitungan
+  /// sesudahnya. Di kasus itu pun rinciannya tidak boleh disajikan
+  /// sebagai penjelasan totalnya.
+  bool cocokDengan(int tertagih) => adaIsinya && total == tertagih;
+
+  /// Tarifnya sama untuk setiap transaksi sepanjang periode.
+  ///
+  /// Hanya saat ini "Biaya × QTY = Total" benar sebagai satu baris.
+  bool get seragam => baris.length == 1;
+
+  /// Biaya per transaksi, kalau seragam. Null kalau tidak.
+  ///
+  /// Sengaja null alih-alih rata-rata. Rata-rata yang ditulis sebagai
+  /// "Biaya" di sebuah dokumen tagihan adalah angka yang tidak pernah
+  /// dibebankan kepada satu transaksi pun, dan merchant yang
+  /// mengalikannya dengan QTY akan mendapat angka yang bukan totalnya.
+  int? get biayaSeragam => seragam ? baris.first.biaya : null;
+}
+
 enum NadaTagihan {
   /// Baru terbit, tenggatnya masih lebih dari tiga hari. Dikabarkan,
   /// tidak dialarmkan.

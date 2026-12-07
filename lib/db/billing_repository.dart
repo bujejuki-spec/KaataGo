@@ -37,6 +37,30 @@ class BillingRepository {
     return state.adaTagihanTerbuka ? 1 : 0;
   }
 
+  /// Rincian sebuah tagihan: berapa transaksi, dibebani berapa.
+  ///
+  /// Dihitung server dari pesanannya sendiri, bukan dari tarif yang
+  /// berlaku sekarang. `billing_invoices` tidak menyimpan potret
+  /// tarifnya, jadi menghitungnya dari setelan hari ini akan salah untuk
+  /// setiap periode yang tarifnya sudah berubah -- dan yang terlihat
+  /// merchant adalah tagihan yang membantah dirinya sendiri.
+  ///
+  /// Gagal berarti kosong, bukan melempar: rincian yang tidak bisa
+  /// dimuat tidak boleh menjatuhkan layar tagihan. Yang hilang cuma
+  /// rinciannya, dan totalnya tetap terbaca.
+  Future<RincianTagihan> rincianOf(String invoiceId) async {
+    try {
+      final rows = await _client
+          .rpc('rincian_tagihan', params: {'p_invoice_id': invoiceId});
+      final list = (rows as List?) ?? const [];
+      return RincianTagihan(list
+          .map((r) => BarisRincian.fromMap(Map<String, dynamic>.from(r as Map)))
+          .toList());
+    } catch (_) {
+      return RincianTagihan.kosong;
+    }
+  }
+
   Future<RestoBilling?> settingsOf(String restoId) async {
     final rows = await _client
         .from('resto_billing')

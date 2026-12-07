@@ -76,6 +76,12 @@ class _BillingScreenState extends State<BillingScreen> {
   /// Id tagihan yang statusnya sedang ditanyakan ke Midtrans.
   String? _mengecek;
 
+  /// Rincian per tagihan, sekali muat per tagihan.
+  ///
+  /// Dipisah dari `_tagihan` karena sumbernya lain -- satu RPC per
+  /// tagihan -- dan gagalnya tidak boleh menjatuhkan daftar tagihannya.
+  final _rincian = <String, RincianTagihan>{};
+
   /// Tagihan yang sudah diperiksa otomatis sekali di sesi layar ini.
   ///
   /// Pemeriksaannya sekali, bukan tiap kali daftarnya dimuat ulang:
@@ -103,6 +109,15 @@ class _BillingScreenState extends State<BillingScreen> {
       await cetakInvoiceLangganan(
         invoice: t,
         restoName: _namaResto ?? widget.restoId,
+        // Dimuat saat dicetak, bukan disimpan dari layarnya.
+        //
+        // Layar bisa dibuka lama dan rinciannya ikut berubah -- pesanan
+        // dibatalkan, atau dilunasi terlambat. Dokumen yang dicetak
+        // harus memuat angka saat dicetak, bukan angka saat layarnya
+        // dibuka. Kalau selisihnya membuat rinciannya tidak lagi
+        // berjumlah sama dengan tagihannya, tabelnya hilang sendiri dan
+        // totalnya tetap benar.
+        rincian: _rincian[t.id] ?? await _repo.rincianOf(t.id),
         // Harga daftar dan potongannya ditulis terpisah di dokumennya.
         // Netto tanpa rincian membuat bagian keuangan resto mengira
         // harganya berubah diam-diam.
@@ -111,7 +126,8 @@ class _BillingScreenState extends State<BillingScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      AppToast.show(context, 'Gagal membuat PDF: ${pesanGalat(e)}', isError: true);
+      AppToast.show(context, 'Gagal membuat PDF: ${pesanGalat(e)}',
+          isError: true);
     }
   }
 
@@ -134,8 +150,8 @@ class _BillingScreenState extends State<BillingScreen> {
       BankAccount? rekening;
       if (setelan?.tagihLewatTransfer ?? false) {
         try {
-          rekening = await BankAccountRepository()
-              .utama(await RestoPlatform.id());
+          rekening =
+              await BankAccountRepository().utama(await RestoPlatform.id());
         } catch (_) {}
       }
       if (!mounted) return;
@@ -150,6 +166,7 @@ class _BillingScreenState extends State<BillingScreen> {
       // Sesudah setState, bukan di dalamnya: ia memanggil jaringan, dan
       // yang dipanggilnya memanggil `_muat` lagi kalau ada yang lunas.
       _cekOtomatis();
+      _muatRincian(tagihan);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -210,7 +227,8 @@ class _BillingScreenState extends State<BillingScreen> {
       await _muat();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal membuat VA: ${pesanGalat(e)}', isError: true);
+      showAppToast(context, 'Gagal membuat VA: ${pesanGalat(e)}',
+          isError: true);
     } finally {
       if (mounted) setState(() => _menerbitkanVa = null);
     }
@@ -242,6 +260,19 @@ class _BillingScreenState extends State<BillingScreen> {
     } catch (e) {
       if (!mounted) return;
       showAppToast(context, 'Gagal mengirim: ${pesanGalat(e)}', isError: true);
+    }
+  }
+
+  /// Memuat rincian tiap tagihan, satu per satu.
+  ///
+  /// Gagalnya diabaikan di repo (mengembalikan kosong), dan kosong
+  /// berarti rinciannya tidak ditampilkan. Totalnya tetap terbaca.
+  Future<void> _muatRincian(List<BillingInvoice> tagihan) async {
+    for (final t in tagihan) {
+      if (_rincian.containsKey(t.id)) continue;
+      final r = await _repo.rincianOf(t.id);
+      if (!mounted) return;
+      setState(() => _rincian[t.id] = r);
     }
   }
 
@@ -426,10 +457,12 @@ class _BillingScreenState extends State<BillingScreen> {
                                   // ulang tidak boleh kehilangan
                                   // peringatannya.
                                   modeUji: _modeUji || t.vaSandbox,
-                                  onSimulasi: (_modeUji || t.vaSandbox) &&
-                                          t.vaHidup
-                                      ? () => _simulasi(t)
-                                      : null,
+                                  onSimulasi:
+                                      (_modeUji || t.vaSandbox) && t.vaHidup
+                                          ? () => _simulasi(t)
+                                          : null,
+                                  rincian:
+                                      _rincian[t.id] ?? RincianTagihan.kosong,
                                   onCekStatus: t.vaNumber == null
                                       ? null
                                       : () => _cekStatus(t),
@@ -566,25 +599,24 @@ class _KartuPaket extends StatelessWidget {
                     // benar, karena tidak ada satu pun tempat di
                     // aplikasinya yang pernah menyebutkannya.
                     '${switch (s.tarifLayanan.penanggung) {
-                      PenanggungBiaya.merchant =>
-                        '\nBiaya ini ditanggung merchant: tidak '
-                            'ditambahkan ke total pelanggan dan tidak '
-                            'tercetak di struk.',
-                      // Split perlu dua hal disebut sekaligus: bagian
-                      // yang dipungut dari pelanggan, DAN bahwa yang
-                      // ditagihkan di sini tetap utuh. Disebut cuma
-                      // yang pertama, merchant mengira tagihannya ikut
-                      // berkurang sebesar bagiannya.
-                      PenanggungBiaya.split =>
-                        '\nBiaya ini dibagi: '
-                            '${formatPercent(s.tarifLayanan.bagianPelangganPersen)} '
-                            'dipungut dari pelanggan di kasir, sisanya '
-                            'ditanggung merchant. Yang ditagihkan di '
-                            'sini tetap tarif penuhnya.',
-                      PenanggungBiaya.pelanggan =>
-                        '\nBiaya ini dipungut dari pelanggan tiap '
-                            'pesanan, lalu ditagihkan kembali di sini.',
-                    }}'
+                    PenanggungBiaya.merchant =>
+                      '\nBiaya ini ditanggung merchant: tidak '
+                          'ditambahkan ke total pelanggan dan tidak '
+                          'tercetak di struk.',
+                    // Split perlu dua hal disebut sekaligus: bagian
+                    // yang dipungut dari pelanggan, DAN bahwa yang
+                    // ditagihkan di sini tetap utuh. Disebut cuma
+                    // yang pertama, merchant mengira tagihannya ikut
+                    // berkurang sebesar bagiannya.
+                    PenanggungBiaya.split => '\nBiaya ini dibagi: '
+                        '${formatPercent(s.tarifLayanan.bagianPelangganPersen)} '
+                        'dipungut dari pelanggan di kasir, sisanya '
+                        'ditanggung merchant. Yang ditagihkan di '
+                        'sini tetap tarif penuhnya.',
+                    PenanggungBiaya.pelanggan =>
+                      '\nBiaya ini dipungut dari pelanggan tiap '
+                          'pesanan, lalu ditagihkan kembali di sini.',
+                  }}'
                     '${potongan > 0 ? '\nSudah termasuk potongan '
                         '${_rupiah.format(potongan)} pada tagihan berjalan.' : ''}',
             style: const TextStyle(color: Colors.white70, fontSize: 12),
@@ -630,6 +662,14 @@ class _KartuTagihan extends StatelessWidget {
   final BillingInvoice invoice;
   final VoidCallback? onBayar;
   final VoidCallback? onMintaVa;
+
+  /// Rincian periode itu: berapa transaksi, dibebani berapa.
+  ///
+  /// Kosong berarti tidak ditampilkan — entah belum selesai dimuat,
+  /// atau tagihannya warisan model langganan bulanan yang rinciannya
+  /// tidak berjumlah sama dengannya.
+  final RincianTagihan rincian;
+
   final VoidCallback? onSimulasi;
 
   /// Menanyakan ke Midtrans apakah pembayarannya sudah masuk.
@@ -650,6 +690,7 @@ class _KartuTagihan extends StatelessWidget {
     required this.invoice,
     this.onBayar,
     this.onMintaVa,
+    this.rincian = RincianTagihan.kosong,
     this.onSimulasi,
     this.onCekStatus,
     this.mengecek = false,
@@ -721,6 +762,8 @@ class _KartuTagihan extends StatelessWidget {
             style:
                 TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
           ),
+          if (rincian.cocokDengan(invoice.grossAmount ?? invoice.amount))
+            _RincianBiaya(rincian: rincian),
           Text(
             'Jatuh tempo ${_tanggal.format(invoice.dueDate)}'
             '${invoice.open && sisa < 0 ? ' — lewat ${-sisa} hari' : ''}',
@@ -868,6 +911,66 @@ class _KartuTagihan extends StatelessWidget {
 /// hal yang harus berpindah tanpa salah satu digit pun — dan angka
 /// panjang yang harus dibaca bolak-balik dari layar ke aplikasi bank
 /// adalah tempat kesalahan ketik paling sering terjadi.
+/// Rincian tagihan di kartunya: berapa transaksi, dibebani berapa.
+///
+/// Tagihan per transaksi yang cuma menampilkan satu angka total adalah
+/// tagihan yang tidak bisa dibantah. Merchant tidak punya cara memeriksa
+/// apakah Rp 120.000 itu 120 transaksi kali Rp 1.000 atau 80 transaksi
+/// kali Rp 1.500 — dan yang menerima teleponnya juga tidak.
+class _RincianBiaya extends StatelessWidget {
+  final RincianTagihan rincian;
+
+  const _RincianBiaya({required this.rincian});
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = KaataTheme.mutedOf(context);
+
+    // Satu baris untuk kasus yang biasa, daftar untuk yang tidak.
+    //
+    // Tarifnya seragam sepanjang periode pada hampir semua tagihan, dan
+    // di situ "Rp 1.000 × 120" terbaca sekali lihat. Yang tidak seragam
+    // — tarif persen, atau tarif tetap yang berubah di tengah periode —
+    // TIDAK diringkas jadi rata-rata: angka rata-rata di kolom "Biaya"
+    // tidak pernah dibebankan kepada satu transaksi pun, dan merchant
+    // yang mengalikannya dengan jumlah transaksi akan mendapat angka
+    // yang bukan totalnya.
+    if (rincian.seragam) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 3),
+        child: Text(
+          'Biaya Layanan Aplikasi '
+          '${_rupiah.format(rincian.biayaSeragam)} × '
+          '${rincian.transaksi} transaksi',
+          style: TextStyle(fontSize: 11.5, color: muted),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Biaya Layanan Aplikasi — ${rincian.transaksi} transaksi',
+            style: TextStyle(fontSize: 11.5, color: muted),
+          ),
+          for (final b in rincian.baris)
+            Padding(
+              padding: const EdgeInsets.only(top: 1, left: 10),
+              child: Text(
+                '${_rupiah.format(b.biaya)} × ${b.jumlah} = '
+                '${_rupiah.format(b.subtotal)}',
+                style: TextStyle(fontSize: 11, color: muted),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _KartuVa extends StatelessWidget {
   final BillingInvoice invoice;
 
