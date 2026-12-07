@@ -42,14 +42,41 @@ void main() {
       }
     });
 
-    test('kartu lebih tinggi tidak membuat QR-nya lebih besar', () {
-      // Tinggi tambahan diserap kartu putih di tengah. QR yang ikut
-      // melebar akan keluar dari lebar kertasnya.
-      // Keduanya sudah selebar-lebarnya pada 10 cm: lebarnyalah yang
-      // membatasi, bukan tingginya.
-      const sempit = UkuranKartu(10, 14);
-      const jangkung = UkuranKartu(10, 25);
-      expect(jangkung.sisiQrCm, closeTo(sempit.sisiQrCm, 0.01));
+    test('kertas yang lebih tinggi dipakai, bukan dibiarkan kosong', () {
+      // Dulu tinggi tambahan diserap kartu putih di tengah, jadi kertas
+      // 10x21 keluar sebagai QR kecil di tengah bidang putih selebar
+      // telapak tangan. Sekarang ruang lebihnya dibelanjakan: QR-nya
+      // yang membesar.
+      const sedang = UkuranKartu(10, 14);
+      const jangkung = UkuranKartu(10, 21);
+      expect(jangkung.sisiQrCm, greaterThan(sedang.sisiQrCm));
+    });
+
+    test('QR tidak pernah melewati lebar kertasnya', () {
+      // Batas inilah yang tidak kelihatan rusak sampai ada yang gagal
+      // memindainya: kode yang terpotong tepi kertas tetap tercetak.
+      for (final u in const [
+        UkuranKartu(10, 21),
+        UkuranKartu(5, 30),
+        UkuranKartu(7, 25),
+      ]) {
+        expect(u.sisiQrPt, lessThanOrEqualTo(u.lebarPt - 92 * u.skala + 0.001),
+            reason: 'QR melewati tepi di ${u.label}');
+      }
+    });
+
+    test('langkah 1-2-3 disisihkan ruangnya di ukuran mana pun', () {
+      // Sempat bersyarat, dan itu membuat kartu 10x15 memuat langkahnya
+      // sementara kartu bawaan tidak — dua rancangan berbeda untuk satu
+      // merchant yang kebetulan mencetak dua ukuran.
+      for (final u in const [
+        UkuranKartu.bawaan,
+        UkuranKartu(15, 10),
+        UkuranKartu(10, 15),
+        UkuranKartu(7, 10),
+      ]) {
+        expect(u.ruangLangkah, greaterThan(0), reason: u.label);
+      }
     });
 
     test('ukuran di luar batas ditolak, bukan dibulatkan diam-diam', () {
@@ -96,6 +123,22 @@ void main() {
       // halaman 0x0 titik gagal dirasterkan, dan galatnya muncul
       // sebagai "gagal menyimpan" tanpa menyebut sebabnya.
       expect(src, contains('card.ukuran.sah ? card.ukuran : UkuranKartu.bawaan'));
+    });
+
+    test('gambarnya disimpan pada kerapatan cetak, bukan kerapatan layar',
+        () {
+      final src = File('lib/utils/table_qr_image.dart').readAsStringSync();
+      final angka = RegExp(r'const _dpiCetak = (\d+)').firstMatch(src);
+      expect(angka, isNotNull, reason: 'kerapatannya tidak lagi satu angka');
+      expect(int.parse(angka!.group(1)!), greaterThanOrEqualTo(300),
+          reason: 'di bawah 300 dpi huruf kecilnya berbulu saat dicetak');
+
+      // Satu angka, dipakai kedua jalur penyimpanan. Dua angka terpisah
+      // berarti kartu satuan dan kartu borongan keluar dengan ketajaman
+      // berbeda, dan yang membandingkannya mengira filenya rusak.
+      expect(RegExp(r'dpi: \d+').hasMatch(src), isFalse,
+          reason: 'masih ada angka dpi yang ditulis langsung');
+      expect(RegExp('dpi: _dpiCetak').allMatches(src).length, 2);
     });
 
     test('layarnya mematikan tombol saat ukurannya belum sah', () {

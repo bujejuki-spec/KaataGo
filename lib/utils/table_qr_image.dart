@@ -39,11 +39,23 @@ class TableQrCard {
   /// mengecil atau membesar bersamanya — lihat [UkuranKartu.skala].
   final UkuranKartu ukuran;
 
+  /// Tiga langkah pendek di bawah kartu putih.
+  ///
+  /// Hanya digambar kalau kertasnya memang lebih tinggi daripada yang
+  /// dibutuhkan isinya. Itu bukan hiasan yang dipaksa masuk: tanpa ini
+  /// kartu 10x20 keluar dengan sejengkal ruang putih kosong di
+  /// tengahnya, dan ruang kosong di kartu yang berdiri di meja terbaca
+  /// sebagai cetakan yang gagal — bukan sebagai kelapangan.
+  ///
+  /// Kosong berarti tidak pernah digambar, apa pun ukurannya.
+  final List<String> langkah;
+
   const TableQrCard({
     required this.restoName,
     required this.table,
     required this.payload,
     this.ukuran = UkuranKartu.bawaan,
+    this.langkah = const ['Scan QR ini', 'Pilih menu', 'Bayar di kasir'],
     this.sequence,
     this.kicker = 'PESAN SENDIRI DARI MEJA',
     this.caption = 'Scan untuk pesan dari meja ini',
@@ -67,6 +79,9 @@ class TableQrCard {
   })  : table = amount,
         sequence = null,
         ukuran = UkuranKartu.bawaan,
+        // Kartu QRIS tidak punya langkah: yang memegangnya sudah selesai
+        // memesan, dan menyuruhnya "pilih menu" justru membingungkan.
+        langkah = const [],
         kicker = 'BAYAR DENGAN QRIS',
         caption = 'Scan pakai aplikasi bank atau e-wallet',
         badgePrefix = '',
@@ -172,8 +187,37 @@ class UkuranKartu {
   double get skala =>
       math.min(lebarPt / _cardWidth, tinggiPt / _cardHeight);
 
+  /// Ruang vertikal yang tidak terpakai rancangan dasarnya.
+  ///
+  /// Nol kalau tingginya yang membatasi skalanya — kertas lebar-pendek
+  /// tidak punya sisa apa pun untuk dibelanjakan.
+  double get sisaPt => math.max(tinggiPt - _cardHeight * skala, 0);
+
+  /// Ruang yang selalu disisihkan untuk barisan langkah.
+  ///
+  /// SELALU, bukan hanya di kertas yang jangkung. Sempat dibuat
+  /// bersyarat — hasilnya kartu 10x15 memuat langkahnya dan kartu
+  /// bawaan tidak, jadi merchant yang mencetak dua ukuran mendapat dua
+  /// rancangan yang berbeda tanpa pernah memintanya. Kartu dasarnya
+  /// sendiri punya kelonggaran cukup, jadi ini tidak pernah memakan
+  /// ukuran QR-nya di ukuran mana pun.
+  double get ruangLangkah => (_langkahTinggi + 10) * skala;
+
+  /// Sisi QR-nya setelah dicetak, dalam titik — SUDAH termasuk
+  /// pertumbuhannya di kertas yang jangkung.
+  ///
+  /// Dihitung di sini, bukan di tempat menggambarnya, supaya angka yang
+  /// dijanjikan layar ("QR-nya jadi 6,8 cm") memang angka yang keluar
+  /// dari printer. Dua perhitungan terpisah akan berbeda suatu saat,
+  /// dan yang berbeda diam-diam adalah janji ukuran.
+  double get sisiQrPt {
+    final untukQr = sisaPt - ruangLangkah;
+    final maks = lebarPt - (26 * 2 + 20 * 2) * skala;
+    return math.min(_qrBase * skala + math.max(untukQr, 0), maks);
+  }
+
   /// Sisi QR-nya setelah dicetak, dalam sentimeter.
-  double get sisiQrCm => _qrBase * skala / _cmKePt;
+  double get sisiQrCm => sisiQrPt / _cmKePt;
 
   /// Kartu yang masih sah tapi QR-nya sudah di ambang.
   ///
@@ -209,6 +253,26 @@ const _cardHeight = 512.0;
 
 /// Sisi QR pada rancangan dasarnya, sebelum dikalikan skala.
 const _qrBase = 196.0;
+
+/// Kerapatan gambar yang disimpan dan dibagikan.
+///
+/// 300 dpi, standar cetak — bukan 200 seperti sebelumnya. Bedanya tidak
+/// terlihat di layar sama sekali dan baru muncul di kertas: huruf kecil
+/// "Scan untuk pesan dari meja ini" dan nomor di dalam lingkaran
+/// langkah mulai berbulu di 200, dan merchant yang mencetaknya tidak
+/// punya jalan memperbaikinya selain meminta file baru.
+///
+/// Ini TIDAK berlaku untuk tombol Cetak: yang dikirim ke printer PDF
+/// vektor, yang ketajamannya mengikuti printernya, bukan angka di sini.
+/// Yang dikenai angka ini cuma gambar yang disimpan ke galeri dan yang
+/// dibagikan — dan di situlah merchant paling sering mencetaknya, lewat
+/// WhatsApp ke percetakan.
+///
+/// Harganya berkasnya jadi sekitar dua kali lipat. Untuk satu kartu itu
+/// tidak berarti apa-apa; untuk 100 meja sekali buat, itu yang membuat
+/// zip-nya besar. Ketajaman yang kurang tidak bisa diperbaiki setelah
+/// dicetak, sedangkan berkas besar cuma perlu menunggu.
+const _dpiCetak = 300.0;
 
 /// Menyimpan satu kartu QR ke galeri.
 Future<bool> saveTableQrToGallery(
@@ -278,7 +342,7 @@ Future<int> saveTableQrBatchToGallery(
     await for (final page in Printing.raster(
       data,
       pages: List.generate(cards.length, (n) => n),
-      dpi: 200,
+      dpi: _dpiCetak,
     )) {
       final card = cards[i];
       final nama = 'QR Meja ${namaBerkasAman(card.table)}.png';
@@ -392,13 +456,19 @@ Future<void> shareTableQrs(
 /// tangkapan layar ikut ukuran dan kerapatan piksel HP yang kebetulan
 /// dipakai — dan kartu di halaman gulir bisa terpotong.
 Future<Uint8List> renderTableQrPng(TableQrCard card) async {
-  final doc = await _buildDoc([card]);
-  // 200 dpi: cukup rapat supaya QR-nya tetap terbaca pemindai walau
-  // gambarnya dicetak ulang dari galeri.
-  final raster =
-      await Printing.raster(await doc.save(), pages: [0], dpi: 200).first;
+  final raster = await Printing.raster(await tableQrPdfBytes([card]),
+          pages: [0], dpi: _dpiCetak)
+      .first;
   return raster.toPng();
 }
+
+/// PDF kartunya sebagai bytes.
+///
+/// Terbuka ke luar supaya bentuk kartunya bisa diperiksa tanpa printer
+/// dan tanpa HP: rasternya butuh plugin yang tidak hidup di dalam tes,
+/// sedangkan PDF-nya murni Dart — bisa ditulis ke berkas lalu dilihat.
+Future<Uint8List> tableQrPdfBytes(List<TableQrCard> cards) async =>
+    (await _buildDoc(cards)).save();
 
 Future<pw.Document> _buildDoc(List<TableQrCard> cards) async {
   final regularFont = await PdfGoogleFonts.notoSansRegular();
@@ -426,8 +496,84 @@ Future<pw.Document> _buildDoc(List<TableQrCard> cards) async {
   return doc;
 }
 
+/// Tata letak satu kartu pada ukuran kertas tertentu.
+///
+/// Dihitung sekali, bukan ditebak di tengah penggambaran. Yang jadi
+/// soal adalah ruang vertikal yang tersisa: rancangan dasarnya
+/// berbanding 3:4, dan kertas yang lebih jangkung daripada itu
+/// meninggalkan sisa yang harus pergi ke suatu tempat.
+///
+/// Sebelum ini sisanya diserap kartu putih di tengah, jadi kartu 10x20
+/// cm keluar sebagai QR kecil di tengah bidang putih yang luas — bukan
+/// kartu yang lebih besar, tapi kartu yang sama dengan pinggiran
+/// kosong. Sekarang sisanya dibelanjakan, dengan urutan yang jelas:
+/// QR-nya dulu sampai selebar-lebarnya, lalu barisan langkah, lalu
+/// baru kelapangan.
+class _Tata {
+  /// Pengali semua ukuran di dalam kartu.
+  final double k;
+
+  /// Sisi QR-nya, sudah termasuk pertumbuhannya.
+  final double qr;
+
+  /// Barisan tiga langkah ikut digambar.
+  final bool pakaiLangkah;
+
+  /// Kartu putihnya memeluk isinya, bukan ikut melar setinggi ruang
+  /// yang tersisa.
+  ///
+  /// Hanya untuk kertas yang jauh lebih jangkung daripada isinya. Di
+  /// situ kartu yang melar keluar sebagai bidang putih selebar telapak
+  /// tangan dengan QR mengambang di tengahnya — ruang kosong yang
+  /// terbaca sebagai cetakan gagal. Dibiarkan memeluk isinya, sisanya
+  /// jadi pinggiran ungu di atas dan di bawah, yang terbaca sebagai
+  /// rancangan.
+  final bool rapat;
+
+  /// Lebar kartu putihnya, atau null kalau selebar ruang yang ada.
+  ///
+  /// Kebalikan [rapat], untuk kertas yang jauh lebih lebar daripada
+  /// isinya — kartu meja yang dicetak melintang. Dibiarkan selebar
+  /// kertas, QR-nya duduk di tengah bentangan putih dengan dua
+  /// telapak kosong di kiri dan kanannya.
+  final double? lebarKartu;
+
+  const _Tata(this.k, this.qr, this.pakaiLangkah, this.rapat, this.lebarKartu);
+
+  factory _Tata.untuk(UkuranKartu ukuran, int jumlahLangkah) {
+    final k = ukuran.skala;
+    // Kartu meja selalu memuatnya; yang tidak punya langkah hanya kartu
+    // QRIS kasir, dan itu ditentukan kartunya sendiri, bukan ukurannya.
+    final pakaiLangkah = jumlahLangkah > 0;
+    final qr = ukuran.sisiQrPt;
+
+    // Yang masih tersisa setelah QR-nya sebesar-besarnya dan langkahnya
+    // tergambar. Ambangnya 70 titik: di bawah itu kartu putih yang
+    // melar masih terlihat lapang, di atasnya mulai terlihat kosong.
+    final sisaAkhir = ukuran.sisaPt -
+        (pakaiLangkah ? ukuran.ruangLangkah : 0) -
+        math.max(qr - _qrBase * k, 0.0);
+
+    // Lebar yang benar-benar dibutuhkan isinya: QR-nya, pinggiran
+    // dalamnya, dan sedikit kelonggaran supaya nama resto yang panjang
+    // tidak langsung terpotong jadi dua baris.
+    final lebarIsi = math.max(qr + 40 * k, 230 * k);
+    final lebarAda = ukuran.lebarPt - 52 * k;
+    // Ambangnya lebar, bukan sempit: kartu bawaannya sendiri menyisakan
+    // 96 titik dan memang dirancang begitu — melapang, bukan kosong.
+    // Yang disempitkan hanya kertas yang jelas-jelas melintang.
+    final lebarKartu = lebarAda - lebarIsi > 150 * k ? lebarIsi : null;
+
+    return _Tata(k, qr, pakaiLangkah, sisaAkhir > 70 * k, lebarKartu);
+  }
+}
+
+/// Tinggi barisan langkah pada skala 1.
+const _langkahTinggi = 26.0;
+
 pw.Widget _card(TableQrCard card, pw.MemoryImage logo, UkuranKartu ukuran) {
-  final k = ukuran.skala;
+  final t = _Tata.untuk(ukuran, card.langkah.length);
+  final k = t.k;
   return pw.Container(
     width: ukuran.lebarPt,
     height: ukuran.tinggiPt,
@@ -476,7 +622,16 @@ pw.Widget _card(TableQrCard card, pw.MemoryImage logo, UkuranKartu ukuran) {
                 ),
               ),
               pw.SizedBox(height: 16 * k),
-              pw.Expanded(child: _innerCard(card, k)),
+              pw.Expanded(
+                child: t.rapat
+                    // Memeluk isinya, didorong ke tengah ruang yang ada.
+                    ? pw.Center(child: _innerCard(card, t))
+                    : _innerCard(card, t),
+              ),
+              if (t.pakaiLangkah) ...[
+                pw.SizedBox(height: 10 * k),
+                _langkahBaris(card.langkah, k),
+              ],
               pw.SizedBox(height: 12 * k),
               pw.Text(
                 card.footer,
@@ -491,16 +646,72 @@ pw.Widget _card(TableQrCard card, pw.MemoryImage logo, UkuranKartu ukuran) {
   );
 }
 
-pw.Widget _innerCard(TableQrCard card, double k) {
+/// Barisan "1 Scan QR ini · 2 Pilih menu · 3 Bayar di kasir".
+///
+/// Nomornya dibulatkan amber, teksnya putih. Dipakai untuk mengisi
+/// kertas yang lebih jangkung daripada isinya — dan kebetulan memang
+/// yang paling sering ditanyakan pelanggan yang baru pertama kali
+/// melihat kartu seperti ini di mejanya.
+pw.Widget _langkahBaris(List<String> langkah, double k) {
+  final anak = <pw.Widget>[];
+  for (var i = 0; i < langkah.length; i++) {
+    if (i > 0) anak.add(pw.SizedBox(width: 10 * k));
+    anak.add(pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
+      children: [
+        pw.Container(
+          width: 13 * k,
+          height: 13 * k,
+          alignment: pw.Alignment.center,
+          decoration: const pw.BoxDecoration(
+            color: _accent,
+            shape: pw.BoxShape.circle,
+          ),
+          child: pw.Text(
+            '${i + 1}',
+            style: pw.TextStyle(
+              fontSize: 7.5 * k,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.white,
+            ),
+          ),
+        ),
+        pw.SizedBox(width: 4 * k),
+        pw.Text(
+          langkah[i],
+          style: pw.TextStyle(fontSize: 7.5 * k, color: PdfColors.white),
+        ),
+      ],
+    ));
+  }
+
   return pw.Container(
-    width: double.infinity,
+    height: _langkahTinggi * k,
+    alignment: pw.Alignment.center,
+    child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.center, children: anak),
+  );
+}
+
+pw.Widget _innerCard(TableQrCard card, _Tata t) {
+  final k = t.k;
+  return pw.Container(
+    width: t.lebarKartu ?? double.infinity,
     padding: pw.EdgeInsets.fromLTRB(20 * k, 18 * k, 20 * k, 18 * k),
     decoration: pw.BoxDecoration(
       color: PdfColors.white,
       borderRadius: pw.BorderRadius.circular(20 * k),
+      // TANPA bayangan. Sempat ada, lalu dibuang: pw.BoxShadow di sini
+      // digambar sebagai PERSEGI, tidak mengikuti sudut membulatnya,
+      // jadi yang muncul kotak abu-abu di belakang kartunya — bukan
+      // kedalaman, cuma noda. Kalau suatu saat ingin dicoba lagi,
+      // periksa hasil cetaknya dulu, bukan kodenya.
     ),
     child: pw.Column(
       mainAxisAlignment: pw.MainAxisAlignment.center,
+      // Tanpa ini kolomnya tetap melar setinggi ruang yang ditawarkan,
+      // dan kartu putihnya ikut melar bersamanya — [_Tata.rapat] jadi
+      // tidak berpengaruh apa pun.
+      mainAxisSize: t.rapat ? pw.MainAxisSize.min : pw.MainAxisSize.max,
       children: [
         pw.Text(
           card.restoName,
@@ -508,7 +719,12 @@ pw.Widget _innerCard(TableQrCard card, double k) {
           maxLines: 2,
           style: pw.TextStyle(fontSize: 15 * k, fontWeight: pw.FontWeight.bold),
         ),
-        pw.SizedBox(height: 3 * k),
+        pw.SizedBox(height: 5 * k),
+        // Garis amber pendek di bawah nama restonya. Nama dan
+        // keterangannya menumpuk jadi satu gumpalan teks tanpa ini, dan
+        // yang harus dibaca lebih dulu adalah namanya.
+        pw.Container(width: 26 * k, height: 2 * k, color: _accent),
+        pw.SizedBox(height: 5 * k),
         pw.Text(
           card.caption,
           textAlign: pw.TextAlign.center,
@@ -518,8 +734,8 @@ pw.Widget _innerCard(TableQrCard card, double k) {
         pw.BarcodeWidget(
           barcode: pw.Barcode.qrCode(),
           data: card.payload,
-          width: _qrBase * k,
-          height: _qrBase * k,
+          width: t.qr,
+          height: t.qr,
           // Warna mereknya, bukan hitam. Kontrasnya terhadap putih masih
           // jauh di atas ambang yang dibutuhkan pemindai.
           color: _brandDark,
@@ -531,6 +747,8 @@ pw.Widget _innerCard(TableQrCard card, double k) {
           decoration: pw.BoxDecoration(
             color: _accent,
             borderRadius: pw.BorderRadius.circular(22 * k),
+            // Lihat catatan bayangan di kartu putihnya: kotak abu-abu
+            // di belakang lencana amber ini persis yang dibuang.
           ),
           child: pw.Text(
             '${card.badgePrefix}${card.table}',

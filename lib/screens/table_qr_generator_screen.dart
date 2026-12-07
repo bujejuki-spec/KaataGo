@@ -710,6 +710,12 @@ class _UkuranFields extends StatelessWidget {
         else ...[
           _Catatan('QR-nya jadi ${UkuranKartu.teks(ukuran.sisiQrCm)} cm '
               'per sisi setelah dicetak.'),
+          // Disebutkan di sini karena pratinjau di bawah menunjukkan
+          // bentuk kartunya, bukan isinya.
+          const SizedBox(height: 6),
+          const _Catatan('Setiap kartu memuat langkah 1-2-3 untuk '
+              'pelanggan, dan ruang lebih apa pun dipakai memperbesar '
+              'QR-nya.'),
           if (ukuran.qrMepet) ...[
             const SizedBox(height: 6),
             const _Catatan(
