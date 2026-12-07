@@ -308,6 +308,31 @@ class BillingInvoice {
 /// aplikasi: perhitungan yang sama di dua tempat akan berpisah, dan
 /// yang terlihat adalah layar yang mengaku aman sementara database
 /// menolak menyimpan apa pun.
+/// Seberapa keras pita tagihan berbicara.
+///
+/// Dipisahkan dari warnanya dengan sengaja: yang memutuskan nada adalah
+/// keadaan tagihannya, yang memutuskan warna dan kata-katanya adalah
+/// lapisan tampilan. Dulu keduanya satu — sebuah `mendesak` boolean di
+/// dalam widget pitanya — dan akibatnya tidak ada tes yang bisa
+/// menanyakan "tagihan tujuh hari lagi itu mendesak atau bukan?" tanpa
+/// membangun widget.
+enum NadaTagihan {
+  /// Baru terbit, tenggatnya masih lebih dari tiga hari. Dikabarkan,
+  /// tidak dialarmkan.
+  kabar,
+
+  /// Tiga hari atau kurang. Mulai mendesak karena transfer antarbank
+  /// yang dikirim Jumat sore baru terlihat Senin.
+  dekat,
+
+  /// Sudah lewat jatuh tempo. Restonya akan terkunci.
+  mendesak,
+
+  /// Bukti bayarnya sudah masuk dan sedang diperiksa KaataGo. Bukan
+  /// peringatan: tidak ada lagi yang perlu merchant lakukan.
+  diperiksa,
+}
+
 class BillingState {
   final bool locked;
   final DateTime? dueDate;
@@ -383,24 +408,49 @@ class BillingState {
   /// tagihan terbuka.
   static const tenang = BillingState();
 
-  /// Pengingat mulai muncul H-3, dan tetap muncul sesudah lewat jatuh
-  /// tempo selama belum lunas.
+  /// Syarat `monthlyPrice > 0` pernah ada di sini dan sudah dibuang.
+  /// Dengan billing per transaksi harga bulanannya nol untuk semua
+  /// orang, dan syarat itu membuat pengingat tidak pernah muncul untuk
+  /// siapa pun: tagihan jatuh tempo tanpa satu pun peringatan, lalu
+  /// restonya terkunci.
   ///
-  /// Tiga hari dipilih bukan karena angka bulat: itu jarak terpendek
-  /// yang masih memuat satu akhir pekan, dan transfer antarbank yang
-  /// dikirim Jumat sore baru terlihat Senin.
+  /// Ada tagihan terbuka: terbit, belum lunas, belum dihapuskan.
   ///
-  /// Syarat `monthlyPrice > 0` DIBUANG dari sini. Dengan billing per
-  /// transaksi harga bulanannya nol untuk semua orang, dan syarat itu
-  /// membuat pengingat tidak pernah muncul untuk siapa pun — tagihan
-  /// jatuh tempo tanpa satu pun peringatan, lalu restonya terkunci.
-  /// Yang menggantikannya: adanya tagihan terbuka itu sendiri.
-  bool get perluDiingatkan =>
+  /// Batas H-3 DIBUANG dari syarat ini, dan itu perbaikan sebuah bisu.
+  /// Tagihan diterbitkan dengan tenggat tujuh hari, jadi `daysLeft <= 3`
+  /// membuat empat hari pertamanya tidak berbunyi sama sekali: tagihannya
+  /// sudah ada, sudah bisa dibayar, dan tidak ada satu pun tanda di layar
+  /// bahwa ia ada. Yang pertama kali merchant lihat adalah pita merah di
+  /// hari keempat — atau, kalau lewat juga, layar terkunci.
+  ///
+  /// Alasan lama untuk angka tiga — jarak terpendek yang masih memuat
+  /// satu akhir pekan, karena transfer antarbank Jumat sore baru terlihat
+  /// Senin — tetap benar, tapi ia alasan untuk kapan nadanya MENDESAK,
+  /// bukan untuk kapan tagihannya disebutkan. Nadanya dipilih
+  /// [nadaTagihan].
+  bool get adaTagihanTerbuka =>
       active &&
       invoiceId != null &&
       invoiceStatus != InvoiceStatus.paid &&
-      invoiceStatus != InvoiceStatus.waived &&
-      (daysLeft ?? 99) <= 3;
+      invoiceStatus != InvoiceStatus.waived;
+
+  /// Sama dengan [adaTagihanTerbuka]. Nama lamanya dipertahankan karena
+  /// gerbang aplikasi dan beberapa tes memanggilnya.
+  bool get perluDiingatkan => adaTagihanTerbuka;
+
+  /// Seberapa keras pitanya berbicara.
+  ///
+  /// Tiga nada, dan jaraknya disengaja: tagihan yang baru terbit tidak
+  /// boleh terlihat sama dengan tagihan yang hampir mengunci restonya.
+  /// Semua merah sejak hari pertama mengajari orang mengabaikan merah,
+  /// dan yang berikutnya diabaikan adalah yang sungguhan.
+  NadaTagihan get nadaTagihan {
+    if (menungguVerifikasi) return NadaTagihan.diperiksa;
+    final sisa = daysLeft ?? 99;
+    if (sisa < 0) return NadaTagihan.mendesak;
+    if (sisa <= 3) return NadaTagihan.dekat;
+    return NadaTagihan.kabar;
+  }
 
   bool get lewatTempo => (daysLeft ?? 99) < 0;
 

@@ -184,25 +184,42 @@ class _PitaPengingat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sisa = state.daysLeft ?? 0;
-    final mendesak = sisa < 0;
+    final nada = state.nadaTagihan;
 
-    final pesan = state.menungguVerifikasi
-        ? 'Bukti bayar sedang diperiksa KaataGo.'
-        : mendesak
-            ? 'Tagihan lewat ${-sisa} hari. Merchant terkunci kalau belum '
-                'dibayar.'
-            : sisa == 0
-                ? 'Tagihan jatuh tempo hari ini.'
-                : 'Tagihan jatuh tempo $sisa hari lagi.';
+    // Kata-katanya menyebut tenggatnya, bukan cuma bahwa ada tagihan.
+    //
+    // "Ada tagihan belum dibayar" tanpa angka memaksa orang membuka
+    // layarnya untuk tahu apakah ini perlu dikerjakan hari ini atau
+    // minggu depan. Pita yang harus dibuka dulu untuk dinilai bukan
+    // pita, ia cuma tombol.
+    final pesan = switch (nada) {
+      NadaTagihan.diperiksa => 'Bukti bayar sedang diperiksa KaataGo.',
+      NadaTagihan.mendesak =>
+        'Tagihan lewat ${-sisa} hari. Merchant terkunci kalau belum dibayar.',
+      NadaTagihan.dekat => sisa == 0
+          ? 'Tagihan jatuh tempo hari ini.'
+          : 'Tagihan jatuh tempo $sisa hari lagi.',
+      NadaTagihan.kabar =>
+        'Ada tagihan belum dibayar, jatuh tempo $sisa hari lagi.',
+    };
 
-    final warna = state.menungguVerifikasi
-        ? Colors.blue
-        : mendesak
-            ? Colors.red
-            : Colors.orange;
+    final warna = switch (nada) {
+      NadaTagihan.diperiksa => Colors.blue,
+      NadaTagihan.mendesak => Colors.red,
+      NadaTagihan.dekat => Colors.orange,
+      NadaTagihan.kabar => Colors.orange,
+    };
+
+    // Yang mendesak dibuat lebih pekat, bukan cuma berbeda warna.
+    //
+    // Merah di atas latar 12% opasitas terbaca sebagai hiasan. Yang
+    // membedakan "bayar minggu ini" dari "restonya terkunci besok"
+    // harus terlihat dari seberapa jauh orangnya memegang HP-nya,
+    // sebelum satu kata pun terbaca.
+    final pekat = nada == NadaTagihan.mendesak;
 
     return Material(
-      color: warna.withOpacity(0.12),
+      color: warna.withOpacity(pekat ? 0.22 : 0.12),
       child: InkWell(
         onTap: onBuka,
         child: SafeArea(
@@ -212,10 +229,12 @@ class _PitaPengingat extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  state.menungguVerifikasi
-                      ? Icons.hourglass_top_outlined
-                      : Icons.info_outline,
-                  size: 17,
+                  switch (nada) {
+                    NadaTagihan.diperiksa => Icons.hourglass_top_outlined,
+                    NadaTagihan.mendesak => Icons.warning_amber_rounded,
+                    _ => Icons.receipt_long_outlined,
+                  },
+                  size: pekat ? 19 : 17,
                   color: warna,
                 ),
                 const SizedBox(width: 9),

@@ -3,6 +3,18 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_app/models/billing.dart';
 
+/// Teks sumber tanpa komentar barisnya.
+///
+/// Penjaga di bawah memeriksa apa yang dilakukan kode, dan komentar
+/// yang MENJELASKAN sebuah pemanggilan menyebut namanya juga. Tanpa ini,
+/// sebuah penjaga "jangan panggil settle_billing_va di sini" tersandung
+/// kalimat yang justru menerangkan kenapa ia tidak dipanggil -- dan
+/// jalan keluar yang paling menggoda adalah menghapus kalimatnya.
+String _tanpaKomentar(String sumber) => sumber
+    .split('\n')
+    .where((b) => !b.trimLeft().startsWith('//'))
+    .join('\n');
+
 BillingState _state({
   bool locked = false,
   int? daysLeft,
@@ -24,9 +36,40 @@ BillingState _state({
 
 void main() {
   group('pengingat tagihan', () {
-    test('muncul tepat H-3, tidak lebih awal', () {
-      expect(_state(daysLeft: 4).perluDiingatkan, isFalse);
+    test('muncul sejak tagihannya terbit, bukan cuma H-3', () {
+      // Batas H-3 dibuang, dan ini tesnya.
+      //
+      // Tagihan diterbitkan dengan tenggat TUJUH hari. Dengan batas
+      // H-3, empat hari pertamanya tidak berbunyi sama sekali: ada
+      // tagihan, bisa dibayar, dan tidak ada satu pun tanda di layar.
+      // Yang merchant lihat pertama kali adalah pita merah di hari
+      // keempat.
+      expect(_state(daysLeft: 7).perluDiingatkan, isTrue);
+      expect(_state(daysLeft: 4).perluDiingatkan, isTrue);
       expect(_state(daysLeft: 3).perluDiingatkan, isTrue);
+    });
+
+    test('nadanya naik mendekati tenggat, tidak merah sejak hari pertama', () {
+      // Jaraknya yang dijaga, bukan cuma munculnya.
+      //
+      // Semua merah sejak hari pertama mengajari orang mengabaikan
+      // merah, dan yang berikutnya diabaikan adalah yang sungguhan:
+      // tagihan yang besok mengunci restonya.
+      expect(_state(daysLeft: 7).nadaTagihan, NadaTagihan.kabar);
+      expect(_state(daysLeft: 4).nadaTagihan, NadaTagihan.kabar);
+      expect(_state(daysLeft: 3).nadaTagihan, NadaTagihan.dekat);
+      expect(_state(daysLeft: 0).nadaTagihan, NadaTagihan.dekat);
+      expect(_state(daysLeft: -1).nadaTagihan, NadaTagihan.mendesak);
+    });
+
+    test('bukti bayar yang sedang diperiksa bukan peringatan', () {
+      // Tidak ada lagi yang perlu merchant lakukan, jadi pitanya
+      // mengabari, bukan mendesak -- bahkan kalau tenggatnya sudah
+      // lewat.
+      expect(
+        _state(daysLeft: -5, status: InvoiceStatus.review).nadaTagihan,
+        NadaTagihan.diperiksa,
+      );
     });
 
     test('masih muncul pada hari jatuh tempo', () {
@@ -376,15 +419,120 @@ void main() {
       expect(fn, contains('secret.startsWith("SB-Mid-server-")'));
     });
 
-    test('simulasi TIDAK melunasi apa pun dari dalam kode kami', () {
-      // Midtrans tidak punya endpoint "bayar saja" seperti Xendit, dan
-      // menggantinya dengan pelunasan langsung dari sini berarti satu
-      // jalan di kode kami sendiri yang bisa menyatakan tagihan lunas
-      // tanpa uang — persis hal yang webhook-nya ada untuk mencegah.
-      final blok = fn.substring(fn.indexOf('async function simulasiBayar'));
+    test('simulasi tidak melunasi atas kata halaman simulatornya', () {
+      // Aturan lamanya "simulasi tidak melunasi apa pun" dan sekarang ia
+      // melunasi — tapi yang dijaga aturan itu tetap dijaga, dan ini
+      // tesnya.
+      //
+      // Yang tidak boleh ada: satu jalan di kode kami yang bisa
+      // menyatakan tagihan lunas tanpa uang. Simulasi sekarang menekan
+      // sendiri formulir simulator Midtrans, lalu BERTANYA kepada
+      // Midtrans apakah uangnya masuk. Yang melunasi jawaban Midtrans,
+      // bukan halaman yang barusan kita tekan — halaman itu bisa
+      // menjawab "successful" untuk apa pun.
+      final blok = _tanpaKomentar(fn.substring(
+        fn.indexOf('async function simulasiBayar'),
+        fn.indexOf('const SIMULATOR ='),
+      ));
       expect(blok, isNot(contains('settle_billing_va')));
       expect(blok, isNot(contains("status: 'paid'")));
+
+      // Pelunasannya didelegasikan, dan hanya ke satu tempat.
+      expect(blok, contains('periksaStatus(invoiceId, secret)'));
+
+      // Alamat simulatornya tetap dikembalikan kalau penekanannya
+      // gagal: halaman itu bukan antarmuka yang dijanjikan Midtrans,
+      // jadi ia bisa berubah, dan yang tersisa harus jalan tangan.
       expect(blok, contains('simulator_url'));
+    });
+
+    test('simulasi hanya ada di mode uji', () {
+      final blok = fn.substring(fn.indexOf('async function simulasiBayar'));
+      expect(blok, contains('SB-Mid-server-'));
+    });
+
+    test('periksa status melunasi dengan syarat yang sama dengan webhook',
+        () {
+      // Dua jalan menuju lunas berarti dua daftar syarat, dan yang
+      // berpisah diam-diam adalah yang lebih longgar. 'pending' di
+      // Midtrans berarti MENUNGGU dibayar: memperlakukannya sebagai
+      // lunas membuat setiap VA yang baru dibuat langsung dianggap
+      // terbayar.
+      final blok = fn.substring(
+        fn.indexOf('async function periksaStatus'),
+        fn.indexOf('async function simulasiBayar'),
+      );
+      expect(
+        blok,
+        contains(
+            'status === "settlement" || status === "capture"'),
+      );
+      expect(blok, contains('fraud !== "deny"'));
+      expect(blok, contains('fraud !== "challenge"'));
+      expect(blok, isNot(contains('"pending"' ' ===')));
+
+      final hook = File('supabase/functions/midtrans-billing-webhook/index.ts')
+          .readAsStringSync();
+      expect(
+        hook,
+        contains('status === "settlement" || status === "capture"'),
+      );
+    });
+
+    test('tombol periksa ada di layar, bukan cuma di fungsinya', () {
+      // Jalan pemulihan yang hanya bisa dipanggil lewat curl bukan jalan
+      // pemulihan: yang membutuhkannya merchant, dan merchant tidak
+      // punya curl.
+      final layar = File('lib/screens/billing_screen.dart').readAsStringSync();
+      expect(layar, contains('onCekStatus'));
+      expect(layar, contains('Sudah bayar? Periksa sekarang'));
+
+      final repo = File('lib/db/billing_repository.dart').readAsStringSync();
+      expect(repo, contains("'check': true"));
+    });
+
+    test('tombol periksa tidak dipagari mode uji', () {
+      // Bukan perkakas uji. Yang paling membutuhkannya merchant
+      // sungguhan yang webhook-nya hilang.
+      final layar = File('lib/screens/billing_screen.dart').readAsStringSync();
+      final potong = layar.substring(layar.indexOf('onCekStatus:'));
+      final baris = potong.substring(0, potong.indexOf(','));
+      expect(baris, isNot(contains('_modeUji')));
+      expect(baris, isNot(contains('vaSandbox')));
+    });
+
+    test('tagihan tanpa VA tidak diberi tombol periksa', () {
+      // Tidak ada yang bisa ditanyakan kepada Midtrans, dan tombol yang
+      // pasti menjawab "belum ada Virtual Account" lebih buruk daripada
+      // tombol yang tidak ada.
+      final layar = File('lib/screens/billing_screen.dart').readAsStringSync();
+      expect(layar, contains('onCekStatus: t.vaNumber == null'));
+    });
+
+    test('pemeriksaan otomatis tidak berisik dan tidak berulang', () {
+      final layar = File('lib/screens/billing_screen.dart').readAsStringSync();
+      // Diam saat otomatis: "Midtrans belum menerima pembayarannya"
+      // benar untuk hampir setiap tagihan yang baru dibuka.
+      expect(layar, contains('diam: true'));
+      // Sekali per tagihan per sesi layar, bukan tiap tarik-muat-ulang.
+      expect(layar, contains('_sudahDicek.add(t.id)'));
+    });
+
+    test('periksa status aman di produksi, tidak dipagari mode uji', () {
+      // Webhook yang hilang justru paling mahal di produksi: uang masuk,
+      // tagihannya abadi belum dibayar, restonya terkunci. Memagari
+      // pemeriksaan ini di mode uji berarti satu-satunya jalan
+      // pemulihannya tidak tersedia di tempat ia dibutuhkan.
+      //
+      // Yang dicari pagarnya, bukan kata 'SB-Mid-server-': kata itu
+      // memang ada di sini, dipakai memilih alamat sandbox atau
+      // produksi.
+      final blok = fn.substring(
+        fn.indexOf('async function periksaStatus'),
+        fn.indexOf('async function simulasiBayar'),
+      );
+      expect(blok, isNot(contains('hanya tersedia di mode uji')));
+      expect(blok, isNot(contains('403')));
     });
 
     test('mode uji dijawab server, bukan ditebak aplikasi', () {

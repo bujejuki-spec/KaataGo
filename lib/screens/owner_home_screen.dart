@@ -11,6 +11,7 @@ import '../db/cash_deposit_repository.dart';
 import '../db/order_repository.dart';
 import '../db/petty_cash_repository.dart';
 import '../providers/auth_provider.dart';
+import '../db/billing_repository.dart';
 import '../widgets/badged_hub_tile.dart';
 import '../widgets/cangkang_menu.dart';
 import '../widgets/hub_group_tile.dart';
@@ -410,29 +411,45 @@ class OwnerHomeScreen extends StatelessWidget {
           // supaya tidak tertukar dengan pembukuan restonya
           // sendiri: yang satu uang yang masuk ke resto, yang
           // satu uang yang keluar dari resto ke kami.
-          HubMenuTile(
-            icon: Icons.receipt_long_outlined,
-            title: 'Tagihan Langganan',
-            subtitle: 'Tagihan langganan, bayar VA atau transfer',
-            color: const Color(0xFF6366F1),
-            onTap: () {
-              if (restoId == null) return;
-              Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => BillingScreen(restoId: restoId),
-              ));
-            },
-            // restoId ditangkap SAAT kartunya dibangun, bukan dibaca
-            // saat diketuk.
-            //
-            // Closure ini dipanggil dari sidebar, dan sidebar memanggil
-            // closure milik daftar kartu yang beranda-nya mungkin sudah
-            // tercabut. `context.read` di sana membaca context mati —
-            // lalu `?? ''` menelannya jadi BillingScreen tanpa resto,
-            // yang terbuka sebagai layar putih kosong tanpa satu pun
-            // pesan galat.
-            destination:
-                restoId == null ? null : () => BillingScreen(restoId: restoId),
-          ),
+          // Berpenanda, karena pita pengingat saja tidak cukup.
+          //
+          // Pita itu duduk di atas beranda dan ikut tergulung begitu
+          // orangnya menggeser layarnya ke bawah. Penanda di kartunya
+          // tinggal di tempat yang memang dituju orang yang hendak
+          // membayar, dan ia masih di situ sesudah pitanya lewat.
+          //
+          // restoId ditangkap SAAT kartunya dibangun, bukan dibaca saat
+          // diketuk.
+          //
+          // Closure ini dipanggil dari sidebar, dan sidebar memanggil
+          // closure milik daftar kartu yang beranda-nya mungkin sudah
+          // tercabut. `context.read` di sana membaca context mati —
+          // lalu `?? ''` menelannya jadi BillingScreen tanpa resto, yang
+          // terbuka sebagai layar putih kosong tanpa satu pun pesan
+          // galat.
+          //
+          // Tanpa resto, kartunya TIDAK ditampilkan sama sekali.
+          //
+          // Dua jalan lain sudah dicoba dan keduanya salah.
+          // `BillingScreen(restoId: '')` membuka layar putih tanpa satu
+          // pun pesan galat. Kartu berdiri dengan onTap yang
+          // mengembalikan diri lebih buruk lagi: ia tidak punya
+          // destination, jadi membukanya dari sidebar menimpa
+          // cangkangnya -- itu yang ditangkap penjaga di
+          // test/kartu_punya_tujuan_test.dart.
+          //
+          // Keadaan ini sesaat saja, dan kartu yang tidak melakukan apa
+          // pun saat diketuk tidak menolong siapa pun.
+          if (restoId != null)
+            BadgedHubTile(
+              icon: Icons.receipt_long_outlined,
+              title: 'Tagihan Langganan',
+              subtitle: 'Tagihan langganan, bayar VA atau transfer',
+              color: const Color(0xFF6366F1),
+              loadCount: () =>
+                  BillingRepository().tagihanTerbukaCount(restoId),
+              destination: () => BillingScreen(restoId: restoId),
+            ),
         ],
       ),
       HubMenuTile(

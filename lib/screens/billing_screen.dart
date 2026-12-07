@@ -73,6 +73,17 @@ class _BillingScreenState extends State<BillingScreen> {
   /// Id tagihan yang VA-nya sedang diterbitkan.
   String? _menerbitkanVa;
 
+  /// Id tagihan yang statusnya sedang ditanyakan ke Midtrans.
+  String? _mengecek;
+
+  /// Tagihan yang sudah diperiksa otomatis sekali di sesi layar ini.
+  ///
+  /// Pemeriksaannya sekali, bukan tiap kali daftarnya dimuat ulang:
+  /// `_muat` dipanggil juga sesudah membayar, sesudah simulasi, dan
+  /// tiap tarik-untuk-muat-ulang. Tanpa ini, satu tarikan jadi satu
+  /// panggilan ke Midtrans untuk setiap tagihan terbuka.
+  final _sudahDicek = <String>{};
+
   /// Penyedia pembayaran sedang memakai kunci uji.
   ///
   /// Dijawab server, bukan ditebak aplikasi. Menitipkannya ke penanda
@@ -136,6 +147,9 @@ class _BillingScreenState extends State<BillingScreen> {
         _namaResto = resto?.name;
         _memuat = false;
       });
+      // Sesudah setState, bukan di dalamnya: ia memanggil jaringan, dan
+      // yang dipanggilnya memanggil `_muat` lagi kalau ada yang lunas.
+      _cekOtomatis();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -231,33 +245,113 @@ class _BillingScreenState extends State<BillingScreen> {
     }
   }
 
+  /// Menanyakan ke Midtrans apakah pembayarannya sudah masuk.
+  ///
+  /// Yang melunasi jawaban Midtrans, bukan tombol ini. Kalau Midtrans
+  /// bilang belum, tidak ada yang berubah.
+  Future<void> _cekStatus(BillingInvoice inv, {bool diam = false}) async {
+    if (_mengecek != null) return;
+    setState(() => _mengecek = inv.id);
+    try {
+      final hasil = await _repo.checkVaPayment(inv.id);
+      if (!mounted) return;
+      setState(() => _mengecek = null);
+
+      if (hasil['settled'] == true) {
+        await _muat();
+        if (!mounted) return;
+        if (hasil['already'] != true) {
+          showAppToast(context, 'Pembayaran diterima. Tagihan lunas.');
+        }
+        return;
+      }
+
+      // Diam saat pemeriksaan otomatis.
+      //
+      // "Midtrans belum menerima pembayarannya" adalah jawaban yang
+      // BENAR untuk hampir setiap tagihan yang baru dibuka — orangnya
+      // memang belum bayar. Menyemburkannya tiap kali layar dibuka
+      // membuat pesan yang sama muncul begitu sering sampai yang
+      // sungguh penting ikut terabaikan.
+      if (diam) return;
+      showAppToast(context, '${hasil['pesan'] ?? 'Belum ada pembayaran.'}');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _mengecek = null);
+      if (diam) return;
+      showAppToast(context, 'Gagal: ${pesanGalat(e)}', isError: true);
+    }
+  }
+
+  /// Memeriksa sendiri tagihan yang sudah punya VA tapi belum lunas.
+  ///
+  /// Inilah yang menolong merchant yang webhook-nya hilang: dia membuka
+  /// layar tagihan untuk melihat kenapa pembayarannya belum tercatat,
+  /// dan justru dengan membukanya ia tercatat. Tanpa ini ia menelepon,
+  /// dan yang menerima telepon tidak punya tombol apa pun juga.
+  Future<void> _cekOtomatis() async {
+    for (final t in _tagihan) {
+      if (!t.open || t.vaNumber == null) continue;
+      if (!_sudahDicek.add(t.id)) continue;
+      await _cekStatus(t, diam: true);
+      if (!mounted) return;
+    }
+  }
+
   Future<void> _simulasi(BillingInvoice inv) async {
     try {
       final hasil = await _repo.simulateVaPayment(inv.id);
       if (!mounted) return;
 
-      // Midtrans tidak bisa disuruh membayar dari sini — yang
-      // dikembalikan petunjuk, bukan pelunasan. Mengatakan "sudah
-      // disimulasikan" akan membuat penguji menunggu kabar yang tidak
-      // akan pernah datang, lalu menyimpulkan webhook-nya rusak.
+      // Berhasil berarti Midtrans sendiri sudah bilang uangnya masuk,
+      // bukan cuma halaman simulatornya. Jadi tidak ada lagi petunjuk
+      // yang perlu dibaca — tagihannya sudah lunas saat dialog ini
+      // muncul.
+      if (hasil['settled'] == true) {
+        _muat();
+        showAppToast(
+          context,
+          hasil['already'] == true
+              ? 'Tagihan ini sudah lunas.'
+              : 'Pembayaran uji diterima. Tagihan lunas.',
+        );
+        return;
+      }
+
+      // Belum lunas, dan sebabnya ada dua yang sangat berbeda:
+      // simulatornya tidak bisa ditekan dari server (manual: true, ada
+      // alamat yang harus dibuka), atau sudah ditekan tapi Midtrans
+      // belum mencatatnya. Keduanya tidak boleh berbunyi sama:
+      // menyuruh orang membuka simulator yang baru saja berhasil
+      // ditekan membuatnya membayar dua kali.
+      final manual = hasil['manual'] == true;
       await showDialog<void>(
         context: context,
         useRootNavigator: false,
         builder: (_) => AlertDialog(
-          title: const Text('Bayar di simulator Midtrans'),
+          title: Text(manual
+              ? 'Bayar di simulator Midtrans'
+              : 'Midtrans belum mencatatnya'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('${hasil['pesan'] ?? ''}\n'),
-              SelectableText(
-                '${hasil['bank'] ?? '-'}  ${hasil['account_number'] ?? '-'}',
-                style: const TextStyle(
-                    fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              const SizedBox(height: 8),
-              SelectableText('${hasil['simulator_url'] ?? ''}',
-                  style: TextStyle(color: KaataTheme.mutedOf(context))),
+              if (manual) ...[
+                SelectableText(
+                  '${hasil['bank'] ?? '-'}  ${hasil['account_number'] ?? '-'}',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                const SizedBox(height: 8),
+                SelectableText('${hasil['simulator_url'] ?? ''}',
+                    style: TextStyle(color: KaataTheme.mutedOf(context))),
+              ] else
+                SelectableText(
+                  'Keadaan di Midtrans: '
+                  '${hasil['transaction_status'] ?? 'tidak diketahui'}',
+                  style: TextStyle(color: KaataTheme.mutedOf(context)),
+                ),
             ],
           ),
           actions: [
@@ -336,6 +430,10 @@ class _BillingScreenState extends State<BillingScreen> {
                                           t.vaHidup
                                       ? () => _simulasi(t)
                                       : null,
+                                  onCekStatus: t.vaNumber == null
+                                      ? null
+                                      : () => _cekStatus(t),
+                                  mengecek: _mengecek == t.id,
                                 ),
                               const SizedBox(height: 18),
                             ],
@@ -534,6 +632,15 @@ class _KartuTagihan extends StatelessWidget {
   final VoidCallback? onMintaVa;
   final VoidCallback? onSimulasi;
 
+  /// Menanyakan ke Midtrans apakah pembayarannya sudah masuk.
+  ///
+  /// Null kalau tagihannya belum punya VA: tidak ada yang bisa
+  /// ditanyakan, dan tombol yang pasti menjawab "belum ada Virtual
+  /// Account" lebih buruk daripada tombol yang tidak ada.
+  final VoidCallback? onCekStatus;
+
+  final bool mengecek;
+
   /// Nomor VA-nya dari sandbox, bukan dari bank sungguhan.
   final bool modeUji;
   final VoidCallback? onCetak;
@@ -544,6 +651,8 @@ class _KartuTagihan extends StatelessWidget {
     this.onBayar,
     this.onMintaVa,
     this.onSimulasi,
+    this.onCekStatus,
+    this.mengecek = false,
     this.modeUji = false,
     this.onCetak,
     this.menerbitkanVa = false,
@@ -663,6 +772,28 @@ class _KartuTagihan extends StatelessWidget {
               ),
             ),
           ],
+          // Di ATAS tombol simulasi, dan itu urutan yang disengaja:
+          // tombol ini yang dipakai merchant sungguhan, tombol simulasi
+          // cuma ada di mode uji.
+          if (onCekStatus != null) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: mengecek ? null : onCekStatus,
+                icon: mengecek
+                    ? const SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.sync, size: 17),
+                label: Text(mengecek
+                    ? 'Memeriksa\u2026'
+                    : 'Sudah bayar? Periksa sekarang'),
+              ),
+            ),
+          ],
           if (onSimulasi != null) ...[
             const SizedBox(height: 8),
             SizedBox(
@@ -680,8 +811,9 @@ class _KartuTagihan extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'Mode uji — Xendit berlaku seolah uangnya sudah masuk. '
-                'Tombol ini hilang sendiri saat kunci produksi dipasang.',
+                'Mode uji — tombol ini menekan sendiri simulator Midtrans, '
+                'lalu menanyakan hasilnya ke Midtrans. Hilang sendiri saat '
+                'kunci produksi dipasang.',
                 style:
                     TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context)),
               ),

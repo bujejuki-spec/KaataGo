@@ -71,11 +71,19 @@ interface InvoiceRow {
 
 Deno.serve(async (req) => {
   try {
-    const { invoice_id, bank, simulate } = await req.json();
+    const { invoice_id, bank, simulate, check } = await req.json();
 
     if (!invoice_id) return json({ error: "sebutkan invoice_id" }, 400);
 
-    if (simulate === true) return await simulasiBayar(String(invoice_id));
+    // Dua jalan yang tidak membuat VA baru. Keduanya butuh kuncinya,
+    // jadi kuncinya dibaca sebelum bercabang.
+    if (simulate === true || check === true) {
+      const kunci = Deno.env.get("MIDTRANS_SERVER_KEY");
+      if (!kunci) return json({ error: "MIDTRANS_SERVER_KEY belum diset" }, 500);
+      return simulate === true
+        ? await simulasiBayar(String(invoice_id), kunci)
+        : await periksaStatus(String(invoice_id), kunci);
+    }
 
     const bankCode = String(bank ?? "BCA").toUpperCase();
     if (!BANK_TERSEDIA.includes(bankCode)) {
@@ -291,19 +299,134 @@ function billerDari(vaId: string | null): string | null {
   return garis < 0 ? null : vaId.slice(garis + 1);
 }
 
-/// Simulasi pembayaran untuk mode uji.
+/// Nomor pesanan di Midtrans untuk sebuah tagihan.
 ///
-/// Midtrans tidak menyediakan endpoint "bayar saja" seperti Xendit.
-/// Yang ada halaman simulator di sandbox mereka, yang harus dibuka
-/// orang — tidak bisa dipanggil dari sini.
+/// Tersimpan di `va_id` bersama dua hal lain: awalan "SB:" penanda
+/// sandbox, dan "|kode_biller" untuk Mandiri. Keduanya dilepas di sini,
+/// di satu tempat — melepasnya di tiap pemanggil adalah cara ketiga
+/// penulisan yang suatu saat lupa salah satunya.
+function orderIdDari(vaId: string | null): string | null {
+  if (!vaId) return null;
+  const tanpaSb = vaId.replace(/^SB:/, "");
+  const garis = tanpaSb.indexOf("|");
+  return (garis < 0 ? tanpaSb : tanpaSb.slice(0, garis)) || null;
+}
+
+/// Menanyakan keadaan sebuah pembayaran kepada Midtrans, lalu melunasi
+/// tagihannya kalau Midtrans bilang sudah dibayar.
 ///
-/// Jadi yang dikembalikan adalah ALAMAT simulatornya, bukan pembayaran
-/// yang sudah terjadi. Melunasinya langsung dari sini akan berarti satu
-/// jalan di dalam kode kami sendiri yang bisa menyatakan tagihan lunas
-/// tanpa uang — persis hal yang webhook-nya ada untuk mencegah.
-async function simulasiBayar(invoiceId: string) {
-  const secret = Deno.env.get("MIDTRANS_SERVER_KEY");
-  if (!secret) return json({ error: "MIDTRANS_SERVER_KEY belum diset" }, 500);
+/// ── Kenapa ini ada, padahal sudah ada webhook ──────────────────
+///
+/// Webhook adalah satu kiriman HTTP yang bisa hilang: fungsinya sedang
+/// dingin, jaringannya tersendat, atau URL-nya belum terdaftar di
+/// dashboard. Kalau itu satu-satunya jalan, uang yang sudah masuk
+/// meninggalkan tagihan yang abadi "belum dibayar" — dan restonya
+/// terkunci karena kiriman yang tidak pernah tiba.
+///
+/// Ini TIDAK melunasi atas permintaan siapa pun. Yang melunasi tetap
+/// jawaban Midtrans sendiri, diambil dari API mereka, dengan syarat
+/// yang sama persis dengan yang dipakai webhook-nya. Bedanya cuma siapa
+/// yang memulai percakapan.
+///
+/// Aman dipanggil di produksi, dan di produksi memang di situlah
+/// gunanya.
+async function periksaStatus(invoiceId: string, secret: string) {
+  const testMode = secret.startsWith("SB-Mid-server-");
+
+  const { data: inv } = await admin
+    .from("billing_invoices")
+    .select("id, amount, status, va_id")
+    .eq("id", invoiceId)
+    .maybeSingle<
+      { id: string; amount: number; status: string; va_id: string | null }
+    >();
+
+  if (!inv) return json({ error: "tagihan tidak ditemukan" }, 404);
+  if (inv.status === "paid" || inv.status === "waived") {
+    return json({ settled: true, already: true, status: inv.status });
+  }
+
+  const orderId = orderIdDari(inv.va_id);
+  if (!orderId) return json({ error: "belum ada Virtual Account" }, 409);
+
+  const res = await fetch(
+    `${baseUrl(testMode)}/v2/${encodeURIComponent(orderId)}/status`,
+    {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Basic ${btoa(`${secret}:`)}`,
+      },
+    },
+  );
+  const hasil = await res.json();
+
+  const status = String(hasil?.transaction_status ?? "");
+  const fraud = String(hasil?.fraud_status ?? "");
+
+  // Syarat yang SAMA dengan webhook-nya, dan harus tetap sama.
+  //
+  // 'pending' di Midtrans berarti menunggu dibayar, bukan sedang
+  // diproses. Memperlakukannya sebagai lunas berarti setiap VA yang
+  // baru dibuat langsung dianggap terbayar.
+  const lunas = (status === "settlement" || status === "capture") &&
+    fraud !== "deny" && fraud !== "challenge";
+
+  if (!lunas) {
+    return json({
+      settled: false,
+      transaction_status: status || null,
+      fraud_status: fraud || null,
+      order_id: orderId,
+      pesan: status === "pending"
+        ? "Midtrans belum menerima pembayarannya."
+        : `Midtrans menyebut keadaannya "${status}".`,
+    });
+  }
+
+  const { error: galat } = await admin.rpc("settle_billing_va", {
+    p_invoice_id: inv.id,
+    p_amount: Math.round(Number(hasil?.gross_amount ?? inv.amount)),
+    p_payment_id: String(hasil?.transaction_id ?? orderId),
+    p_via: "midtrans_va",
+  });
+
+  if (galat) return json({ error: galat.message, detail: hasil }, 500);
+
+  return json({
+    settled: true,
+    transaction_status: status,
+    order_id: orderId,
+    amount: Math.round(Number(hasil?.gross_amount ?? inv.amount)),
+  });
+}
+
+/// Simulasi pembayaran untuk mode uji — ditekan dari sini, bukan di
+/// peramban.
+///
+/// ── Kenapa ia menyusuri formulir, bukan memanggil endpoint ────────
+///
+/// Midtrans tidak punya API "bayar saja" seperti Xendit. Yang ada
+/// halaman simulator sandbox, dan bayarnya dua langkah: inquiry
+/// mengubah nomor VA menjadi sejumlah kolom tersembunyi, payment
+/// mengirim kolom-kolom itu kembali.
+///
+/// Jadi yang dilakukan di sini adalah menyusuri formulirnya: ambil
+/// halaman banknya, temukan formulirnya, isi satu kolom nomor VA,
+/// kirim; dari jawabannya temukan formulir berikutnya dan kirim apa
+/// adanya. Nama kolomnya TIDAK ditulis di sini — dibaca dari halamannya.
+///
+/// Itu disengaja: kolom BCA bernama `va_number`, kolom bank lain
+/// `vaNumber`, dan langkah keduanya membawa lima kolom yang namanya
+/// berbeda lagi. Menuliskannya satu per satu berarti daftar yang diam
+/// -diam basi ketika Midtrans mengganti satu nama, dan gejalanya adalah
+/// tombol yang bilang berhasil tanpa membayar apa pun.
+///
+/// Rapuh? Ya — ini halaman, bukan antarmuka yang dijanjikan. Tapi
+/// akibat kerapuhannya kecil: yang melunasi tagihan bukan jawaban
+/// halaman ini, melainkan [periksaStatus], yang menanyakannya kepada
+/// Midtrans. Kalau simulatornya berubah, yang gagal cuma tombolnya, dan
+/// alamat simulatornya tetap dikembalikan supaya bisa dikerjakan tangan.
+async function simulasiBayar(invoiceId: string, secret: string) {
   if (!secret.startsWith("SB-Mid-server-")) {
     return json({ error: "Simulasi hanya tersedia di mode uji" }, 403);
   }
@@ -328,17 +451,146 @@ async function simulasiBayar(invoiceId: string) {
     return json({ error: "tagihan ini sudah lunas" }, 409);
   }
 
-  return json({
-    simulated: false,
-    manual: true,
-    bank: inv.va_bank,
-    account_number: inv.va_number,
-    amount: inv.amount,
-    simulator_url: "https://simulator.sandbox.midtrans.com/",
-    pesan:
-      "Midtrans tidak bisa disuruh membayar dari sini. Buka simulatornya, " +
-      "pilih banknya, masukkan nomor VA di atas, lalu bayar di sana.",
+  const bank = String(inv.va_bank ?? "BCA").toUpperCase();
+  const halaman = HALAMAN_SIMULATOR[bank];
+  if (!halaman) {
+    return json({
+      simulated: false,
+      manual: true,
+      simulator_url: SIMULATOR,
+      pesan: `Simulator untuk ${bank} belum dikenali. Buka simulatornya.`,
+    }, 501);
+  }
+
+  try {
+    await susuriSimulator(halaman, inv.va_number);
+  } catch (e) {
+    return json({
+      simulated: false,
+      manual: true,
+      bank,
+      account_number: inv.va_number,
+      amount: inv.amount,
+      simulator_url: SIMULATOR + halaman,
+      pesan: "Simulatornya tidak bisa ditekan dari sini: " +
+        (e instanceof Error ? e.message : String(e)) +
+        ". Buka alamatnya dan bayar di sana.",
+    }, 502);
+  }
+
+  // Midtrans-lah yang menentukan lunas, bukan halaman simulatornya.
+  //
+  // Webhook-nya juga akan datang, dan melunasi dua kali tidak
+  // menggandakan apa pun: `settle_billing_va` menolak tagihan yang
+  // statusnya sudah paid.
+  return await periksaStatus(invoiceId, secret);
+}
+
+const SIMULATOR = "https://simulator.sandbox.midtrans.com";
+
+/// Halaman simulator per bank.
+///
+/// Hanya ALAMATnya yang ditulis di sini. Isi formulirnya dibaca dari
+/// halamannya sendiri — lihat [susuriSimulator].
+const HALAMAN_SIMULATOR: Record<string, string> = {
+  BCA: "/bca/va/index",
+  BNI: "/bni/va/index",
+  BRI: "/openapi/va/index?bank=bri",
+  PERMATA: "/openapi/va/index?bank=permata",
+  CIMB: "/openapi/va/index?bank=cimb",
+  BSI: "/openapi/va/index?bank=bsi",
+  MANDIRI: "/openapi/va/index?bank=mandiri",
+};
+
+/// Dua langkah formulir simulator: inquiry, lalu payment.
+async function susuriSimulator(halaman: string, nomor: string) {
+  const index = await ambilTeks(SIMULATOR + halaman);
+  const f1 = formulirPertama(index);
+  if (!f1) throw new Error("formulir inquiry tidak ditemukan");
+
+  // Satu-satunya kolom yang kita isi sendiri: yang bertipe text.
+  // Namanya berbeda antar bank, jadi yang dicari tipenya, bukan namanya.
+  const kolomNomor = f1.inputs.find((i) => i.type === "text");
+  if (!kolomNomor?.name) throw new Error("kolom nomor VA tidak ditemukan");
+
+  const isi1 = new URLSearchParams();
+  for (const i of f1.inputs) {
+    if (!i.name || i.type === "submit") continue;
+    isi1.set(i.name, i.name === kolomNomor.name ? nomor : i.value);
+  }
+
+  const inquiry = await ambilTeks(gabungUrl(f1.action, halaman), isi1);
+  const f2 = formulirPertama(inquiry);
+  if (!f2) {
+    // Halaman inquiry tanpa formulir berarti nomornya tidak dikenali
+    // Midtrans — VA yang kedaluwarsa, atau salah bank.
+    throw new Error("Midtrans tidak mengenali nomor VA ini");
+  }
+
+  const isi2 = new URLSearchParams();
+  for (const i of f2.inputs) {
+    if (!i.name || i.type === "submit") continue;
+    isi2.set(i.name, i.value);
+  }
+
+  const bayar = await ambilTeks(gabungUrl(f2.action, halaman), isi2);
+  if (!/payment is successful/i.test(bayar)) {
+    throw new Error("simulatornya menjawab bukan berhasil");
+  }
+}
+
+async function ambilTeks(url: string, body?: URLSearchParams) {
+  const res = await fetch(url, {
+    method: body ? "POST" : "GET",
+    headers: body
+      ? { "Content-Type": "application/x-www-form-urlencoded" }
+      : undefined,
+    body: body?.toString(),
   });
+  if (!res.ok) throw new Error(`${url} menjawab ${res.status}`);
+  return await res.text();
+}
+
+interface Kolom {
+  name: string;
+  type: string;
+  value: string;
+}
+
+/// Formulir pertama di sebuah halaman, beserta kolom-kolomnya.
+///
+/// Diurai dengan regex, bukan pengurai HTML: Deno tidak punya DOM
+/// bawaan, dan menarik pengurai sebagai dependensi untuk tiga atribut
+/// adalah harga yang tidak sebanding. Yang diurai halaman formulir
+/// sederhana milik satu pihak, bukan HTML sembarangan.
+function formulirPertama(
+  html: string,
+): { action: string; inputs: Kolom[] } | null {
+  const f = html.match(/<form\b[^>]*>([\s\S]*?)<\/form>/i);
+  if (!f) return null;
+  const action = f[0].match(/\baction\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+  const inputs: Kolom[] = [];
+  for (const m of f[1].matchAll(/<input\b[^>]*>/gi)) {
+    const tag = m[0];
+    inputs.push({
+      name: tag.match(/\bname\s*=\s*["']([^"']*)["']/i)?.[1] ?? "",
+      type: (tag.match(/\btype\s*=\s*["']([^"']*)["']/i)?.[1] ?? "text")
+        .toLowerCase(),
+      value: tag.match(/\bvalue\s*=\s*["']([^"']*)["']/i)?.[1] ?? "",
+    });
+  }
+  return { action, inputs };
+}
+
+/// Alamat tujuan formulir, yang bisa mutlak, berawalan garis, atau
+/// relatif terhadap halamannya — "payment" di /bca/va/index berarti
+/// /bca/va/payment.
+function gabungUrl(action: string, halaman: string): string {
+  if (!action) return SIMULATOR + halaman;
+  if (/^https?:\/\//i.test(action)) return action;
+  if (action.startsWith("/")) return SIMULATOR + action;
+  const jalur = halaman.split("?")[0];
+  return SIMULATOR + jalur.slice(0, jalur.lastIndexOf("/") + 1) + action;
 }
 
 function json(body: unknown, status = 200) {

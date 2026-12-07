@@ -22,6 +22,21 @@ class BillingRepository {
     return BillingState.fromMap(Map<String, dynamic>.from(list.first as Map));
   }
 
+  /// Berapa tagihan terbuka yang menunggu dibayar: 0 atau 1.
+  ///
+  /// Selalu 0 atau 1 karena fungsi servernya hanya mengembalikan tagihan
+  /// terbuka yang PALING TUA. Nilainya tetap int, bukan bool, supaya
+  /// cocok dengan [BadgedHubTile] yang menggambar bulatan berangka —
+  /// dan supaya kalau suatu saat servernya menghitung semuanya, yang
+  /// berubah cuma di sini.
+  ///
+  /// Kegagalan tidak ditelan di sini; penelannya ada di kartunya, yang
+  /// memang lebih baik diam daripada menyambut orang dengan galat.
+  Future<int> tagihanTerbukaCount(String restoId) async {
+    final state = await stateOf(restoId);
+    return state.adaTagihanTerbuka ? 1 : 0;
+  }
+
   Future<RestoBilling?> settingsOf(String restoId) async {
     final rows = await _client
         .from('resto_billing')
@@ -165,28 +180,61 @@ class BillingRepository {
     return rows.map((r) => BillingInvoice.fromMap(r)).toList();
   }
 
-  /// Petunjuk membayar tagihan uji di simulator Midtrans.
+  /// Menanyakan kepada Midtrans apakah pembayarannya sudah masuk, dan
+  /// melunasi tagihannya kalau sudah.
   ///
-  /// BUKAN pelunasan. Midtrans tidak punya endpoint "bayar saja" seperti
-  /// Xendit dulu — yang ada halaman simulator yang harus dibuka orang.
-  /// Melunasinya dari kode kami sendiri akan berarti satu jalan yang
-  /// bisa menyatakan tagihan lunas tanpa uang, persis hal yang
-  /// webhook-nya ada untuk mencegah.
+  /// ── Kenapa ini ada, padahal sudah ada webhook ──────────────────
+  ///
+  /// Webhook adalah satu kiriman HTTP, dan satu kiriman bisa hilang.
+  /// Kalau ia satu-satunya jalan, uang yang sudah masuk meninggalkan
+  /// tagihan abadi "belum dibayar" — lalu restonya terkunci oleh
+  /// pembayaran yang sudah diterima.
+  ///
+  /// Itu bukan kekhawatiran teoretis: pernah terjadi di merchant uji,
+  /// dengan sebab lain (trigger jurnal menolak id resto), dan yang
+  /// menemukannya cuma pemeriksaan seperti ini.
+  ///
+  /// Tidak melonggarkan apa pun. Yang menyatakan lunas tetap jawaban
+  /// Midtrans, dengan syarat yang sama persis dengan webhook-nya.
+  Future<Map<String, dynamic>> checkVaPayment(String invoiceId) async {
+    return _panggilVa({'invoice_id': invoiceId, 'check': true},
+        gagal: 'Pemeriksaan ditolak');
+  }
+
+  /// Menekan sendiri formulir simulator Midtrans, lalu memeriksa
+  /// hasilnya lewat [checkVaPayment].
+  ///
+  /// Yang melunasi BUKAN jawaban halaman simulatornya — halaman itu
+  /// bisa menjawab "successful" untuk apa pun. Yang melunasi jawaban
+  /// Midtrans sendiri.
   ///
   /// Hanya hidup dengan kunci sandbox; kunci produksi ditolak di sisi
   /// server, jadi tidak ada penanda yang bisa tertinggal menyala di
   /// rilis.
   Future<Map<String, dynamic>> simulateVaPayment(String invoiceId) async {
+    return _panggilVa({'invoice_id': invoiceId, 'simulate': true},
+        gagal: 'Simulasi ditolak');
+  }
+
+  /// Satu jalan ke fungsi VA, dipakai bertiga.
+  ///
+  /// Disatukan karena penanganan galatnya yang penting dan mudah lupa:
+  /// Supabase membungkus jawaban non-2xx jadi FunctionException dan
+  /// menyimpan pesan kita di `details`. Tanpa membukanya, yang sampai ke
+  /// layar cuma "FunctionsHttpError" — dan pesan yang sudah ditulis
+  /// server dengan hati-hati hilang di jalan.
+  Future<Map<String, dynamic>> _panggilVa(
+    Map<String, dynamic> body, {
+    required String gagal,
+  }) async {
     try {
-      final res = await _client.functions.invoke('create-billing-va', body: {
-        'invoice_id': invoiceId,
-        'simulate': true,
-      });
+      final res =
+          await _client.functions.invoke('create-billing-va', body: body);
       final data = Map<String, dynamic>.from(res.data as Map);
       if (data['error'] != null) throw Exception(data['error']);
       return data;
     } on FunctionException catch (e) {
-      throw Exception(_pesanGalat(e.details) ?? 'Simulasi ditolak');
+      throw Exception(_pesanGalat(e.details) ?? gagal);
     }
   }
 
