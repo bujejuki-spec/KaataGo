@@ -114,6 +114,20 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
     if (_isEditing) _loadGatewayAccount(r!.id);
   }
 
+  /// Kolom ID Akun Xendit ditampilkan atau tidak.
+  ///
+  /// Dimatikan sementara: tagihan KaataGo sudah pindah ke Midtrans, dan
+  /// satu-satunya yang masih memakai Xendit adalah QRIS pelanggan
+  /// (model sub-akun for-user-id-nya tidak ada padanannya di Midtrans).
+  /// Menyodorkan kolom bernama Xendit di tengah peralihan membuat yang
+  /// mengisinya menebak-nebak apakah ia masih dipakai.
+  ///
+  /// Sengaja getter, bukan `const`: dengan const, analyzer menandai
+  /// kolomnya sebagai kode mati dan satu-satunya cara meredamnya adalah
+  /// menghapusnya -- lalu ia harus ditulis ulang dari nol saat
+  /// ditampilkan lagi, padahal ia sudah benar.
+  bool get _kolomXenditTampil => false;
+
   /// Pengenal sub-akun Xendit resto ini.
   ///
   /// Tempatnya di sini, bukan di Pengaturan Pembayaran milik Finance.
@@ -139,6 +153,18 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
   }
 
   Future<void> _saveGatewayAccount(String restoId) async {
+    // Tersembunyi berarti tidak bisa diubah, jadi tidak ada yang perlu
+    // disimpan -- dan menyimpannya justru berbahaya.
+    //
+    // Kolom kosong di bawah berarti HAPUS barisnya. Nilainya diisi
+    // `_loadGatewayAccount`, yang menelan kegagalannya supaya sisa
+    // formulirnya tetap jalan. Jadi satu gangguan jaringan saat layar
+    // dibuka meninggalkan kolom kosong, lalu menekan Simpan untuk alasan
+    // yang sama sekali lain -- mengganti nomor telepon -- menghapus
+    // sub-akun QRIS merchant itu. Dengan kolomnya terlihat, setidaknya
+    // ada yang menyadari ia kosong; tersembunyi, tidak ada.
+    if (!_kolomXenditTampil) return;
+
     final id = _gatewayAccountCtrl.text.trim();
     final table = Supabase.instance.client.from('resto_payment_accounts');
     if (id.isEmpty) {
@@ -352,7 +378,6 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
 
     setState(() => _saving = true);
     try {
-
       String? logoBase64 = _existingLogo;
       if (_pickedLogo != null) {
         logoBase64 = base64Encode(await _pickedLogo!.readAsBytes());
@@ -690,21 +715,24 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                 value: _aktif,
                 onChanged: !_editing ? null : _ubahAktif,
               ),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: _gatewayAccountCtrl,
-                enabled: _editing,
-                decoration: InputDecoration(
-                  labelText: 'ID Akun Xendit (opsional)',
-                  filled: !_editing,
-                  fillColor:
-                      _editing ? null : KaataTheme.disabledFillOf(context),
-                  helperText: 'Sub-akun merchant ini di Xendit. Dana QRIS cair '
-                      'langsung ke rekening yang terdaftar di sub-akun itu. '
-                      'Kosongkan kalau belum dibuat.',
-                  helperMaxLines: 4,
+              if (_kolomXenditTampil) ...[
+                const SizedBox(height: 20),
+                TextFormField(
+                  controller: _gatewayAccountCtrl,
+                  enabled: _editing,
+                  decoration: InputDecoration(
+                    labelText: 'ID Akun Xendit (opsional)',
+                    filled: !_editing,
+                    fillColor:
+                        _editing ? null : KaataTheme.disabledFillOf(context),
+                    helperText:
+                        'Sub-akun merchant ini di Xendit. Dana QRIS cair '
+                        'langsung ke rekening yang terdaftar di sub-akun itu. '
+                        'Kosongkan kalau belum dibuat.',
+                    helperMaxLines: 4,
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 20),
               LogoPicker(
                 existingBase64: _existingLogo,
