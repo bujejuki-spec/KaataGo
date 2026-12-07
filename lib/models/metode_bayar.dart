@@ -30,11 +30,26 @@ enum MetodeBayar {
 
   const MetodeBayar(this.kode, this.label);
 
+  /// Kode lama yang masih tersimpan di baris-baris pesanan terdahulu.
+  ///
+  /// Dulu yang disimpan label tampilannya, bukan kodenya. Dibiarkan
+  /// tidak dikenal, satu hari bisa menampilkan "QRIS" dan "QRIS
+  /// Dinamis" sebagai dua metode berbeda untuk uang yang sama — dan
+  /// yang lebih buruk, menggolongkannya ke kantong saldo yang berbeda.
+  static const _warisan = {
+    'tunai': MetodeBayar.tunai,
+    'qris statis': MetodeBayar.qrisStatis,
+    'qris dinamis': MetodeBayar.qrisDinamis,
+  };
+
+  /// Besar-kecil hurufnya diabaikan: 'QRIS' dan 'qris' satu metode.
   static MetodeBayar? dariKode(String? kode) {
+    if (kode == null) return null;
+    final rapi = kode.trim().toLowerCase();
     for (final m in MetodeBayar.values) {
-      if (m.kode == kode) return m;
+      if (m.kode == rapi) return m;
     }
-    return null;
+    return _warisan[rapi];
   }
 
   /// Label yang layak dibaca orang, termasuk untuk kode lama yang tidak

@@ -78,8 +78,9 @@ void main() {
       // Baris lama menyimpan label tampilan ('QRIS'), yang baru
       // menyimpan kuncinya ('qris'). Dibaca mentah, satu hari bisa
       // menampilkan dua metode berbeda untuk uang yang sama.
-      expect(labelMetodeBayar(pesanan(metode: 'QRIS')), 'QRIS');
-      expect(labelMetodeBayar(pesanan(metode: 'qris')), 'QRIS');
+      expect(labelMetodeBayar(pesanan(metode: 'QRIS')), 'QRIS Dinamis');
+      expect(labelMetodeBayar(pesanan(metode: 'qris')), 'QRIS Dinamis');
+      expect(labelMetodeBayar(pesanan(metode: 'qris_static')), 'QRIS Statis');
       expect(labelMetodeBayar(pesanan(metode: 'Transfer')), 'Transfer');
       expect(labelMetodeBayar(pesanan(metode: 'transfer')), 'Transfer');
       expect(labelMetodeBayar(pesanan(metode: null)), 'Belum dibayar');

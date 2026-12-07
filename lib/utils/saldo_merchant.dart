@@ -1,6 +1,7 @@
 import '../db/cash_transfer_repository.dart';
 import '../db/expense_repository.dart';
 import '../db/merchant_report_repository.dart';
+import '../models/metode_bayar.dart';
 import '../widgets/daftar_riwayat_pesanan.dart' show labelMetodeDari;
 
 /// Sebelum merchant mana pun ada.
@@ -68,10 +69,21 @@ Future<SaldoMerchant> saldoMerchant(String restoId) async {
   var masukNonTunai = 0;
   final rekap = <String, int>{};
   for (final p in perMetode) {
+    // Yang belum dibayar tidak sampai ke sini: RPC-nya sudah menyaring
+    // `payment_status = 'paid'`. Pesanan lunas yang metodenya kosong
+    // datang sebagai 'lainnya'.
     final label = labelMetodeDari(p.kunci);
-    if (label == 'Belum dibayar') continue;
     rekap[label] = (rekap[label] ?? 0) + p.omzet;
-    if (label == 'Tunai') {
+
+    // HANYA 'cash' yang tunai. Yang tidak dikenal masuk non-tunai,
+    // bukan tunai — dan itu disengaja.
+    //
+    // Saldo tunai dipakai Pengeluaran sebagai BATAS belanja. Metode
+    // yang salah digolongkan tunai mengizinkan merchant membelanjakan
+    // uang yang tidak ada di lacinya, dan baru ketahuan waktu lacinya
+    // dihitung. Salah ke arah sebaliknya cuma membuat batasnya terlalu
+    // ketat — yang berbunyi di layar, bukan di uang.
+    if (MetodeBayar.dariKode(p.kunci) == MetodeBayar.tunai) {
       masukTunai += p.omzet;
     } else {
       masukNonTunai += p.omzet;

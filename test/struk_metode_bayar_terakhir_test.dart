@@ -33,7 +33,15 @@ void main() {
     // Dua penerjemah untuk satu nilai akan berbeda suatu saat, dan yang
     // membandingkan struk dengan riwayatnya menyimpulkan datanya kacau.
     test("'cash' terbaca Tunai", () => expect(labelMetodeDari('cash'), 'Tunai'));
-    test("'qris' terbaca QRIS", () => expect(labelMetodeDari('qris'), 'QRIS'));
+    // "QRIS Dinamis", bukan "QRIS": sejak QRIS Statis ada, keduanya
+    // harus bisa dibedakan saat dibaca orang — dan laporan serta
+    // pemetaan GL sudah memakai nama panjang itu lebih dulu.
+    test("'qris' terbaca QRIS Dinamis",
+        () => expect(labelMetodeDari('qris'), 'QRIS Dinamis'));
+    // Inilah yang dulu terbaca "Tunai", dan membuat saldo non-tunai
+    // merchant nol sementara saldo tunainya kelebihan sebanyak itu.
+    test("'qris_static' terbaca QRIS Statis",
+        () => expect(labelMetodeDari('qris_static'), 'QRIS Statis'));
     test("'transfer' terbaca Transfer",
         () => expect(labelMetodeDari('transfer'), 'Transfer'));
   });

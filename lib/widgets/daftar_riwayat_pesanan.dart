@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/customer_order.dart';
+import '../models/metode_bayar.dart';
 import '../theme.dart';
 import '../utils/id_time.dart';
 
@@ -14,20 +15,20 @@ String labelMetodeBayar(CustomerOrder o) => labelMetodeDari(o.paymentMethod);
 
 /// Sama, tapi dari nilai mentahnya — dipakai hasil agregat server yang
 /// mengembalikan `payment_method` apa adanya.
-String labelMetodeDari(String? metode) {
-  switch (metode) {
-    case 'QRIS':
-    case 'qris':
-      return 'QRIS';
-    case 'Transfer':
-    case 'transfer':
-      return 'Transfer';
-    case null:
-      return 'Belum dibayar';
-    default:
-      return 'Tunai';
-  }
-}
+///
+/// Daftarnya TIDAK ditulis ulang di sini. Sebelumnya fungsi ini punya
+/// switch-nya sendiri yang cuma mengenal 'qris' dan 'transfer', dengan
+/// `default` mengembalikan 'Tunai' — jadi 'qris_static', metode yang
+/// sudah dipakai belasan merchant, terbaca sebagai uang di laci kasir.
+/// Saldo non-tunai jadi nol, dan saldo tunai naik sebesar QRIS statis
+/// yang tidak pernah masuk laci.
+///
+/// `default` yang menebak itulah bentuk galatnya: metode baru mana pun
+/// akan diam-diam jadi tunai lagi. [MetodeBayar] satu-satunya daftar
+/// metode, dan kode yang tidak ada di sana ditampilkan apa adanya —
+/// terlihat aneh, dan memang harus terlihat.
+String labelMetodeDari(String? metode) =>
+    metode == null ? 'Belum dibayar' : MetodeBayar.labelDari(metode);
 
 /// Satu daftar riwayat pesanan — dipakai Riwayat Pesanan maupun Total
 /// Saldo.
