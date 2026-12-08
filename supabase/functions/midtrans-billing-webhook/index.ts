@@ -81,7 +81,7 @@ async function jawab(
   trxStatus: string,
   fraud: string,
 ) {
-  await catat(orderId, trxStatus, fraud, status, teks.slice(0, 200));
+  await catat(orderId, trxStatus, fraud, status, teks.slice(0, 500));
   return new Response(teks, { status });
 }
 
