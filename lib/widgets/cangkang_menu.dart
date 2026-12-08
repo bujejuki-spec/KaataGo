@@ -224,6 +224,23 @@ class CangkangMenuState extends State<CangkangMenu> {
     if (mounted) setState(() => _aktif = null);
   });
 
+  /// Membuka sebuah menu dari DALAM layar yang sedang terbuka.
+  ///
+  /// Dipakai layar yang perlu memindahkan orangnya ke menu lain, bukan
+  /// sekadar menutup dirinya. Menutup tidak selalu bisa: cangkang
+  /// MENGGANTI isinya, jadi layar yang terbuka lewat sidebar tidak
+  /// punya rute di bawahnya, dan `maybePop` di sana tidak melakukan
+  /// apa-apa sama sekali -- tombolnya ada, ditekan, dan tidak terjadi
+  /// apa pun.
+  ///
+  /// Judulnya ikut ditandai supaya rel menyorot menu yang benar. Tanpa
+  /// itu orangnya berpindah layar sementara sorotan tertinggal di menu
+  /// sebelumnya.
+  void bukaMenu(String judul, Widget Function() layar) {
+    _tandai(judul);
+    _dorongKeIsi(layar);
+  }
+
   /// Mendorong layar ke navigator BERSARANG, bukan ke akar.
   ///
   /// Sidebar dan rel berdiri DI LUAR navigator bersarang, jadi
@@ -914,7 +931,6 @@ List<Widget> daftarkanKartu(BuildContext context, List<Widget> kartu) {
   CangkangMenu.of(context)?.pakaiKartu(kartu);
   return kartu;
 }
-
 
 /// Nomor versi aplikasi, sekecil mungkin.
 class _VersiKecil extends StatefulWidget {

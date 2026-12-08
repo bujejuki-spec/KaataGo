@@ -2,53 +2,69 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Layar pelanggan punya jalan keluar yang terlihat.
+/// Tombol tutup layar pelanggan harus benar-benar melakukan sesuatu.
 ///
 /// ── Yang dilaporkan ──────────────────────────────────────────────────
 ///
-/// Untuk keluar dari layar pelanggan, pegawai harus menarik dari ujung
-/// paling luar layar sampai sidebar muncul.
+/// Tombol silang di layar pelanggan ditekan, dan tidak terjadi apa pun.
 ///
 /// ── Sebabnya ─────────────────────────────────────────────────────────
 ///
-/// Layar ini sengaja immersive: bilah sistem disembunyikan supaya jam
-/// dan notifikasi pemiliknya tidak terlihat pelanggan. Tapi bersama
-/// bilah itu hilang pula tombol kembalinya, dan satu-satunya jalan
-/// keluar jadi gestur yang harus ditemukan lebih dulu untuk bisa
-/// dipakai.
+/// Tombolnya memanggil `Navigator.maybePop`. Cangkang menu MENGGANTI
+/// isinya saat sebuah menu dibuka — tidak menumpuk — jadi layar ini
+/// tidak punya rute di bawahnya dan tidak ada yang bisa di-pop.
 ///
-/// Dijaga sebagai pembacaan berkas, bukan tes widget: layar ini
-/// menuntut AuthProvider, aliran realtime, dan repositori merchant
-/// sebelum satu piksel pun tergambar. Yang perlu dijaga cuma bahwa
-/// jalan keluarnya tidak hilang lagi saat layarnya ditata ulang.
+/// Itu lebih buruk daripada tidak ada tombol sama sekali: yang
+/// menekannya menyimpulkan aplikasinya menggantung.
+///
+/// Dijaga dengan membaca sumbernya, bukan dengan membangun layarnya:
+/// layar pelanggan butuh AuthProvider, aliran realtime, dan merchant
+/// yang termuat — membangun semuanya cuma untuk memeriksa satu
+/// pemanggilan akan gagal karena hal yang tidak ada hubungannya.
 void main() {
-  final sumber =
-      File('lib/screens/customer_display_screen.dart').readAsStringSync();
-  // Komentar dibuang dulu: berkas ini menjelaskan alasannya panjang
-  // lebar, dan prosa yang menyebut "Icons.close" bukan tombol.
-  final kode = sumber
-      .split('\n')
-      .where((b) => !b.trimLeft().startsWith('//'))
-      .join('\n');
+  late String sumber;
+  late String cangkang;
 
-  test('ada tombol tutupnya', () {
-    expect(kode, contains('Icons.close'),
-        reason: 'tidak ada tombol tutup di layar pelanggan');
-    expect(kode, contains('Tutup layar pelanggan'),
-        reason: 'tombolnya tanpa tooltip — tidak terbaca pembaca layar');
+  setUpAll(() {
+    sumber = File('lib/screens/customer_display_screen.dart')
+        .readAsStringSync()
+        .split('\n')
+        .where((b) => !b.trimLeft().startsWith('//'))
+        .join('\n');
+    cangkang = File('lib/widgets/cangkang_menu.dart').readAsStringSync();
   });
 
-  test('tombolnya benar-benar keluar dari layarnya', () {
-    expect(kode, contains('maybePop()'),
-        reason: 'tombolnya tidak menutup apa pun');
+  test('tombol silang tidak lagi memanggil maybePop', () {
+    expect(sumber.contains('maybePop'), isFalse,
+        reason: 'maybePop tidak melakukan apa-apa di dalam cangkang menu');
   });
 
-  test('layarnya masih immersive, dan dipulihkan saat ditutup', () {
-    // Tombolnya menambah jalan keluar, bukan menggantikan alasan
-    // layarnya penuh.
-    expect(kode, contains('SystemUiMode.immersiveSticky'));
-    // Tanpa ini, menutup layar pelanggan meninggalkan seluruh aplikasi
-    // tanpa bilah sistem.
-    expect(kode, contains('SystemUiMode.edgeToEdge'));
+  test('tombol silang membuka Kasir / Input Pesanan', () {
+    expect(sumber, contains("bukaMenu('Kasir / Input Pesanan'"));
+    expect(sumber, contains('PosHomeScreen()'));
+  });
+
+  test('ada jalan cadangan saat layarnya rute biasa', () {
+    // Di ponsel layar ini didorong sebagai rute biasa, dan di sana pop
+    // memang benar. Menghapus jalur itu akan mematahkan yang selama
+    // ini tidak bermasalah.
+    expect(sumber, contains('canPop()'));
+    expect(sumber, contains('pushReplacement'));
+  });
+
+  test('cangkang menyediakan bukaMenu dan menandai menunya', () {
+    expect(cangkang, contains('void bukaMenu('));
+    // Tanpa _tandai, orangnya berpindah layar sementara sorotan di rel
+    // tertinggal di menu sebelumnya.
+    final isi = cangkang.substring(cangkang.indexOf('void bukaMenu('));
+    expect(isi.substring(0, isi.indexOf('}')), contains('_tandai(judul)'));
+  });
+
+  test('tombolnya masih ada dan masih pudar', () {
+    // Layar yang menghadap pelanggan tidak boleh menawarkan tombol
+    // yang mengajak ditekan.
+    expect(sumber, contains('Icons.close'));
+    expect(sumber, contains('Tutup layar pelanggan'));
+    expect(sumber, contains('opacity: 0.35'));
   });
 }

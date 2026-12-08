@@ -1,3 +1,5 @@
+import '../widgets/cangkang_menu.dart';
+import 'pos_home_screen.dart';
 import '../widgets/kaata_logo.dart';
 import '../utils/gambar_base64.dart';
 import '../models/restaurant.dart';
@@ -101,6 +103,34 @@ class _CustomerDisplayScreenState extends State<CustomerDisplayScreen> {
     }
   }
 
+  /// Menutup layar pelanggan, dan mendarat di Kasir / Input Pesanan.
+  ///
+  /// Bukan `maybePop`. Cangkang menu MENGGANTI isinya saat sebuah menu
+  /// dibuka, jadi layar ini tidak punya rute di bawahnya dan `pop` di
+  /// sana tidak melakukan apa-apa -- tombolnya ada, ditekan, dan tidak
+  /// terjadi apa pun. Itu lebih buruk daripada tidak ada tombol sama
+  /// sekali: yang menekannya menyimpulkan aplikasinya menggantung.
+  ///
+  /// Mendarat di Kasir, bukan di beranda: yang membuka layar pelanggan
+  /// sedang melayani di konter, dan beranda cuma satu ketukan lagi
+  /// yang harus dia lakukan sendiri.
+  void _tutup(BuildContext context) {
+    final cangkang = CangkangMenu.of(context);
+    if (cangkang != null) {
+      cangkang.bukaMenu('Kasir / Input Pesanan', () => const PosHomeScreen());
+      return;
+    }
+    // Tanpa cangkang -- layar ini didorong sebagai rute biasa.
+    final nav = Navigator.of(context);
+    if (nav.canPop()) {
+      nav.pop();
+    } else {
+      nav.pushReplacement(
+        MaterialPageRoute(builder: (_) => const PosHomeScreen()),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final restoId = context.watch<AuthProvider>().restoId;
@@ -171,7 +201,7 @@ class _CustomerDisplayScreenState extends State<CustomerDisplayScreen> {
                   icon: const Icon(Icons.close),
                   iconSize: 20,
                   tooltip: 'Tutup layar pelanggan',
-                  onPressed: () => Navigator.of(context).maybePop(),
+                  onPressed: () => _tutup(context),
                 ),
               ),
             ),
