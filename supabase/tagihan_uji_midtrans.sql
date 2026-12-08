@@ -38,7 +38,11 @@ select
   date '1999-01-01' + n.urutan,
   date '1999-01-31' + n.urutan,
   current_date + 7,
-  10000,
+  -- Rp 20.000, bukan Rp 10.000: itu batas terkecil yang boleh lewat
+  -- Virtual Account. Di bawahnya tombol VA-nya tidak dipasang sama
+  -- sekali, jadi tagihan uji Rp 10.000 tidak bisa dipakai menguji VA
+  -- -- persis satu-satunya hal yang dibuatnya untuk diuji.
+  20000,
   'unpaid'
 from restaurants r
 cross join (
