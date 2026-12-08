@@ -13,7 +13,11 @@
 // sesi pengguna. Yang menjaga pintunya adalah tanda tangan di bawah.
 //
 // Secret yang dibutuhkan:
-//   MIDTRANS_SERVER_KEY   Server Key yang sama dengan create-billing-va
+//   MIDTRANS_SERVER_KEY        Server Key, sama dengan create-billing-va
+//   MIDTRANS_SIGNATURE_SECRET  Signature Secret Key dari Dashboard
+//                              Midtrans -- Settings -> Akses Key.
+//                              INILAH yang menandatangani notifikasi;
+//                              Server Key hanya membuka Core API.
 //
 // Daftarkan URL ini di Dashboard Midtrans → Settings → Configuration →
 // Payment Notification URL:
@@ -123,10 +127,42 @@ Deno.serve(async (req) => {
   // berakhir menolak SEMUA pembayaran, yang tidak bisa dibedakan dari
   // kunci yang salah tanpa menebak. Nama bentuk yang cocok ikut
   // dicatat, supaya yang dipakai sebenarnya terbaca, bukan diduga.
+  // Midtrans menandatangani dengan Signature Secret Key, BUKAN Server
+  // Key.
+  //
+  // Dua kunci yang berbeda, dan keduanya sah: Server Key yang membuka
+  // Core API -- charge dan status kami selalu berhasil dengannya --
+  // dan Signature Secret Key yang menandatangani notifikasi. Dashboard
+  // menaruhnya di halaman yang sama, berjajar, dengan nama yang
+  // berbeda satu kata.
+  //
+  // Selama ini kami memeriksa tanda tangan dengan Server Key, dan
+  // kecocokannya mustahil sejak baris pertama. Yang menutupinya adalah
+  // bahwa Server Key-nya BENAR untuk hal lain: tiap pemeriksaan ulang
+  // menyimpulkan kuncinya sah, lalu mencari sebabnya di tempat lain.
+  //
+  // Keduanya dicoba, bukan ditukar. Akun lama menandatangani dengan
+  // Server Key, dan menukarnya akan mematahkan akun yang selama ini
+  // justru tidak bermasalah.
+  const tandaSecret = Deno.env.get("MIDTRANS_SIGNATURE_SECRET") ?? "";
   const rapi = secret.trim();
   const gaBulat = grossAmount.replace(/\.0+$/, "");
   const gaDesimal = gaBulat.includes(".") ? gaBulat : `${gaBulat}.00`;
   const calon: Array<[string, string]> = [
+    // Signature Secret lebih dulu: ia yang benar untuk akun yang
+    // punya. Yang tidak punya melewatinya tanpa biaya.
+    ...(tandaSecret
+      ? [
+        [
+          "signature-secret",
+          `${orderId}${statusCode}${grossAmount}${tandaSecret.trim()}`,
+        ] as [string, string],
+        [
+          "signature-secret+ga-bulat",
+          `${orderId}${statusCode}${gaBulat}${tandaSecret.trim()}`,
+        ] as [string, string],
+      ]
+      : []),
     ["baku", `${orderId}${statusCode}${grossAmount}${secret}`],
     ["ga-bulat", `${orderId}${statusCode}${gaBulat}${secret}`],
     ["ga-desimal", `${orderId}${statusCode}${gaDesimal}${secret}`],
@@ -177,6 +213,7 @@ Deno.serve(async (req) => {
         ` | sc=${statusCode} ga=${grossAmount}` +
         ` | terima=${tandaTangan.length} hitung=${seharusnya.length}` +
         ` | kunci=${secret.length}${bersih ? "" : " BERSPASI"}` +
+        ` | tanda-secret=${tandaSecret ? tandaSecret.length : "BELUM DISET"}` +
         ` | sandbox=${secret.startsWith("SB-Mid-server-")}` +
         ` | bentuk dicoba=${calon.length} tidak ada yang cocok` +
         ` | sidik kunci=${sidik}` +
@@ -195,7 +232,20 @@ Deno.serve(async (req) => {
         // pun: yang dituntut pemeriksaan di atas tetap 128 huruf yang
         // benar, dan tiap kiriman punya tanda tangannya sendiri.
         ` | terima=${tandaTangan.slice(0, 12)}` +
-        ` | hitung=${seharusnya.slice(0, 12)}`,
+        ` | hitung=${seharusnya.slice(0, 12)}` +
+        // merchant_id, dan daftar nama kolom yang dikirim.
+        //
+        // Kuncinya sudah terbukti sama dengan yang di Dashboard, dan
+        // penelusuran rumus di luar fungsi ini tidak menemukan satu
+        // pun susunan masukan yang menghasilkan tanda tangannya. Dua
+        // hal itu bersama-sama hanya mungkin kalau yang
+        // menandatangani bukan merchant yang kami kira.
+        //
+        // merchant_id menjawabnya langsung. Daftar kolomnya ikut,
+        // karena asumsi berikutnya yang patut dicurigai adalah bahwa
+        // kiriman ini berbentuk seperti yang kami kira.
+        ` | merchant=${String(payload.merchant_id ?? "(tidak ada)")}` +
+        ` | kolom=${Object.keys(payload).sort().join(",")}`,
       401,
       orderId,
       String(payload.transaction_status ?? ""),
