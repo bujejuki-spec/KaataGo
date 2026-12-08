@@ -187,8 +187,7 @@ class _QuantityDialogState extends State<QuantityDialog> {
               controller: _qtyCtrl,
               textAlign: TextAlign.center,
               keyboardType: TextInputType.number,
-              style:
-                  const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               decoration: const InputDecoration(border: InputBorder.none),
               onChanged: (v) {
                 final parsed = int.tryParse(v);
@@ -231,8 +230,8 @@ class _QuantityDialogState extends State<QuantityDialog> {
             children: [
               Text(
                 currency.format(unitPrice),
-                style: const TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               if (priceDelta != 0)
                 Text(
@@ -307,7 +306,43 @@ class _QuantityDialogState extends State<QuantityDialog> {
       // piksel di tiap sisi tablet adalah ruang kosong yang dibayar
       // dengan gulungan.
       insetPadding: EdgeInsets.symmetric(horizontal: jarakTepi, vertical: 24),
-      title: Text(widget.product.name),
+      // Labelnya menempel pada namanya: "Kopi Aren BARU".
+      //
+      // Label adalah sifat menunya, dan sifat yang berdiri terpisah
+      // dari yang disifatinya harus dihubungkan sendiri oleh yang
+      // membaca. Di samping namanya ia terbaca sekali jalan.
+      //
+      // Wrap, bukan Row: nama menu yang panjang di layar sempit
+      // mendorong labelnya turun ke baris berikutnya, bukan
+      // memampatkannya atau meluber ke luar dialog.
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          Text(widget.product.name),
+          for (final b in urutkanBadge([
+            ...badgeDariKodeList(widget.product.badges),
+            if (widget.sedangDiskon) ProductBadge.diskon,
+          ]))
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: kBadgeWarna[b],
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Text(
+                kBadgeLabel[b]!,
+                style: const TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ),
+        ],
+      ),
       content: SizedBox(
         // Dihitung dari ruang yang BENAR-BENAR ada: lebar layar dikurangi
         // jarak tepi dialog di kedua sisi dan jarak isinya di kedua sisi.
@@ -322,202 +357,188 @@ class _QuantityDialogState extends State<QuantityDialog> {
         // justru sedang dihemat.
         width: (layar.width - jarakTepi * 2 - 48).clamp(200.0, 680.0),
         child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // ── Kepala dialog ────────────────────────────────────────
-            //
-            // Di layar lebar fotonya mengecil jadi petak di kiri, dan
-            // harga serta pengatur jumlah duduk di sebelahnya.
-            //
-            // Foto 4:3 selebar dialog tablet berarti satu gambar
-            // setinggi 400-an piksel sebelum satu pun pilihan terlihat:
-            // level es, level gula, ukuran, topping, dan catatan semua
-            // terdorong ke bawah lipatan. Kasir yang sedang melayani
-            // antrean menggulir melewati foto yang tidak dia butuhkan —
-            // dia sudah tahu menu apa yang dipesan, yang dia butuhkan
-            // pilihannya.
-            //
-            // Di ponsel fotonya tetap besar. Di sana lebar dialognya
-            // sendiri yang sempit, petak kecil di kiri menyisakan kolom
-            // kurus di kanan, dan yang memesan dari HP justru pelanggan
-            // yang memang sedang memilih dengan mata.
-            if (lebar)
-              _kepalaRingkas(
-                  currency, priceDelta, shownBase, shownDelta, unitPrice)
-            else ...[
-              if (FotoMenu.punyaFoto(widget.product))
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  // 4:3, bukan tinggi tetap 120.
-                  //
-                  // Tinggi tetap pada kotak selebar dialog memotong
-                  // fotonya jadi pita — yang tersisa cuma sejalur tengah
-                  // gambarnya, dan makanannya jadi tidak dikenali. Dengan
-                  // perbandingan sisi, tingginya ikut lebar dialognya di
-                  // layar mana pun.
-                  child: AspectRatio(
-                    aspectRatio: 4 / 3,
-                    child: FotoMenu(
-                      product: widget.product,
-                      kosong: const SizedBox.shrink(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── Kepala dialog ────────────────────────────────────────
+              //
+              // Di layar lebar fotonya mengecil jadi petak di kiri, dan
+              // harga serta pengatur jumlah duduk di sebelahnya.
+              //
+              // Foto 4:3 selebar dialog tablet berarti satu gambar
+              // setinggi 400-an piksel sebelum satu pun pilihan terlihat:
+              // level es, level gula, ukuran, topping, dan catatan semua
+              // terdorong ke bawah lipatan. Kasir yang sedang melayani
+              // antrean menggulir melewati foto yang tidak dia butuhkan —
+              // dia sudah tahu menu apa yang dipesan, yang dia butuhkan
+              // pilihannya.
+              //
+              // Di ponsel fotonya tetap besar. Di sana lebar dialognya
+              // sendiri yang sempit, petak kecil di kiri menyisakan kolom
+              // kurus di kanan, dan yang memesan dari HP justru pelanggan
+              // yang memang sedang memilih dengan mata.
+              if (lebar)
+                _kepalaRingkas(
+                    currency, priceDelta, shownBase, shownDelta, unitPrice)
+              else ...[
+                if (FotoMenu.punyaFoto(widget.product))
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    // 4:3, bukan tinggi tetap 120.
+                    //
+                    // Tinggi tetap pada kotak selebar dialog memotong
+                    // fotonya jadi pita — yang tersisa cuma sejalur tengah
+                    // gambarnya, dan makanannya jadi tidak dikenali. Dengan
+                    // perbandingan sisi, tingginya ikut lebar dialognya di
+                    // layar mana pun.
+                    child: AspectRatio(
+                      aspectRatio: 4 / 3,
+                      child: FotoMenu(
+                        product: widget.product,
+                        kosong: const SizedBox.shrink(),
+                      ),
                     ),
                   ),
+                if (FotoMenu.punyaFoto(widget.product))
+                  const SizedBox(height: 12),
+                Text(
+                  priceDelta == 0
+                      ? '${currency.format(shownBase)} / item$_stockNote'
+                      : '${currency.format(unitPrice)} / item (dasar ${currency.format(shownBase)} + ${currency.format(shownDelta)})$_stockNote',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.grey),
                 ),
-              if (FotoMenu.punyaFoto(widget.product))
-                const SizedBox(height: 12),
-              Text(
-                priceDelta == 0
-                    ? '${currency.format(shownBase)} / item$_stockNote'
-                    : '${currency.format(unitPrice)} / item (dasar ${currency.format(shownBase)} + ${currency.format(shownDelta)})$_stockNote',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.grey),
-              ),
-            ],
-            // Label dan bintang diulang di sini, tidak dianggap sudah
-            // terbaca di kartunya. Inilah layar tempat orang benar-benar
-            // memutuskan — dan yang membukanya dari keranjang tidak
-            // pernah melihat kartunya sama sekali.
-            () {
-              final badges = [
-                ...badgeDariKodeList(widget.product.badges),
-                if (widget.sedangDiskon) ProductBadge.diskon,
-              ];
-              if (badges.isEmpty && widget.stats == null) {
-                return const SizedBox.shrink();
-              }
-              return Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final b in urutkanBadge(badges))
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: kBadgeWarna[b],
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          kBadgeLabel[b]!,
-                          style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ),
-                    ProductStatsLine(stats: widget.stats, fontSize: 11.5),
-                  ],
+              ],
+              // Bintang dan angka terjual diulang di sini, tidak dianggap
+              // sudah terbaca di kartunya. Inilah layar tempat orang
+              // benar-benar memutuskan — dan yang membukanya dari
+              // keranjang tidak pernah melihat kartunya sama sekali.
+              //
+              // Labelnya sendiri naik ke judul, di samping nama menunya.
+              // Di sini ia berdiri sendirian di tengah, jauh dari nama
+              // yang disifatinya, dan terbaca seperti keterangan fotonya.
+              if (widget.stats != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child:
+                        ProductStatsLine(stats: widget.stats, fontSize: 11.5),
+                  ),
                 ),
-              );
-            }(),
-            () {
-              final promo = deskripsiDiskon(
-                diskon: widget.diskon,
-                productId: widget.product.id,
-                namaMenu: widget.namaMenu,
-              );
-              if (promo.isEmpty) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Column(
-                  children: [for (final p in promo) _KartuPromo(promo: p)],
+              () {
+                final promo = deskripsiDiskon(
+                  diskon: widget.diskon,
+                  productId: widget.product.id,
+                  namaMenu: widget.namaMenu,
+                );
+                if (promo.isEmpty) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Column(
+                    children: [for (final p in promo) _KartuPromo(promo: p)],
+                  ),
+                );
+              }(),
+              if (widget.product.description != null &&
+                  widget.product.description!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  widget.product.description!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 13),
                 ),
-              );
-            }(),
-            if (widget.product.description != null &&
-                widget.product.description!.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                widget.product.description!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13),
-              ),
-            ],
-            if (widget.product.levelGroups.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              for (final group in widget.product.levelGroups) ...[
+              ],
+              if (widget.product.levelGroups.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                for (final group in widget.product.levelGroups) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(group,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 13)),
+                  ),
+                  const SizedBox(height: 6),
+                  // Pilihan yang langsung terlihat, bukan dropdown.
+                  //
+                  // Dropdown menyembunyikan pilihannya di balik satu
+                  // ketukan, lalu menuntut ketukan kedua untuk memilih.
+                  // Pesanan dengan tiga kelompok level berarti enam
+                  // ketukan sebelum satu item masuk keranjang — di depan
+                  // antrean, dan di layar yang sebenarnya sanggup
+                  // menampilkan semua pilihannya sekaligus.
+                  //
+                  // Harganya ikut tertulis pada pilihan yang menambah
+                  // harga. Tanpa itu, yang memilih "Large" baru tahu
+                  // harganya berubah saat melihat subtotal di bawah —
+                  // dan yang membacakan harga ke pelanggan adalah kasir,
+                  // sebelum sempat menggulir ke sana.
+                  // Align, bukan Wrap telanjang.
+                  //
+                  // Kolom dialog ini memusatkan anak-anaknya -- fotonya
+                  // dan pengatur jumlahnya memang duduk di tengah -- dan
+                  // Wrap selebar isinya ikut terdorong ke tengah. Label
+                  // kelompoknya rata kiri, pilihannya rata tengah, dan
+                  // keduanya tidak lagi berdiri di garis yang sama.
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final opt in LevelGroupRegistry.optionsOf(group))
+                          () {
+                            final tambahan =
+                                widget.product.priceDeltaFor(group, opt);
+                            return ChoiceChip(
+                              label: Text(tambahan == 0
+                                  ? opt
+                                  : '$opt +${currency.format(_hargaTampil(tambahan))}'),
+                              selected: _selectedLevels[group] == opt,
+                              // Ketukan pada yang sudah terpilih diabaikan,
+                              // bukan melepasnya: kelompok level harus
+                              // selalu punya satu pilihan, dan yang kosong
+                              // terkirim ke dapur tanpa level sama sekali.
+                              onSelected: (_) =>
+                                  setState(() => _selectedLevels[group] = opt),
+                            );
+                          }(),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
+              if (widget.product.toppings.isNotEmpty) ...[
+                const SizedBox(height: 6),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(group,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 13)),
+                  child: Text(
+                    widget.product.maxToppings > 0
+                        ? 'Topping (maks. ${widget.product.maxToppings})'
+                        : 'Topping (opsional)',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
                 ),
                 const SizedBox(height: 6),
-                // Pilihan yang langsung terlihat, bukan dropdown.
-                //
-                // Dropdown menyembunyikan pilihannya di balik satu
-                // ketukan, lalu menuntut ketukan kedua untuk memilih.
-                // Pesanan dengan tiga kelompok level berarti enam
-                // ketukan sebelum satu item masuk keranjang — di depan
-                // antrean, dan di layar yang sebenarnya sanggup
-                // menampilkan semua pilihannya sekaligus.
-                //
-                // Harganya ikut tertulis pada pilihan yang menambah
-                // harga. Tanpa itu, yang memilih "Large" baru tahu
-                // harganya berubah saat melihat subtotal di bawah —
-                // dan yang membacakan harga ke pelanggan adalah kasir,
-                // sebelum sempat menggulir ke sana.
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    for (final opt in LevelGroupRegistry.optionsOf(group))
-                      () {
-                        final tambahan =
-                            widget.product.priceDeltaFor(group, opt);
-                        return ChoiceChip(
-                          label: Text(tambahan == 0
-                              ? opt
-                              : '$opt +${currency.format(_hargaTampil(tambahan))}'),
-                          selected: _selectedLevels[group] == opt,
-                          // Ketukan pada yang sudah terpilih diabaikan,
-                          // bukan melepasnya: kelompok level harus
-                          // selalu punya satu pilihan, dan yang kosong
-                          // terkirim ke dapur tanpa level sama sekali.
-                          onSelected: (_) =>
-                              setState(() => _selectedLevels[group] = opt),
-                        );
-                      }(),
-                  ],
-                ),
-                const SizedBox(height: 12),
-              ],
-            ],
-            if (widget.product.toppings.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  widget.product.maxToppings > 0
-                      ? 'Topping (maks. ${widget.product.maxToppings})'
-                      : 'Topping (opsional)',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 13),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final t in widget.product.toppings)
-                    FilterChip(
-                      label: Text(t.price == 0
-                          ? t.name
-                          : '${t.name} +${currency.format(_hargaTampil(t.price))}'),
-                      selected: _selectedToppings.contains(t.name),
-                      // Yang sudah dipilih tetap bisa dilepas walau
-                      // batasnya tercapai — kalau ikut mati, satu-satunya
-                      // jalan mengubah pilihan adalah menutup dialognya.
-                      onSelected:
-                          _batasTercapai && !_selectedToppings.contains(t.name)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final t in widget.product.toppings)
+                        FilterChip(
+                          label: Text(t.price == 0
+                              ? t.name
+                              : '${t.name} +${currency.format(_hargaTampil(t.price))}'),
+                          selected: _selectedToppings.contains(t.name),
+                          // Yang sudah dipilih tetap bisa dilepas walau
+                          // batasnya tercapai — kalau ikut mati, satu-satunya
+                          // jalan mengubah pilihan adalah menutup dialognya.
+                          onSelected: _batasTercapai &&
+                                  !_selectedToppings.contains(t.name)
                               ? null
                               : (pilih) => setState(() {
                                     if (pilih) {
@@ -526,82 +547,84 @@ class _QuantityDialogState extends State<QuantityDialog> {
                                       _selectedToppings.remove(t.name);
                                     }
                                   }),
+                        ),
+                    ],
+                  ),
+                ),
+                if (_batasTercapai && widget.product.maxToppings > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Sudah ${widget.product.maxToppings} topping — lepas satu '
+                      'dulu untuk mengganti.',
+                      style: TextStyle(
+                          fontSize: 11, color: KaataTheme.mutedOf(context)),
                     ),
+                  ),
+                const SizedBox(height: 4),
+              ],
+              const SizedBox(height: 6),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Catatan (opsional)',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+              ),
+              const SizedBox(height: 4),
+              TextField(
+                controller: _notesCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: 'Contoh: tanpa bawang, pisah kuah, dll',
+                  // Lebih pudar dan tidak tebal — ini contoh, bukan isi.
+                  //
+                  // Teks contoh yang sepekat teks sungguhan terbaca
+                  // seperti catatan yang sudah tertulis: kasir
+                  // membacakannya ke dapur, dan dapur menyiapkan pesanan
+                  // "pisah kuah" yang tidak pernah diminta siapa pun.
+                  hintStyle: TextStyle(
+                    color: KaataTheme.mutedOf(context).withOpacity(0.7),
+                    fontWeight: FontWeight.normal,
+                    fontSize: 13.5,
+                  ),
+                  border: const OutlineInputBorder(),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                ),
+              ),
+              // Di layar lebar pengaturnya sudah ada di kepala dialog,
+              // sebaris dengan foto dan harganya.
+              if (!lebar) ...[
+                const SizedBox(height: 20),
+                _pengaturJumlah(),
+              ],
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Keduanya Flexible: subtotal besar seperti
+                  // Rp 1.806.525 pada 18 piksel tebal bisa mepet di
+                  // ponsel sempit, dan baris yang meluber memotong
+                  // angkanya — yang dipotong justru digit paling kiri,
+                  // jadi yang terbaca harga yang lebih murah daripada
+                  // yang sebenarnya.
+                  const Flexible(
+                    child: Text('Subtotal', style: TextStyle(fontSize: 16)),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      currency.format(subtotal),
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                  ),
                 ],
               ),
-              if (_batasTercapai && widget.product.maxToppings > 0)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    'Sudah ${widget.product.maxToppings} topping — lepas satu '
-                    'dulu untuk mengganti.',
-                    style: TextStyle(
-                        fontSize: 11, color: KaataTheme.mutedOf(context)),
-                  ),
-                ),
-              const SizedBox(height: 4),
             ],
-            const SizedBox(height: 6),
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Catatan (opsional)',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-            ),
-            const SizedBox(height: 4),
-            TextField(
-              controller: _notesCtrl,
-              maxLines: 2,
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: 'Contoh: tanpa bawang, pisah kuah, dll',
-                // Lebih pudar dan tidak tebal — ini contoh, bukan isi.
-                //
-                // Teks contoh yang sepekat teks sungguhan terbaca
-                // seperti catatan yang sudah tertulis: kasir
-                // membacakannya ke dapur, dan dapur menyiapkan pesanan
-                // "pisah kuah" yang tidak pernah diminta siapa pun.
-                hintStyle: TextStyle(
-                  color: KaataTheme.mutedOf(context).withOpacity(0.7),
-                  fontWeight: FontWeight.normal,
-                  fontSize: 13.5,
-                ),
-                border: const OutlineInputBorder(),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              ),
-            ),
-            // Di layar lebar pengaturnya sudah ada di kepala dialog,
-            // sebaris dengan foto dan harganya.
-            if (!lebar) ...[
-              const SizedBox(height: 20),
-              _pengaturJumlah(),
-            ],
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // Keduanya Flexible: subtotal besar seperti
-                // Rp 1.806.525 pada 18 piksel tebal bisa mepet di
-                // ponsel sempit, dan baris yang meluber memotong
-                // angkanya — yang dipotong justru digit paling kiri,
-                // jadi yang terbaca harga yang lebih murah daripada
-                // yang sebenarnya.
-                const Flexible(
-                  child: Text('Subtotal', style: TextStyle(fontSize: 16)),
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    currency.format(subtotal),
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
         ),
       ),
       actionsAlignment: MainAxisAlignment.center,
