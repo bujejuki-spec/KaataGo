@@ -306,43 +306,7 @@ class _QuantityDialogState extends State<QuantityDialog> {
       // piksel di tiap sisi tablet adalah ruang kosong yang dibayar
       // dengan gulungan.
       insetPadding: EdgeInsets.symmetric(horizontal: jarakTepi, vertical: 24),
-      // Labelnya menempel pada namanya: "Kopi Aren BARU".
-      //
-      // Label adalah sifat menunya, dan sifat yang berdiri terpisah
-      // dari yang disifatinya harus dihubungkan sendiri oleh yang
-      // membaca. Di samping namanya ia terbaca sekali jalan.
-      //
-      // Wrap, bukan Row: nama menu yang panjang di layar sempit
-      // mendorong labelnya turun ke baris berikutnya, bukan
-      // memampatkannya atau meluber ke luar dialog.
-      title: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 6,
-        children: [
-          Text(widget.product.name),
-          for (final b in urutkanBadge([
-            ...badgeDariKodeList(widget.product.badges),
-            if (widget.sedangDiskon) ProductBadge.diskon,
-          ]))
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: kBadgeWarna[b],
-                borderRadius: BorderRadius.circular(5),
-              ),
-              child: Text(
-                kBadgeLabel[b]!,
-                style: const TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  letterSpacing: 0.3,
-                ),
-              ),
-            ),
-        ],
-      ),
+      title: Text(widget.product.name),
       content: SizedBox(
         // Dihitung dari ruang yang BENAR-BENAR ada: lebar layar dikurangi
         // jarak tepi dialog di kedua sisi dan jarak isinya di kedua sisi.
@@ -409,23 +373,58 @@ class _QuantityDialogState extends State<QuantityDialog> {
                   style: const TextStyle(color: Colors.grey),
                 ),
               ],
-              // Bintang dan angka terjual diulang di sini, tidak dianggap
-              // sudah terbaca di kartunya. Inilah layar tempat orang
-              // benar-benar memutuskan — dan yang membukanya dari
-              // keranjang tidak pernah melihat kartunya sama sekali.
-              //
-              // Labelnya sendiri naik ke judul, di samping nama menunya.
-              // Di sini ia berdiri sendirian di tengah, jauh dari nama
-              // yang disifatinya, dan terbaca seperti keterangan fotonya.
-              if (widget.stats != null)
-                Padding(
+              // Label dan bintang diulang di sini, tidak dianggap sudah
+              // terbaca di kartunya. Inilah layar tempat orang benar-benar
+              // memutuskan — dan yang membukanya dari keranjang tidak
+              // pernah melihat kartunya sama sekali.
+              () {
+                final badges = [
+                  ...badgeDariKodeList(widget.product.badges),
+                  if (widget.sedangDiskon) ProductBadge.diskon,
+                ];
+                if (badges.isEmpty && widget.stats == null) {
+                  return const SizedBox.shrink();
+                }
+                // Align, bukan Wrap telanjang.
+                //
+                // Kolom ini memusatkan anak-anaknya — fotonya dan
+                // pengatur jumlahnya memang duduk di tengah — jadi Wrap
+                // selebar isinya ikut terdorong ke tengah tanpa ada satu
+                // baris pun yang menyuruhnya. Rata tengah di sini keadaan
+                // bawaan, bukan pilihan.
+                return Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child:
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final b in urutkanBadge(badges))
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: kBadgeWarna[b],
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: Text(
+                              kBadgeLabel[b]!,
+                              style: const TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ),
                         ProductStatsLine(stats: widget.stats, fontSize: 11.5),
+                      ],
+                    ),
                   ),
-                ),
+                );
+              }(),
               () {
                 final promo = deskripsiDiskon(
                   diskon: widget.diskon,

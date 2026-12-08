@@ -3,15 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_app/models/product.dart';
 import 'package:pos_app/widgets/quantity_dialog.dart';
 
-/// Tata letak popup input pesanan: label menempel nama, pilihan rata kiri.
+/// Tata letak popup input pesanan: label dan pilihan sama-sama rata kiri.
 ///
 /// ── Yang dilaporkan ──────────────────────────────────────────────────
 ///
-/// Dua hal di popup yang sama. Label "BARU" berdiri sendirian di tengah,
-/// di bawah foto, jauh dari nama menu yang disifatinya — terbaca seperti
-/// keterangan fotonya, bukan sifat menunya. Dan pilihan level (Ukuran,
-/// Level Es, Level Gula) rata tengah, sementara nama kelompoknya rata
-/// kiri, jadi keduanya tidak berdiri di garis yang sama.
+/// Dua hal di popup yang sama, sebabnya satu. Label "BARU" di bawah
+/// foto rata tengah, dan pilihan level (Ukuran, Level Es, Level Gula)
+/// juga rata tengah — sementara nama kelompoknya rata kiri, jadi
+/// keduanya tidak berdiri di garis yang sama.
 ///
 /// ── Kenapa dijaga tes ────────────────────────────────────────────────
 ///
@@ -56,17 +55,23 @@ Future<void> _buka(WidgetTester tester, Size layar) async {
 }
 
 void main() {
-  testWidgets('label BARU berdiri di samping nama menunya', (tester) async {
+  testWidgets('label BARU rata kiri, bukan di tengah', (tester) async {
     await _buka(tester, const Size(1280, 800));
 
-    final nama = tester.getRect(find.text('Kopi Aren'));
     final label = tester.getRect(find.text('BARU'));
+    final dialog = tester.getRect(find
+        .descendant(
+            of: find.byType(AlertDialog), matching: find.byType(Material))
+        .first);
 
-    // Di samping, bukan di bawah: keduanya berbagi garis yang sama.
-    expect(label.left, greaterThan(nama.right - 1),
-        reason: 'label tidak duduk di sebelah kanan nama menunya');
-    expect((label.center.dy - nama.center.dy).abs(), lessThan(12),
-        reason: 'label tidak sebaris dengan nama menunya');
+    // Tepi kirinya jauh lebih dekat ke tepi kiri dialog daripada ke
+    // tengahnya. Diukur begitu, bukan dengan angka mutlak, supaya
+    // tesnya tidak ikut rusak saat jarak isi dialognya diubah.
+    final ketengah = (dialog.center.dx - label.left).abs();
+    final kekiri = label.left - dialog.left;
+    expect(kekiri, lessThan(ketengah),
+        reason: 'label masih terdorong ke tengah dialog');
+    expect(kekiri, lessThan(40), reason: 'label tidak menempel tepi kiri');
   });
 
   testWidgets('pilihan level rata kiri, segaris dengan nama kelompoknya',
