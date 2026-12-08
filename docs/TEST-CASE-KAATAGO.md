@@ -1,8 +1,8 @@
 # KaataGo — Test Case
 
-**Versi Aplikasi:** 2.12.0 (build 118)
-**Versi Dokumen:** 1.8
-**Tanggal Terbit:** 22 Agustus 2026
+**Versi Aplikasi:** 3.24.7 (build 2226)
+**Versi Dokumen:** 1.9
+**Tanggal Terbit:** 9 Desember 2026
 **Status:** Rilis
 **Jenis Dokumen:** Test Case — pengujian manual
 
@@ -40,6 +40,7 @@ Kolom **P** adalah prioritas:
 
 1. Cara memakai dokumen ini
 2. Prasyarat lingkungan uji
+2b. Matriks Akses Menu & Peran
 3. Yang sudah dijaga tes otomatis
 4. Pelanggan
 5. Kasir
@@ -67,6 +68,15 @@ Kolom **P** adalah prioritas:
 19i. Penilaian Merchant
 19j. Label & Penilaian Menu
 19k. Shift Kasir
+19l. Absensi & Absen Wajah
+19m. Payroll & Slip Gaji
+19n. Kelola Karyawan
+19o. Impor Menu
+19p. Laporan Penjualan & Riwayat Pesanan
+19q. Keuangan Lanjutan
+19r. Pengaturan Pembayaran & Rekening
+19s. Printer Bluetooth
+19t. Saldo Perusahaan & Perpindahan Saldo
 20. Uji Ujung-ke-Ujung
 21. Uji Teknis (lingkup TSD)
 22. Regresi — bug yang pernah terjadi
@@ -111,6 +121,102 @@ tidak ada hubungannya dengan yang sedang diuji.
 
 > **Catat versi APK yang diuji.** Sebagian bug hanya muncul pada versi
 > tertentu, dan laporan tanpa nomor versi tidak bisa ditelusuri.
+
+---
+
+## 2b. Matriks Akses Menu & Peran
+
+Yang diuji di sini bukan satu layar, melainkan **siapa boleh melihat
+apa**. Kegagalan di bagian lain dokumen ini terlihat: tombolnya tidak
+jalan, angkanya salah. Kegagalan di sini tidak terlihat sama sekali
+dari layar orang yang sedang memakainya — yang kelebihan akses tidak
+pernah diberi tahu bahwa ia kelebihan, dan yang kekurangan akses
+menyimpulkan aplikasinya rusak.
+
+Sumber kebenarannya `lib/utils/katalog_menu.dart`. Tabel di bawah ini
+dibangun dari berkas itu, bukan diketik ulang — kalau keduanya
+berbeda, yang salah tabelnya, dan laporkan itu sebagai temuan.
+
+Tiga tingkat akses, diatur KaataGo Admin lewat **Akses Menu (UAM)**:
+
+| Tingkat | Di aplikasi |
+|---|---|
+| **Tidak Ada** | Menunya tidak muncul sama sekali |
+| **Lihat** | Menunya muncul, isinya terbaca, tapi tidak ada yang bisa disimpan |
+| **Lihat & Ubah** | Penuh |
+
+Dua hal yang **tidak** bisa dibatasi, dan itu disengaja: **Super
+Admin** (peran yang bisa mengunci dirinya dari layar pengaturannya
+sendiri adalah pintu yang kuncinya tertinggal di dalam), serta
+**Tampilan** dan **Keluar** (menutup jalan keluar dari sebuah akun
+bukan pembatasan, melainkan jebakan).
+
+### Matriks bawaan per peran
+
+| Menu | Owner | Admin | Finance | Kasir | Waiters | HR |
+|---|---|---|---|---|---|---|
+| Absensi | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Absensi Karyawan | ✓ | ✓ | ✓ | — | — | ✓ |
+| Diskon | ✓ | ✓ | — | ✓ | — | — |
+| Impor Menu | ✓ | — | — | — | — | — |
+| Info Merchant | ✓ | ✓ | — | — | — | — |
+| Jurnal GL | ✓ | — | ✓ | — | — | — |
+| Kasir / Input Pesanan | ✓ | ✓ | — | ✓ | — | — |
+| Kategori | ✓ | ✓ | — | — | — | — |
+| Kelola Karyawan | ✓ | ✓ | — | — | — | ✓ |
+| Kelola Produk | ✓ | ✓ | — | — | — | — |
+| Kirim Pengumuman | ✓ | ✓ | — | — | — | — |
+| Laporan Penjualan | ✓ | ✓ | — | — | — | — |
+| Laporan Transaksi | ✓ | — | ✓ | — | — | — |
+| Layar Pelanggan | ✓ | ✓ | — | ✓ | — | — |
+| Level | ✓ | ✓ | — | — | — | — |
+| Mapping GL Account | ✓ | — | ✓ | — | — | — |
+| Payroll | ✓ | — | ✓ | — | — | — |
+| Pemasukan | ✓ | — | ✓ | — | — | — |
+| Pembayaran dari KaataGo | ✓ | — | ✓ | — | — | — |
+| Pencairan Gateway | ✓ | — | ✓ | — | — | — |
+| Pending Payment | ✓ | ✓ | — | ✓ | — | — |
+| Pengaturan | ✓ | ✓ | — | — | — | ✓ |
+| Pengaturan Pembayaran | ✓ | ✓ | ✓ | — | — | — |
+| Pengeluaran | ✓ | — | — | — | — | — |
+| Periksa Pembukuan | ✓ | — | ✓ | — | — | — |
+| Printer | ✓ | ✓ | — | ✓ | — | — |
+| QR Meja | ✓ | ✓ | — | — | — | — |
+| Rekening Perusahaan | ✓ | — | ✓ | — | — | — |
+| Rekonsiliasi Bank | ✓ | — | ✓ | — | — | — |
+| Riwayat Pesanan | ✓ | ✓ | — | ✓ | — | — |
+| Saldo & Pengeluaran | ✓ | ✓ | ✓ | ✓ | — | — |
+| Saldo Perusahaan | ✓ | — | ✓ | — | — | — |
+| Setor Saldo Cash | ✓ | ✓ | ✓ | ✓ | — | — |
+| Shift Kasir | ✓ | ✓ | ✓ | ✓ | — | — |
+| Status Pesanan | ✓ | — | — | ✓ | ✓ | — |
+| Tagihan Langganan | ✓ | — | ✓ | — | — | — |
+| Terima Cash Pickup | ✓ | — | ✓ | — | — | — |
+| Total Saldo | ✓ | — | — | — | — | — |
+| Transfer Saldo Cash | ✓ | — | — | — | — | — |
+| Tutup Buku | ✓ | ✓ | ✓ | — | — | — |
+
+Jumlah menu per peran: Owner 40, Admin 22, Finance 20, Kasir 11, Waiters 2, HR 4. Total menu berbeda: 40.
+
+### Kasus uji
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-AK-01 | P1 | Masuk sebagai tiap peran bergantian, bandingkan menu di beranda dengan kolomnya di matriks | Sama persis — tidak ada menu berlebih, tidak ada yang hilang | F-AK-01 |
+| TC-AK-02 | P1 | Super Admin → Akses Menu (UAM) → setel satu menu Kasir jadi **Tidak Ada** → masuk sebagai Kasir | Menunya hilang dari beranda | F-AK-02 |
+| TC-AK-03 | P1 | Setel menu yang sama jadi **Lihat** → buka menunya → coba simpan perubahan apa pun | Isinya terbaca; tombol simpannya mati atau ditolak | F-AK-03 |
+| TC-AK-04 | P1 | Pada menu bertingkat **Lihat**, buka dialog di dalamnya lalu coba simpan dari sana | Ikut tertutup — pembatasannya menurun sampai ke dialog, bukan berhenti di layarnya | F-AK-03 |
+| TC-AK-05 | P1 | Merchant yang belum pernah diatur sama sekali | Semua menu peran itu terbuka penuh — kosong berarti tanpa pembatasan, bukan tanpa akses | F-AK-04 |
+| TC-AK-06 | P1 | Putus jaringan saat aplikasi memuat parameter akses, lalu masuk | Tetap bisa bekerja penuh — gagal memuat parameter tidak boleh mengunci orang dari pekerjaannya | F-AK-04 |
+| TC-AK-07 | P2 | Cari peran **Super Admin** di layar UAM | Tidak ada — tidak bisa dibatasi | F-AK-05 |
+| TC-AK-08 | P2 | Cari menu **Tampilan** dan **Keluar** di layar UAM | Tidak ada di daftar yang bisa dibatasi | F-AK-05 |
+| TC-AK-09 | P1 | Setel menu bertingkat **Tidak Ada**, lalu buka layarnya lewat tautan atau notifikasi | Tetap tertutup — pembatasannya bukan sekadar menyembunyikan kartunya | F-AK-02 |
+| TC-AK-10 | P1 | Sebagai Waiters, periksa bahwa hanya **Absensi** dan **Status Pesanan** yang ada | Dua itu saja; tidak ada menu uang sama sekali | F-AK-01 |
+| TC-AK-11 | P1 | Sebagai HR, cari menu **Payroll** | Tidak ada. Yang mencatat kehadiran tidak boleh jadi orang yang sama dengan yang menentukan bayarannya | F-AK-06 |
+| TC-AK-12 | P1 | Sebagai Kasir, cari menu keuangan mana pun (Jurnal GL, Rekonsiliasi, Payroll) | Tidak ada satu pun | F-AK-01 |
+| TC-AK-13 | P2 | Ganti judul sebuah menu di aplikasi tanpa mengubah katalognya | Menu itu kembali ke akses penuh, tidak terkunci diam-diam | F-AK-07 |
+| TC-AK-14 | P1 | Akun dengan lebih dari satu merchant: pindah merchant | Akses dimuat ulang untuk merchant yang baru, bukan diwarisi dari sebelumnya | F-AK-08 |
+| TC-AK-15 | P1 | Super Admin → Akses Menu per Paket: ubah paket sebuah merchant | Menu yang tidak termasuk paketnya hilang untuk seluruh peran di merchant itu | F-AK-09 |
 
 ---
 
@@ -519,84 +625,120 @@ dibaca. Tiap kasus di bawah menguji satu perbedaan yang halus.
 
 ---
 
-## 19b. Langganan & Tagihan Resto
+## 19b. Biaya Layanan & Tagihan Resto
 
 Fitur yang kegagalannya paling mahal di dua arah sekaligus: gagal
-mengunci berarti pemakaian tanpa bayar, gagal membuka berarti resto yang
-sudah membayar berhenti berjualan.
+mengunci berarti pemakaian tanpa bayar, gagal membuka berarti resto
+yang sudah membayar berhenti berjualan.
+
+**Berubah sejak dokumen versi 1.8** — bagian ini ditulis ulang, bukan
+ditambahi:
+
+- Penagihannya **per transaksi**, bukan langganan bulanan. Tiap
+  transaksi lunas menambah biaya tetap (Rp 1.000 saat dokumen ini
+  terbit). Tagihan terbit tiap tanggal 9, tempo 7 hari, tenggang 1
+  hari sesudahnya. 20% dari biayanya dipungut dari pelanggan di kasir,
+  sisanya ditanggung merchant — tapi **yang ditagihkan tetap tarif
+  penuhnya**.
+- Penyedia pembayarannya **Midtrans**, bukan Xendit lagi. Semua kasus
+  yang dulu menyebut Xendit sudah tidak berlaku dan dihapus.
+
+Catatan untuk penguji: jangan memakai `monthly_price` sebagai syarat
+apa pun. Harga langganan bulanan sudah tidak menentukan apa yang
+dibayar merchant.
 
 | ID | P | Skenario | Hasil yang diharapkan | Rujukan |
 |---|---|---|---|---|
-| TC-BL-01 | P2 | Super Admin → Billing Resto → atur harga dan tanggal untuk sebuah resto | Tersimpan; kartu restonya menampilkan harga, tanggal, dan tenggangnya | F-BL-01, F-BL-02 |
-| TC-BL-02 | P2 | Buat resto baru, buka Billing Resto | Sudah punya barisnya sendiri, berstatus **Gratis** | F-BL-06 |
-| TC-BL-03 | P1 | Setel harga Rp 0, lewatkan tanggal jatuh tempo jauh | Tidak pernah terbit tagihan, tidak pernah terkunci | F-BL-04 |
-| TC-BL-04 | P1 | Matikan saklar langganan pada resto berbayar yang menunggak | Tidak terkunci | F-BL-05 |
-| TC-BL-05 | P2 | Coba pilih tanggal tagihan 29, 30, atau 31 | Tidak tersedia di pilihan — hanya 1 sampai 28 | F-BL-02 |
-| TC-BL-06 | P2 | Ketuk **Terbitkan tagihan sekarang** dua kali beruntun | Tagihan tetap satu untuk periode itu | F-BL-08 |
+| TC-BL-01 | P1 | Lakukan 5 transaksi lunas, buka **Tagihan KaataGo** | Kartu **Biaya Bulan Ini** menampilkan Rp 5.000 dan jumlah transaksinya | F-BL-01 |
+| TC-BL-02 | P1 | Batalkan satu transaksi yang sudah lunas | Biayanya ikut berkurang — yang ditagihkan hanya transaksi yang benar-benar jadi | F-BL-01 |
+| TC-BL-03 | P2 | Periksa rincian di kartu biaya | Menyebut tarif per transaksi, tanggal terbit, tempo, dan tenggangnya | F-BL-02 |
+| TC-BL-04 | P2 | Periksa kalimat pembagian biaya | Menyebut 20% dipungut dari pelanggan dan sisanya ditanggung merchant, serta bahwa yang ditagihkan tarif penuhnya | F-BL-02 |
+| TC-BL-05 | P1 | Buat resto baru, lakukan nol transaksi, lewati tanggal 9 | Tidak terbit tagihan sama sekali — bukan tagihan Rp 0 | F-BL-06 |
+| TC-BL-06 | P2 | Ketuk **Terbitkan tagihan sekarang** dua kali beruntun di Super Admin | Tagihan tetap satu untuk periode itu | F-BL-08 |
 | TC-BL-07 | P1 | Setel jatuh tempo 3 hari lagi, buka aplikasi sebagai Kasir | Pita pengingat tampil di atas layar; isi layarnya **tetap bisa dipakai** | F-BL-09 |
 | TC-BL-08 | P2 | Setel jatuh tempo 4 hari lagi | Pita **belum** tampil | F-BL-09 |
+| TC-BL-08b | P2 | Perhatikan ruang di bawah pita pengingat | Nama merchant dan foto profil rapat ke atas — tidak ada lubang kosong di bawah pitanya | F-BL-09 |
 | TC-BL-09 | P1 | Lewati jatuh tempo, masih dalam tenggang | Pita berubah merah; aplikasi **belum** terkunci | F-BL-03, F-BL-10 |
 | TC-BL-10 | P1 | Lewati tenggang, tagihan belum dibayar | Seluruh layar diganti halaman **Aplikasi Terkunci Sementara** | F-BL-15 |
 | TC-BL-11 | P1 | Pada keadaan terkunci, coba buat pesanan lewat API langsung | Ditolak database — bukan hanya layarnya yang menutup | F-BL-18, TSD §7.3 |
 | TC-BL-12 | P1 | Pada keadaan terkunci, ketuk **Lihat & Bayar Tagihan** | Layar tagihan terbuka dan bisa dipakai | F-BL-16 |
 | TC-BL-13 | P1 | Pada keadaan terkunci, ketuk **Keluar** | Berhasil keluar akun | F-BL-16 |
+
+### Virtual Account (Midtrans)
+
+Tujuh bank didukung: **BCA, BNI, BRI, CIMB, Permata, BSI** sebagai VA
+biasa, dan **Mandiri** sebagai Bill Payment. Mandiri berbeda dan itu
+penting saat menguji: yang diberikan kepada pembayar bukan satu nomor
+rekening, melainkan **sepasang** angka — kode perusahaan (biller) dan
+kode bayar. Menampilkan salah satunya saja membuat transfernya pasti
+gagal.
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
 | TC-BL-14 | P1 | Ketuk **Buat Virtual Account** → pilih BCA | Nomor VA tampil berikut nominal dan masa berlakunya | F-BL-11, F-BL-19 |
-| TC-BL-14b | P1 | Tutup layar, buka lagi, ketuk lagi | Nomor VA **sama**, tidak diterbitkan yang baru | F-BL-23 |
-| TC-BL-14c | P1 | Transfer **tepat** sesuai nominal ke VA itu | Tagihan lunas sendiri dalam hitungan detik; kunci terbuka tanpa mengirim bukti | F-BL-22 |
-| TC-BL-14d | P1 | Transfer **kurang** dari nominal | Tidak melunasi; tagihan tetap terbuka | F-BL-20 |
-| TC-BL-14e | P2 | Ketuk **Ganti Bank** → pilih BNI | Nomor VA baru untuk bank itu | F-BL-19 |
-| TC-BL-14f | P1 | Periksa rekening tujuan dana VA di Dashboard Xendit | Masuk ke akun **KaataGo**, bukan sub-akun resto | F-BL-11, TSD §7.3 |
-| TC-BL-14g | P1 | Kirim callback palsu ke `xendit-billing-webhook` tanpa token | Ditolak 401; tagihan tidak berubah | TSD §7.3 |
-| TC-BL-14h | P2 | Xendit mengirim callback yang sama dua kali | Tagihan tetap lunas sekali; catatan pelunasnya tidak berubah | TSD §7.3 |
-| TC-BL-14i | P2 | Unggah bukti transfer manual lewat jalur cadangan | Status jadi **Menunggu Verifikasi**; aplikasi **terbuka lagi** | F-BL-24, F-BL-12 |
-| TC-BL-26 | P2 | Dengan kunci uji Xendit, buka tagihan ber-VA | Tombol **Simulasikan Pembayaran** muncul | TSD §7.3 |
-| TC-BL-27 | P1 | Ketuk Simulasikan Pembayaran | Tagihan jadi Lunas sendiri lewat webhook; kunci resto terbuka | F-BL-22 |
-| TC-BL-28 | P1 | Pasang kunci produksi Xendit, buka layar yang sama | Tombol simulasi **hilang sendiri** | TSD §7.3 |
-| TC-BL-29 | P1 | Buat diskon langganan setelah tagihan terbit → ketuk segarkan di Super Admin | Nominal tagihan turun; nomor VA lama **dibuang** | F-BL-05 |
-| TC-BL-30 | P1 | Buat VA baru setelah nominalnya berubah | Nominalnya sesuai yang sudah dipotong | F-BL-20 |
-| TC-BL-31 | P1 | Set tanggal tagih 31, lihat jatuh tempo di April | 30 April | F-BL-19 |
-| TC-BL-32 | P1 | Set tanggal tagih 31, lihat jatuh tempo di Februari 2026 | 28 Februari | F-BL-19 |
-| TC-BL-33 | P1 | Set tanggal tagih 31, lihat jatuh tempo di Februari 2028 | 29 Februari — tahun kabisat | F-BL-19 |
-| TC-BL-34 | P1 | Set tanggal tagih 29, Februari 2026 | 28 Februari, bukan gagal terbit | F-BL-19 |
-| TC-BL-35 | P2 | Buka dropdown Tanggal Tagihan di Super Admin | Tersedia sampai 31; di atas 28 diberi keterangan akhir bulan | F-BL-19 |
-| TC-BL-36 | P1 | Lunasi tagihan 18 Agustus, lihat kartu paket | Menyebut tagihan berikutnya 18 September | F-BL-20 |
-| TC-BL-37 | P1 | Ada tagihan belum lunas, lihat kartu paket | Menyebut "setelah tagihan berjalan lunas" lebih dulu | F-BL-20 |
-| TC-BL-38 | P2 | Resto gratis (harga 0) | Tidak menampilkan tanggal berikutnya | F-BL-20 |
-| TC-BL-39 | P1 | Lihat tagihan yang sudah lunas | Nomor Virtual Account **tidak** tampil | F-BL-21 |
-| TC-BL-40 | P1 | Lihat tagihan yang menunggu verifikasi | VA masih tampil | F-BL-21 |
-| TC-BL-41 | P1 | Ketuk Unduh Invoice PDF pada tagihan lunas | PDF terbuka, bertanda LUNAS, tanpa nomor VA | F-BL-22 |
-| TC-BL-42 | P1 | Periksa PDF tagihan berdiskon | Harga daftar, nama potongan, dan total dibayar tertulis terpisah | F-BL-22 |
-| TC-BL-43 | P2 | Cari tombol PDF pada tagihan belum lunas | Tidak ada | F-BL-22 |
-| TC-BL-44 | P1 | Masuk sebagai Finance, buka beranda | Ada menu **Tagihan Langganan** | F-BL-23 |
-| TC-BL-45 | P1 | Finance mengunggah bukti bayar | Diterima — RPC mengizinkan peran finance | F-BL-23 |
-| TC-BL-46 | P2 | Finance membuat Virtual Account | Berhasil, sama seperti Owner | F-BL-23 |
-| TC-BL-47 | P2 | Kasir/Chef mencari menu itu | Tidak ada | F-BL-23 |
-| TC-BL-15 | P1 | Coba kirim bukti tanpa melampirkan foto | Tombol Kirim mati | F-BL-11 |
-| TC-BL-16 | P1 | Super Admin → tab Tagihan → **Terima** | Status jadi Lunas; resto tetap terbuka; pita hilang | F-BL-13 |
-| TC-BL-17 | P1 | Super Admin → **Tolak** tanpa mengisi alasan | Tombol Tolak tidak menyelesaikan apa-apa — alasan wajib | F-BL-14 |
-| TC-BL-18 | P1 | Tolak berikut alasan, lalu buka layar Tagihan dari sisi resto | Alasannya terbaca; kalau sudah lewat tenggang, terkunci lagi | F-BL-14, F-BL-15 |
-| TC-BL-19 | P1 | Login sebagai Super Admin saat ada resto terkunci | Tidak terkunci sama sekali | F-BL-17 |
-| TC-BL-20 | P1 | Sebagai resto terkunci, coba ubah harga produk | Ditolak — katalog ikut dibekukan | F-BL-18 |
-| TC-BL-21 | P1 | Resto A terkunci; buka aplikasi sebagai karyawan resto B | Resto B **tidak** terpengaruh | F-BL-15, A-10 |
-| TC-BL-22 | P1 | Coba panggil `review_billing_payment` sebagai Owner resto | Ditolak — hanya Super Admin | F-BL-13 |
-| TC-BL-23 | P1 | Coba `UPDATE billing_invoices SET status='paid'` sebagai Owner | Ditolak | F-BL-13, TSD §7.3 |
-| TC-BL-24 | P2 | Matikan sambungan, buka aplikasi resto berbayar yang lancar | Tidak terkunci karena gagal memeriksa | TSD §7.3 |
-| TC-BL-25 | P2 | Owner → Tagihan Langganan | Terbuka, memuat paket dan riwayat tagihan | F-BL-11 |
+| TC-BL-15 | P1 | Tutup layar, buka lagi, ketuk lagi | Nomor VA **sama**, tidak diterbitkan yang baru | F-BL-23 |
+| TC-BL-16 | P2 | Ketuk **Ganti Bank** → pilih BNI | Nomor VA baru untuk bank itu; yang lama tidak dipakai lagi | F-BL-19 |
+| TC-BL-17 | P1 | Pilih **Mandiri** | Tampil **dua** angka: kode perusahaan dan kode bayar — bukan satu nomor VA | F-BL-19 |
+| TC-BL-18 | P1 | Bayar Mandiri memakai kedua angka itu di simulator | Diterima; tidak muncul "nomor VA tidak dikenal" | F-BL-19 |
+| TC-BL-19 | P1 | Buka tagihan bernominal **di bawah Rp 20.000** | Tombol Buat Virtual Account **tidak ada**; muncul kalimat bahwa VA mulai dari Rp 20.000 dan tagihan sekecil itu dibayar lewat transfer manual | F-BL-20 |
+| TC-BL-20 | P1 | Panggil `create-billing-va` langsung untuk tagihan di bawah Rp 20.000 | Ditolak 422 — batasnya ditegakkan server, bukan cuma disembunyikan layarnya | F-BL-20, TSD §7.3 |
+| TC-BL-21 | P1 | Transfer **tepat** sesuai nominal ke VA itu, lalu **tutup aplikasi** | Tagihan lunas sendiri; `paid_via` = `midtrans_va`, `confirmed_by` = `midtrans`. Tidak perlu membuka layar Tagihan untuk melunasinya | F-BL-22 |
+| TC-BL-22 | P1 | Transfer **kurang** dari nominal | Tidak melunasi; tagihan tetap terbuka | F-BL-20 |
+| TC-BL-23 | P1 | Periksa `midtrans_webhook_log` sesudah VA terbit, sebelum dibayar | Ada baris `status pending` yang **diabaikan**, HTTP 200 — VA terbit bukan berarti uang masuk | TSD §7.3 |
+| TC-BL-24 | P1 | Kirim notifikasi palsu ke `midtrans-billing-webhook` dengan tanda tangan ngawur | Ditolak 401; tagihan tidak berubah | TSD §7.3 |
+| TC-BL-25 | P1 | Midtrans mengirim notifikasi yang sama dua kali | Tagihan tetap lunas sekali; catatan pelunasnya tidak berubah | TSD §7.3 |
+| TC-BL-26 | P2 | Dengan kunci sandbox, buka tagihan ber-VA | Tombol **Bayar di simulator Midtrans** muncul | TSD §7.3 |
+| TC-BL-27 | P1 | Ketuk tombol simulator itu | Tagihan jadi Lunas; kunci resto terbuka | F-BL-22 |
+| TC-BL-28 | P1 | Pasang kunci produksi Midtrans, buka layar yang sama | Tombol simulasi **hilang sendiri** | TSD §7.3 |
+| TC-BL-29 | P1 | Periksa rekening tujuan dana VA di Dashboard Midtrans | Masuk ke akun **KaataGo**, bukan rekening resto | F-BL-11, TSD §7.3 |
 
-### E2E-09 — Satu siklus langganan penuh (P1)
+### Transfer manual
 
-1. Super Admin setel resto uji: Rp 150.000, jatuh tempo 3 hari lagi, tenggang 1 hari
-2. Terbitkan tagihan → periksa muncul di tab Tagihan berstatus Belum Dibayar
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-BL-30 | P1 | Ketuk **Sudah transfer manual? Kirim bukti** → lampirkan foto → kirim | Status jadi **Menunggu Verifikasi**; aplikasi **terbuka lagi** | F-BL-24, F-BL-12 |
+| TC-BL-31 | P1 | Ulangi sebagai Owner, Admin, dan Finance | Ketiganya bisa. Peran lain tidak | F-BL-24 |
+| TC-BL-32 | P2 | Kirim bukti, lalu ketuk **Ganti Bukti** | Bukti lama terganti, status tetap Menunggu Verifikasi | F-BL-24 |
+| TC-BL-33 | P1 | Super Admin menolak buktinya dengan alasan | Alasannya tampil di layar merchant; tagihan kembali belum dibayar | F-BL-12 |
+
+### Riwayat tagihan
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-BL-34 | P2 | Lunasi sebuah tagihan, buka layar Tagihan | Tagihan itu pindah ke **Riwayat**, di urutan sesuai periodenya — bukan di tengah daftar | F-BL-13 |
+| TC-BL-35 | P2 | Periksa urutan Riwayat dengan beberapa tagihan yang jatuh temponya sama | Tetap berurutan periode terbaru di atas, dan urutannya **tidak berubah** saat layarnya dibuka ulang | F-BL-13 |
+| TC-BL-36 | P2 | Ketuk sebuah tagihan lunas → unduh PDF | Invoice terbuka, nominal dan nomornya cocok | F-BL-14 |
+
+### Tanggal jatuh tempo di ujung bulan
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-BL-37 | P1 | Set tanggal tagih 31, lihat jatuh tempo di April | 30 April | F-BL-19 |
+| TC-BL-38 | P1 | Set tanggal tagih 31, Februari 2026 | 28 Februari | F-BL-19 |
+| TC-BL-39 | P1 | Set tanggal tagih 31, Februari 2028 | 29 Februari — tahun kabisat | F-BL-19 |
+| TC-BL-40 | P1 | Set tanggal tagih 29, Februari 2026 | 28 Februari, bukan gagal terbit | F-BL-19 |
+
+### E2E-09 — Satu siklus biaya layanan penuh (P1)
+
+1. Lakukan transaksi lunas sampai biaya terkumpulnya **di atas Rp 20.000** (dua puluh transaksi pada tarif Rp 1.000) — di bawah itu jalur VA memang tidak ditawarkan, dan siklus ini tidak bisa diuji
+2. Super Admin terbitkan tagihan → periksa muncul di tab Tagihan berstatus Belum Dibayar, nominalnya sama dengan yang terkumpul
 3. Buka aplikasi sebagai Kasir → pita pengingat tampil, layar tetap bisa dipakai
 4. Majukan tanggal melewati jatuh tempo + 1 hari → buka lagi → **terkunci**
 5. Coba buat pesanan lewat API langsung → ditolak database
 6. Ketuk Lihat & Bayar Tagihan → Buat Virtual Account → pilih bank
-7. Transfer tepat sesuai nominal ke nomor VA itu
-8. Tanpa menyentuh aplikasi lagi → status jadi **Lunas** sendiri
-9. Buka aplikasi → **tidak lagi terkunci**, pita hilang
-10. Periksa Dashboard Xendit → dana masuk ke akun KaataGo, bukan sub-akun resto
+7. Periksa `midtrans_webhook_log`: ada notifikasi `pending` yang **diabaikan** — VA terbit bukan berarti uang masuk
+8. Transfer tepat sesuai nominal ke nomor VA itu, lalu **tutup aplikasinya**
+9. Tanpa membuka aplikasi lagi → status jadi **Lunas** sendiri; log webhook berbunyi `ok — tagihan lunas`
+10. Buka aplikasi → **tidak lagi terkunci**, pita hilang
+11. Buka layar Tagihan → tagihan itu ada di Riwayat, di urutan sesuai periodenya
+12. Periksa Dashboard Midtrans → dana masuk ke akun KaataGo, bukan rekening resto
 
-**Rujukan:** F-BL-07 … F-BL-18, TSD §7.3
+Langkah 9 adalah inti ujinya: kalau tagihannya baru lunas **setelah**
+layar Tagihan dibuka, jalur otomatisnya tidak bekerja dan yang
+melunasi adalah pemeriksaan manual yang kebetulan ikut jalan. Itu
+temuan P1, bukan keberhasilan.
+
+**Rujukan:** F-BL-07 … F-BL-22, TSD §7.3
 
 ---
 
@@ -909,6 +1051,220 @@ sudah membayar berhenti berjualan.
 
 ---
 
+## 19l. Absensi & Absen Wajah
+
+Absen hanya bisa lewat aplikasi KaataGo di HP. Absen wajah adalah
+fitur berbayar yang dinyalakan KaataGo per merchant — merchant yang
+belum dinyalakan tetap bisa absen, tanpa wajah.
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-AB-01 | P2 | Buka **Absensi** sebagai karyawan mana pun | Tombol Absen Masuk aktif; Absen Pulang mati sebelum absen masuk | F-AB-01 |
+| TC-AB-02 | P1 | Absen masuk, lalu absen masuk lagi di hari yang sama | Ditolak; tertulis absensi hari ini sudah lengkap | F-AB-02 |
+| TC-AB-03 | P1 | Absen masuk, absen pulang, periksa di **Absensi Karyawan** | Jam masuk dan pulang tercatat, jam kerjanya dihitung | F-AB-03 |
+| TC-AB-04 | P1 | Absen dari luar radius merchant | Ditolak; radius bawaannya 150 meter karena GPS di dalam ruko bisa meleset puluhan meter | F-AB-04 |
+| TC-AB-05 | P2 | Buka Absensi lewat KaataGo Web | Ditolak dengan keterangan bahwa absen hanya lewat aplikasi di HP | F-AB-01 |
+| TC-AB-06 | P1 | Merchant dengan absen wajah aktif, karyawan belum mendaftarkan wajah | Diminta **Daftarkan Wajah** dulu; tidak bisa absen sebelum itu | F-AB-05 |
+| TC-AB-07 | P1 | Daftarkan wajah, lalu absen dengan wajah sendiri | Diterima | F-AB-05 |
+| TC-AB-08 | P1 | Absen dengan wajah orang lain | Ditolak, atau ditandai kemiripannya di bawah yang meyakinkan | F-AB-06 |
+| TC-AB-09 | P1 | Buka absensi bertanda ragu di **Absensi Karyawan** → bandingkan dengan foto acuan | Kedua foto tampil berdampingan dan bisa diputuskan manual | F-AB-06 |
+| TC-AB-10 | P2 | Merchant tanpa absen wajah | Absen jalan normal, tidak ada permintaan daftar wajah | F-AB-05 |
+| TC-AB-11 | P2 | Ajukan **Izin / Sakit / Cuti** berikut buktinya | Tercatat; buktinya terlampir dan bisa dibuka di Absensi Karyawan | F-AB-07 |
+| TC-AB-12 | P1 | Tandai sebuah hari **memotong gaji** | Ikut terpotong di Payroll periode itu | F-AB-08, F-PR-03 |
+| TC-AB-13 | P2 | Absensi Karyawan → Ekspor PDF dan XLSX | Keduanya terunduh, isinya sama dengan yang di layar | F-AB-09 |
+| TC-AB-14 | P2 | Matikan absen wajah di tengah periode | Absensi yang sudah tercatat tidak berubah, foto lamanya tetap ada | F-AB-05 |
+
+---
+
+## 19m. Payroll & Slip Gaji
+
+Payroll **tidak** ada di menu HR, dan itu disengaja: yang mencatat
+kehadiran tidak boleh jadi orang yang sama dengan yang menentukan
+bayarannya. Lihat TC-AK-11.
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-PR-01 | P1 | Buka **Payroll** → Aturan Gaji → isi gaji pokok, hari kerja, tanggal gajian | Tersimpan | F-PR-01 |
+| TC-PR-02 | P1 | Isi hari kerja per periode dengan 0 | Ditolak; hari kerja minimal 1 | F-PR-01 |
+| TC-PR-03 | P1 | Setel gaji seorang karyawan, lihat perhitungannya | Gaji pokok dibagi hari kerja, dikali kehadiran tercatat | F-PR-02 |
+| TC-PR-04 | P1 | Setel BPJS Kesehatan dan Ketenagakerjaan dalam persen | Keduanya masuk kolom Potongan, gaji bersih berkurang sesuai | F-PR-03 |
+| TC-PR-05 | P1 | Karyawan yang gajinya belum disetel | Tertulis **Gaji belum disetel**, bukan Rp 0 | F-PR-02 |
+| TC-PR-06 | P2 | Payroll → Ekspor PDF dan XLSX | Keduanya terunduh dan terbaca | F-PR-04 |
+| TC-PR-07 | P1 | Buka **Slip Gaji** sebagai karyawan biasa | Hanya slip dirinya sendiri; tidak ada cara melihat punya orang lain | F-PR-05 |
+| TC-PR-08 | P1 | Karyawan yang gajinya belum disetel membuka Slip Gaji | Diberi tahu gajinya belum disetel dan disuruh menghubungi Owner atau Finance | F-PR-05 |
+| TC-PR-09 | P1 | Bandingkan kehadiran di slip dengan Absensi Karyawan periode sama | Sama persis — angkanya dihitung server dari absensi tercatat | F-PR-05 |
+| TC-PR-10 | P2 | Periksa rekening di slip | Nama bank, nomor, dan atas nama tampil sesuai data karyawan | F-PR-06 |
+
+---
+
+## 19n. Kelola Karyawan
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-KK-01 | P1 | Tambah karyawan dengan email selain @gmail.com | Ditolak — login aplikasi lewat Google | F-KK-01 |
+| TC-KK-02 | P1 | Tambah karyawan tanpa memilih merchant | Ditolak; minimal satu merchant | F-KK-02 |
+| TC-KK-03 | P1 | Tambah karyawan dengan peran Kasir, lalu masuk dengan akun itu | Menunya persis kolom Kasir di matriks §2b | F-KK-03, F-AK-01 |
+| TC-KK-04 | P1 | Ubah email seorang karyawan | Diperingatkan bahwa itu juga mengubah akun yang bisa login | F-KK-01 |
+| TC-KK-05 | P1 | Nonaktifkan seorang karyawan, lalu coba masuk dengan akunnya | Ditolak | F-KK-04 |
+| TC-KK-06 | P1 | Hapus karyawan yang punya transaksi | Riwayat transaksinya tetap utuh — nama kasir di struk lama tidak hilang | F-KK-04 |
+| TC-KK-07 | P2 | Cari dengan nama, email, NIP, peran, dan merchant | Kelimanya menemukan | F-KK-05 |
+| TC-KK-08 | P1 | Beri satu karyawan dua merchant, masuk, pindah merchant | Datanya ikut berganti; tidak ada data merchant lain yang bocor | F-KK-06, F-AK-08 |
+| TC-KK-09 | P1 | Buat akun peran **KaataGo Admin** | Tidak terikat merchant mana pun | F-KK-07 |
+| TC-KK-10 | P1 | Sebagai HR, buka Kelola Karyawan | Bisa menambah dan mengubah, tapi tidak ada akses ke gaji | F-AK-06 |
+
+---
+
+## 19o. Impor Menu
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-IMP-01 | P2 | Unduh templat impor | Berisi judul kolom, dua baris contoh, dan keterangan pengisiannya | F-IM-01 |
+| TC-IMP-02 | P1 | Impor berkas berisi 20 menu | Kedua puluhnya masuk; jumlah yang tersimpan dilaporkan | F-IM-02 |
+| TC-IMP-03 | P1 | Impor berkas rusak atau berformat lain | Ditolak dengan **Berkasnya tidak bisa dibaca** — tidak ada menu separuh jadi | F-IM-03 |
+| TC-IMP-04 | P1 | Impor ZIP berisi foto yang nama berkasnya tidak cocok dengan isian barisnya | Menunya tetap tersimpan tanpa gambar, dan foto yatimnya dilaporkan per baris | F-IM-04 |
+| TC-IMP-05 | P2 | Impor Excel dengan gambar ditempel **di dalam sel** | Diberi tahu bahwa gambar dalam sel tidak terikat ke barisnya, dan cara yang benar ditunjukkan | F-IM-04 |
+| TC-IMP-06 | P1 | Impor berkas yang sama dua kali | Tidak menggandakan menu yang sudah ada | F-IM-05 |
+| TC-IMP-07 | P1 | Impor berisi baris yang harganya kosong atau bukan angka | Baris itu dilaporkan dengan nomornya; sisanya tetap masuk | F-IM-03 |
+| TC-IMP-08 | P2 | Impor Menu sebagai Admin | Menunya tidak ada — hanya Owner | F-AK-01 |
+
+---
+
+## 19p. Laporan Penjualan & Riwayat Pesanan
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-LR-01 | P1 | Buka **Laporan Penjualan** → Bulan ini | Omzet, jumlah pesanan, dan rinciannya tampil | F-LP-01 |
+| TC-LR-02 | P1 | Bandingkan total laporan dengan Riwayat Kasir periode sama | Sama persis | F-LP-01, A-03 |
+| TC-LR-03 | P2 | Periksa keterangan angka omzet | Disebutkan dihitung dari harga baris menunya, belum termasuk service dan PPN | F-LP-02 |
+| TC-LR-04 | P1 | Periksa pembagian **Cara Bayar** | Jumlah seluruh metode sama dengan total omzetnya | F-LP-03 |
+| TC-LR-05 | P1 | Periksa pembagian **Asal Pesanan** (Dine In, Bawa Pulang, Input Kasir) | Jumlahnya sama dengan total pesanan | F-LP-03 |
+| TC-LR-06 | P2 | Pilih rentang tanpa penjualan | Tertulis belum ada penjualan di rentang itu — bukan grafik kosong tanpa keterangan | F-LP-04 |
+| TC-LR-07 | P2 | Bandingkan **Bulan ini** dan **Bulan lalu** | Keduanya memuat data periodenya masing-masing | F-LP-01 |
+| TC-LR-08 | P1 | Buka **Riwayat Pesanan** → pilih tanggal | Hanya pesanan tanggal itu | F-RP-01 |
+| TC-LR-09 | P2 | Pilih tanggal tanpa pesanan | Tertulis tidak ada pesanan pada tanggal itu | F-RP-01 |
+| TC-LR-10 | P1 | Buka sebuah pesanan dari riwayat | Item, catatan, diskon, service, PPN, dan totalnya sesuai struk aslinya | F-RP-02 |
+
+---
+
+## 19q. Keuangan Lanjutan
+
+Bagian terbesar yang selama ini tidak punya kasus uji sama sekali.
+Semuanya P1 atau mendekati: tiap kegagalan di sini berarti angka yang
+salah di pembukuan, dan pembukuan yang salah baru ketahuan berminggu-
+minggu kemudian.
+
+### Tutup Buku
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-FL-01 | P1 | Tutup buku hari kemarin | Angkanya dibekukan apa adanya saat itu | F-TB-01 |
+| TC-FL-02 | P1 | Koreksi sebuah pesanan hari itu **setelah** bukunya ditutup | Angka beku tidak ikut berubah | F-TB-01 |
+| TC-FL-03 | P1 | **Buka Kembali** buku yang sudah ditutup, isi catatannya | Statusnya berubah; angka bekunya tetap tersimpan | F-TB-02 |
+| TC-FL-04 | P2 | Periksa daftar hari yang sudah ditutup | Menyebut siapa yang menutup dan kapan | F-TB-03 |
+| TC-FL-05 | P1 | Tutup buku hari yang sama dua kali | Tidak menggandakan; yang kedua ditolak atau tidak berpengaruh | F-TB-01 |
+
+### Periksa Pembukuan
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-FL-06 | P1 | Jalankan **Periksa Pembukuan** pada data yang sehat | **Pembukuan cocok**; semua aturan terpenuhi | F-PK-01 |
+| TC-FL-07 | P1 | Buat laci kasir jadi minus, periksa lagi | Dilaporkan tidak terpenuhi, dengan aturan mana yang gagal | F-PK-02 |
+| TC-FL-08 | P1 | Buat pengeluaran tanpa lawan akun di jurnal, periksa lagi | Dilaporkan | F-PK-02 |
+| TC-FL-09 | P1 | Tinggalkan titipan cash pickup yang belum diserahterimakan, periksa | Dilaporkan | F-PK-02 |
+| TC-FL-10 | P2 | Periksa kalimat penutup laporannya | Menyebut bahwa angkanya belum tentu salah, tapi ada yang tidak biasa — bukan vonis | F-PK-03 |
+
+### Rekonsiliasi Bank
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-FL-11 | P1 | Buka Rekonsiliasi tanpa rekening perusahaan | Diberi tahu menambahkannya dulu, dengan jalannya | F-RK-01 |
+| TC-FL-12 | P1 | **Catat Mutasi** masuk, cocokkan dengan penjualan non-tunai | Keduanya tertaut; mutasinya hilang dari **Belum Dicocokkan** | F-RK-02 |
+| TC-FL-13 | P1 | Coba cocokkan mutasi yang sama dua kali | Ditolak — satu mutasi tidak boleh dicatat dua kali | F-RK-03 |
+| TC-FL-14 | P1 | Catat mutasi bertanda **Bukan dari penjualan** (modal, pinjaman) | Tidak ikut dihitung sebagai omzet | F-RK-04 |
+| TC-FL-15 | P2 | Catat mutasi bertanda **Cash pickup** | Tertaut ke serah terima cash pickup, bukan ke penjualan | F-RK-04 |
+
+### Jurnal GL & Mapping GL Account
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-FL-16 | P1 | Buka **Jurnal GL** sehari setelah transaksi | Tiap transaksi punya barisnya; debit dan kredit seimbang | F-GL-01 |
+| TC-FL-17 | P1 | Transaksi dengan metode bayar yang GL-nya **belum dipetakan** | Tertulis **Belum diatur di Mapping GL Account** — bukan hilang diam-diam | F-GL-02 |
+| TC-FL-18 | P1 | Atur **GL Biaya Service**, buat transaksi Dine In | Biaya service masuk ke akun itu, dan hanya untuk Dine In | F-GL-03 |
+| TC-FL-19 | P1 | Atur **GL Biaya MDR**, lalu catat pencairan gateway | MDR-nya masuk ke akun itu | F-GL-03 |
+| TC-FL-20 | P1 | Periksa pencatatan omzet pada transaksi berdiskon | Dicatat sebesar harga daftar sebelum diskon, diskonnya jadi baris tersendiri | F-GL-04 |
+| TC-FL-21 | P2 | Jurnal GL → **Cetak / Export** | PDF terbentuk, bernomor halaman, isinya sama dengan di layar | F-GL-05 |
+
+### Pencairan Gateway
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-FL-22 | P1 | **Catat Pencairan** dengan bruto, MDR, dan neto yang tidak cocok | Ditolak; selisihnya disebutkan | F-PG-01 |
+| TC-FL-23 | P1 | Catat pencairan yang angkanya cocok | Tersimpan; masuk Saldo Bank Perusahaan | F-PG-02 |
+| TC-FL-24 | P2 | Periksa daftar pencairan | Tiap baris menyebut bruto, MDR, neto, dan tanggalnya | F-PG-02 |
+
+### Terima Cash Pickup
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-FL-25 | P1 | Terima cash pickup tanpa melampirkan bukti terima | Ditolak — bukti terima wajib | F-CP-01 |
+| TC-FL-26 | P1 | Terima dengan bukti, nominal sama dengan yang dijemput | Saldo Cash Perusahaan bertambah sebesar itu | F-CP-02 |
+| TC-FL-27 | P1 | Terima dengan nominal **berbeda** dari yang dicatat kasir | Selisihnya tampil jelas dan tercatat, tidak ditimpa diam-diam | F-CP-03 |
+| TC-FL-28 | P1 | Periksa Periksa Pembukuan sesudahnya | Titipan cash pickup habis setelah diserahterimakan | F-PK-02 |
+
+### Saldo & Rekening Perusahaan, Pembayaran dari KaataGo
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-FL-29 | P1 | Catat setoran modal ke **Saldo Perusahaan** | Masuk sebagai setoran modal, bukan omzet | F-SP-01 |
+| TC-FL-30 | P1 | Buat pengeluaran bersumber dari Saldo Bank | Saldo Bank berkurang sebesar itu | F-SP-02 |
+| TC-FL-31 | P1 | Tambah **Rekening Perusahaan**, jadikan utama | Rekening utama berpindah; yang lama tetap tersimpan | F-RP-03 |
+| TC-FL-32 | P1 | Tambah rekening tanpa memilih bank | Ditolak | F-RP-03 |
+| TC-FL-33 | P1 | Lepas rekening yang dipakai rekonsiliasi | Diperingatkan sebelum dilepas | F-RP-03 |
+| TC-FL-34 | P1 | Pelanggan menebus voucher KaataGo di merchant ini → buka **Pembayaran dari KaataGo** | Baris penggantiannya muncul, berstatus menggantung lalu dibayar | F-PKG-01 |
+| TC-FL-35 | P2 | Periksa baris yang gagal dibayar | Alasannya tampil dan akan dicoba lagi — tidak hilang diam-diam | F-PKG-02 |
+
+---
+
+## 19r. Pengaturan Pembayaran & Rekening
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-PB-01 | P1 | Sebagai **Owner**, buka Pengaturan Pembayaran → nyalakan Transfer Bank → simpan | **Tersimpan.** Tidak boleh muncul "akun ini tidak punya akses ke data tersebut" | F-SD-02 |
+| TC-PB-02 | P1 | Ulangi sebagai Admin dan Finance | Keduanya bisa | F-SD-02 |
+| TC-PB-03 | P1 | Ulangi sebagai Kasir | Menunya tidak ada sama sekali | F-AK-01 |
+| TC-PB-04 | P1 | Nyalakan Transfer Bank tanpa mengisi rekening | Ditolak, atau metodenya tidak muncul di kasir | F-SD-03 |
+| TC-PB-05 | P1 | Nyalakan Transfer Bank berikut rekeningnya → buka kasir | Metode Transfer muncul di pilihan bayar, berikut nomor rekening dan atas namanya | F-SD-03 |
+| TC-PB-06 | P1 | Matikan QRIS → buka kasir | Pilihan QRIS hilang; pesanan yang sudah terlanjur menunggu QRIS tetap bisa diselesaikan | F-SD-04 |
+
+---
+
+## 19s. Printer Bluetooth
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-PT-01 | P2 | Buka **Printer** dengan Bluetooth mati | Diberi tahu Bluetooth sedang mati dan disuruh menyalakannya, dengan tombol muat ulang | F-PT-01 |
+| TC-PT-02 | P2 | Buka Printer tanpa izin Bluetooth | Diberi tahu izinnya belum diberikan, berikut tombol **Buka Setelan Izin** dan nama izin yang dicari | F-PT-02 |
+| TC-PT-03 | P2 | Perangkat tanpa printer terpasang | Diberi tahu cara memasangkannya lewat Setelan Bluetooth HP, berikut PIN bawaannya | F-PT-03 |
+| TC-PT-04 | P1 | Pilih printer terpasang → **Cetak Struk Uji** | Struk uji tercetak dan terbaca | F-PT-04 |
+| TC-PT-05 | P1 | Setel **Lebar kertas** 58mm lalu 80mm, cetak uji di keduanya | Struknya menyesuaikan, tidak terpotong | F-PT-05 |
+| TC-PT-06 | P1 | Bayar tunai sesudah printer dipasang | Struk tercetak langsung ke printer itu, tanpa dialog cetak bawaan | F-PT-04 |
+| TC-PT-07 | P2 | Lepas printernya, bayar tunai lagi | Kembali ke dialog cetak bawaan, dan itu diberitahukan saat melepas | F-PT-06 |
+
+---
+
+## 19t. Saldo Perusahaan & Perpindahan Saldo
+
+| ID | P | Skenario | Hasil yang diharapkan | Rujukan |
+|---|---|---|---|---|
+| TC-SL-01 | P1 | Buka **Total Saldo** | Saldo Cash dan Non-Cash tampil, jumlahnya sama dengan total | F-TS-01 |
+| TC-SL-02 | P1 | **Transfer Saldo Cash** melebihi Saldo Cash | Ditolak; disebutkan melebihi saldo cash | F-TS-02 |
+| TC-SL-03 | P1 | Pindahkan sebagian Saldo Cash ke Non-Cash | Cash berkurang, Non-Cash bertambah, **total tidak berubah** | F-TS-02 |
+| TC-SL-04 | P2 | Lampirkan bukti transfer, lalu **Ganti bukti** | Bukti lama terganti | F-TS-03 |
+| TC-SL-05 | P1 | Batalkan sebuah perpindahan yang sudah dicatat | Kedua saldo kembali seperti semula | F-TS-04 |
+| TC-SL-06 | P2 | Periksa keterangan di layar | Disebutkan bahwa memindahkan uang tidak mengubah total saldo | F-TS-02 |
+
+---
+
 ## 20. Uji Ujung-ke-Ujung
 
 Mengikuti alur di FSD §3 dan diagram TSD §1.1. Dijalankan utuh, tanpa
@@ -1064,6 +1420,13 @@ berminggu-minggu kemudian.
 | TC-RG-19 | P2 | Bintang menu tidak muncul di kartu sesudah dinilai | Muncul tanpa menutup aplikasi | F-LM-10, TSD §15.2 |
 | TC-RG-20 | P2 | Nama merchant tidak terbaca di kartu QR meja pada mode gelap | Terbaca di kedua mode | F-QR-01 |
 | TC-RG-21 | P2 | Shift Kasir tidak ditemukan karena tersembunyi di dalam grup Keuangan | Ada di halaman utama | F-SH-12 |
+| TC-RG-22 | P1 | Notifikasi pembayaran Midtrans ditolak 401 **selalu** — tanda tangannya diperiksa dengan Server Key, padahal Midtrans menandatangani dengan Signature Secret Key | Bayar sebuah VA lalu **tutup aplikasi**. Tagihan lunas sendiri; log webhook berbunyi `ok — tagihan lunas`, bukan `ditolak` | TSD §7.3 |
+| TC-RG-23 | P1 | Kirim bukti transfer manual selalu dijawab "Terjadi gangguan sesaat, coba lagi sebentar lagi" — resto_id dioper sebagai teks ke pemeriksa peran yang menuntut uuid, jadi tidak pernah berhasil sekali pun | Bukti terkirim; status jadi Menunggu Verifikasi | F-BL-24 |
+| TC-RG-24 | P1 | VA Mandiri selalu ditolak "nomor tidak dikenal" — hanya satu dari sepasang angka yang dikirim | Mandiri menampilkan kode perusahaan **dan** kode bayar, dan pembayarannya diterima | F-BL-19 |
+| TC-RG-25 | P2 | Owner tidak bisa menyimpan Pengaturan Pembayaran — dijawab "akun ini tidak punya akses ke data tersebut" | Owner bisa menyimpan | F-SD-02 |
+| TC-RG-26 | P2 | Tagihan yang baru dibayar muncul di tengah Riwayat — urutannya hanya jatuh tempo, dan yang kembar tidak punya urutan sama sekali | Riwayat berurutan periode terbaru di atas, dan urutannya tetap saat layarnya dibuka ulang | F-BL-13 |
+| TC-RG-27 | P2 | Tombol Bayar di panel keranjang menempel ke bilah sistem, sebagian ketukan ditangkap gestur kembali | Ada jarak di bawah tombolnya di HP maupun tablet bergestur | F-KS-04 |
+| TC-RG-28 | P2 | Layar pelanggan tidak punya tombol keluar — satu-satunya jalan menarik dari ujung paling tepi layar | Ada tombol silang di pojok kanan atas | F-LP-07 |
 
 ---
 
