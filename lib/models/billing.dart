@@ -121,6 +121,18 @@ class RestoBilling {
   /// tagihannya akan selalu kurang dari pemakaian sebenarnya.
   final int termDays;
 
+  /// Tanggal terbit tagihan BERIKUTNYA, disetel KaataGo Admin.
+  ///
+  /// Sekali pakai: terhapus sendiri sesudah tagihannya terbit, lalu
+  /// siklusnya kembali mengikuti [billingDay]. Null berarti ikut
+  /// [billingDay] seperti biasa.
+  ///
+  /// Bukan tanggal tetap kedua. Dua sumber kebenaran untuk satu hal
+  /// berarti yang kedua tidak terlihat oleh siapa pun yang membaca
+  /// yang pertama -- dan merchant yang tagihannya terbit di tanggal
+  /// yang tidak tertulis di mana pun tidak punya cara menebak kenapa.
+  final DateTime? tanggalTerbitBerikutnya;
+
   const RestoBilling({
     required this.restoId,
     this.monthlyPrice = 0,
@@ -131,6 +143,7 @@ class RestoBilling {
     this.paymentMethod = 'va',
     this.tarifLayanan = TarifLayananAplikasi.mati,
     this.termDays = 7,
+    this.tanggalTerbitBerikutnya,
   });
 
   /// Tidak ada yang ditagihkan ke merchant ini.
@@ -159,6 +172,8 @@ class RestoBilling {
         'app_fee_bearer': tarifLayanan.kodePenanggung,
         'app_fee_customer_percent': tarifLayanan.bagianPelangganPersen,
         'term_days': termDays,
+        'next_due_override':
+            tanggalTerbitBerikutnya?.toIso8601String().split('T').first,
       };
 
   factory RestoBilling.fromMap(Map<String, dynamic> map) => RestoBilling(
@@ -177,6 +192,9 @@ class RestoBilling {
           'bagian_pelanggan': map['app_fee_customer_percent'],
         }),
         termDays: (map['term_days'] as num?)?.toInt() ?? 7,
+        tanggalTerbitBerikutnya: map['next_due_override'] == null
+            ? null
+            : DateTime.parse(map['next_due_override'].toString()),
       );
 
   RestoBilling copyWith({
@@ -188,9 +206,17 @@ class RestoBilling {
     String? paymentMethod,
     TarifLayananAplikasi? tarifLayanan,
     int? termDays,
+    // Nullable yang memang perlu bisa DIKOSONGKAN, jadi ia tidak bisa
+    // memakai pola `?? this.x` -- pola itu tidak punya cara
+    // membedakan "tidak disebut" dari "dikosongkan".
+    bool hapusTanggalTerbitBerikutnya = false,
+    DateTime? tanggalTerbitBerikutnya,
   }) =>
       RestoBilling(
         restoId: restoId,
+        tanggalTerbitBerikutnya: hapusTanggalTerbitBerikutnya
+            ? null
+            : (tanggalTerbitBerikutnya ?? this.tanggalTerbitBerikutnya),
         paymentMethod: paymentMethod ?? this.paymentMethod,
         tarifLayanan: tarifLayanan ?? this.tarifLayanan,
         termDays: termDays ?? this.termDays,
@@ -200,6 +226,36 @@ class RestoBilling {
         active: active ?? this.active,
         note: note ?? this.note,
       );
+}
+
+/// Kemunculan tanggal tagih berikutnya SESUDAH [hariIni].
+///
+/// Aturannya sama dengan `_billing_due_on` di server, dan sengaja
+/// dihitung ulang di aplikasi: layar KaataGo Admin harus menunjukkan
+/// akibat dari tanggal tagih yang baru dipilih, sebelum apa pun
+/// disimpan. Angka yang baru muncul sesudah disimpan membuat orang
+/// menyimpan dulu untuk melihat akibatnya, lalu menyimpan lagi untuk
+/// membatalkannya.
+///
+/// Dua hal yang menentukan hasilnya:
+///
+/// - Tanggal tagih yang jatuh **tepat hari ini** sudah lewat untuk
+///   periode ini. Hari ini 9 Desember dengan tanggal tagih 9 berarti
+///   terbit berikutnya 9 Januari, bukan hari ini -- tagihan hari ini
+///   sudah terbit, atau sedang terbit.
+/// - Tanggal yang melebihi umur bulannya jatuh di **hari terakhir**
+///   bulan itu. Tanggal 31 tidak ada di setiap bulan, dan menyebut
+///   angkanya saja membuat orang menunggu tanggal yang tidak datang.
+DateTime tanggalTerbitBerikutnya(int tanggalTagih, DateTime hariIni) {
+  final ini = DateTime(hariIni.year, hariIni.month, hariIni.day);
+  for (var maju = 0; maju <= 12; maju++) {
+    final bulan = DateTime(ini.year, ini.month + maju, 1);
+    final umur = DateTime(bulan.year, bulan.month + 1, 0).day;
+    final calon = DateTime(
+        bulan.year, bulan.month, tanggalTagih > umur ? umur : tanggalTagih);
+    if (calon.isAfter(ini)) return calon;
+  }
+  return ini;
 }
 
 /// Satu tagihan bulanan.

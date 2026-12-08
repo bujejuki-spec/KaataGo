@@ -28,6 +28,10 @@ final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 final _tanggal = DateFormat('d MMM yyyy', 'id_ID');
 
+/// Nama bulannya ditulis penuh: tanggal ini dibaca sekali lalu
+/// dijadikan dasar keputusan, bukan dipindai di dalam daftar.
+final _tanggalPanjang = DateFormat('d MMMM yyyy', 'id_ID');
+
 /// Billing seluruh resto — hanya Super Admin.
 ///
 /// Dua tab yang sengaja dipisah karena dua pekerjaan yang berbeda
@@ -915,14 +919,44 @@ class _DialogSetelanState extends State<_DialogSetelan> {
   late int _tanggalTagih = widget.awal.billingDay;
   late bool _aktif = widget.awal.active;
 
-  @override
-  void dispose() {
-    _tenggang.dispose();
-    _jatuhTempo.dispose();
-    _tarifTetap.dispose();
-    _tarifPersen.dispose();
-    _bagianPelanggan.dispose();
-    super.dispose();
+  /// Tanggal terbit berikutnya kalau KaataGo Admin menggesernya.
+  ///
+  /// Null berarti ikut tanggal tagih seperti biasa.
+  late DateTime? _terbitBerikutnya = widget.awal.tanggalTerbitBerikutnya;
+
+  /// Kemunculan tanggal tagih berikutnya SESUDAH hari ini.
+  ///
+  /// Dihitung ulang di aplikasi, bukan dibaca dari server, karena ia
+  /// harus ikut berubah saat tanggal tagihnya digeser di formulir ini
+  /// -- sebelum apa pun disimpan. Angka yang baru muncul sesudah
+  /// disimpan membuat orang menyimpan dulu untuk melihat akibatnya,
+  /// lalu menyimpan lagi untuk membatalkannya.
+  ///
+  /// Aturannya sama dengan `_billing_due_on` di server: tanggal tagih
+  /// yang jatuh tepat hari ini sudah lewat untuk periode ini, dan
+  /// tanggal yang melebihi umur bulannya jatuh di hari terakhir.
+  DateTime get _terbitBawaan =>
+      tanggalTerbitBerikutnya(_tanggalTagih, DateTime.now());
+
+  /// Menggeser tanggal terbit berikutnya, sekali.
+  ///
+  /// Hari ini boleh dipilih: menyetelnya ke hari ini adalah cara yang
+  /// sah menerbitkan tagihan hari ini juga lewat cron, dan melarangnya
+  /// berarti melarang satu-satunya penggunaan yang paling masuk akal
+  /// pada hari penyetelannya sendiri.
+  Future<void> _pilihTerbitBerikutnya() async {
+    final kini = DateTime.now();
+    final ini = DateTime(kini.year, kini.month, kini.day);
+    final pilih = await showDatePicker(
+      context: context,
+      initialDate: _terbitBerikutnya ?? _terbitBawaan,
+      firstDate: ini,
+      lastDate: DateTime(ini.year + 2, ini.month, ini.day),
+      helpText: 'Tagihan berikutnya terbit',
+    );
+    if (pilih == null || !mounted) return;
+    setState(
+        () => _terbitBerikutnya = DateTime(pilih.year, pilih.month, pilih.day));
   }
 
   /// Tarif yang akan disimpan, sudah dibersihkan.
@@ -932,17 +966,18 @@ class _DialogSetelanState extends State<_DialogSetelan> {
         // Dibatasi 100: tarif di atas itu membuat biaya layanannya lebih
         // besar daripada makanannya, dan yang pertama melihatnya
         // pelanggan di meja — bukan kita.
-        persen: (double.tryParse(_tarifPersen.text.trim().replaceAll(',', '.')) ??
-                0)
-            .clamp(0, 100),
+        persen:
+            (double.tryParse(_tarifPersen.text.trim().replaceAll(',', '.')) ??
+                    0)
+                .clamp(0, 100),
         penanggung: _penanggung,
         // Dibatasi 0..100 di sini juga, bukan cuma di basis data.
         // Batasan yang hanya ada di sana muncul sebagai galat tanpa
         // nama kolom, di dialog yang sudah ditutup.
-        bagianPelangganPersen:
-            (double.tryParse(_bagianPelanggan.text.trim().replaceAll(',', '.')) ??
-                    50)
-                .clamp(0, 100),
+        bagianPelangganPersen: (double.tryParse(
+                    _bagianPelanggan.text.trim().replaceAll(',', '.')) ??
+                50)
+            .clamp(0, 100),
       );
 
   /// Keterangan split, dengan angkanya sendiri.
@@ -1032,8 +1067,8 @@ class _DialogSetelanState extends State<_DialogSetelan> {
               const SizedBox(height: 12),
               TextField(
                 controller: _tarifPersen,
-                keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(
                   labelText: 'Persen dari subtotal',
                   suffixText: '%',
@@ -1067,8 +1102,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
                       value: PenanggungBiaya.pelanggan,
                       child: Text('Pelanggan')),
                   DropdownMenuItem(
-                      value: PenanggungBiaya.merchant,
-                      child: Text('Merchant')),
+                      value: PenanggungBiaya.merchant, child: Text('Merchant')),
                   DropdownMenuItem(
                       value: PenanggungBiaya.split,
                       child: Text('Dibagi (split)')),
@@ -1154,6 +1188,81 @@ class _DialogSetelanState extends State<_DialogSetelan> {
               ],
               onChanged: (v) => setState(() => _tanggalTagih = v ?? 1),
             ),
+            const SizedBox(height: 10),
+            // Akibat dari pilihan di atasnya, tertulis sebagai tanggal
+            // sungguhan.
+            //
+            // "Tiap tanggal 31" tidak bisa dijawab tanpa tahu bulan
+            // apa, dan yang membacanya tidak sedang menghitung umur
+            // bulan di kepalanya.
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: KaataTheme.brand.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: KaataTheme.brand.withOpacity(0.25)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.event_outlined, size: 16),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Tagihan berikutnya terbit '
+                          '${_tanggalPanjang.format(_terbitBerikutnya ?? _terbitBawaan)}',
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _terbitBerikutnya == null
+                        ? 'Mengikuti tanggal tagih di atas.'
+                        : 'Digeser sekali. Sesudah tagihannya terbit, '
+                            'siklusnya kembali ke tanggal $_tanggalTagih.',
+                    style: TextStyle(
+                        fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      TextButton.icon(
+                        onPressed: _pilihTerbitBerikutnya,
+                        icon:
+                            const Icon(Icons.edit_calendar_outlined, size: 16),
+                        label: Text(_terbitBerikutnya == null
+                            ? 'Geser sekali'
+                            : 'Ubah'),
+                        style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                      ),
+                      if (_terbitBerikutnya != null) ...[
+                        const SizedBox(width: 12),
+                        TextButton(
+                          onPressed: () =>
+                              setState(() => _terbitBerikutnya = null),
+                          style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                          child: const Text('Kembalikan'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: _jatuhTempo,
@@ -1203,8 +1312,8 @@ class _DialogSetelanState extends State<_DialogSetelan> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _aktif,
-              title: const Text('Billing aktif',
-                  style: TextStyle(fontSize: 13.5)),
+              title:
+                  const Text('Billing aktif', style: TextStyle(fontSize: 13.5)),
               subtitle: Text(
                 _aktif
                     ? 'Biaya layanan dipungut dan ditagihkan'
@@ -1238,6 +1347,8 @@ class _DialogSetelanState extends State<_DialogSetelan> {
               // dan yang membayar harga lama adalah merchant yang
               // nilainya kebetulan pernah diketik tangan di sini.
               billingDay: _tanggalTagih,
+              tanggalTerbitBerikutnya: _terbitBerikutnya,
+              hapusTanggalTerbitBerikutnya: _terbitBerikutnya == null,
               graceDays:
                   (int.tryParse(_tenggang.text.trim()) ?? 1).clamp(0, 30),
               termDays:

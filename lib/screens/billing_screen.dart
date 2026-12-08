@@ -457,6 +457,8 @@ class _BillingScreenState extends State<BillingScreen> {
                                   : terbuka.first.discountAmount,
                               berikutnya: _keadaan?.nextDueDate,
                               adaTunggakan: terbuka.isNotEmpty,
+                              tagihanTerbuka:
+                                  terbuka.fold<int>(0, (j, t) => j + t.amount),
                             ),
                             const SizedBox(height: 18),
                             if (terbuka.isNotEmpty) ...[
@@ -557,12 +559,24 @@ class _KartuPaket extends StatelessWidget {
   /// Masih ada yang belum lunas.
   final bool adaTunggakan;
 
+  /// Jumlah seluruh tagihan yang sudah terbit dan belum lunas.
+  ///
+  /// Dipisah dari akrual dengan sengaja. Keduanya angka yang berbeda
+  /// dan bergerak sendiri-sendiri: akrual naik tiap transaksi lalu
+  /// kembali nol tiap tanggal terbit, tagihan muncul sekali di tanggal
+  /// itu lalu diam sampai dibayar. Digabung jadi satu angka, merchant
+  /// yang menunggak melihat tagihannya seolah ikut membengkak tiap
+  /// transaksi baru -- padahal yang bertambah adalah periode
+  /// berikutnya, yang belum ditagihkan kepadanya.
+  final int tagihanTerbuka;
+
   const _KartuPaket({
     this.setelan,
     this.keadaan,
     this.potongan = 0,
     this.berikutnya,
     this.adaTunggakan = false,
+    this.tagihanTerbuka = 0,
   });
 
   @override
@@ -588,7 +602,7 @@ class _KartuPaket extends StatelessWidget {
               const Icon(Icons.workspace_premium_outlined,
                   color: Colors.white70, size: 18),
               const SizedBox(width: 8),
-              Text(gratis ? 'Biaya Aplikasi' : 'Biaya Bulan Ini',
+              Text(gratis ? 'Biaya Aplikasi' : 'Biaya Layanan Aplikasi',
                   style:
                       const TextStyle(color: Colors.white70, fontSize: 12.5)),
             ],
@@ -603,19 +617,61 @@ class _KartuPaket extends StatelessWidget {
           // berapa"; dia harus menghitung sendiri jumlah transaksinya,
           // dan dia tidak punya angkanya. Tarifnya tetap disebut, di
           // baris keterangan di bawah.
-          Text(
-            gratis ? 'Gratis' : _rupiah.format(keadaan?.berjalan ?? 0),
-            style: const TextStyle(
-                color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
+          if (gratis)
+            const Text(
+              'Gratis',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold),
+            )
+          else
+            // Dua angka, berdampingan, selalu keduanya -- termasuk saat
+            // salah satunya nol.
+            //
+            // Menyembunyikan yang nol akan membuat kolomnya muncul dan
+            // hilang mengikuti tanggal, dan orang yang melihatnya
+            // sesekali tidak punya cara tahu apakah angkanya nol atau
+            // kolomnya memang sedang tidak ada. Nol yang tertulis
+            // adalah jawaban; kolom yang hilang adalah pertanyaan.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _Angka(
+                    label: 'Berjalan',
+                    nilai: _rupiah.format(keadaan?.berjalan ?? 0),
+                    keterangan: 'belum ditagihkan',
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 46,
+                  margin: const EdgeInsets.symmetric(horizontal: 14),
+                  color: Colors.white24,
+                ),
+                Expanded(
+                  child: _Angka(
+                    label: 'Tagihan',
+                    nilai: _rupiah.format(tagihanTerbuka),
+                    keterangan: tagihanTerbuka > 0
+                        ? 'sudah terbit, belum dibayar'
+                        : 'tidak ada yang belum dibayar',
+                  ),
+                ),
+              ],
+            ),
+          const SizedBox(height: 10),
           Text(
             gratis
                 ? 'Merchant ini belum dikenai Biaya Layanan Aplikasi.'
-                : 'Terkumpul dari ${_tarifKalimat(s)} sejak tanggal '
-                    '${s.billingDay}. Tagihannya terbit tiap tanggal '
-                    '${s.billingDay}, tempo ${s.termDays} hari, tenggang '
-                    '${s.graceDays} hari sesudahnya.'
+                : 'Berjalan terkumpul dari ${_tarifKalimat(s)} sejak '
+                    'tanggal ${s.billingDay}. Tiap tanggal '
+                    '${s.billingDay} angka itu pindah jadi Tagihan dan '
+                    'mulai dihitung dari nol lagi — tempo ${s.termDays} '
+                    'hari, tenggang ${s.graceDays} hari sesudahnya. '
+                    'Tagihan yang belum dibayar tetap berdiri di sana '
+                    'sementara Berjalan terus bergerak.'
                     // Merchant yang menanggung biayanya sendiri harus
                     // melihat itu tertulis. Tagihan untuk biaya yang
                     // tidak pernah dia pungut dari siapa pun adalah
@@ -680,6 +736,44 @@ class _KartuPaket extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Satu angka besar berikut namanya dan keterangannya.
+class _Angka extends StatelessWidget {
+  final String label;
+  final String nilai;
+  final String keterangan;
+
+  const _Angka({
+    required this.label,
+    required this.nilai,
+    required this.keterangan,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label,
+              style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              nilai,
+              maxLines: 1,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 23,
+                  fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(keterangan,
+              style: const TextStyle(color: Colors.white60, fontSize: 10.5)),
+        ],
+      );
 }
 
 class _KartuTagihan extends StatelessWidget {

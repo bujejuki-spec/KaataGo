@@ -81,8 +81,8 @@ void main() {
     });
 
     test('dua penanggung lama tidak tersentuh', () {
-      const pelanggan = TarifLayananAplikasi(
-          mode: ModeBiayaLayanan.tetap, tetap: 1000);
+      const pelanggan =
+          TarifLayananAplikasi(mode: ModeBiayaLayanan.tetap, tetap: 1000);
       const merchant = TarifLayananAplikasi(
           mode: ModeBiayaLayanan.tetap,
           tetap: 1000,
@@ -170,7 +170,10 @@ void main() {
         ),
       );
       expect(
-          hasil.base + hasil.service + hasil.ppn + hasil.appFee +
+          hasil.base +
+              hasil.service +
+              hasil.ppn +
+              hasil.appFee +
               hasil.rounding,
           hasil.total);
       expect(hasil.appFee, lessThan(hasil.base * 2 ~/ 100));
@@ -225,8 +228,7 @@ void main() {
     });
 
     test('ikut dikirim saat disimpan', () {
-      final billing =
-          File('lib/models/billing.dart').readAsStringSync();
+      final billing = File('lib/models/billing.dart').readAsStringSync();
       expect(billing, contains("'app_fee_customer_percent'"));
     });
   });
@@ -235,8 +237,10 @@ void main() {
     final sql = File('supabase/biaya_layanan_split.sql').readAsStringSync();
 
     test("'split' masuk daftar penanggung yang sah", () {
-      expect(sql,
-          contains("check (app_fee_bearer in ('customer', 'merchant', 'split'))"));
+      expect(
+          sql,
+          contains(
+              "check (app_fee_bearer in ('customer', 'merchant', 'split'))"));
     });
 
     test('kolom bagiannya dibatasi 0..100', () {
@@ -348,7 +352,14 @@ void main() {
         final i = isi.indexOf('function resto_billing_state');
         if (i < 0) return const [];
         final j = isi.indexOf('returns table (', i);
+        if (j < 0) return const [];
         final k = isi.indexOf(')\nlanguage', j);
+        // Meledak di sini dulu pernah terjadi: berkas yang menulis
+        // `returns table(` tanpa spasi membuat j = -1, dan
+        // substring(-1) melempar RangeError. Penjaga yang mati karena
+        // bentuk tulisan tidak menjaga apa pun -- dan yang
+        // membacanya menyangka ada yang rusak di migrasinya.
+        if (k < 0) return const [];
         final blok = isi.substring(j + 'returns table ('.length, k);
         return [
           for (final m in RegExp(
@@ -359,24 +370,44 @@ void main() {
         ];
       }
 
-      final terbaru = kolom(sql).toSet();
-      expect(terbaru, contains('app_fee_customer_percent'));
-
-      var dibandingkan = 0;
+      // Yang TERBARU tidak ditentukan dari nama berkasnya.
+      //
+      // Dulu berkas ini sendiri yang dianggap terbaru. Itu benar
+      // sampai migrasi berikutnya ditulis -- lalu penjaganya diam-diam
+      // membandingkan definisi lama dengan definisi lama, dan lulus
+      // tanpa menyentuh yang sebenarnya berlaku di server.
+      //
+      // Jadi yang dicari di sini himpunan kolom terbesar, lalu
+      // dibuktikan ia memuat seluruh kolom dari setiap definisi lain.
+      // Tidak ada nama berkas yang perlu diingat, dan tidak ada yang
+      // perlu diperbarui saat migrasi berikutnya ditambahkan.
+      final semua = <String, Set<String>>{};
       for (final f in Directory('supabase').listSync()) {
         if (f is! File || !f.path.endsWith('.sql')) continue;
         if (f.path.endsWith('JALANKAN-INI.sql')) continue;
-        if (f.path.endsWith('biaya_layanan_split.sql')) continue;
-        final lama = kolom(f.readAsStringSync());
-        if (lama.isEmpty) continue;
-        dibandingkan++;
-        expect(terbaru.containsAll(lama), isTrue,
-            reason: 'Definisi di ${f.path} punya kolom yang tidak ada di '
-                'definisi terbaru: ${lama.where((k) => !terbaru.contains(k))}');
+        final k = kolom(f.readAsStringSync());
+        if (k.isEmpty) continue;
+        semua[f.path] = k.toSet();
       }
-      // Anti-kosong: pola yang tidak lagi cocok membuat loop di atas
-      // tidak membandingkan apa pun dan lulus.
-      expect(dibandingkan, greaterThanOrEqualTo(3));
+
+      // Anti-kosong: pola yang tidak lagi cocok membuat pemeriksaan di
+      // bawah tidak membandingkan apa pun dan lulus.
+      expect(semua.length, greaterThanOrEqualTo(3),
+          reason: 'Definisi resto_billing_state tidak terbaca sama sekali — '
+              'polanya kemungkinan sudah tidak cocok.');
+
+      final terbaru =
+          semua.values.reduce((a, b) => a.length >= b.length ? a : b);
+      expect(terbaru, contains('app_fee_customer_percent'));
+      // Kolom yang ditambahkan rilis 3.24.9.
+      expect(terbaru, contains('next_due_date'));
+      expect(terbaru, contains('berjalan'));
+
+      semua.forEach((berkas, k) {
+        expect(terbaru.containsAll(k), isTrue,
+            reason: 'Definisi di $berkas punya kolom yang tidak ada di '
+                'definisi terlengkap: ${k.where((x) => !terbaru.contains(x))}');
+      });
     });
 
     test('begin dan commit-nya seimbang', () {
