@@ -18,6 +18,23 @@ import 'product_badge_chips.dart';
 /// the quantity, one chosen option per the product's level group (e.g.
 /// spice/sugar level), and an optional free-text note — used by
 /// customer/kasir/admin alike when adding a line to the cart.
+/// Bentuk chip pilihan di popup ini: kotak bersudut tumpul.
+///
+/// Tema aplikasi memberi chip radius 20, dan pada chip setinggi 32
+/// piksel radius itu membulatkan sisinya penuh — jadi kapsul. Di sini
+/// bentuknya kotak, supaya deretan pilihan terbaca sebagai deretan
+/// tombol yang setara, bukan sebagai label yang menempel.
+///
+/// Sudutnya tetap tumpul. Sudut tajam di kontrol yang disentuh terbaca
+/// keras, dan tidak ada satu pun sudut tajam lain di layar ini.
+///
+/// Disebut sekali dan dipakai bersama pilihan level maupun topping:
+/// dua bentuk berbeda dalam satu popup terbaca sebagai dua jenis
+/// kontrol yang berbeda, padahal keduanya sama-sama dipilih.
+const _bentukChip = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(10)),
+);
+
 class QuantityDialogResult {
   final int quantity;
   final Map<String, String> selectedLevels;
@@ -284,6 +301,7 @@ class _QuantityDialogState extends State<QuantityDialog> {
             () {
               final tambahan = widget.product.priceDeltaFor(group, opt);
               return ChoiceChip(
+                shape: _bentukChip,
                 label: Text(tambahan == 0
                     ? opt
                     : '$opt +${currency.format(_hargaTampil(tambahan))}'),
@@ -579,6 +597,7 @@ class _QuantityDialogState extends State<QuantityDialog> {
                     children: [
                       for (final t in widget.product.toppings)
                         FilterChip(
+                          shape: _bentukChip,
                           label: Text(t.price == 0
                               ? t.name
                               : '${t.name} +${currency.format(_hargaTampil(t.price))}'),
