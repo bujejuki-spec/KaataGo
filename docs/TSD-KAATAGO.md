@@ -1,8 +1,8 @@
 # KaataGo — Technical Specification Document
 
-**Versi Aplikasi:** 2.16.0 (build 122)
-**Versi Dokumen:** 1.9
-**Tanggal Terbit:** 24 Agustus 2026
+**Versi Aplikasi:** 3.24.9 (build 2228)
+**Versi Dokumen:** 2.0
+**Tanggal Terbit:** 9 Desember 2026
 **Status:** Rilis
 **Jenis Dokumen:** TSD — sisi teknis
 
@@ -26,7 +26,7 @@ dilaporkan.
 4. Model Data
 5. Keamanan Baris (RLS)
 6. Buku Besar (GL)
-7. Pembayaran (termasuk langganan resto & voucher)
+7. Pembayaran (termasuk biaya layanan resto & voucher)
 8. Notifikasi Push
 9. Fungsi Edge
 10. Penyimpanan Lokal & Luring
@@ -34,6 +34,7 @@ dilaporkan.
 12. Pengujian
 13. Rilis & Distribusi
 14. Utang Teknis yang Diketahui
+15. Pola yang Pernah Menjebak
 
 ---
 
@@ -84,7 +85,8 @@ penting ditulis dua kali — di formulir supaya orangnya tahu, dan di
 basis data supaya benar.
 
 Perhatikan arah panah ke pihak ketiga. Yang **mengirim** ke Xendit,
-FCM, dan Resend selalu fungsi edge, tidak pernah aplikasinya. Itu bukan
+Midtrans, FCM, dan Resend selalu fungsi edge, tidak pernah
+aplikasinya. Itu bukan
 kerapian arsitektur melainkan syarat: kunci penyedia pembayaran yang
 ditaruh di dalam APK sama saja dengan diumumkan, karena APK bisa
 dibongkar siapa saja yang mengunduhnya.
@@ -122,18 +124,19 @@ yang masuk. Yang tidak pernah dipegangnya adalah wewenang mengirim.
 
 ## 3. Struktur Kode
 
-169 berkas Dart di `lib/`, dikelompokkan per peran, bukan per fitur.
+347 berkas Dart di `lib/`, dikelompokkan per peran, bukan per fitur.
 
 | Folder | Isi | Jumlah |
 |---|---|---|
-| `screens/` | Layar, satu berkas satu layar | 51 |
-| `widgets/` | Bagian yang dipakai lebih dari satu layar | — |
+| `screens/` | Layar, satu berkas satu layar | 98 |
+| `widgets/` | Bagian yang dipakai lebih dari satu layar | 67 |
+| `utils/` | Perhitungan murni | 57 |
+| `db/` | Repository — satu-satunya yang boleh menyentuh data | 56 |
+| `models/` | Bentuk data berikut aturannya sendiri | 43 |
+| `services/` | Push, unduhan, lokasi | 10 |
 | `providers/` | Keadaan yang hidup lebih lama dari satu layar | 9 |
-| `db/` | Repository — satu-satunya yang boleh menyentuh data | 23 |
-| `models/` | Bentuk data berikut aturannya sendiri | — |
-| `services/` | Push, unduhan, lokasi | — |
-| `utils/` | Perhitungan murni | — |
-| `l10n/` | Teks | — |
+| `l10n/` | Teks | 1 |
+| akar `lib/` | `main.dart`, tema, konfigurasi | 6 |
 
 **Aturan lapisan:** layar tidak pernah memanggil Supabase langsung.
 Selalu lewat repository. Yang menegakkan ini bukan alat, melainkan
@@ -271,15 +274,16 @@ penandanya di barisnya sendiri berarti pengumuman itu hanya bisa
 | `push_config` | Kunci dan setelan pengirim push |
 | `push_outbox` | Antrean notifikasi yang menunggu dikirim |
 | `mail_requests` | Permintaan kirim struk lewat email |
-| `resto_billing` | Harga & tanggal langganan tiap resto |
-| `billing_invoices` | Tagihan bulanan berikut bukti bayarnya |
-| `billing_discounts` | Potongan harga langganan untuk resto terpilih |
+| `resto_billing` | Tarif biaya layanan, tanggal tagih, dan setelan sekali pakai `next_due_override` tiap resto |
+| `billing_invoices` | Tagihan per periode berikut bukti bayar dan nomor VA-nya |
+| `billing_discounts` | Potongan tagihan untuk resto terpilih |
+| `midtrans_webhook_log` | Tiap notifikasi Midtrans berikut jawabannya — dibaca saat ada uang yang tidak jelas rimbanya |
 | `applied_migrations` | Penanda perbaikan data sekali-jalan — bukan catatan migrasi umum |
 
-Enam di antaranya tidak menyimpan data resto sama sekali —
+Tujuh di antaranya tidak menyimpan data resto sama sekali —
 `device_tokens`, `push_config`, `push_outbox`, `mail_requests`,
-`inbox_states`, `applied_migrations` adalah perkakas: antrean, token,
-dan penanda. Membedakannya sejak awal memudahkan saat memutuskan mana
+`inbox_states`, `midtrans_webhook_log`, `applied_migrations` adalah
+perkakas: antrean, token, catatan, dan penanda. Membedakannya sejak awal memudahkan saat memutuskan mana
 yang boleh dikosongkan tanpa kehilangan apa pun.
 
 > **`applied_migrations` mudah disalahpahami dari namanya.** Ia tidak
@@ -417,6 +421,41 @@ fungsinya:
 > dipakai bergantian.
 
 ---
+
+---
+
+### 5.3 Akses menu: pembatasan tampilan, bukan pengganti RLS
+
+`lib/utils/katalog_menu.dart` mendaftar menu apa saja yang boleh
+diatur KaataGo Admin, per peran. Ia satu-satunya sumber matriks akses
+-- FSD §2.1 dan Test Case §2b keduanya dibangkitkan dari berkas ini,
+bukan ditulis ulang.
+
+**Kuncinya judul menunya sendiri, apa adanya**, bukan kode tersendiri.
+Kode berarti dua nama untuk satu hal, dan yang kedua selalu
+tertinggal saat yang pertama diganti. Judul yang diganti di aplikasi
+memang mengembalikan menunya ke akses penuh -- dan itu arah yang benar
+untuk gagal: yang terkunci karena salah nama tidak punya cara menebak
+apa yang terjadi padanya.
+
+Tiga hal sengaja **tidak** ada di katalog:
+
+| Tidak ada | Sebabnya |
+|---|---|
+| Peran `owner` | Ia yang mengatur. Peran yang bisa mengunci dirinya dari layar pengaturannya sendiri adalah pintu yang kuncinya tertinggal di dalam |
+| Menu `Tampilan` | Bukan pekerjaan |
+| Menu `Keluar` | Menutup jalan keluar dari akun bukan pembatasan, melainkan jebakan |
+
+**Ini pembatasan tampilan, dan hanya itu.** Menu yang disembunyikan
+tidak menyentuh apa yang boleh dibaca atau ditulis akun itu --
+penjagaannya tetap RLS, dan tetap harus berdiri sendiri. Layar yang
+disembunyikan masih punya datanya; yang tidak punya datanya adalah
+baris yang ditolak policy.
+
+`bolehUbahDiSini(context)` adalah lapis ketiga, lagi-lagi tampilan
+saja: ia mematikan tombol yang menulis saat aksesnya baca-saja,
+supaya orang tidak mengisi satu formulir panjang untuk ditolak di
+ujungnya.
 
 ## 6. Buku Besar (GL)
 
@@ -581,13 +620,32 @@ Angka 30 menit ditulis di dua tempat — SQL dan
 
 ---
 
-## 7.3 Langganan resto
+## 7.3 Biaya layanan & tagihan resto
 
 Satu-satunya aliran uang yang arahnya keluar dari resto menuju KaataGo.
 Dipisah sepenuhnya dari buku besar resto — jurnal GL mencatat uang yang
-masuk ke restonya, dan menyeret tagihan langganan ke sana akan membuat
+masuk ke restonya, dan menyeret tagihan ini ke sana akan membuat
 biaya kami muncul sebagai pengeluaran resto di laporan yang dibaca
 Finance mereka.
+
+**Per transaksi, bukan langganan bulanan.** Tiap pesanan lunas
+mengakrualkan biaya tetap ke `orders.app_fee_accrued` lewat trigger
+`trg_set_order_app_fee`, dan tagihan periodik menjumlahkannya.
+`monthly_price` masih ada di tabelnya tapi **tidak menentukan apa pun
+yang dibayar merchant** — memakainya sebagai syarat akan membuat
+setiap merchant terbaca gratis, karena nilainya nol untuk semua.
+
+Dua kolom, bukan satu:
+
+| Kolom | Artinya |
+|---|---|
+| `app_fee_accrued` | Yang **ditagihkan** — utuh, siapa pun penanggungnya |
+| `app_fee_amount` | Yang **dibayar pelanggan** di struk — penuh, nol, atau sebagian |
+
+Pembagian beban (`app_fee_bearer`, `app_fee_customer_percent`) hanya
+memindahkan sebagian biayanya dari struk pelanggan ke tagihan
+merchant. Ia **tidak** mengurangi pendapatan KaataGo, dan karena itu
+tidak boleh mengurangi `app_fee_accrued`.
 
 ### Penguncian ditegakkan di RLS, bukan di layar
 
@@ -633,11 +691,14 @@ pg_cron (harian) → generate_billing_invoices()
                             ↓
         H-3: BillingGate menampilkan pita pengingat
                             ↓
-   resto → create-billing-va (Edge) → Xendit → nomor VA
+   resto → create-billing-va (Edge) → Midtrans → nomor VA
+                            ↓
+          Midtrans → webhook: transaction_status 'pending'
+                     DIABAIKAN — VA terbit bukan uang masuk
                             ↓
                   (resto transfer ke VA)
                             ↓
-   Xendit → xendit-billing-webhook → settle_billing_va()
+   Midtrans → midtrans-billing-webhook → settle_billing_va()
                             ↓
                       status 'paid' — kunci terbuka sendiri
 ```
@@ -648,7 +709,7 @@ Super Admin memutuskannya lewat `review_billing_payment`. Menutup jalur
 ini berarti uang yang terlanjur masuk lewat cara lain tidak punya cara
 diakui.
 
-### VA langganan tidak memakai sub-akun resto
+### VA tagihan tidak memakai sub-akun resto
 
 Inilah satu-satunya perbedaan yang benar-benar penting antara
 `create-qris` dan `create-billing-va`, dan satu-satunya kesalahan di
@@ -656,11 +717,20 @@ fitur ini yang **tidak menghasilkan galat apa pun saat terjadi**.
 
 | | `create-qris` | `create-billing-va` |
 |---|---|---|
-| Header `for-user-id` | **Dipasang** — sub-akun resto | **Tidak dipasang** |
+| Penyedia | Xendit | **Midtrans** |
+| Header `for-user-id` | **Dipasang** — sub-akun resto | Tidak ada padanannya |
 | Uangnya ke | Rekening resto | Rekening KaataGo |
-| Untuk | Pesanan pelanggan | Tagihan langganan |
+| Untuk | Pesanan pelanggan | Tagihan biaya layanan |
 
-Dengan `for-user-id` terpasang di jalur langganan, resto membayar
+Sejak tagihan berpindah ke Midtrans, keduanya tidak lagi berbagi akun
+penyedia sama sekali, dan kekeliruan yang dulu mungkin terjadi --
+memasang `for-user-id` di jalur tagihan -- sekarang tidak punya cara
+terjadi. Catatan ini ditahan karena pelajarannya tidak ikut pindah:
+dua jalur uang yang berbeda tujuan, dibangun di atas satu pustaka yang
+sama, akan tertukar pada hari seseorang menyalin yang satu untuk
+membuat yang lain.
+
+Dengan `for-user-id` terpasang di jalur tagihan, resto membayar
 tagihannya ke rekeningnya sendiri. Tagihannya tetap lunas, kuncinya
 tetap terbuka, dan uangnya tidak pernah sampai. Yang menemukannya adalah
 rekonsiliasi bank, berbulan-bulan kemudian.
@@ -668,17 +738,160 @@ rekonsiliasi bank, berbulan-bulan kemudian.
 Ada tes yang menjaga ini (`billing_test.dart`), dan tes itu membaca
 berkas fungsi edge-nya langsung.
 
-### Dua sifat VA yang menentukan
+### Nominalnya dijaga di sisi kita, bukan oleh VA-nya
 
-**`is_closed` + `expected_amount`** — hanya nominal persis yang
-diterima. Tanpa itu, transfer kurang seribu rupiah tetap masuk dan
-tagihannya tidak lunas: uangnya ada di rekening kita, restonya tetap
-terkunci, dan tidak ada yang tahu kenapa.
+Xendit punya `is_closed` + `expected_amount`: VA menolak nominal yang
+tidak persis. Midtrans tidak punya padanannya untuk Bank Transfer --
+nomor VA-nya menerima berapa pun yang ditransfer.
 
-**`is_single_use`** — nomornya mati begitu terbayar, jadi transfer bulan
-depan tidak mendarat di tagihan bulan ini.
+Jadi penjagaannya pindah ke `settle_billing_va`, yang membandingkan
+`gross_amount` dari notifikasi dengan nominal tagihan. Nominalnya
+diambil dari `gross_amount`, **bukan** dari tagihan yang tersimpan,
+karena `gross_amount` itulah yang ikut ditandatangani Midtrans --
+angka yang tidak ditandatangani bisa dikarang siapa pun yang bisa
+memanggil webhook-nya.
 
----
+Fungsinya menjawab empat hal berbeda, bukan satu "gagal": tagihan
+tidak ditemukan, kurang bayar, sudah lunas sebelumnya, dan lunas.
+Ketiga kegagalannya sama-sama berarti tidak dilunasi, tapi artinya
+jauh berbeda saat ditelusuri -- dan ini catatan yang dibaca justru
+saat ada uang yang tidak jelas rimbanya.
+
+### 7.3c Notifikasi ditandatangani Signature Secret Key
+
+Midtrans punya **dua** kunci, dan keduanya sah untuk hal yang berbeda:
+
+| Kunci | Untuk |
+|---|---|
+| **Server Key** | Memanggil Core API — `charge`, `status` |
+| **Signature Secret Key** | Menandatangani notifikasi yang dikirim ke webhook |
+
+Tanda tangannya SHA-512 dari `order_id + status_code + gross_amount +
+Signature Secret Key`.
+
+Webhook ini sempat menolak **setiap** notifikasi dengan 401 sejak hari
+pertama, karena ia memeriksa dengan Server Key. Kecocokannya mustahil,
+bukan sesekali meleset.
+
+Yang membuatnya mahal untuk ditemukan adalah Server Key-nya **benar**
+-- untuk hal lain. Tiap penelusuran berakhir membuktikan kuncinya sah:
+panjangnya benar, prefiks `SB-Mid-server-` benar, Core API
+menerimanya, sidik jarinya sama dengan yang di Dashboard. Lalu
+penelusurannya berpindah mencari sebabnya di tempat yang tidak
+menyimpannya -- masukan hitungannya, bentuk nominalnya, rumusnya.
+Semuanya benar.
+
+Yang akhirnya memutuskan: mengirim probe bermasukan **persis sama**
+dengan notifikasi sungguhan, lalu membandingkan tanda tangan yang
+dihitung dengan yang diterima. Rumusnya punya empat bahan; tiga
+dibuktikan sama, jadi yang tersisa hanya kuncinya.
+
+Keduanya dicoba saat memeriksa, bukan ditukar. Akun Midtrans lama
+menandatangani dengan Server Key, dan menukarnya akan mematahkan akun
+yang selama ini justru tidak bermasalah.
+
+> **Saat berpindah ke kunci produksi, DUA secret yang harus diganti:**
+> `MIDTRANS_SERVER_KEY` dan `MIDTRANS_SIGNATURE_SECRET`. Mengganti satu
+> saja mengulang persis kebuntuan di atas.
+
+### 7.3d Notifikasi `pending` bukan uang masuk
+
+Midtrans mengirim notifikasi saat VA **terbit**, berstatus `pending`,
+lalu sekali lagi saat dibayar. Keduanya sah dan keduanya datang.
+Memperlakukan yang pertama sebagai pembayaran berarti setiap tagihan
+lunas pada detik nomor VA-nya dibuat.
+
+Webhook menjawab 200 untuk `pending` -- bukan 4xx. Midtrans mengulang
+kiriman yang tidak dijawab 200, dan menolak notifikasi yang memang sah
+berarti mengundangnya dikirim berkali-kali sampai menyerah.
+
+### 7.3e Batas minimum Virtual Account
+
+Tagihan di bawah **Rp 20.000** tidak ditawari VA. Ongkos penyedia
+pembayaran hampir tidak berubah mengikuti besarnya, jadi menagih
+Rp 4.000 lewat VA berarti sebagian besar uangnya habis di ongkos
+kirimnya sendiri.
+
+Ditegakkan di `create-billing-va` (422), bukan hanya disembunyikan
+layarnya. Layar yang menyembunyikan tombol tetap menyisakan jalan
+memanggil fungsinya langsung, dan batas yang hanya ada di layar bukan
+batas.
+
+### 7.3f Mandiri bukan VA, melainkan Bill Payment
+
+Midtrans memperlakukan Mandiri berbeda dari enam bank lainnya. Yang
+diberikan kepada pembayar bukan satu nomor rekening, melainkan
+**sepasang** angka: kode perusahaan (`biller_code`) dan kode bayar
+(`bill_key`). Menampilkan salah satunya saja membuat transfernya pasti
+gagal -- dan pesan yang diterima pembayar berbunyi seolah nomornya
+kedaluwarsa, bukan seolah separuhnya hilang.
+
+```
+BANK_VA      = BCA, BNI, BRI, CIMB, PERMATA, BSI   → payment_type bank_transfer
+BANK_TAGIHAN = MANDIRI                             → payment_type echannel
+```
+
+### 7.3g Penagihan memakai tanggal Jakarta
+
+Server berjalan di UTC. Jakarta tujuh jam di depannya, jadi setiap
+hari antara pukul 00:00 dan 07:00 WIB `current_date` menunjuk tanggal
+**kemarin** menurut orang yang memakainya.
+
+`app_fee_terkumpul` sudah mengelompokkan pesanan dengan `at time zone
+'Asia/Jakarta'`, dan itu benar. Yang keliru jendela waktunya, yang
+dihitung dari `current_date`. Pada jam-jam itu keduanya memakai
+kalender yang berbeda:
+
+```
+pesanan pukul 02:46 WIB  → tanggal 9 (Jakarta)
+jendela berakhir di      → tanggal 8 (UTC)
+```
+
+Biayanya terkumpul dengan benar di kolomnya, lalu jatuh di luar
+jendela yang mencarinya. Yang terlihat merchant: transaksi yang baru
+saja dia layani tidak menambah apa pun.
+
+`generate_billing_invoices` kena lebih keras -- ia hanya bekerja pada
+tanggal terbitnya sendiri, jadi `billing_day = 9` tidak pernah cocok
+dengan tanggal 8. Tujuh jam setiap hari ketika penerbitan tagihan
+diam-diam tidak bisa dilakukan. Penerbitan otomatisnya selamat hanya
+karena cron-nya berjalan 00:01 UTC, yaitu 07:01 WIB, saat kedua
+kalender sudah sama.
+
+Perbaikannya satu pembantu, bukan `at time zone` yang ditebar:
+
+```sql
+create or replace function hari_ini_wib() returns date
+language sql stable as $$
+  select (now() at time zone 'Asia/Jakarta')::date;
+$$;
+```
+
+Satu nama yang dibaca "hari ini menurut orang yang memakainya". Yang
+ditebar akan tertinggal satu per satu saat fungsinya ditambah, dan
+kekeliruannya hanya muncul tujuh jam sehari -- jam ketika tidak ada
+yang sedang memeriksa.
+
+### 7.3h Tanggal terbit berikutnya, dan setelan sekali pakai
+
+`next_due_date` adalah kemunculan `billing_day` berikutnya **sesudah**
+hari ini. Tanggal tagih yang jatuh tepat hari ini sudah lewat untuk
+periode ini -- tagihannya sudah terbit, atau sedang terbit.
+
+`resto_billing.next_due_override` menggesernya **sekali**. Ia
+menggantikan `billing_day`, tidak menambahinya: kalau keduanya
+sama-sama berlaku, menggeser ke depan justru menerbitkan dua tagihan
+-- yang digeser, dan yang asli. Sesudah terbit ia dihapus, termasuk
+saat tidak ada yang ditagihkan; kalau tidak, ia tertinggal menunjuk
+tanggal yang sudah lewat, dan layar menampilkan tanggal di masa lalu
+sebagai "tagihan berikutnya" selamanya.
+
+Aturannya dihitung di dua tempat -- `_billing_due_on` di server dan
+`tanggalTerbitBerikutnya()` di aplikasi. Itu duplikasi yang disengaja:
+layar KaataGo Admin harus menunjukkan akibat dari tanggal tagih yang
+baru dipilih **sebelum** apa pun disimpan. Angka yang baru muncul
+sesudah disimpan membuat orang menyimpan dulu untuk melihat
+akibatnya, lalu menyimpan lagi untuk membatalkannya.
 
 ### 7.3b Tanggal tagih akhir bulan
 
@@ -708,9 +921,15 @@ dengan harga daftar dan potongannya sebagai baris terpisah.
 
 ### 7.4 Pembukuan KaataGo sendiri
 
-Pendapatan langganan harus tercatat di suatu tempat, dan tempat itu
-bukan buku resto: bagi mereka, biaya langganan adalah pengeluaran
-mereka sendiri.
+Pendapatan biaya layanan harus tercatat di suatu tempat, dan tempat
+itu bukan buku resto: bagi mereka, biaya ini adalah pengeluaran mereka
+sendiri.
+
+> Akun GL-nya bernama **`GL Pendapatan Langganan` (1100001)**, sisa
+> dari masa penagihan masih bulanan. Namanya tidak diganti dengan
+> sengaja: ia sudah dipakai jurnal yang terbit, dan mengubah nama akun
+> yang punya riwayat berarti laporan lama berbunyi berbeda dari
+> laporan baru atas uang yang sama.
 
 **KaataGo diberi satu barisnya sendiri di tabel `restaurants`**,
 ditandai `is_platform`, dengan id `kaatago`. Seluruh mesin pembukuan
@@ -1363,15 +1582,29 @@ dan chef di tengah shift. `target` kini dihormati di kedua cabang.
 
 ## 9. Fungsi Edge
 
-Lima fungsi Deno di `supabase/functions/`:
+Delapan fungsi Deno di `supabase/functions/`:
 
 | Fungsi | Dipicu oleh | Tugas |
 |---|---|---|
 | `create-qris` | Aplikasi pelanggan | Membuat tagihan QRIS di Xendit |
 | `xendit-webhook` | Xendit | Menyatakan pesanan lunas |
+| `settle-voucher-payouts` | pg_cron tiap 15 menit | Mencairkan voucher yang ditebus, lewat Xendit |
+| `create-billing-va` | Layar Tagihan merchant | Membuat VA tagihan di Midtrans; juga jalur `check` dan `simulate` |
+| `midtrans-billing-webhook` | Midtrans | Memverifikasi tanda tangan, lalu `settle_billing_va` |
 | `send-push` | `push_outbox` lewat pg_net | Memilih perangkat, mengirim ke FCM |
 | `send-receipt-email` | Webhook `mail_requests` | Mengirim struk lewat Resend |
 | `publish-release` | Skrip rilis | Menerbitkan pengumuman versi baru |
+
+Dua penyedia pembayaran, dan itu disengaja. **Xendit** untuk uang yang
+masuk ke resto -- QRIS pesanan dan pencairan voucher, keduanya memakai
+sub-akun resto. **Midtrans** untuk uang yang keluar dari resto menuju
+KaataGo. Memisahkannya berarti tidak ada satu pun pemanggilan yang
+bisa salah tujuan karena header yang tertinggal.
+
+`midtrans-billing-webhook` di-deploy dengan `--no-verify-jwt`:
+Midtrans tidak membawa JWT Supabase, dan tanpa bendera itu seluruh
+notifikasinya ditolak sebelum kodenya sempat berjalan. Penjagaannya
+tanda tangan SHA-512-nya, bukan JWT -- lihat §7.3c.
 
 Seluruh kunci disimpan lewat `supabase secrets set` dan dijalankan
 sendiri oleh pemilik proyek. Tidak ada kunci yang tertulis di repo.
@@ -1519,15 +1752,36 @@ gagal memuat layar diskon sama sekali kalau kolomnya hilang.
 
 ## 12. Pengujian
 
-22 berkas tes, **200 tes**. Seluruhnya berjalan tanpa perangkat maupun
-sambungan.
+230 berkas tes, **2642 tes**. Seluruhnya berjalan tanpa perangkat
+maupun sambungan.
 
 | Yang diuji | Contoh berkas |
 |---|---|
-| Perhitungan | `discount_test`, `cash_balance_test` |
+| Perhitungan | `discount_test`, `cash_balance_test`, `tanggal_terbit_tagihan_test` |
 | Aturan status | `cancel_order_test` |
 | Bentuk tema | `dark_mode_test`, `theme_switch_test` |
-| Isi berkas SQL | `default_gl_test` |
+| Isi berkas SQL | `default_gl_test`, `biaya_layanan_split_test` |
+| Bentuk kode sumber | `layar_pelanggan_bisa_ditutup_test`, `dialog_pesanan_rata_kiri_test` |
+
+Tes yang membaca **sumbernya sendiri** perlu dua kehati-hatian, dan
+keduanya pernah gagal di repo ini:
+
+- **Baris komentar harus dibuang dulu.** Penjelasan yang menyebut
+  pola yang dilarang membuat penjaganya lulus oleh komentarnya
+  sendiri.
+- **Ia tidak boleh mati karena bentuk tulisan.** Penjaga
+  `resto_billing_state` dulu memotong teks dengan `indexOf('returns
+  table (')`; berkas yang menulisnya tanpa spasi membuat
+  `substring(-1)` melempar RangeError. Penjaga yang mati karena spasi
+  tidak menjaga apa pun -- dan yang membacanya menyangka ada yang
+  rusak di migrasinya.
+
+Penjaga yang sama juga mengajarkan hal ketiga: **jangan menyebut nama
+berkas sebagai "yang terbaru".** Ia dulu menganggap satu berkas
+selamanya memegang definisi terakhir, jadi begitu migrasi berikutnya
+ditulis ia diam-diam membandingkan definisi lama dengan definisi lama
+dan lulus tanpa menyentuh yang sebenarnya berlaku di server. Sekarang
+ia mencari himpunan kolom terbesar di antara seluruh berkas.
 
 Yang **tidak** diuji: alur ujung-ke-ujung dengan Supabase sungguhan, dan
 tampilan tiap layar. Keduanya butuh perangkat, dan tes yang butuh
@@ -1549,12 +1803,27 @@ perangkat akhirnya tidak dijalankan.
 3. Unggah sebagai aset GitHub Release
 4. Hapus rilis lama — hanya yang terbaru tersisa
 5. Perbarui nomor versi & ukuran di landing page, lalu push
-6. Panggil `publish-release` — pengumuman masuk ke kotak masuk
+6. Panggil `publish-release` — pemberitahuan versi masuk ke kotak masuk
+
+Lalu `tool/umumkan.sh <versi>` membacakan `rilis/<versi>.md` ke
+`app_announcements` — catatan rilis yang dibaca merchant, terpisah dari
+pemberitahuan versi di langkah 6.
+
+Keduanya terbit **tanpa menanyakan apa pun**. Skrip rilis yang berhenti
+menunggu jawaban di tengah jalan berarti rilis yang setengah jadi saat
+tidak ada yang menungguinya; yang dipakai sebagai penjaga adalah
+pemeriksaan yang `exit 1`, bukan prompt.
+
+Dua dokumen spesifikasi (`FSD`, `TSD`, `TEST-CASE`) dibangun ulang
+dengan `scripts/spesifikasi_ke_docx.py <nama>.md`, dan Test Case juga
+ke xlsx lewat `scripts/test_case_ke_xlsx.py`. Berkas `.md`-nya sumber;
+`.docx`/`.xlsx` keluaran, dan mengedit keluarannya akan hilang pada
+pembangunan berikutnya.
 
 **APK tidak di-commit ke Git.** Git menyimpan tiap versi berkas
-selamanya, jadi APK 83 MB yang "dihapus" di commit berikutnya tetap
-tinggal di riwayat — sepuluh rilis berarti repo 830 MB yang harus
-diunduh siapa pun yang clone. GitHub Release menyimpan asetnya di luar
+selamanya, jadi APK 108 MB yang "dihapus" di commit berikutnya tetap
+tinggal di riwayat — sepuluh rilis berarti repo lebih dari satu
+gigabita yang harus diunduh siapa pun yang clone. GitHub Release menyimpan asetnya di luar
 riwayat, dan URL `releases/latest/download/KaataGo.apk` selalu menunjuk
 ke yang terbaru sehingga tautan di landing page tidak pernah perlu
 diganti.
@@ -1575,6 +1844,10 @@ diganti.
 | Selisih shift tidak dijurnal | Tersimpan di `cashier_shifts` saja | Saldo Cash tetap lebih besar daripada uang yang sebenarnya ada sampai ada yang menjurnalnya; akun GL-nya belum diputuskan |
 | Baris `product_reviews` lama tanpa `order_id` | Dibiarkan apa adanya | Ikut menghitung rata-rata, tapi tidak tertaut pesanan mana pun — jadi tidak muncul sebagai "sudah dinilai" di riwayat |
 | `for-user-id` hanya dikenal Xendit | Terikat satu penyedia | Pindah penyedia berarti menulis ulang `create-qris`, webhook, dan pemetaan statusnya |
+| Aturan tanggal terbit ditulis dua kali | `_billing_due_on` di server, `tanggalTerbitBerikutnya()` di aplikasi | Disengaja — layar harus menunjukkan akibatnya sebelum disimpan — tapi keduanya harus ikut berubah bersamaan, dan hanya tes aplikasi yang menjaganya |
+| `monthly_price` masih ada di `resto_billing` | Tidak menentukan apa pun yang dibayar | Nol untuk semua resto; memakainya sebagai syarat membuat semuanya terbaca gratis |
+| Empat berkas `*_kosongkan_kolom_lama.sql` menunggu | Belum dijalankan | Kolom lama masih dibaca sebagai cadangan sampai seluruh merchant memasang rilis terbaru |
+| 22 policy tulis di 12 tabel tidak menyebut `owner` | Belum diputuskan | Sebagiannya memang disengaja; yang tidak akan menolak tulisan Owner tanpa pesan yang menjelaskan sebabnya |
 | Chat bebas dikenali lewat judulnya | Tanpa kolom penanda | Judul yang diubah manual membuat percakapannya berhenti dikenali sebagai chat bebas |
 | Penanda support diperiksa berkala | Timer satu menit di tombolnya | Bukan realtime — langganan yang hidup di seluruh layar terlalu mahal untuk sebuah angka di tombol |
 
@@ -1676,3 +1949,87 @@ tanpa jeda tiap gambar ulang layar berarti dua permintaan ke server.
 *Dokumen ini disusun dari kode aplikasi versi 2.12.0. Sisi
 fungsionalnya — peran, proses bisnis, aturan, dan tangkapan layar tiap
 peran — ada di `FSD-KAATAGO`.*
+
+---
+
+### 15.7 Kunci yang benar untuk hal lain
+
+Saat sebuah pemeriksaan kunci gagal **setiap kali tanpa kecuali**,
+kemungkinan terbesarnya bukan rumusnya yang salah -- melainkan
+kuncinya yang bukan kunci untuk pekerjaan itu.
+
+Yang membuat ini sulit dilihat: kunci yang salah sering kali kunci
+yang **sah**. Ia punya panjang yang benar, prefiks yang benar, dan
+layanan lain menerimanya. Tiap pemeriksaan ulang berakhir
+menyimpulkan "kuncinya benar", lalu penelusurannya berpindah ke
+tempat yang tidak menyimpan sebabnya.
+
+Cara memutuskannya: **kurangi variabelnya sampai tersisa satu.**
+Kirim masukan yang persis sama dengan kejadian sungguhan, lalu
+bandingkan keluaran yang dihitung dengan yang diterima. Kalau ketiga
+bahan lain terbukti sama, yang tersisa hanya kuncinya -- dan itu
+bukti, bukan dugaan.
+
+Lihat §7.3c: Midtrans punya Server Key dan Signature Secret Key, dan
+webhook ini memeriksa tanda tangan dengan yang pertama selama
+berminggu-minggu.
+
+---
+
+### 15.8 `current_date` adalah tanggal server, bukan tanggal orangnya
+
+Supabase berjalan di UTC. Setiap hari antara pukul 00:00 dan 07:00
+WIB, `current_date` menunjuk tanggal kemarin menurut siapa pun di
+Indonesia yang sedang memakai aplikasinya.
+
+Bentuk kegagalannya khas dan menyesatkan: **benar sepanjang hari,
+salah tujuh jam.** Yang memeriksanya pada jam kerja tidak akan pernah
+melihatnya, dan laporannya terdengar seperti gangguan sesekali yang
+tidak bisa diulang.
+
+Lebih berbahaya lagi saat satu sisi sudah memakai zona waktu Jakarta
+dan sisi lain belum. Keduanya terbaca benar sendiri-sendiri, dan yang
+salah cuma perbandingannya -- lihat §7.3g, tempat pesanan
+dikelompokkan dengan `at time zone 'Asia/Jakarta'` sementara jendela
+yang mencarinya dihitung dari `current_date`.
+
+Aturannya: di seluruh penagihan, pakai `hari_ini_wib()`. Tidak ada
+`current_date` yang tersisa di sana, dan itu bukan kerapian melainkan
+syarat.
+
+---
+
+### 15.9 Migrasi lama yang dijalankan ulang menjatuhkan yang baru
+
+`create or replace function` tidak menggabungkan, ia mengganti. Dua
+berkas migrasi yang sama-sama mendefinisikan satu fungsi berarti yang
+**terakhir dijalankan** yang berlaku -- dan menjalankan ulang berkas
+lama membuang kolom yang ditambahkan berkas baru.
+
+Tidak ada galat. Layar yang membaca kolom yang hilang jatuh ke nilai
+bawaannya dan terus berjalan, jadi yang terlihat cuma fitur yang
+berhenti bekerja tanpa sebab.
+
+Dijaga `biaya_layanan_split_test`: definisi terlengkap di antara
+seluruh berkas harus memuat kolom dari setiap definisi lain. Berkas
+lamanya sendiri tidak bisa disamakan -- di titik ia berjalan pada
+proyek baru, kolom yang ditambahkan migrasi berikutnya memang belum
+ada -- jadi yang dijaga arahnya.
+
+---
+
+### 15.10 Layar yang didorong cangkang tidak punya rute di bawahnya
+
+`CangkangMenuState._dorongKeIsi` **mengganti** isi navigator
+bersarang, tidak menumpuk. Konsekuensinya: `Navigator.maybePop()` di
+layar yang dibuka lewat sidebar tidak melakukan apa-apa.
+
+Itu lebih buruk daripada tidak ada tombol sama sekali. Tombol yang
+ditekan tanpa akibat membuat yang menekannya menyimpulkan aplikasinya
+menggantung, lalu berhenti mencoba.
+
+Layar yang perlu memindahkan orangnya ke menu lain memakai
+`CangkangMenu.of(context)?.bukaMenu(judul, layar)`, yang menandai
+menunya supaya sorotan di rel ikut berpindah. Jalur `pop` tetap
+dipertahankan untuk ponsel, tempat layarnya memang didorong sebagai
+rute biasa.
