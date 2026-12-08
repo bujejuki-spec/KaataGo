@@ -95,28 +95,41 @@ void main() {
   group('lencana paket', () {
     final lencana = bacaBerkas('lib/widgets/lencana_paket_aktif.dart');
 
-    test('lencananya tidak bisa ditekan siapa pun', () {
+    // Lencana paket di beranda MERCHANT sudah dicabut: penagihan per
+    // transaksi sekarang, jadi "Basic" di kepala beranda menamai
+    // sesuatu yang tidak lagi menentukan apa yang dibayar merchant.
+    //
+    // Yang tersisa di berkas ini dipakai layar Super Admin, tempat
+    // paket memang masih berlaku -- ia masih menentukan menu mana yang
+    // muncul, dan masih disetel dari KaataGo Admin.
+    test('tidak lagi dipasang di beranda merchant', () {
+      expect(lencana, isNot(contains('class LencanaPaketAktif')));
+      for (final berkas in [
+        'lib/screens/root_screen.dart',
+        'lib/widgets/hub_menu_tile.dart',
+      ]) {
+        expect(bacaBerkas(berkas), isNot(contains('LencanaPaketAktif')),
+            reason: '$berkas masih memasang lencana paket');
+      }
+    });
+
+    test('lencana Super Admin tetap ada, dan tetap bukan tombol', () {
       // Dulu Owner dan Finance bisa menekannya untuk membuka layar
       // pemilihan paket. Layar itu sudah tidak ada: paket disetel
       // KaataGo Admin. Ketukan yang membuka daftar paket yang
       // pengajuannya tidak diproses siapa pun adalah tombol yang
       // menjanjikan sesuatu yang tidak akan terjadi.
-      expect(lencana, contains('onTap: null'));
+      expect(lencana, contains('class LencanaPaket'));
       expect(lencana, isNot(contains('PilihPaketScreen')));
+      expect(lencana, isNot(contains('onTap:')));
     });
 
-    test('lencananya tetap terlihat semua peran', () {
-      // Itulah jawaban untuk kasir yang menunya lebih sedikit daripada
-      // kemarin: bukan aplikasinya rusak, paketnya memang Basic.
-      final blok = lencana.substring(lencana.indexOf('Widget build(BuildContext'));
-      expect(blok, isNot(contains('if (!bolehUbah) return const SizedBox')));
-      // Anti-kosong: tanpa ini, berkas yang isinya pindah membuat
-      // pemeriksaan di atas memeriksa teks yang tidak pernah ada.
-      expect(blok, contains('k.belumPernahDiberiPaket'));
-    });
-
-    test('yang tidak boleh menekan tidak diberi riak palsu', () {
-      expect(lencana, contains('final VoidCallback? onTap;'));
+    test('warnanya masih disebut satu tempat', () {
+      // Lencana yang warnanya berbeda-beda antar layar berhenti
+      // berfungsi sebagai penanda.
+      expect(lencana, contains('Color warnaPaket(Paket paket)'));
+      expect(bacaBerkas('lib/screens/super_admin_billing_screen.dart'),
+          contains('warnaPaket('));
     });
   });
 
@@ -433,12 +446,15 @@ void main() {
       expect(layar, contains("'Trial \${k.sisaHari}h'"));
     });
 
-    // Lencana yang cuma menyebut "Percobaan" tidak memberi tahu menu
-    // mana yang sedang dipegang.
-    test('lencana merchant menyebut paket percobaannya', () {
-      final lencana =
-          File('lib/widgets/lencana_paket_aktif.dart').readAsStringSync();
-      expect(lencana, contains("'Percobaan \${coba.label}"));
+    // Lencana percobaan di beranda merchant ikut dicabut bersama
+    // lencana paketnya. Yang menyebut sisa harinya sekarang cuma layar
+    // Super Admin -- dan di sana ia memang masih dibaca orang yang
+    // bisa berbuat sesuatu dengan angkanya.
+    test('sisa percobaan masih terbaca di layar Super Admin', () {
+      final layar = File('lib/screens/super_admin_billing_screen.dart')
+          .readAsStringSync();
+      expect(layar, contains('sisaHari'));
+      expect(layar, contains('trialPaket'));
     });
 
     // Menampilkan paket yang sedang dipakai sebagai pilihan berarti
