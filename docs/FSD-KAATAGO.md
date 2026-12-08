@@ -1,8 +1,8 @@
 # KaataGo — Functional Specification Document
 
-**Versi Aplikasi:** 2.16.0 (build 122)
-**Versi Dokumen:** 3.1
-**Tanggal Terbit:** 24 Agustus 2026
+**Versi Aplikasi:** 3.24.7 (build 2226)
+**Versi Dokumen:** 3.2
+**Tanggal Terbit:** 9 Desember 2026
 **Status:** Rilis
 **Jenis Dokumen:** FSD — sisi fungsional
 
@@ -75,40 +75,89 @@ terdaftar. Pelanggan boleh memesan **tanpa akun sama sekali**.
 |---|---|
 | **Customer** | Memesan dari HP sendiri, membayar, memantau status pesanannya |
 | **Kasir** | Menerima pesanan di konter, menerima pembayaran, menyetor tunai |
-| **Chef** | Menjalankan antrean dapur |
+| **Waiters** | Menjalankan antrean dapur (nilai `chef` di basis data) |
 | **Admin** | Katalog, karyawan, pengaturan resto, QR meja, pengumuman resto |
 | **Finance** | Memutuskan setoran & petty cash, pemetaan GL, laporan |
+| **HR** | Absensi dan data karyawan — **tanpa** akses ke gaji |
 | **Owner** | Seluruh menu di restonya, dan berpindah antar cabang |
 | **Super Admin** | Seluruh resto, dan pengumuman versi aplikasi |
 
 ### 2.1 Matriks akses menu
 
-| Menu | Super Admin | Owner | Admin | Kasir | Chef | Finance | Customer |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| Kasir / Input Pesanan | – | ✔ | ✔ | ✔ | – | – | – |
-| Pesanan Masuk | – | ✔ | ✔ | – | – | – | – |
-| Layar Dapur | – | ✔ | – | – | ✔ | – | – |
-| Pending Payment | – | ✔ | ✔ | ✔ | – | – | – |
-| Riwayat Transaksi | – | ✔ | ✔ | ✔ | – | – | – |
-| Pemasukan | – | ✔ | – | – | – | ✔ | – |
-| Saldo & Pengeluaran | – | ✔ | ✔ | ✔ | – | ✔ | – |
-| Setor Saldo Cash | – | ✔ | ✔ | ✔ | – | ✔ | – |
-| Mapping GL Account | – | ✔ | – | – | – | ✔ | – |
-| Jurnal GL | – | ✔ | – | – | – | ✔ | – |
-| Laporan Transaksi | – | ✔ | – | – | – | ✔ | – |
-| Tagihan Langganan | ✔ | ✔ | – | – | – | – | – |
-| Billing Resto (semua) | ✔ | – | – | – | – | – | – |
-| Finance KaataGo | ✔ | – | – | – | – | – | – |
-| Voucher Pelanggan | ✔ | – | – | – | – | – | – |
-| Jurnal GL semua resto | ✔ | – | – | – | – | – | – |
-| Kelola Produk | – | ✔ | ✔ | – | – | – | – |
-| Pengaturan Resto & QR Meja | – | ✔ | ✔ | – | – | – | – |
-| Pengaturan Pembayaran | – | ✔ | – | – | – | ✔ | – |
-| Kelola Karyawan | ✔ | ✔ | ✔ | – | – | – | – |
-| List Resto | ✔ | – | – | – | – | – | – |
-| Kirim Pengumuman | ✔ | ✔ | ✔ | – | – | – | – |
-| Kotak Masuk | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | – |
-| Pesan / Profil / Riwayat | – | – | – | – | – | – | ✔ |
+Sumber kebenarannya `lib/utils/katalog_menu.dart`. Tabel ini dibangun
+dari berkas itu — kalau keduanya berbeda, yang salah tabelnya.
+
+Super Admin tidak ada di tabel ini: ia yang mengatur akses, dan peran
+yang bisa mengunci dirinya dari layar pengaturannya sendiri adalah
+pintu yang kuncinya tertinggal di dalam. **Tampilan** dan **Keluar**
+juga tidak ada, di peran mana pun — menutup jalan keluar dari sebuah
+akun bukan pembatasan, melainkan jebakan.
+
+| Menu | Owner | Admin | Finance | Kasir | Waiters | HR |
+|---|---|---|---|---|---|---|
+| Absensi | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Absensi Karyawan | ✓ | ✓ | ✓ | — | — | ✓ |
+| Diskon | ✓ | ✓ | — | ✓ | — | — |
+| Impor Menu | ✓ | — | — | — | — | — |
+| Info Merchant | ✓ | ✓ | — | — | — | — |
+| Jurnal GL | ✓ | — | ✓ | — | — | — |
+| Kasir / Input Pesanan | ✓ | ✓ | — | ✓ | — | — |
+| Kategori | ✓ | ✓ | — | — | — | — |
+| Kelola Karyawan | ✓ | ✓ | — | — | — | ✓ |
+| Kelola Produk | ✓ | ✓ | — | — | — | — |
+| Kirim Pengumuman | ✓ | ✓ | — | — | — | — |
+| Laporan Penjualan | ✓ | ✓ | — | — | — | — |
+| Laporan Transaksi | ✓ | — | ✓ | — | — | — |
+| Layar Pelanggan | ✓ | ✓ | — | ✓ | — | — |
+| Level | ✓ | ✓ | — | — | — | — |
+| Mapping GL Account | ✓ | — | ✓ | — | — | — |
+| Payroll | ✓ | — | ✓ | — | — | — |
+| Pemasukan | ✓ | — | ✓ | — | — | — |
+| Pembayaran dari KaataGo | ✓ | — | ✓ | — | — | — |
+| Pencairan Gateway | ✓ | — | ✓ | — | — | — |
+| Pending Payment | ✓ | ✓ | — | ✓ | — | — |
+| Pengaturan | ✓ | ✓ | — | — | — | ✓ |
+| Pengaturan Pembayaran | ✓ | ✓ | ✓ | — | — | — |
+| Pengeluaran | ✓ | — | — | — | — | — |
+| Periksa Pembukuan | ✓ | — | ✓ | — | — | — |
+| Printer | ✓ | ✓ | — | ✓ | — | — |
+| QR Meja | ✓ | ✓ | — | — | — | — |
+| Rekening Perusahaan | ✓ | — | ✓ | — | — | — |
+| Rekonsiliasi Bank | ✓ | — | ✓ | — | — | — |
+| Riwayat Pesanan | ✓ | ✓ | — | ✓ | — | — |
+| Saldo & Pengeluaran | ✓ | ✓ | ✓ | ✓ | — | — |
+| Saldo Perusahaan | ✓ | — | ✓ | — | — | — |
+| Setor Saldo Cash | ✓ | ✓ | ✓ | ✓ | — | — |
+| Shift Kasir | ✓ | ✓ | ✓ | ✓ | — | — |
+| Status Pesanan | ✓ | — | — | ✓ | ✓ | — |
+| Tagihan Langganan | ✓ | — | ✓ | — | — | — |
+| Terima Cash Pickup | ✓ | — | ✓ | — | — | — |
+| Total Saldo | ✓ | — | — | — | — | — |
+| Transfer Saldo Cash | ✓ | — | — | — | — | — |
+| Tutup Buku | ✓ | ✓ | ✓ | — | — | — |
+
+Jumlah menu per peran: Owner 40, Admin 22, Finance 20, Kasir 11, Waiters 2, HR 4. Total menu berbeda: 40.
+
+Tabel di atas adalah **bawaannya**. KaataGo Admin bisa mempersempitnya
+per merchant lewat **Akses Menu (UAM)**, dengan tiga tingkat:
+
+| Tingkat | Di aplikasi |
+|---|---|
+| **Tidak Ada** | Menunya tidak muncul sama sekali |
+| **Lihat** | Menunya muncul, isinya terbaca, tidak ada yang bisa disimpan |
+| **Lihat & Ubah** | Penuh |
+
+| Kode | Kebutuhan |
+|---|---|
+| F-AK-01 | Tiap peran hanya melihat menu yang ada di kolomnya |
+| F-AK-02 | Menu bertingkat **Tidak Ada** tidak muncul, dan layarnya tetap tertutup walau dibuka lewat tautan atau notifikasi |
+| F-AK-03 | Menu bertingkat **Lihat** terbaca tapi tidak bisa disimpan, sampai ke dialog di dalamnya |
+| F-AK-04 | Parameter akses yang kosong — atau yang gagal dimuat — berarti **tanpa pembatasan**, bukan tanpa akses. Gagal memuat tidak boleh mengunci orang dari pekerjaannya |
+| F-AK-05 | Super Admin, Tampilan, dan Keluar tidak bisa dibatasi |
+| F-AK-06 | HR tidak punya akses ke gaji: yang mencatat kehadiran bukan orang yang sama dengan yang menentukan bayarannya |
+| F-AK-07 | Judul menu adalah kuncinya. Judul yang diganti di aplikasi mengembalikan menunya ke akses penuh — arah gagal yang disengaja, karena yang terkunci karena salah nama tidak punya cara menebak apa yang terjadi |
+| F-AK-08 | Akun bermerchant banyak memuat ulang aksesnya tiap berpindah merchant |
+| F-AK-09 | Paket merchant membatasi lebih dulu: menu di luar paketnya hilang untuk seluruh peran di merchant itu |
 
 ### 2.2 Pemisahan wewenang
 
@@ -492,14 +541,15 @@ alurnya harus ada di dalam aplikasi itu sendiri.
 
 ### 4.17 Langganan & Tagihan Resto
 
-Resto membayar biaya langganan bulanan kepada KaataGo. Ini satu-satunya
+Resto membayar **biaya layanan per transaksi** kepada KaataGo. Ini satu-satunya
 bagian aplikasi tempat **resto menjadi pelanggan**, bukan penjual — dan
 karena itu sengaja dipisah dari seluruh menu keuangan resto, yang
 mencatat uang masuk ke resto, bukan uang keluar dari resto ke kami.
 
 | ID | Kebutuhan |
 |---|---|
-| F-BL-01 | Harga langganan bulanan ditentukan **per resto** oleh Super Admin |
+| F-BL-01 | Biaya dihitung **per transaksi lunas** dengan tarif tetap per resto. Transaksi yang dibatalkan tidak ikut ditagih |
+| F-BL-01b | Tarifnya dibagi: **20% dipungut dari pelanggan** di kasir, sisanya ditanggung merchant. Yang **ditagihkan** tetap tarif penuhnya |
 | F-BL-02 | Tanggal jatuh tempo ditentukan **per resto**, antara tanggal 1 sampai 28 |
 | F-BL-03 | Tenggang sesudah jatuh tempo dapat diatur; bawaannya **1 hari** |
 | F-BL-04 | Harga **Rp 0** berarti gratis — tidak pernah ditagih dan tidak pernah terkunci |
@@ -509,11 +559,11 @@ mencatat uang masuk ke resto, bukan uang keluar dari resto ke kami.
 | F-BL-08 | Satu tagihan per resto per periode — tidak pernah ganda |
 | F-BL-09 | Mulai **H-3**, pita pengingat tampil di layar utama tiap peran resto |
 | F-BL-10 | Pengingat tetap tampil sesudah lewat jatuh tempo selama belum lunas |
-| F-BL-11 | Pembayaran lewat **Virtual Account Xendit** ke rekening KaataGo |
-| F-BL-19 | Resto memilih banknya: BCA, BNI, BRI, Mandiri, Permata, BSI, atau CIMB |
-| F-BL-20 | Nomor VA **tertutup di nominal tagihan** — kurang bayar tidak melunasi |
+| F-BL-11 | Pembayaran lewat **Virtual Account Midtrans** ke rekening KaataGo |
+| F-BL-19 | Resto memilih banknya: BCA, BNI, BRI, CIMB, Permata, BSI sebagai VA biasa, atau **Mandiri** sebagai Bill Payment. Mandiri memberi **sepasang** angka — kode perusahaan dan kode bayar — dan menampilkan salah satunya saja membuat transfernya pasti gagal |
+| F-BL-20 | Nomor VA **tertutup di nominal tagihan** — kurang bayar tidak melunasi. Tagihan **di bawah Rp 20.000 tidak ditawari VA sama sekali**: ongkos penyedia pembayaran hampir tidak berubah mengikuti besarnya, jadi tagihan sekecil itu sebagian besar uangnya habis di ongkos kirimnya sendiri. Batasnya ditegakkan server, bukan hanya disembunyikan layarnya |
 | F-BL-21 | Nomor VA **sekali pakai**, dan berlaku sampai 7 hari sesudah jatuh tempo |
-| F-BL-22 | Tagihan lunas **otomatis** begitu transfernya masuk — tanpa mengirim bukti |
+| F-BL-22 | Tagihan lunas **otomatis** begitu transfernya masuk — tanpa mengirim bukti, dan **tanpa membuka aplikasinya**. Notifikasi penyedia diverifikasi dengan **Signature Secret Key**, yang berbeda dari Server Key yang membuka API-nya. Notifikasi berstatus `pending` diabaikan: VA terbit bukan berarti uang masuk |
 
 > **Kenapa Finance ikut memegangnya.** Yang membayar tagihan di
 > kebanyakan resto memang bagian Finance, bukan Owner. Basis datanya
@@ -541,9 +591,9 @@ mencatat uang masuk ke resto, bukan uang keluar dari resto ke kami.
 > disepakati; netto tanpa rinciannya membuat mereka mengira harganya
 > berubah diam-diam.
 | F-BL-23 | VA yang masih hidup dipakai ulang, tidak diterbitkan ulang tiap dibuka |
-| F-BL-24 | Tersedia jalur cadangan: unggah bukti transfer manual untuk diperiksa |
+| F-BL-24 | Tersedia jalur cadangan: Owner, Admin, dan Finance mengunggah bukti transfer manual untuk diperiksa, dan bisa menggantinya |
 | F-BL-12 | Bukti manual yang sudah diunggah menahan penguncian selama diperiksa |
-| F-BL-13 | Hanya **Super Admin** yang menyatakan sebuah tagihan lunas |
+| F-BL-13 | Hanya **Super Admin** yang menyatakan sebuah tagihan lunas lewat jalur manual. Riwayat tagihan diurutkan periode terbaru di atas, dan urutannya tetap saat layarnya dibuka ulang |
 | F-BL-14 | Penolakan bukti **wajib menyertakan alasan**, dan alasannya dibaca resto |
 | F-BL-15 | Lewat tenggang dan belum dibayar → **aplikasi terkunci** untuk resto itu |
 | F-BL-16 | Layar terkunci tetap menyediakan **Lihat & Bayar Tagihan** dan **Keluar** |
@@ -897,6 +947,8 @@ Perangkat kedua yang menghadap pelanggan di meja kasir.
 | F-LP-03 | Merchant tanpa logo memakai logo KaataGo |
 | F-LP-04 | Ada tulisan **powered by KaataGo** di bawahnya |
 | F-LP-05 | Saat tidak ada transaksi, layarnya kembali ke keadaan menunggu |
+| F-LP-06 | Layarnya penuh tanpa bilah sistem, supaya jam dan notifikasi kasir tidak terbaca pelanggan |
+| F-LP-07 | Ada tombol silang di pojok kanan atas untuk menutupnya. Tanpa itu satu-satunya jalan keluar adalah gestur tarik dari ujung paling tepi layar — gestur yang harus ditemukan dulu untuk bisa dipakai |
 
 > **Kenapa yang dikirim bukan penunjuk ke pesanannya.** Baris pesanan
 > kasir baru dibuat setelah pembayarannya lunas. Layar yang menunggu
@@ -1142,6 +1194,175 @@ beredar di antara semua orang yang memegang HP.
 > **Kenapa nama penjawabnya disebut.** Yang mengadu berhak tahu sedang
 > bicara dengan siapa, dan yang menjawab jadi ikut bertanggung jawab
 > atas kalimatnya.
+
+---
+
+### 4.30 Absensi & Absen Wajah
+
+Absen hanya bisa lewat aplikasi KaataGo di HP. Absen wajah adalah
+fitur berbayar yang dinyalakan KaataGo per merchant; merchant yang
+belum dinyalakan tetap bisa absen, tanpa wajah.
+
+| ID | Kebutuhan |
+|---|---|
+| F-AB-01 | Absen masuk dan absen pulang dari HP karyawan. Lewat KaataGo Web ditolak |
+| F-AB-02 | Satu absen masuk per hari; yang kedua ditolak |
+| F-AB-03 | Jam masuk, jam pulang, dan jam kerjanya tercatat dan terbaca di **Absensi Karyawan** |
+| F-AB-04 | Absen di luar radius merchant ditolak. Radius bawaannya 150 meter — GPS di dalam ruko bisa meleset puluhan meter, dan radius yang terlalu ketat menolak orang yang benar-benar hadir |
+| F-AB-05 | Pada merchant berfitur wajah, karyawan mendaftarkan wajahnya sekali sebelum bisa absen. Mematikan fitur ini tidak mengubah absensi yang sudah tercatat |
+| F-AB-06 | Wajah yang kemiripannya di bawah ambang ditandai, bukan diam-diam diterima atau ditolak. Penandanya dibandingkan manual dengan foto acuan di Absensi Karyawan |
+| F-AB-07 | Pengajuan izin, sakit, dan cuti berikut buktinya |
+| F-AB-08 | Sebuah hari bisa ditandai memotong gaji atau tidak, dan tandanya terbawa ke Payroll |
+| F-AB-09 | Absensi Karyawan diekspor ke PDF dan XLSX |
+
+---
+
+### 4.31 Payroll & Slip Gaji
+
+Payroll tidak ada di menu HR, dan itu bukan kelupaan — lihat F-AK-06.
+
+| ID | Kebutuhan |
+|---|---|
+| F-PR-01 | Aturan gaji per merchant: gaji pokok per periode, hari kerja per periode, dan tanggal gajian. Hari kerja minimal 1 |
+| F-PR-02 | Gaji per karyawan dihitung dari kehadiran tercatat. Karyawan yang gajinya belum disetel ditulis **belum disetel**, bukan Rp 0 |
+| F-PR-03 | Potongan BPJS Kesehatan dan Ketenagakerjaan dalam persen |
+| F-PR-04 | Payroll diekspor ke PDF dan XLSX |
+| F-PR-05 | Karyawan membuka **slip gajinya sendiri saja**. Angkanya dihitung server dari absensi tercatat, bukan diketik siapa pun |
+| F-PR-06 | Slip memuat rekening karyawan: nama bank, nomor, dan atas namanya |
+
+---
+
+### 4.32 Kelola Karyawan
+
+| ID | Kebutuhan |
+|---|---|
+| F-KK-01 | Email karyawan harus @gmail.com — login aplikasi lewat Google. Mengubahnya juga mengubah akun yang bisa masuk, dan itu diperingatkan |
+| F-KK-02 | Tiap karyawan terikat minimal satu merchant |
+| F-KK-03 | Peran menentukan menunya, sesuai §2.1 |
+| F-KK-04 | Karyawan bisa dinonaktifkan dan dihapus. Riwayat transaksinya tetap utuh — nama kasir di struk lama tidak ikut hilang |
+| F-KK-05 | Pencarian dengan nama, email, NIP, peran, atau merchant |
+| F-KK-06 | Satu akun boleh terikat beberapa merchant dan berpindah di antaranya |
+| F-KK-07 | Peran **KaataGo Admin** tidak terikat merchant mana pun |
+
+---
+
+### 4.33 Impor Menu
+
+| ID | Kebutuhan |
+|---|---|
+| F-IMP-01 | Templat impor bisa diunduh, berisi judul kolom, dua baris contoh, dan keterangan pengisiannya |
+| F-IMP-02 | Impor berkas banyak menu sekaligus; jumlah yang tersimpan dilaporkan |
+| F-IMP-03 | Berkas yang tidak terbaca ditolak utuh. Baris yang isinya tidak sah dilaporkan **berikut nomor barisnya**, dan sisanya tetap masuk |
+| F-IMP-04 | Foto menu lewat ZIP, ditautkan dengan nama berkas. Foto yang tidak disebut baris mana pun dilaporkan, dan menunya tetap tersimpan tanpa gambar. Gambar yang ditempel di dalam sel Excel tidak terikat ke barisnya, dan itu dijelaskan saat terjadi |
+| F-IMP-05 | Mengimpor berkas yang sama dua kali tidak menggandakan menunya |
+
+---
+
+### 4.34 Riwayat Pesanan
+
+| ID | Kebutuhan |
+|---|---|
+| F-RWP-01 | Pesanan ditampilkan per tanggal yang dipilih |
+| F-RWP-02 | Rincian sebuah pesanan sama dengan struk aslinya: item, catatan, diskon, service, PPN, dan totalnya |
+
+---
+
+### 4.35 Tutup Buku
+
+| ID | Kebutuhan |
+|---|---|
+| F-TTB-01 | Buku sebuah hari ditutup, dan angkanya **dibekukan apa adanya saat itu**. Koreksi pesanan sesudahnya tidak mengubah angka beku |
+| F-TTB-02 | Buku yang sudah ditutup bisa dibuka kembali berikut catatannya. Angka bekunya tetap tersimpan — yang berubah hanya statusnya |
+| F-TTB-03 | Tiap penutupan menyebut siapa yang menutup dan kapan |
+
+---
+
+### 4.36 Periksa Pembukuan
+
+Pemeriksa konsistensi, bukan pemutus benar-salah.
+
+| ID | Kebutuhan |
+|---|---|
+| F-PK-01 | Memeriksa sekumpulan aturan sekaligus: isi laci kasir tidak minus, saldo cash dan bank perusahaan tidak minus, penjualan non-tunai kemarin sudah masuk Saldo Bank, tiap pengeluaran punya lawan akunnya di jurnal, titipan cash pickup habis setelah diserahterimakan, titipan setoran tunai habis setelah diputuskan |
+| F-PK-02 | Aturan yang tidak terpenuhi disebutkan satu per satu, bukan diringkas jadi "ada yang salah" |
+| F-PK-03 | Hasilnya disampaikan sebagai **ada yang tidak biasa**, bukan sebagai vonis bahwa angkanya salah |
+
+---
+
+### 4.37 Rekonsiliasi Bank
+
+| ID | Kebutuhan |
+|---|---|
+| F-RK-01 | Butuh rekening perusahaan lebih dulu, dan jalannya ditunjukkan kalau belum ada |
+| F-RK-02 | Mutasi bank dicatat lalu dicocokkan dengan pemasukan; yang cocok hilang dari **Belum Dicocokkan** |
+| F-RK-03 | Satu mutasi tidak bisa dicocokkan dua kali |
+| F-RK-04 | Mutasi bisa ditandai **bukan dari penjualan** (modal, pinjaman, uang dari luar usaha) atau **cash pickup**, dan tidak ikut dihitung sebagai omzet |
+
+---
+
+### 4.38 Jurnal GL & Mapping GL Account
+
+| ID | Kebutuhan |
+|---|---|
+| F-GL-01 | Tiap transaksi punya barisnya di jurnal; debit dan kreditnya seimbang |
+| F-GL-02 | Metode bayar yang GL-nya belum dipetakan ditulis **belum diatur di Mapping GL Account** — tidak hilang diam-diam |
+| F-GL-03 | Akun terpisah untuk pemasukan per metode bayar, biaya service (Dine In saja), biaya MDR, cash pickup, dan pengeluaran |
+| F-GL-04 | Omzet dicatat sebesar harga daftar sebelum diskon; diskonnya jadi baris tersendiri |
+| F-GL-05 | Jurnal dicetak atau diekspor, bernomor halaman |
+
+---
+
+### 4.39 Pencairan Gateway
+
+| ID | Kebutuhan |
+|---|---|
+| F-PCG-01 | Pencairan dicatat dengan bruto, MDR, dan neto. Bruto dikurangi MDR yang tidak sama dengan neto ditolak, dan selisihnya disebutkan |
+| F-PCG-02 | Pencairan yang tercatat masuk ke Saldo Bank Perusahaan, dan daftarnya menyebut ketiga angka itu berikut tanggalnya |
+
+---
+
+### 4.40 Terima Cash Pickup
+
+| ID | Kebutuhan |
+|---|---|
+| F-CP-01 | Bukti terima **wajib** dilampirkan |
+| F-CP-02 | Yang diterima menambah Saldo Cash Perusahaan |
+| F-CP-03 | Nominal yang diterima boleh berbeda dari yang dijemput, dan selisihnya tampil serta tercatat — tidak ditimpa diam-diam |
+
+---
+
+### 4.41 Saldo Perusahaan, Rekening, & Pembayaran dari KaataGo
+
+| ID | Kebutuhan |
+|---|---|
+| F-SLP-01 | Setoran modal dicatat sebagai setoran modal, bukan omzet |
+| F-SLP-02 | Pengeluaran bersumber Saldo Bank mengurangi Saldo Bank |
+| F-RKP-01 | Rekening perusahaan ditambah, diubah, dan dilepas; salah satunya ditandai utama |
+| F-RKP-02 | Rekening tanpa bank yang dipilih ditolak |
+| F-RKP-03 | Melepas rekening yang dipakai rekonsiliasi diperingatkan lebih dulu |
+| F-PKG-01 | Voucher KaataGo yang ditebus pelanggan di merchant ini diganti KaataGo, dan barisnya terlacak dari menggantung sampai dibayar |
+| F-PKG-02 | Penggantian yang gagal menyebutkan alasannya dan akan dicoba lagi — tidak hilang diam-diam |
+
+---
+
+### 4.42 Pengaturan Pembayaran, Printer, & Perpindahan Saldo
+
+| ID | Kebutuhan |
+|---|---|
+| F-PBY-01 | Owner, Admin, dan Finance bisa mengatur metode pembayaran restonya. Owner termasuk: merchant yang belum mengangkat Admin tidak boleh kehabisan akun yang bisa menyalakan Transfer atau QRIS |
+| F-PBY-02 | Transfer Bank butuh rekening yang terisi sebelum bisa dipakai |
+| F-PBY-03 | Metode yang menyala muncul di kasir berikut nomor rekening dan atas namanya |
+| F-PBY-04 | Metode yang dimatikan hilang dari pilihan, tapi pesanan yang terlanjur menunggu metode itu tetap bisa diselesaikan |
+| F-PT-01 | Bluetooth yang mati diberitahukan berikut jalan menyalakannya |
+| F-PT-02 | Izin Bluetooth yang belum diberikan diberitahukan berikut tombol ke setelan izin dan nama izin yang dicari |
+| F-PT-03 | Perangkat tanpa printer terpasang diberi tahu cara memasangkannya lewat Setelan Bluetooth HP, berikut PIN bawaannya |
+| F-PT-04 | Printer terpasang mencetak struk uji, dan struk transaksi langsung tanpa dialog cetak bawaan |
+| F-PT-05 | Lebar kertas 58mm dan 80mm, dan struknya menyesuaikan |
+| F-PT-06 | Melepas printer mengembalikan pencetakan ke dialog bawaan, dan itu diberitahukan saat melepas |
+| F-TS-01 | Total Saldo memisahkan Saldo Cash dan Non-Cash, dan jumlahnya sama dengan totalnya |
+| F-TS-02 | Perpindahan Saldo Cash ke Non-Cash dibatasi saldo cash yang ada, dan **tidak mengubah total saldo** |
+| F-TS-03 | Bukti transfer bisa dilampirkan dan diganti |
+| F-TS-04 | Perpindahan yang sudah dicatat bisa dibatalkan, dan kedua saldo kembali seperti semula |
 
 ---
 

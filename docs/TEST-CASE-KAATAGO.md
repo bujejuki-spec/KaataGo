@@ -1118,13 +1118,13 @@ bayarannya. Lihat TC-AK-11.
 
 | ID | P | Skenario | Hasil yang diharapkan | Rujukan |
 |---|---|---|---|---|
-| TC-IMP-01 | P2 | Unduh templat impor | Berisi judul kolom, dua baris contoh, dan keterangan pengisiannya | F-IM-01 |
-| TC-IMP-02 | P1 | Impor berkas berisi 20 menu | Kedua puluhnya masuk; jumlah yang tersimpan dilaporkan | F-IM-02 |
-| TC-IMP-03 | P1 | Impor berkas rusak atau berformat lain | Ditolak dengan **Berkasnya tidak bisa dibaca** — tidak ada menu separuh jadi | F-IM-03 |
-| TC-IMP-04 | P1 | Impor ZIP berisi foto yang nama berkasnya tidak cocok dengan isian barisnya | Menunya tetap tersimpan tanpa gambar, dan foto yatimnya dilaporkan per baris | F-IM-04 |
-| TC-IMP-05 | P2 | Impor Excel dengan gambar ditempel **di dalam sel** | Diberi tahu bahwa gambar dalam sel tidak terikat ke barisnya, dan cara yang benar ditunjukkan | F-IM-04 |
-| TC-IMP-06 | P1 | Impor berkas yang sama dua kali | Tidak menggandakan menu yang sudah ada | F-IM-05 |
-| TC-IMP-07 | P1 | Impor berisi baris yang harganya kosong atau bukan angka | Baris itu dilaporkan dengan nomornya; sisanya tetap masuk | F-IM-03 |
+| TC-IMP-01 | P2 | Unduh templat impor | Berisi judul kolom, dua baris contoh, dan keterangan pengisiannya | F-IMP-01 |
+| TC-IMP-02 | P1 | Impor berkas berisi 20 menu | Kedua puluhnya masuk; jumlah yang tersimpan dilaporkan | F-IMP-02 |
+| TC-IMP-03 | P1 | Impor berkas rusak atau berformat lain | Ditolak dengan **Berkasnya tidak bisa dibaca** — tidak ada menu separuh jadi | F-IMP-03 |
+| TC-IMP-04 | P1 | Impor ZIP berisi foto yang nama berkasnya tidak cocok dengan isian barisnya | Menunya tetap tersimpan tanpa gambar, dan foto yatimnya dilaporkan per baris | F-IMP-04 |
+| TC-IMP-05 | P2 | Impor Excel dengan gambar ditempel **di dalam sel** | Diberi tahu bahwa gambar dalam sel tidak terikat ke barisnya, dan cara yang benar ditunjukkan | F-IMP-04 |
+| TC-IMP-06 | P1 | Impor berkas yang sama dua kali | Tidak menggandakan menu yang sudah ada | F-IMP-05 |
+| TC-IMP-07 | P1 | Impor berisi baris yang harganya kosong atau bukan angka | Baris itu dilaporkan dengan nomornya; sisanya tetap masuk | F-IMP-03 |
 | TC-IMP-08 | P2 | Impor Menu sebagai Admin | Menunya tidak ada — hanya Owner | F-AK-01 |
 
 ---
@@ -1133,16 +1133,16 @@ bayarannya. Lihat TC-AK-11.
 
 | ID | P | Skenario | Hasil yang diharapkan | Rujukan |
 |---|---|---|---|---|
-| TC-LR-01 | P1 | Buka **Laporan Penjualan** → Bulan ini | Omzet, jumlah pesanan, dan rinciannya tampil | F-LP-01 |
-| TC-LR-02 | P1 | Bandingkan total laporan dengan Riwayat Kasir periode sama | Sama persis | F-LP-01, A-03 |
-| TC-LR-03 | P2 | Periksa keterangan angka omzet | Disebutkan dihitung dari harga baris menunya, belum termasuk service dan PPN | F-LP-02 |
-| TC-LR-04 | P1 | Periksa pembagian **Cara Bayar** | Jumlah seluruh metode sama dengan total omzetnya | F-LP-03 |
-| TC-LR-05 | P1 | Periksa pembagian **Asal Pesanan** (Dine In, Bawa Pulang, Input Kasir) | Jumlahnya sama dengan total pesanan | F-LP-03 |
-| TC-LR-06 | P2 | Pilih rentang tanpa penjualan | Tertulis belum ada penjualan di rentang itu — bukan grafik kosong tanpa keterangan | F-LP-04 |
-| TC-LR-07 | P2 | Bandingkan **Bulan ini** dan **Bulan lalu** | Keduanya memuat data periodenya masing-masing | F-LP-01 |
-| TC-LR-08 | P1 | Buka **Riwayat Pesanan** → pilih tanggal | Hanya pesanan tanggal itu | F-RP-01 |
-| TC-LR-09 | P2 | Pilih tanggal tanpa pesanan | Tertulis tidak ada pesanan pada tanggal itu | F-RP-01 |
-| TC-LR-10 | P1 | Buka sebuah pesanan dari riwayat | Item, catatan, diskon, service, PPN, dan totalnya sesuai struk aslinya | F-RP-02 |
+| TC-LR-01 | P1 | Buka **Laporan Penjualan** → Bulan ini | Omzet, jumlah pesanan, dan rinciannya tampil | F-RP-01 |
+| TC-LR-02 | P1 | Bandingkan total laporan dengan Riwayat Kasir periode sama | Sama persis | F-RP-01, A-03 |
+| TC-LR-03 | P2 | Periksa keterangan angka omzet | Disebutkan dihitung dari harga baris menunya, belum termasuk service dan PPN | F-RP-02 |
+| TC-LR-04 | P1 | Periksa pembagian **Cara Bayar** | Jumlah seluruh metode sama dengan total omzetnya | F-RP-03 |
+| TC-LR-05 | P1 | Periksa pembagian **Asal Pesanan** (Dine In, Bawa Pulang, Input Kasir) | Jumlahnya sama dengan total pesanan | F-RP-03 |
+| TC-LR-06 | P2 | Pilih rentang tanpa penjualan | Tertulis belum ada penjualan di rentang itu — bukan grafik kosong tanpa keterangan | F-RP-04 |
+| TC-LR-07 | P2 | Bandingkan **Bulan ini** dan **Bulan lalu** | Keduanya memuat data periodenya masing-masing | F-RP-01 |
+| TC-LR-08 | P1 | Buka **Riwayat Pesanan** → pilih tanggal | Hanya pesanan tanggal itu | F-RWP-01 |
+| TC-LR-09 | P2 | Pilih tanggal tanpa pesanan | Tertulis tidak ada pesanan pada tanggal itu | F-RWP-01 |
+| TC-LR-10 | P1 | Buka sebuah pesanan dari riwayat | Item, catatan, diskon, service, PPN, dan totalnya sesuai struk aslinya | F-RWP-02 |
 
 ---
 
@@ -1157,11 +1157,11 @@ minggu kemudian.
 
 | ID | P | Skenario | Hasil yang diharapkan | Rujukan |
 |---|---|---|---|---|
-| TC-FL-01 | P1 | Tutup buku hari kemarin | Angkanya dibekukan apa adanya saat itu | F-TB-01 |
-| TC-FL-02 | P1 | Koreksi sebuah pesanan hari itu **setelah** bukunya ditutup | Angka beku tidak ikut berubah | F-TB-01 |
-| TC-FL-03 | P1 | **Buka Kembali** buku yang sudah ditutup, isi catatannya | Statusnya berubah; angka bekunya tetap tersimpan | F-TB-02 |
-| TC-FL-04 | P2 | Periksa daftar hari yang sudah ditutup | Menyebut siapa yang menutup dan kapan | F-TB-03 |
-| TC-FL-05 | P1 | Tutup buku hari yang sama dua kali | Tidak menggandakan; yang kedua ditolak atau tidak berpengaruh | F-TB-01 |
+| TC-FL-01 | P1 | Tutup buku hari kemarin | Angkanya dibekukan apa adanya saat itu | F-TTB-01 |
+| TC-FL-02 | P1 | Koreksi sebuah pesanan hari itu **setelah** bukunya ditutup | Angka beku tidak ikut berubah | F-TTB-01 |
+| TC-FL-03 | P1 | **Buka Kembali** buku yang sudah ditutup, isi catatannya | Statusnya berubah; angka bekunya tetap tersimpan | F-TTB-02 |
+| TC-FL-04 | P2 | Periksa daftar hari yang sudah ditutup | Menyebut siapa yang menutup dan kapan | F-TTB-03 |
+| TC-FL-05 | P1 | Tutup buku hari yang sama dua kali | Tidak menggandakan; yang kedua ditolak atau tidak berpengaruh | F-TTB-01 |
 
 ### Periksa Pembukuan
 
@@ -1198,9 +1198,9 @@ minggu kemudian.
 
 | ID | P | Skenario | Hasil yang diharapkan | Rujukan |
 |---|---|---|---|---|
-| TC-FL-22 | P1 | **Catat Pencairan** dengan bruto, MDR, dan neto yang tidak cocok | Ditolak; selisihnya disebutkan | F-PG-01 |
-| TC-FL-23 | P1 | Catat pencairan yang angkanya cocok | Tersimpan; masuk Saldo Bank Perusahaan | F-PG-02 |
-| TC-FL-24 | P2 | Periksa daftar pencairan | Tiap baris menyebut bruto, MDR, neto, dan tanggalnya | F-PG-02 |
+| TC-FL-22 | P1 | **Catat Pencairan** dengan bruto, MDR, dan neto yang tidak cocok | Ditolak; selisihnya disebutkan | F-PCG-01 |
+| TC-FL-23 | P1 | Catat pencairan yang angkanya cocok | Tersimpan; masuk Saldo Bank Perusahaan | F-PCG-02 |
+| TC-FL-24 | P2 | Periksa daftar pencairan | Tiap baris menyebut bruto, MDR, neto, dan tanggalnya | F-PCG-02 |
 
 ### Terima Cash Pickup
 
@@ -1215,11 +1215,11 @@ minggu kemudian.
 
 | ID | P | Skenario | Hasil yang diharapkan | Rujukan |
 |---|---|---|---|---|
-| TC-FL-29 | P1 | Catat setoran modal ke **Saldo Perusahaan** | Masuk sebagai setoran modal, bukan omzet | F-SP-01 |
-| TC-FL-30 | P1 | Buat pengeluaran bersumber dari Saldo Bank | Saldo Bank berkurang sebesar itu | F-SP-02 |
-| TC-FL-31 | P1 | Tambah **Rekening Perusahaan**, jadikan utama | Rekening utama berpindah; yang lama tetap tersimpan | F-RP-03 |
-| TC-FL-32 | P1 | Tambah rekening tanpa memilih bank | Ditolak | F-RP-03 |
-| TC-FL-33 | P1 | Lepas rekening yang dipakai rekonsiliasi | Diperingatkan sebelum dilepas | F-RP-03 |
+| TC-FL-29 | P1 | Catat setoran modal ke **Saldo Perusahaan** | Masuk sebagai setoran modal, bukan omzet | F-SLP-01 |
+| TC-FL-30 | P1 | Buat pengeluaran bersumber dari Saldo Bank | Saldo Bank berkurang sebesar itu | F-SLP-02 |
+| TC-FL-31 | P1 | Tambah **Rekening Perusahaan**, jadikan utama | Rekening utama berpindah; yang lama tetap tersimpan | F-RKP-01 |
+| TC-FL-32 | P1 | Tambah rekening tanpa memilih bank | Ditolak | F-RKP-02 |
+| TC-FL-33 | P1 | Lepas rekening yang dipakai rekonsiliasi | Diperingatkan sebelum dilepas | F-RKP-03 |
 | TC-FL-34 | P1 | Pelanggan menebus voucher KaataGo di merchant ini → buka **Pembayaran dari KaataGo** | Baris penggantiannya muncul, berstatus menggantung lalu dibayar | F-PKG-01 |
 | TC-FL-35 | P2 | Periksa baris yang gagal dibayar | Alasannya tampil dan akan dicoba lagi — tidak hilang diam-diam | F-PKG-02 |
 
@@ -1229,12 +1229,12 @@ minggu kemudian.
 
 | ID | P | Skenario | Hasil yang diharapkan | Rujukan |
 |---|---|---|---|---|
-| TC-PB-01 | P1 | Sebagai **Owner**, buka Pengaturan Pembayaran → nyalakan Transfer Bank → simpan | **Tersimpan.** Tidak boleh muncul "akun ini tidak punya akses ke data tersebut" | F-SD-02 |
-| TC-PB-02 | P1 | Ulangi sebagai Admin dan Finance | Keduanya bisa | F-SD-02 |
+| TC-PB-01 | P1 | Sebagai **Owner**, buka Pengaturan Pembayaran → nyalakan Transfer Bank → simpan | **Tersimpan.** Tidak boleh muncul "akun ini tidak punya akses ke data tersebut" | F-PBY-02 |
+| TC-PB-02 | P1 | Ulangi sebagai Admin dan Finance | Keduanya bisa | F-PBY-02 |
 | TC-PB-03 | P1 | Ulangi sebagai Kasir | Menunya tidak ada sama sekali | F-AK-01 |
-| TC-PB-04 | P1 | Nyalakan Transfer Bank tanpa mengisi rekening | Ditolak, atau metodenya tidak muncul di kasir | F-SD-03 |
-| TC-PB-05 | P1 | Nyalakan Transfer Bank berikut rekeningnya → buka kasir | Metode Transfer muncul di pilihan bayar, berikut nomor rekening dan atas namanya | F-SD-03 |
-| TC-PB-06 | P1 | Matikan QRIS → buka kasir | Pilihan QRIS hilang; pesanan yang sudah terlanjur menunggu QRIS tetap bisa diselesaikan | F-SD-04 |
+| TC-PB-04 | P1 | Nyalakan Transfer Bank tanpa mengisi rekening | Ditolak, atau metodenya tidak muncul di kasir | F-PBY-03 |
+| TC-PB-05 | P1 | Nyalakan Transfer Bank berikut rekeningnya → buka kasir | Metode Transfer muncul di pilihan bayar, berikut nomor rekening dan atas namanya | F-PBY-03 |
+| TC-PB-06 | P1 | Matikan QRIS → buka kasir | Pilihan QRIS hilang; pesanan yang sudah terlanjur menunggu QRIS tetap bisa diselesaikan | F-PBY-04 |
 
 ---
 
@@ -1423,7 +1423,7 @@ berminggu-minggu kemudian.
 | TC-RG-22 | P1 | Notifikasi pembayaran Midtrans ditolak 401 **selalu** — tanda tangannya diperiksa dengan Server Key, padahal Midtrans menandatangani dengan Signature Secret Key | Bayar sebuah VA lalu **tutup aplikasi**. Tagihan lunas sendiri; log webhook berbunyi `ok — tagihan lunas`, bukan `ditolak` | TSD §7.3 |
 | TC-RG-23 | P1 | Kirim bukti transfer manual selalu dijawab "Terjadi gangguan sesaat, coba lagi sebentar lagi" — resto_id dioper sebagai teks ke pemeriksa peran yang menuntut uuid, jadi tidak pernah berhasil sekali pun | Bukti terkirim; status jadi Menunggu Verifikasi | F-BL-24 |
 | TC-RG-24 | P1 | VA Mandiri selalu ditolak "nomor tidak dikenal" — hanya satu dari sepasang angka yang dikirim | Mandiri menampilkan kode perusahaan **dan** kode bayar, dan pembayarannya diterima | F-BL-19 |
-| TC-RG-25 | P2 | Owner tidak bisa menyimpan Pengaturan Pembayaran — dijawab "akun ini tidak punya akses ke data tersebut" | Owner bisa menyimpan | F-SD-02 |
+| TC-RG-25 | P2 | Owner tidak bisa menyimpan Pengaturan Pembayaran — dijawab "akun ini tidak punya akses ke data tersebut" | Owner bisa menyimpan | F-PBY-01 |
 | TC-RG-26 | P2 | Tagihan yang baru dibayar muncul di tengah Riwayat — urutannya hanya jatuh tempo, dan yang kembar tidak punya urutan sama sekali | Riwayat berurutan periode terbaru di atas, dan urutannya tetap saat layarnya dibuka ulang | F-BL-13 |
 | TC-RG-27 | P2 | Tombol Bayar di panel keranjang menempel ke bilah sistem, sebagian ketukan ditangkap gestur kembali | Ada jarak di bawah tombolnya di HP maupun tablet bergestur | F-KS-04 |
 | TC-RG-28 | P2 | Layar pelanggan tidak punya tombol keluar — satu-satunya jalan menarik dari ujung paling tepi layar | Ada tombol silang di pojok kanan atas | F-LP-07 |
