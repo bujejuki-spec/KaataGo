@@ -258,6 +258,23 @@ class BillingInvoice {
 
   bool get hasProof => proofBase64 != null && proofBase64!.isNotEmpty;
 
+  /// Nominal terkecil yang boleh ditagih lewat Virtual Account.
+  ///
+  /// Di bawah ini VA tidak ditawarkan sama sekali. Biaya kliring yang
+  /// dipungut penyedia pembayaran nyaris tidak bergerak mengikuti
+  /// nominalnya: menagih Rp 4.000 lewat VA berarti sebagian besar
+  /// uangnya habis di ongkos memindahkannya.
+  ///
+  /// Angkanya disebut DUA kali: di sini, dan di `create-billing-va`
+  /// yang benar-benar menolaknya. Yang di sini cuma menyembunyikan
+  /// tombolnya -- aplikasi tidak pernah jadi penjaga, karena yang
+  /// memanggil fungsinya belum tentu aplikasi. Keduanya dijaga tetap
+  /// sama oleh batas_va_test.dart.
+  static const int minimalVa = 20000;
+
+  /// Boleh ditagih lewat Virtual Account.
+  bool get bolehVa => amount >= minimalVa;
+
   /// Punya VA yang masih bisa dipakai.
   ///
   /// Tagihan yang sudah lunas tidak punya, apa pun isi kolomnya.

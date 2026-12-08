@@ -104,6 +104,29 @@ Deno.serve(async (req) => {
       return json({ error: "tagihan ini sudah lunas" }, 409);
     }
 
+    // Nominal terkecil yang boleh lewat VA.
+    //
+    // Biaya kliring yang dipungut penyedia pembayaran nyaris tidak
+    // bergerak mengikuti nominalnya: menagih Rp 4.000 lewat VA berarti
+    // sebagian besar uangnya habis di ongkos memindahkannya.
+    //
+    // Dijaga DI SINI, bukan cuma di aplikasi. Aplikasi menyembunyikan
+    // tombolnya, dan itu untuk merchant -- tapi yang memanggil fungsi
+    // ini belum tentu aplikasi, dan penjagaan yang cuma ada di layar
+    // bukan penjagaan.
+    //
+    // Angkanya kembar dengan BillingInvoice.minimalVa, dan keduanya
+    // dijaga tetap sama oleh batas_va_test.dart.
+    if (inv.amount < MINIMAL_VA) {
+      return json({
+        error: "nominal terlalu kecil untuk Virtual Account",
+        pesan: `Virtual Account mulai dari Rp ${
+          MINIMAL_VA.toLocaleString("id-ID")
+        }. Tagihan sekecil ini dibayar lewat transfer manual.`,
+        minimal: MINIMAL_VA,
+      }, 422);
+    }
+
     const secret = Deno.env.get("MIDTRANS_SERVER_KEY");
     if (!secret) return json({ error: "MIDTRANS_SERVER_KEY belum diset" }, 500);
 
@@ -518,6 +541,9 @@ async function simulasiBayar(invoiceId: string, secret: string) {
   // statusnya sudah paid.
   return await periksaStatus(invoiceId, secret);
 }
+
+/// Nominal terkecil yang boleh ditagih lewat Virtual Account.
+const MINIMAL_VA = 20000;
 
 const SIMULATOR = "https://simulator.sandbox.midtrans.com";
 

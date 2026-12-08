@@ -461,7 +461,15 @@ class _BillingScreenState extends State<BillingScreen> {
                                 _KartuTagihan(
                                   invoice: t,
                                   menerbitkanVa: _menerbitkanVa == t.id,
-                                  onMintaVa: () => _mintaVa(t),
+                                  // Null berarti tombolnya tidak
+                                  // dipasang sama sekali, bukan
+                                  // dipasang lalu dimatikan: tombol
+                                  // mati yang tidak bisa dihidupkan
+                                  // apa pun yang dilakukan merchant
+                                  // cuma pertanyaan tanpa jawaban.
+                                  onMintaVa: t.bolehVa
+                                      ? () => _mintaVa(t)
+                                      : null,
                                   onBayar: bolehUbahDiSini(context)
                                       ? () => _bayar(t)
                                       : null,
@@ -873,6 +881,34 @@ class _KartuTagihan extends StatelessWidget {
                 style:
                     TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context)),
               ),
+            ),
+          ],
+          // Kenapa VA tidak ditawarkan, ditulis di tempat tombolnya
+          // seharusnya berdiri.
+          //
+          // Tanpa kalimat ini yang terlihat cuma tombol yang hilang,
+          // dan merchant yang kemarin memakainya akan mengira
+          // aplikasinya rusak. Jalur transfernya disebut sekalian:
+          // yang kehilangan satu jalan perlu tahu jalan mana yang
+          // masih ada.
+          if (onMintaVa == null && !invoice.bolehVa && !invoice.vaHidup) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline,
+                    size: 15, color: KaataTheme.mutedOf(context)),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    'Virtual Account mulai dari '
+                    '${_rupiah.format(BillingInvoice.minimalVa)}. '
+                    'Tagihan sekecil ini dibayar lewat transfer manual.',
+                    style: TextStyle(
+                        fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                  ),
+                ),
+              ],
             ),
           ],
           if (onMintaVa != null) ...[
