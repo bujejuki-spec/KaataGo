@@ -6,7 +6,6 @@ import '../theme.dart';
 
 import 'count_badge.dart';
 import 'language_theme_toggle.dart';
-import 'lencana_paket_aktif.dart';
 
 /// A colorful menu row used on "hub" home screens (Super Admin, Finance)
 /// — an icon in a soft gradient badge, title/subtitle, and a chevron.
@@ -253,16 +252,8 @@ class HubHeader extends StatelessWidget {
                 ],
               ],
             ),
-            if (tampilkanPaket || trailing != null)
-              Row(
-                children: [
-                  if (tampilkanPaket)
-                    const Flexible(child: LencanaPaketAktif()),
-                  if (tampilkanPaket && trailing != null)
-                    const SizedBox(width: 8),
-                  if (trailing != null) Flexible(child: trailing!),
-                ],
-              ),
+            if (trailing != null)
+              Row(children: [Flexible(child: trailing!)]),
           ],
         ));
   }

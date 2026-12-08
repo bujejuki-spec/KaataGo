@@ -7,7 +7,6 @@ import '../providers/table_session_provider.dart';
 import '../utils/logout_confirm.dart';
 import '../utils/tautan_meja.dart';
 import '../widgets/resto_switcher.dart';
-import '../widgets/lencana_paket_aktif.dart';
 import '../widgets/language_theme_toggle.dart';
 import '../widgets/support_fab.dart';
 import '../widgets/cangkang_menu.dart';
@@ -166,7 +165,6 @@ class _RootScreenState extends State<RootScreen> {
           RestoSwitcher(diAtasGradien: false),
           ThemeToggle(),
         ],
-        lencanaKepala: const LencanaPaketAktif(),
         menuSupport: const SupportFab(sebagaiBaris: true),
         keluar: _keluarAkun,
         beranda: beranda,
@@ -204,10 +202,6 @@ class _RootScreenState extends State<RootScreen> {
             RestoSwitcher(diAtasGradien: false),
             ThemeToggle(),
           ],
-          // Lencana paket di bawah barisnya, bukan menyamping —
-          // disandingkan, nama merchant yang panjang memepetnya sampai
-          // terpotong.
-          lencanaKepala: const LencanaPaketAktif(),
           menuSupport: const SupportFab(sebagaiBaris: true),
           // Keluar dipegang cangkang, bukan kartu beranda — kartunya
           // menangkap context beranda, yang mati begitu satu menu

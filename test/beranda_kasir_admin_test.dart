@@ -32,7 +32,10 @@ void main() {
     final badan = cangkang.substring(0, cangkang.indexOf('Widget? _homeForRole'));
     expect(badan, contains('RestoSwitcher(diAtasGradien: false)'));
     expect(badan, contains('ThemeToggle()'));
-    expect(badan, contains('LencanaPaketAktif()'));
+    // Lencana paket dulu ikut di sini. Ia dicabut: penagihannya per
+    // transaksi sekarang, jadi "Basic" di kepala beranda menamai
+    // sesuatu yang tidak lagi menentukan apa yang dibayar merchant.
+    expect(badan, isNot(contains('LencanaPaketAktif')));
   });
 
   test('Finance dan HR tidak ikut — berandanya tetap daftar menu', () {

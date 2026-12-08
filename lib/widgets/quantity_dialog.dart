@@ -221,6 +221,52 @@ class _QuantityDialogState extends State<QuantityDialog> {
 
   /// Kepala dialog untuk layar lebar: foto petak, harga, pengatur
   /// jumlah — semuanya satu baris.
+  /// Label menu: TERLARIS, BARU, DISKON, REKOMENDASI.
+  ///
+  /// Duduk tepat di atas nominalnya, bukan di bawah.
+  ///
+  /// Di bawah harga ia terbaca sebagai keterangan baris yang
+  /// mendahuluinya — seolah menyifati angkanya, padahal ia menyifati
+  /// menunya. Di atas, urutan bacanya jadi urutan yang masuk akal:
+  /// menu apa ini, lalu berapa harganya.
+  ///
+  /// Kosong kalau tidak ada labelnya, dan yang kosong tidak menyisakan
+  /// jarak: menu tanpa label tidak boleh punya lubang di tempat yang
+  /// seharusnya diisi label.
+  Widget _lencanaMenu() {
+    final badges = [
+      ...badgeDariKodeList(widget.product.badges),
+      if (widget.sedangDiskon) ProductBadge.diskon,
+    ];
+    if (badges.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final b in urutkanBadge(badges))
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: kBadgeWarna[b],
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Text(
+                kBadgeLabel[b]!,
+                style: const TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _kepalaRingkas(NumberFormat currency, int priceDelta, int shownBase,
       int shownDelta, int unitPrice) {
     return Row(
@@ -245,6 +291,7 @@ class _QuantityDialogState extends State<QuantityDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
+              _lencanaMenu(),
               Text(
                 currency.format(unitPrice),
                 style:
@@ -430,6 +477,10 @@ class _QuantityDialogState extends State<QuantityDialog> {
                   ),
                 if (FotoMenu.punyaFoto(widget.product))
                   const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _lencanaMenu(),
+                ),
                 Text(
                   priceDelta == 0
                       ? '${currency.format(shownBase)} / item$_stockNote'
@@ -438,58 +489,22 @@ class _QuantityDialogState extends State<QuantityDialog> {
                   style: const TextStyle(color: Colors.grey),
                 ),
               ],
-              // Label dan bintang diulang di sini, tidak dianggap sudah
-              // terbaca di kartunya. Inilah layar tempat orang benar-benar
-              // memutuskan — dan yang membukanya dari keranjang tidak
-              // pernah melihat kartunya sama sekali.
-              () {
-                final badges = [
-                  ...badgeDariKodeList(widget.product.badges),
-                  if (widget.sedangDiskon) ProductBadge.diskon,
-                ];
-                if (badges.isEmpty && widget.stats == null) {
-                  return const SizedBox.shrink();
-                }
-                // Align, bukan Wrap telanjang.
-                //
-                // Kolom ini memusatkan anak-anaknya — fotonya dan
-                // pengatur jumlahnya memang duduk di tengah — jadi Wrap
-                // selebar isinya ikut terdorong ke tengah tanpa ada satu
-                // baris pun yang menyuruhnya. Rata tengah di sini keadaan
-                // bawaan, bukan pilihan.
-                return Padding(
+              // Angka terjual diulang di sini, tidak dianggap sudah
+              // terbaca di kartunya. Inilah layar tempat orang
+              // benar-benar memutuskan — dan yang membukanya dari
+              // keranjang tidak pernah melihat kartunya sama sekali.
+              //
+              // Labelnya sendiri sudah naik ke atas nominal, lihat
+              // [_lencanaMenu].
+              if (widget.stats != null)
+                Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final b in urutkanBadge(badges))
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: kBadgeWarna[b],
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                            child: Text(
-                              kBadgeLabel[b]!,
-                              style: const TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                          ),
+                    child:
                         ProductStatsLine(stats: widget.stats, fontSize: 11.5),
-                      ],
-                    ),
                   ),
-                );
-              }(),
+                ),
               () {
                 final promo = deskripsiDiskon(
                   diskon: widget.diskon,

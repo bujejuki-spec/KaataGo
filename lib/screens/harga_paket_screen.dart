@@ -106,7 +106,6 @@ class _HargaPaketScreenState extends State<HargaPaketScreen> {
       );
       // Lencana dan layar pilih paket membaca angka ini — ingatannya
       // dibuang supaya harganya tidak tertinggal satu versi.
-      LencanaPaketAktif.lupakan();
       if (!mounted) return;
       showAppToast(context, 'Harga ${info.paket.label} tersimpan.');
       await _muat();

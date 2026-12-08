@@ -3,7 +3,6 @@ import 'dart:convert';
 import '../db/paket_langganan_repository.dart';
 import '../models/paket_langganan.dart';
 import '../utils/pesan_galat.dart';
-import '../widgets/lencana_paket_aktif.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -16,6 +15,7 @@ import '../models/billing.dart';
 import '../utils/tax_calculator.dart';
 import '../models/restaurant.dart';
 import '../theme.dart';
+import '../widgets/lencana_paket_aktif.dart';
 import '../widgets/kotak_cari.dart';
 import '../utils/kontak_merchant.dart';
 import '../widgets/app_toast.dart';
@@ -186,7 +186,6 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
         );
       }
       // Lencana di beranda merchant itu ikut berubah.
-      LencanaPaketAktif.lupakan(resto.id);
       _muat();
     } catch (e) {
       if (!mounted) return;

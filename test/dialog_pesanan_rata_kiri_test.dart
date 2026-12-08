@@ -72,24 +72,53 @@ Rect _chipPertama(WidgetTester tester, String kelompok) => tester.getRect(find
     .first);
 
 void main() {
-  testWidgets('label BARU rata kiri, bukan di tengah', (tester) async {
-    await _buka(tester, const Size(1280, 800));
+  // Dua tes, bukan satu yang berulang dua ukuran: dialog pertama masih
+  // terbuka saat ukuran kedua dicoba, dan ketukan untuk membukanya
+  // mendarat di tirai dialog yang sudah ada.
+  for (final (nama, layar) in [
+    ('tablet', const Size(1280, 800)),
+    ('ponsel', const Size(400, 900)),
+  ]) {
+    testWidgets('di $nama, label menu berdiri di ATAS nominalnya',
+        (tester) async {
+      await _buka(tester, layar);
 
-    final label = tester.getRect(find.text('BARU'));
-    final dialog = tester.getRect(find
-        .descendant(
-            of: find.byType(AlertDialog), matching: find.byType(Material))
-        .first);
+      // Kotak lencananya, bukan tulisan di dalamnya: kotaknya punya
+      // jarak dalam 7 piksel, jadi tulisannya memang mulai lebih ke
+      // kanan daripada tepi kotaknya.
+      final label = tester.getRect(find
+          .ancestor(of: find.text('BARU'), matching: find.byType(Container))
+          .first);
+      // .first: nominal yang sama muncul dua kali — di kepala dan di
+      // subtotal bawah. Yang di kepala lebih dulu di pohonnya.
+      final harga = tester.getRect(find.textContaining('18.000').first);
 
-    // Tepi kirinya jauh lebih dekat ke tepi kiri dialog daripada ke
-    // tengahnya. Diukur begitu, bukan dengan angka mutlak, supaya
-    // tesnya tidak ikut rusak saat jarak isi dialognya diubah.
-    final ketengah = (dialog.center.dx - label.left).abs();
-    final kekiri = label.left - dialog.left;
-    expect(kekiri, lessThan(ketengah),
-        reason: 'label masih terdorong ke tengah dialog');
-    expect(kekiri, lessThan(40), reason: 'label tidak menempel tepi kiri');
-  });
+      // Di atas: label menyifati menunya, bukan angkanya. Di bawah
+      // harga ia terbaca sebagai keterangan baris yang mendahuluinya.
+      expect(label.bottom, lessThanOrEqualTo(harga.top),
+          reason: 'label masih di bawah nominal');
+      // Segaris kiri dengan nominalnya — hanya di tablet, karena di
+      // sana nominalnya memang rata kiri. Di ponsel nominalnya rata
+      // tengah (textAlign: center di kolom selebar dialog), jadi
+      // menuntut keduanya bertemu di kiri berarti menuntut salah satu
+      // pindah tanpa ada yang memintanya.
+      if (nama == 'tablet') {
+        expect((label.left - harga.left).abs(), lessThan(2),
+            reason: 'label tidak segaris dengan nominal');
+      } else {
+        // Di ponsel yang dijaga tepi kirinya sendiri: lencana tetap
+        // rata kiri, tidak ikut ke tengah bersama harganya.
+        final dialog = tester.getRect(find
+            .descendant(
+                of: find.byType(AlertDialog), matching: find.byType(Material))
+            .first);
+        expect(label.left - dialog.left, lessThan(32),
+            reason: 'lencana tidak lagi rata kiri di ponsel');
+        expect(label.left, lessThan(harga.left),
+            reason: 'lencana ikut ke tengah bersama harganya');
+      }
+    });
+  }
 
   testWidgets('di tablet, pilihan level sebaris dengan nama kelompoknya',
       (tester) async {
