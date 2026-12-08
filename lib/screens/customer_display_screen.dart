@@ -120,31 +120,60 @@ class _CustomerDisplayScreenState extends State<CustomerDisplayScreen> {
     return Scaffold(
       backgroundColor: KaataTheme.backgroundOf(context),
       body: SafeArea(
-        child: Column(
+        child: Stack(
           children: [
-            Expanded(
-              child: StreamBuilder<TampilanLayar>(
-                stream: _aliran,
-                builder: (context, snapshot) {
-                  final t = snapshot.data ?? const TampilanLayar();
-                  return switch (t.status) {
-                    StatusLayar.menunggu => _Menunggu(
-                        tampilan: t,
-                        nama: _namaMerchant,
-                        qrStatis: _qrStatis,
-                      ),
-                    StatusLayar.lunas => _Lunas(tampilan: t),
-                    StatusLayar.menganggur => _Menganggur(
-                        restoId: restoId,
-                        merchant: _merchant,
-                      ),
-                  };
-                },
-              ),
+            Column(
+              children: [
+                Expanded(
+                  child: StreamBuilder<TampilanLayar>(
+                    stream: _aliran,
+                    builder: (context, snapshot) {
+                      final t = snapshot.data ?? const TampilanLayar();
+                      return switch (t.status) {
+                        StatusLayar.menunggu => _Menunggu(
+                            tampilan: t,
+                            nama: _namaMerchant,
+                            qrStatis: _qrStatis,
+                          ),
+                        StatusLayar.lunas => _Lunas(tampilan: t),
+                        StatusLayar.menganggur => _Menganggur(
+                            restoId: restoId,
+                            merchant: _merchant,
+                          ),
+                      };
+                    },
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 10, top: 4),
+                  child: _PoweredBy(),
+                ),
+              ],
             ),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 10, top: 4),
-              child: _PoweredBy(),
+            // Jalan keluar yang terlihat.
+            //
+            // Layar ini immersive: bilah sistem disembunyikan, jadi
+            // tidak ada tombol kembali dan tidak ada tepi yang bisa
+            // digeser selain dari ujung paling luar -- gestur yang
+            // harus ditemukan lebih dulu untuk bisa dipakai, dan yang
+            // menemukannya biasanya pelanggan yang tidak sengaja.
+            //
+            // Pudar, kecil, dan di pojok: ia untuk pegawai yang mencari
+            // jalan keluar, bukan ajakan untuk ditekan. Layar yang
+            // menghadap pelanggan tidak boleh menawarkan tombol yang
+            // menutup dirinya sendiri.
+            Positioned(
+              top: 4,
+              right: 4,
+              child: Opacity(
+                opacity: 0.35,
+                child: IconButton(
+                  icon: const Icon(Icons.close),
+                  iconSize: 20,
+                  tooltip: 'Tutup layar pelanggan',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ),
             ),
           ],
         ),

@@ -567,7 +567,24 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
                 ),
               const Divider(height: 1),
               Padding(
-                padding: const EdgeInsets.all(16),
+                // Tambahan bawah HANYA saat ia jadi panel samping.
+                //
+                // Sebagai panel, ia memenuhi tinggi layar: tepi
+                // bawahnya duduk di bawah bilah gestur sistem, jadi
+                // padding 16 mentah menyisakan beberapa piksel saja di
+                // atas bilahnya dan tombolnya menempel.
+                //
+                // Sebagai halaman penuh, Scaffold-nya yang mengurus
+                // inset itu. Menambahkannya di sini juga berarti
+                // membayarnya dua kali, dan tombolnya melayang jauh
+                // dari tepi bawah.
+                padding: EdgeInsets.fromLTRB(
+                    16,
+                    16,
+                    16,
+                    widget.embedded
+                        ? 16 + MediaQuery.viewPaddingOf(context).bottom
+                        : 16),
                 child: Column(
                   children: [
                     if (_orderTypes.length > 1)

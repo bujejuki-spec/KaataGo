@@ -367,7 +367,16 @@ class _CartPanel extends StatelessWidget {
             ),
             const Divider(height: 1),
             Padding(
-              padding: const EdgeInsets.all(16),
+              // Bawahnya menghitung bilah gestur, bukan 16 mentah.
+              //
+              // Panel keranjang ini memenuhi tinggi layar, jadi tepi
+              // bawahnya duduk DI BAWAH bilah gestur sistem, bukan di
+              // atasnya. Padding tetap 16 mengukur dari tepi itu, dan
+              // yang tersisa di atas bilahnya tinggal beberapa piksel:
+              // tombol Bayar menempel, dan geser-dari-bawah
+              // berebut ketukan dengannya.
+              padding: EdgeInsets.fromLTRB(
+                  16, 16, 16, 16 + MediaQuery.viewPaddingOf(context).bottom),
               child: Column(
                 children: [
                   Row(
