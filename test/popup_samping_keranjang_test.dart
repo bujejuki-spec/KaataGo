@@ -4,10 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_app/widgets/side_cart_dialog.dart';
 
-/// Popup tidak boleh menutupi panel keranjang.
+/// Popup berdiri di tengah layar, di lebar mana pun.
 ///
-/// Kasir membacakan pesanan sambil pelanggan menyebutkannya, dan
-/// keranjang di kanan itu yang sedang dibaca.
+/// Dulu ia minggir ke kiri di layar lebar supaya panel keranjang di
+/// kanan tetap terbaca. Minggirnya dicabut atas permintaan: popup yang
+/// berdiri jauh dari tengah layar terbaca seperti salah tempat, dan
+/// itu terlihat pada tiap popup -- sementara keranjang yang tertutup
+/// cuma mengganggu saat sedang dibaca.
+///
+/// Sisa berkas ini tetap menjaga panel keranjangnya sendiri, yang
+/// tidak ikut berubah.
 void main() {
   Future<void> buka(WidgetTester tester, Size layar) async {
     tester.view.physicalSize = layar;
@@ -37,29 +43,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('di tablet lebar, popup berhenti sebelum panel keranjang',
+  testWidgets('di tablet lebar, popup berdiri di tengah layar',
       (tester) async {
     await buka(tester, const Size(1280, 800));
 
     final kotak = tester.getRect(find.byKey(const Key('popup')));
-    const batasKeranjang = 1280 - kSideCartWidth;
-
-    expect(kotak.right, lessThanOrEqualTo(batasKeranjang),
-        reason: 'popup masuk ke wilayah keranjang');
-    expect(kotak.left, lessThan(batasKeranjang / 2),
-        reason: 'popup harus condong ke kiri, bukan tetap di tengah');
+    expect((kotak.center.dx - 640).abs(), lessThan(2),
+        reason: 'popup masih condong ke salah satu sisi');
   });
 
   testWidgets('di HP, popup tetap di tengah seperti biasa', (tester) async {
     await buka(tester, const Size(400, 800));
 
     final kotak = tester.getRect(find.byKey(const Key('popup')));
-    const tengahLayar = 200.0;
-    final tengahPopup = kotak.center.dx;
-
-    // Tidak ada keranjang berdampingan di HP, jadi tidak ada yang perlu
-    // dihindari.
-    expect((tengahPopup - tengahLayar).abs(), lessThan(2));
+    expect((kotak.center.dx - 200).abs(), lessThan(2));
   });
 
   testWidgets('popupnya tetap cukup lebar untuk dibaca', (tester) async {
@@ -84,7 +81,9 @@ void main() {
       expect(kasir, isNot(contains('width: 360,')));
     });
 
-    test('popup keduanya menghindari panelnya', () {
+    test('popup keduanya lewat satu pintu yang sama', () {
+      // Satu pembungkus, supaya letak popup pesanan tidak jadi dua
+      // keputusan terpisah yang berbeda di dua layar.
       expect(kasir, contains('showDialogBesideCart<QuantityDialogResult>('));
       expect(pelanggan, contains('showDialogBesideCart<QuantityDialogResult>('));
       expect(kasir, isNot(contains('showDialog<QuantityDialogResult>(')));

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'responsive.dart';
-
 /// Lebar panel keranjang tetap di layar lebar.
 ///
 /// Disebut sekali di sini dan dipakai bersama oleh tata letaknya maupun
@@ -10,50 +8,31 @@ import 'responsive.dart';
 /// cukup untuk menyembunyikan baris terakhirnya.
 const kSideCartWidth = 360.0;
 
-/// Membuka popup di sisi kiri saat keranjang tampil sebagai panel kanan.
+/// Membuka popup di tengah layar, selebar yang masih enak dibaca.
 ///
-/// Kasir membacakan pesanan sambil pelanggan menyebutkannya, dan
-/// keranjang di kanan itu yang sedang dibaca. Popup yang menutupinya
-/// memaksa kasir menutup popup untuk memeriksa, lalu membukanya lagi —
-/// dan yang paling sering hilang dari ingatan justru baris yang barusan
-/// diucapkan.
+/// Dulu ia minggir ke kiri di layar lebar, supaya panel keranjang di
+/// kanan tidak tertutup: kasir membacakan pesanan sambil pelanggan
+/// menyebutkannya, dan keranjang itu yang sedang dibaca. Minggirnya
+/// dicabut atas permintaan — popup yang berdiri jauh dari tengah layar
+/// terbaca seperti salah tempat, dan itu terlihat pada tiap popup,
+/// sementara keranjang yang tertutup cuma mengganggu saat sedang
+/// dibaca.
 ///
-/// Di layar yang keranjangnya tidak tampil berdampingan, popupnya
-/// kembali di tengah seperti biasa: tidak ada yang perlu dihindari.
+/// Namanya ditahan, bukan dibuang bersama perilakunya. Ia dipanggil
+/// dari beberapa layar, dan `kSideCartWidth` di bawah masih dipakai
+/// tata letaknya; mengganti nama di tengah jalan cuma menambah riak
+/// tanpa menambah kejelasan.
 Future<T?> showDialogBesideCart<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
 }) {
-  if (!Breakpoints.isWide(context)) {
-    return showDialog<T>(
-      context: context,
-      // Dialognya dibuka di navigator yang SAMA dengan yang
-      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
-      useRootNavigator: false,
-      barrierDismissible: barrierDismissible,
-      builder: builder,
-    );
-  }
-
-  final lebarKiri = MediaQuery.sizeOf(context).width - kSideCartWidth - 1;
-
   return showDialog<T>(
     context: context,
     // Dialognya dibuka di navigator yang SAMA dengan yang
     // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
     useRootNavigator: false,
     barrierDismissible: barrierDismissible,
-    builder: (ctx) => Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        // Dialog punya lebar minimum 280 di dalamnya. Kalau ruang
-        // kirinya lebih sempit dari itu, memaksakannya justru membuat
-        // popupnya melebar melewati batas dan menutupi keranjang lagi —
-        // lebih baik kembali ke tengah.
-        constraints: BoxConstraints(maxWidth: lebarKiri.clamp(320.0, 720.0)),
-        child: builder(ctx),
-      ),
-    ),
+    builder: builder,
   );
 }
