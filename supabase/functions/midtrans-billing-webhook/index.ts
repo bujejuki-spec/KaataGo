@@ -179,7 +179,23 @@ Deno.serve(async (req) => {
         ` | kunci=${secret.length}${bersih ? "" : " BERSPASI"}` +
         ` | sandbox=${secret.startsWith("SB-Mid-server-")}` +
         ` | bentuk dicoba=${calon.length} tidak ada yang cocok` +
-        ` | sidik kunci=${sidik}`,
+        ` | sidik kunci=${sidik}` +
+        // Dua belas huruf depan masing-masing, bukan keduanya utuh.
+        //
+        // Inilah satu-satunya hal yang belum pernah kami lihat, dan
+        // satu-satunya yang bisa memastikan: dengan ini Server Key di
+        // Dashboard bisa diuji DI MESIN SENDIRI -- hitung SHA-512 dari
+        // order_id + status_code + gross_amount + kunci, lihat apakah
+        // dua belas huruf depannya sama dengan yang `terima` ini.
+        //
+        // Cocok  -> kuncinya benar, yang salah hitungan kami.
+        // Beda   -> kunci di Supabase bukan kunci penandatangannya.
+        //
+        // Dua belas huruf dari 128 tidak cukup untuk memalsukan apa
+        // pun: yang dituntut pemeriksaan di atas tetap 128 huruf yang
+        // benar, dan tiap kiriman punya tanda tangannya sendiri.
+        ` | terima=${tandaTangan.slice(0, 12)}` +
+        ` | hitung=${seharusnya.slice(0, 12)}`,
       401,
       orderId,
       String(payload.transaction_status ?? ""),
