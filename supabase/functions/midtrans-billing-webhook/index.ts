@@ -161,13 +161,25 @@ Deno.serve(async (req) => {
     // yang adalah sebab paling sering, dan tidak cukup untuk apa pun
     // yang lain.
     const bersih = secret.trim().length === secret.length;
+    // Sidik jari kuncinya, bukan kuncinya.
+    //
+    // Masukannya sudah terbukti baku dan hasilnya tetap tidak cocok,
+    // jadi yang tersisa hanya satu: kunci di sini bukan kunci yang
+    // menandatangani. Membuktikannya butuh membandingkan dengan kunci
+    // di Dashboard -- dan kunci itu tidak boleh melewati sini.
+    //
+    // Sepuluh huruf pertama SHA-256-nya cukup: siapa pun yang punya
+    // kunci Dashboard bisa menghitungnya sendiri dan membandingkan,
+    // sementara sepuluh huruf itu sendiri tidak mengembalikan kunci.
+    const sidik = (await sha256(secret)).slice(0, 10);
     return await jawab(
       (tandaTangan ? "ditolak - tanda tangan tidak cocok" : "ditolak - tanpa tanda tangan") +
         ` | sc=${statusCode} ga=${grossAmount}` +
         ` | terima=${tandaTangan.length} hitung=${seharusnya.length}` +
         ` | kunci=${secret.length}${bersih ? "" : " BERSPASI"}` +
         ` | sandbox=${secret.startsWith("SB-Mid-server-")}` +
-        ` | bentuk dicoba=${calon.length} tidak ada yang cocok`,
+        ` | bentuk dicoba=${calon.length} tidak ada yang cocok` +
+        ` | sidik kunci=${sidik}`,
       401,
       orderId,
       String(payload.transaction_status ?? ""),
@@ -251,6 +263,17 @@ Deno.serve(async (req) => {
     fraud,
   );
 });
+
+/// Sidik jari pendek sebuah rahasia, untuk dicocokkan tanpa dikirim.
+async function sha256(teks: string): Promise<string> {
+  const buf = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(teks),
+  );
+  return [...new Uint8Array(buf)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
 
 async function sha512(teks: string): Promise<string> {
   const buf = await crypto.subtle.digest(

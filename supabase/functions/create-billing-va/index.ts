@@ -479,6 +479,21 @@ async function simulasiBayar(invoiceId: string, secret: string) {
   try {
     await susuriSimulator(halaman, inv.va_number);
   } catch (e) {
+    // Halaman simulatornya gagal DIBACA, belum tentu gagal DIBAYAR.
+    //
+    // Kalimat keberhasilan di halaman itu milik Midtrans dan pernah
+    // berubah tanpa kabar: pembayarannya mendarat, kata-katanya tidak
+    // lagi kami kenali, dan kami melaporkan gagal untuk uang yang
+    // sudah masuk -- laporan paling menyesatkan yang bisa kami beri.
+    //
+    // Jadi sebelum menyerah, Midtrans ditanya. Ia yang menentukan
+    // lunas, bukan halaman simulatornya.
+    const lanjut = await periksaStatus(invoiceId, secret);
+    try {
+      if ((await lanjut.clone().json())?.settled === true) return lanjut;
+    } catch (_) {
+      // Jawabannya bukan JSON. Lanjut ke jalur manual di bawah.
+    }
     return json({
       simulated: false,
       manual: true,
