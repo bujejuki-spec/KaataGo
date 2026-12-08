@@ -253,6 +253,53 @@ class _QuantityDialogState extends State<QuantityDialog> {
     );
   }
 
+  /// Deretan pilihan satu kelompok level.
+  ///
+  /// Pilihan yang langsung terlihat, bukan dropdown. Dropdown
+  /// menyembunyikan pilihannya di balik satu ketukan, lalu menuntut
+  /// ketukan kedua untuk memilih. Pesanan dengan tiga kelompok level
+  /// berarti enam ketukan sebelum satu item masuk keranjang — di depan
+  /// antrean, dan di layar yang sebenarnya sanggup menampilkan semua
+  /// pilihannya sekaligus.
+  ///
+  /// Harganya ikut tertulis pada pilihan yang menambah harga. Tanpa
+  /// itu, yang memilih "Large" baru tahu harganya berubah saat melihat
+  /// subtotal di bawah — dan yang membacakan harga ke pelanggan adalah
+  /// kasir, sebelum sempat menggulir ke sana.
+  Widget _pilihanLevel(String group, NumberFormat currency) {
+    // Bertanda nama kelompoknya.
+    //
+    // Semua chip di dialog ini tinggal di satu Column yang sama, jadi
+    // "chip pertama di bawah tulisan Level Es" sebenarnya menunjuk
+    // chip pertama SELURUH dialog. Tanpa tanda ini, tes tata letak
+    // membandingkan kelompok yang satu dengan chip milik kelompok
+    // yang lain, dan lulus karena kebetulan.
+    return KeyedSubtree(
+      key: ValueKey('level-$group'),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          for (final opt in LevelGroupRegistry.optionsOf(group))
+            () {
+              final tambahan = widget.product.priceDeltaFor(group, opt);
+              return ChoiceChip(
+                label: Text(tambahan == 0
+                    ? opt
+                    : '$opt +${currency.format(_hargaTampil(tambahan))}'),
+                selected: _selectedLevels[group] == opt,
+                // Ketukan pada yang sudah terpilih diabaikan, bukan
+                // melepasnya: kelompok level harus selalu punya satu
+                // pilihan, dan yang kosong terkirim ke dapur tanpa level
+                // sama sekali.
+                onSelected: (_) => setState(() => _selectedLevels[group] = opt),
+              );
+            }(),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currency = NumberFormat.currency(
@@ -451,61 +498,64 @@ class _QuantityDialogState extends State<QuantityDialog> {
               if (widget.product.levelGroups.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 for (final group in widget.product.levelGroups) ...[
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(group,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 13)),
-                  ),
-                  const SizedBox(height: 6),
-                  // Pilihan yang langsung terlihat, bukan dropdown.
+                  // Di tablet: nama kelompok dan pilihannya sebaris.
                   //
-                  // Dropdown menyembunyikan pilihannya di balik satu
-                  // ketukan, lalu menuntut ketukan kedua untuk memilih.
-                  // Pesanan dengan tiga kelompok level berarti enam
-                  // ketukan sebelum satu item masuk keranjang — di depan
-                  // antrean, dan di layar yang sebenarnya sanggup
-                  // menampilkan semua pilihannya sekaligus.
+                  // Bertumpuk, tiga kelompok level memakan enam baris
+                  // dan tombol "Tambah ke Keranjang" terdorong ke bawah
+                  // lipatan. Bersebelahan, tiga kelompok memakan tiga
+                  // baris, dan mata menyusuri satu kolom nama di kiri
+                  // alih-alih melompat naik-turun.
                   //
-                  // Harganya ikut tertulis pada pilihan yang menambah
-                  // harga. Tanpa itu, yang memilih "Large" baru tahu
-                  // harganya berubah saat melihat subtotal di bawah —
-                  // dan yang membacakan harga ke pelanggan adalah kasir,
-                  // sebelum sempat menggulir ke sana.
-                  // Align, bukan Wrap telanjang.
-                  //
-                  // Kolom dialog ini memusatkan anak-anaknya -- fotonya
-                  // dan pengatur jumlahnya memang duduk di tengah -- dan
-                  // Wrap selebar isinya ikut terdorong ke tengah. Label
-                  // kelompoknya rata kiri, pilihannya rata tengah, dan
-                  // keduanya tidak lagi berdiri di garis yang sama.
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
+                  // Di ponsel tetap bertumpuk, dan itu bukan kemalasan:
+                  // dialognya di sana cuma selebar 300-an piksel. Satu
+                  // kolom nama memakan sepertiganya, menyisakan ruang
+                  // yang tidak muat dua chip, jadi "Extra Sugar" dan
+                  // "No Sugar" turun sendiri-sendiri — empat baris
+                  // untuk satu kelompok, lebih panjang daripada yang
+                  // hendak dipendekkan.
+                  if (lebar)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final opt in LevelGroupRegistry.optionsOf(group))
-                          () {
-                            final tambahan =
-                                widget.product.priceDeltaFor(group, opt);
-                            return ChoiceChip(
-                              label: Text(tambahan == 0
-                                  ? opt
-                                  : '$opt +${currency.format(_hargaTampil(tambahan))}'),
-                              selected: _selectedLevels[group] == opt,
-                              // Ketukan pada yang sudah terpilih diabaikan,
-                              // bukan melepasnya: kelompok level harus
-                              // selalu punya satu pilihan, dan yang kosong
-                              // terkirim ke dapur tanpa level sama sekali.
-                              onSelected: (_) =>
-                                  setState(() => _selectedLevels[group] = opt),
-                            );
-                          }(),
+                        // Lebarnya DITETAPKAN, bukan mengikuti isinya.
+                        // Nama yang panjangnya berbeda-beda membuat
+                        // pilihannya mulai di tempat berbeda tiap
+                        // kelompok, dan tepi kiri bergerigi itu justru
+                        // yang dihindari dengan menyejajarkannya.
+                        SizedBox(
+                          width: 120,
+                          child: Padding(
+                            // Didorong turun supaya namanya sebaris
+                            // dengan tulisan DI DALAM chip, bukan
+                            // dengan tepi atas chipnya.
+                            padding: const EdgeInsets.only(top: 9),
+                            child: Text(group,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600, fontSize: 13)),
+                          ),
+                        ),
+                        Expanded(child: _pilihanLevel(group, currency)),
                       ],
+                    )
+                  else ...[
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(group,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 13)),
                     ),
-                  ),
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 6),
+                    // Align, bukan Wrap telanjang: kolom dialog ini
+                    // memusatkan anak-anaknya — fotonya dan pengatur
+                    // jumlahnya memang duduk di tengah — jadi Wrap
+                    // selebar isinya ikut terdorong ke tengah tanpa ada
+                    // satu baris pun yang menyuruhnya.
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _pilihanLevel(group, currency),
+                    ),
+                  ],
+                  SizedBox(height: lebar ? 10 : 12),
                 ],
               ],
               if (widget.product.toppings.isNotEmpty) ...[
