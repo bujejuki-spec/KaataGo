@@ -369,6 +369,19 @@ class _BillingScreenState extends State<BillingScreen> {
             children: [
               Text('${hasil['pesan'] ?? ''}\n'),
               if (manual) ...[
+                // Kode biller ikut, kalau ada.
+                //
+                // Mandiri Bill Payment tidak punya nomor VA: ia
+                // dikenali sepasang angka, kode perusahaan dan bill
+                // key. Menampilkan satu saja berarti memberi orang
+                // separuh dari yang dia butuhkan untuk membayar, tanpa
+                // memberitahu bahwa itu separuh.
+                if (hasil['biller_code'] != null)
+                  SelectableText(
+                    'Kode perusahaan  ${hasil['biller_code']}',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
                 SelectableText(
                   '${hasil['bank'] ?? '-'}  ${hasil['account_number'] ?? '-'}',
                   style: const TextStyle(

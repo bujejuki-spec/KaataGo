@@ -447,7 +447,7 @@ async function simulasiBayar(invoiceId: string, secret: string) {
 
   const { data: inv } = await admin
     .from("billing_invoices")
-    .select("id, amount, va_bank, va_number, status")
+    .select("id, amount, va_bank, va_number, va_id, status")
     .eq("id", invoiceId)
     .maybeSingle<
       {
@@ -455,6 +455,7 @@ async function simulasiBayar(invoiceId: string, secret: string) {
         amount: number;
         va_bank: string | null;
         va_number: string | null;
+        va_id: string | null;
         status: string;
       }
     >();
@@ -477,7 +478,7 @@ async function simulasiBayar(invoiceId: string, secret: string) {
   }
 
   try {
-    await susuriSimulator(halaman, inv.va_number);
+    await susuriSimulator(halaman, inv.va_number, billerDari(inv.va_id));
   } catch (e) {
     // Halaman simulatornya gagal DIBACA, belum tentu gagal DIBAYAR.
     //
@@ -499,6 +500,9 @@ async function simulasiBayar(invoiceId: string, secret: string) {
       manual: true,
       bank,
       account_number: inv.va_number,
+      // Mandiri tidak bisa dibayar tanpa ini, dan jalur manual inilah
+      // satu-satunya tempat angkanya dibutuhkan orang.
+      biller_code: billerDari(inv.va_id),
       amount: inv.amount,
       simulator_url: SIMULATOR + halaman,
       pesan: "Simulatornya tidak bisa ditekan dari sini: " +
@@ -532,20 +536,59 @@ const HALAMAN_SIMULATOR: Record<string, string> = {
 };
 
 /// Dua langkah formulir simulator: inquiry, lalu payment.
-async function susuriSimulator(halaman: string, nomor: string) {
+async function susuriSimulator(
+  halaman: string,
+  nomor: string,
+  biller: string | null,
+) {
   const index = await ambilTeks(SIMULATOR + halaman);
   const f1 = formulirPertama(index);
   if (!f1) throw new Error("formulir inquiry tidak ditemukan");
 
-  // Satu-satunya kolom yang kita isi sendiri: yang bertipe text.
-  // Namanya berbeda antar bank, jadi yang dicari tipenya, bukan namanya.
-  const kolomNomor = f1.inputs.find((i) => i.type === "text");
-  if (!kolomNomor?.name) throw new Error("kolom nomor VA tidak ditemukan");
+  // Kolom yang kita isi sendiri: yang bertipe text. Namanya berbeda
+  // antar bank, jadi yang dicari tipenya, bukan namanya.
+  const kolomTeks = f1.inputs.filter((i) => i.type === "text" && i.name);
+  if (kolomTeks.length === 0) {
+    throw new Error("kolom nomor VA tidak ditemukan");
+  }
+
+  // Mandiri minta DUA angka, bukan satu.
+  //
+  // Mandiri Bill Payment tidak punya nomor VA: ia dikenali oleh
+  // sepasang angka, kode biller (perusahaan) dan bill key. Halaman
+  // simulatornya menyediakan dua kolom untuk itu, dan menyusun kolom
+  // `vaNumber` tersembunyi dari keduanya lewat JavaScript -- yang
+  // tidak jalan di sini, jadi kami yang menyusunnya.
+  //
+  // Dulu kami mengisi kolom text PERTAMA saja, dengan bill key. Di
+  // bank lain kolom itu memang satu-satunya; di Mandiri ia kolom kode
+  // biller, jadi bill key masuk ke tempat kode biller dan kode biller
+  // tidak terisi sama sekali. Jawaban Midtrans atas pasangan yang
+  // mustahil itu: "tidak mengenali nomor VA ini" -- benar, dan
+  // menuding ke arah yang salah.
+  const namaBiller = kolomTeks.find((i) => /biller/i.test(i.name!))?.name;
+  const namaKunci = kolomTeks.find((i) => /billkey/i.test(i.name!))?.name;
+  const berpasangan = namaBiller != null && namaKunci != null;
+
+  if (berpasangan && !biller) {
+    throw new Error(
+      "kode biller Mandiri tidak tersimpan untuk tagihan ini",
+    );
+  }
 
   const isi1 = new URLSearchParams();
   for (const i of f1.inputs) {
     if (!i.name || i.type === "submit") continue;
-    isi1.set(i.name, i.name === kolomNomor.name ? nomor : i.value);
+    if (berpasangan) {
+      if (i.name === namaBiller) isi1.set(i.name, biller!);
+      else if (i.name === namaKunci) isi1.set(i.name, nomor);
+      // Yang disusun JavaScript halamannya, disusun di sini.
+      else if (/vanumber|va_number/i.test(i.name)) {
+        isi1.set(i.name, `${biller!}${nomor}`);
+      } else isi1.set(i.name, i.value);
+    } else {
+      isi1.set(i.name, i.name === kolomTeks[0].name ? nomor : i.value);
+    }
   }
 
   const inquiry = await ambilTeks(gabungUrl(f1.action, halaman), isi1);
