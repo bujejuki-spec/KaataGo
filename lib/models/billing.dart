@@ -49,6 +49,30 @@ InvoiceStatus _statusOf(Object? v) => _statusDb.entries
     .firstWhere((e) => e.value == v, orElse: () => _statusDb.entries.first)
     .key;
 
+/// Urutan tagihan untuk ditampilkan: periode terbaru di atas.
+///
+/// Diurutkan di aplikasi, bukan dititipkan ke query, dan bukan karena
+/// query-nya salah. `order by due_date` memang benar sampai dua tagihan
+/// punya jatuh tempo yang sama -- lalu urutan di antara keduanya
+/// ditentukan Postgres, yang tidak menjanjikan apa pun. Yang terlihat
+/// merchant: tagihan yang baru saja dia bayar muncul di tengah riwayat,
+/// dan daftar yang urutannya berubah-ubah berhenti bisa dibaca sebagai
+/// daftar.
+///
+/// Periodenya lebih dulu, bukan jatuh temponya: itu yang ditanyakan
+/// orang saat membuka riwayat -- "tagihan bulan apa".
+///
+/// Nomor tagihan jadi penentu terakhir. Tanpa pemutus yang pasti, dua
+/// baris yang semua tanggalnya kembar kembali ke urutan yang tidak
+/// menentu, dan persoalannya cuma berpindah lebih dalam.
+int urutanTagihanTerbaru(BillingInvoice a, BillingInvoice b) {
+  final periode = b.periodStart.compareTo(a.periodStart);
+  if (periode != 0) return periode;
+  final tempo = b.dueDate.compareTo(a.dueDate);
+  if (tempo != 0) return tempo;
+  return b.id.compareTo(a.id);
+}
+
 /// Setelan langganan sebuah resto — harga dan tanggal tagihnya.
 class RestoBilling {
   final String restoId;
@@ -370,8 +394,7 @@ class RincianTagihan {
   static const kosong = RincianTagihan(<BarisRincian>[]);
 
   /// Berapa kali transaksi sepanjang periode itu.
-  int get transaksi =>
-      baris.fold(0, (jumlah, b) => jumlah + b.jumlah);
+  int get transaksi => baris.fold(0, (jumlah, b) => jumlah + b.jumlah);
 
   /// Jumlah seluruh biayanya.
   int get total => baris.fold(0, (jumlah, b) => jumlah + b.subtotal);

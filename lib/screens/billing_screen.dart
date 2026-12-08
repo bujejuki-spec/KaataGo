@@ -415,8 +415,12 @@ class _BillingScreenState extends State<BillingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final terbuka = _tagihan.where((t) => t.open).toList();
-    final lunas = _tagihan.where((t) => !t.open).toList();
+    // Diurutkan di sini supaya yang terlihat tidak bergantung pada
+    // urutan yang dikembalikan query -- lihat [urutanTagihanTerbaru].
+    final terbuka = _tagihan.where((t) => t.open).toList()
+      ..sort(urutanTagihanTerbaru);
+    final lunas = _tagihan.where((t) => !t.open).toList()
+      ..sort(urutanTagihanTerbaru);
 
     return berdasarkanAkses(
         context,
@@ -467,9 +471,8 @@ class _BillingScreenState extends State<BillingScreen> {
                                   // mati yang tidak bisa dihidupkan
                                   // apa pun yang dilakukan merchant
                                   // cuma pertanyaan tanpa jawaban.
-                                  onMintaVa: t.bolehVa
-                                      ? () => _mintaVa(t)
-                                      : null,
+                                  onMintaVa:
+                                      t.bolehVa ? () => _mintaVa(t) : null,
                                   onBayar: bolehUbahDiSini(context)
                                       ? () => _bayar(t)
                                       : null,
