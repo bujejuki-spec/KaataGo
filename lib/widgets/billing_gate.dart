@@ -169,7 +169,24 @@ class _BillingGateState extends State<BillingGate> {
             _periksa();
           },
         ),
-        Expanded(child: widget.child),
+        // Jarak aman atas dilepas untuk yang di bawah pita.
+        //
+        // Pitanya sendiri sudah memakai SafeArea, jadi ia yang duduk
+        // di bawah bilah status. Tapi SafeArea cuma membuang padding
+        // itu untuk anaknya sendiri, bukan untuk saudaranya: layar di
+        // bawah pita masih membaca inset yang sama dari MediaQuery dan
+        // menyisihkan ruang setinggi bilah status untuk kedua kalinya
+        // -- padahal di atasnya sudah ada pita, bukan bilah status.
+        //
+        // Yang terlihat: lubang kosong setinggi bilah status antara
+        // pita tagihan dan nama merchant.
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: widget.child,
+          ),
+        ),
       ],
     );
   }
