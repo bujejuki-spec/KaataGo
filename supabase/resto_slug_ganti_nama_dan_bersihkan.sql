@@ -43,9 +43,17 @@ create policy "resto_slug: baca publik" on resto_slug
 -- Fungsi tidak ikut diganti nama tabelnya: badannya teks, dan
 -- `resto_id_lama` di dalamnya akan gagal saat trigger berikutnya jalan
 -- — yaitu saat merchant berikutnya didaftarkan, bukan sekarang.
+-- `security definer`: `resto_slug` ber-RLS tanpa policy tulis, jadi
+-- trigger yang berjalan dengan hak pemanggilnya akan ditolak -- dan
+-- karena ia AFTER INSERT, pembuatan merchantnya ikut batal. Policy
+-- tulis BUKAN jalan keluarnya: slug menentukan QR meja mengarah ke
+-- merchant mana, dan akun yang bisa menulisnya bisa membelokkan
+-- pesanan dari QR merchant lain. Lihat slug_qr_boleh_ditulis_trigger.sql.
 create or replace function _slug_qr_bebas(p_nama text, p_id uuid)
 returns text
 language plpgsql
+security definer
+set search_path to public
 as $$
 declare
   v_dasar text;
@@ -73,6 +81,8 @@ $$;
 create or replace function _pasang_slug_qr(p_id uuid, p_nama text)
 returns void
 language plpgsql
+security definer
+set search_path to public
 as $$
 declare
   v_slug text;
