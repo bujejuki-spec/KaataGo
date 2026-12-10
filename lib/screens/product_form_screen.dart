@@ -24,6 +24,8 @@ import '../db/restaurant_repository.dart';
 import '../providers/auth_provider.dart';
 import '../utils/field_rules.dart';
 import '../widgets/app_toast.dart';
+import '../utils/akses_menu.dart';
+import '../widgets/dialog_actions.dart';
 import '../widgets/required_label.dart';
 import '../utils/lebar_web.dart';
 
@@ -374,6 +376,54 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     }
   }
 
+  /// Menghapus produk ini, setelah ditanya sekali.
+  ///
+  /// Produk yang terhapus TIDAK menghapus pesanan yang pernah
+  /// memakainya: riwayat menyimpan nama dan harganya sendiri, bukan
+  /// rujukan ke barisnya. Jadi laporan penjualan bulan lalu tetap utuh
+  /// sesudah produknya dihapus hari ini — dan itu memang yang
+  /// diharapkan orang yang menghapus menu yang sudah tidak dijual.
+  ///
+  /// Pertanyaannya menyebut NAMANYA. "Hapus produk?" tanpa nama adalah
+  /// pertanyaan yang dijawab ya oleh orang yang mengira sedang
+  /// menghapus produk lain.
+  Future<void> _hapus() async {
+    final produk = widget.existing;
+    if (produk == null) return;
+
+    final yakin = await showDialog<bool>(
+      context: context,
+      // Dialognya dibuka di navigator yang SAMA dengan yang
+      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+      useRootNavigator: false,
+      builder: (_) => AlertDialog(
+        title: const Text('Hapus produk?'),
+        content: Text('"${produk.name}" akan hilang dari daftar menu. '
+            'Pesanan yang sudah pernah memakainya tetap tersimpan.'),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          DialogActions(
+            confirmLabel: 'Hapus',
+            destructive: true,
+            onConfirm: () => Navigator.pop(context, true),
+            onCancel: () => Navigator.pop(context, false),
+          ),
+        ],
+      ),
+    );
+    if (yakin != true || !mounted) return;
+
+    try {
+      await context.read<ProductProvider>().deleteProduct(produk.id);
+      if (!mounted) return;
+      showAppToast(context, '"${produk.name}" dihapus.');
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      showAppToast(context, 'Gagal menghapus: ${pesanGalat(e)}', isError: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.existing != null;
@@ -406,12 +456,30 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       appBar: AppBar(
         title: Text(isEditing ? 'Edit Produk' : 'Tambah Produk'),
         actions: [
-          if (isEditing && !_editing)
+          if (isEditing && !_editing) ...[
             IconButton(
               icon: const Icon(Icons.edit_outlined),
               tooltip: 'Edit',
               onPressed: _startEdit,
             ),
+            // Hapus ada di sini, bukan cuma tekan-lama di daftar.
+            //
+            // Tekan-lama tidak punya penanda apa pun di layar, jadi
+            // satu-satunya cara menemukannya adalah diberi tahu orang
+            // lain. Yang mencarinya membuka produknya dulu — ke sini —
+            // dan tidak menemukan apa-apa.
+            //
+            // Hanya saat TIDAK sedang menyunting: tombol merah di
+            // sebelah formulir yang sedang diisi adalah tombol yang
+            // ditekan saat orangnya bermaksud menyimpan.
+            if (bolehUbahDiSini(context))
+              IconButton(
+                icon: const Icon(Icons.delete_outline),
+                color: KaataTheme.onTintOf(context, Colors.red),
+                tooltip: 'Hapus produk',
+                onPressed: _hapus,
+              ),
+          ],
         ],
       ),
       // Kotak fotonya setinggi 160 piksel dan selebar isi. Tanpa batas
