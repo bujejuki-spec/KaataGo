@@ -449,48 +449,59 @@ class _DialogTerbitkanState extends State<_DialogTerbitkan> {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: const Text('Terbitkan nomor PKS', style: TextStyle(fontSize: 16)),
-      content: SingleChildScrollView(
-        // Jarak atas untuk label mengambangnya. Lihat catatan di
-        // level_management_screen.dart.
-        padding: const EdgeInsets.only(top: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DropdownButtonFormField<String>(
-              value: _restoId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Merchant'),
-              items: [
-                for (final r in urut)
-                  DropdownMenuItem(
-                      value: r.id,
-                      child: Text(r.name, overflow: TextOverflow.ellipsis)),
-              ],
-              onChanged: _sibuk ? null : (v) => setState(() => _restoId = v),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              inputFormatters: batasPanjang(kNoteMaxLength),
-              controller: _catatan,
-              enabled: !_sibuk,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Catatan (opsional)',
-                hintText: 'Perpanjangan, addendum, …',
+      content: Scrollbar(
+        // Batang gulirnya. Jarak atas membuat label paling atas utuh
+        // saat isinya DIAM; batang ini yang menjelaskan keadaan
+        // tergulirnya.
+        //
+        // Tidak ada jarak berapa pun yang menghentikan pemotongan saat
+        // tergulir — semua yang lewat tepi atas memang terpotong. Yang
+        // bisa diubah cuma bagaimana ia terbaca: tanpa tanda apa pun,
+        // huruf yang terpenggal di tepi terbaca sebagai tulisan rusak,
+        // bukan sebagai "ada isi di atas sana".
+        child: SingleChildScrollView(
+          // Jarak atas untuk label mengambangnya. Lihat catatan di
+          // level_management_screen.dart.
+          padding: const EdgeInsets.only(top: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DropdownButtonFormField<String>(
+                value: _restoId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Merchant'),
+                items: [
+                  for (final r in urut)
+                    DropdownMenuItem(
+                        value: r.id,
+                        child: Text(r.name, overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: _sibuk ? null : (v) => setState(() => _restoId = v),
               ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Nomornya dibuat server saat tombol ini ditekan, dan '
-              'langsung terpakai. Tidak ada tombol hapus — yang salah '
-              'terbit dibatalkan, dan nomornya tidak dipakai ulang.',
-              style: TextStyle(
-                  fontSize: 11,
-                  height: 1.4,
-                  color: KaataTheme.mutedOf(context)),
-            ),
-          ],
+              const SizedBox(height: 12),
+              TextField(
+                inputFormatters: batasPanjang(kNoteMaxLength),
+                controller: _catatan,
+                enabled: !_sibuk,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Catatan (opsional)',
+                  hintText: 'Perpanjangan, addendum, …',
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Nomornya dibuat server saat tombol ini ditekan, dan '
+                'langsung terpakai. Tidak ada tombol hapus — yang salah '
+                'terbit dibatalkan, dan nomornya tidak dipakai ulang.',
+                style: TextStyle(
+                    fontSize: 11,
+                    height: 1.4,
+                    color: KaataTheme.mutedOf(context)),
+              ),
+            ],
+          ),
         ),
       ),
       actionsAlignment: MainAxisAlignment.center,

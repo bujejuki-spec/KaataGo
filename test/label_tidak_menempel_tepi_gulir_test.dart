@@ -47,17 +47,43 @@ void main() {
   /// Widget yang menggambar sesuatu LEBIH DULU, jadi medannya bukan
   /// yang menempel di tepi.
   const lain = <String>[
-    'Text', 'Icon', 'SizedBox', 'Padding', 'Card', 'Row', 'Image',
-    'Container', 'Center', 'Align', 'Wrap', 'Divider', 'Switch',
-    'SwitchListTile', 'ListTile', 'Checkbox', 'ElevatedButton',
-    'FilledButton', 'OutlinedButton', 'TextButton', 'Chip', 'Material',
-    'InkWell', 'GestureDetector', 'Expanded', 'Flexible', 'Spacer',
-    'Opacity', 'AspectRatio', 'ClipRRect', 'DecoratedBox', 'Table',
-    'Stack', 'Positioned',
+    'Text',
+    'Icon',
+    'SizedBox',
+    'Padding',
+    'Card',
+    'Row',
+    'Image',
+    'Container',
+    'Center',
+    'Align',
+    'Wrap',
+    'Divider',
+    'Switch',
+    'SwitchListTile',
+    'ListTile',
+    'Checkbox',
+    'ElevatedButton',
+    'FilledButton',
+    'OutlinedButton',
+    'TextButton',
+    'Chip',
+    'Material',
+    'InkWell',
+    'GestureDetector',
+    'Expanded',
+    'Flexible',
+    'Spacer',
+    'Opacity',
+    'AspectRatio',
+    'ClipRRect',
+    'DecoratedBox',
+    'Table',
+    'Stack',
+    'Positioned',
   ];
 
-  test('tiap area bergulir yang dimulai medan berlabel punya jarak atas',
-      () {
+  test('tiap area bergulir yang dimulai medan berlabel punya jarak atas', () {
     final gulir = RegExp(r'\b(SingleChildScrollView|ListView)\(');
     final polaMedan = RegExp('\\b(${medan.join('|')})\\b');
     final polaLain = RegExp('\\b(${lain.join('|')})\\w*\\(');
@@ -110,6 +136,42 @@ void main() {
     expect(medan, contains('DropdownButtonFormField'));
     expect(medan, contains('InputDecorator'));
     expect(medan.length, greaterThanOrEqualTo(4));
+  });
+
+  test('keenamnya punya batang gulir, bukan cuma jarak atas', () {
+    // Jarak atas menyelesaikan keadaan DIAM. Yang di foto adalah
+    // keadaan tergulir, dan di sana tidak ada jarak berapa pun yang
+    // menolong — semua yang lewat tepi atas memang terpotong.
+    //
+    // Yang bisa diubah cuma bagaimana potongan itu TERBACA. Tanpa
+    // tanda apa pun bahwa isinya sedang tergulir, huruf yang
+    // terpenggal di tepi terbaca sebagai tulisan rusak; dengan batang
+    // gulir, ia terbaca sebagai "ada isi di atas sana".
+    final tanpaBatang = <String>[];
+
+    for (final f in Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))) {
+      final isi = f.readAsStringSync();
+      if (!isi.contains('EdgeInsets.only(top: 8)')) continue;
+      if (!isi.contains('SingleChildScrollView')) continue;
+
+      // Jarak atas yang dipasang untuk label mengambang selalu
+      // bertetangga dengan catatannya; yang lain bukan urusan tes ini.
+      if (!isi.contains('Jarak atas untuk label') &&
+          !isi.contains('Batang gulirnya')) {
+        continue;
+      }
+      if (!isi.contains('Scrollbar(')) {
+        tanpaBatang.add(f.path.replaceFirst('lib/', ''));
+      }
+    }
+
+    expect(tanpaBatang, isEmpty,
+        reason: 'area bergulir ini diberi jarak atas tapi tidak diberi '
+            'batang gulir, jadi saat tergulir labelnya tetap terbaca '
+            'sebagai tulisan rusak:\n  ${tanpaBatang.join('\n  ')}');
   });
 
   test('penjaganya benar-benar membaca berkasnya', () {

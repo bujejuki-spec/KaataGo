@@ -1013,323 +1013,336 @@ class _DialogSetelanState extends State<_DialogSetelan> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text('Billing ${widget.resto.name}',
           style: const TextStyle(fontSize: 16)),
-      content: SingleChildScrollView(
-        // Jarak atas untuk label mengambangnya. Lihat catatan di
-        // level_management_screen.dart.
-        padding: const EdgeInsets.only(top: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // ── Tarif Biaya Layanan Aplikasi ──────────────────────
-            //
-            // Inilah dasar tagihan sekarang. Harga bulanan sudah tidak
-            // dipakai: yang ditagihkan adalah jumlah biaya layanan dari
-            // pesanan-pesanan yang LUNAS selama satu periode.
-            //
-            // Bawaannya 'mati', dan itu disengaja. Merchant yang
-            // tarifnya belum disepakati tidak boleh diam-diam mulai
-            // memungut dari pelanggannya — biaya yang muncul di struk
-            // tanpa pernah dibicarakan adalah hal yang ditanyakan
-            // pelanggan ke kasir, bukan ke kita.
-            DropdownButtonFormField<ModeBiayaLayanan>(
-              value: _mode,
-              decoration: const InputDecoration(
-                labelText: 'Biaya Layanan Aplikasi',
-                helperText: 'Dipungut dari pelanggan tiap pesanan, '
-                    'lalu ditagihkan ke merchant tiap bulan',
-                helperMaxLines: 3,
-              ),
-              items: const [
-                DropdownMenuItem(
-                    value: ModeBiayaLayanan.mati, child: Text('Tidak ada')),
-                DropdownMenuItem(
-                    value: ModeBiayaLayanan.tetap,
-                    child: Text('Rupiah per transaksi')),
-                DropdownMenuItem(
-                    value: ModeBiayaLayanan.persen,
-                    child: Text('Persen dari subtotal')),
-              ],
-              onChanged: (v) =>
-                  setState(() => _mode = v ?? ModeBiayaLayanan.mati),
-            ),
-            if (_mode == ModeBiayaLayanan.tetap) ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _tarifTetap,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Rupiah per transaksi',
-                  prefixText: 'Rp ',
-                  helperText: 'Per pesanan, bukan per menu',
-                  helperMaxLines: 2,
-                ),
-              ),
-            ],
-            if (_mode == ModeBiayaLayanan.persen) ...[
-              const SizedBox(height: 12),
-              TextField(
-                inputFormatters: batasPanjang(kAmountMaxLength),
-                controller: _tarifPersen,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'Persen dari subtotal',
-                  suffixText: '%',
-                  helperText: 'Dihitung dari harga menu saja — tidak dari '
-                      'Biaya Service dan tidak dari PPN',
-                  helperMaxLines: 3,
-                ),
-              ),
-            ],
-            if (_mode != ModeBiayaLayanan.mati) ...[
-              const SizedBox(height: 12),
-              // Siapa yang menanggungnya.
+      content: Scrollbar(
+        // Batang gulirnya. Jarak atas membuat label paling atas utuh
+        // saat isinya DIAM; batang ini yang menjelaskan keadaan
+        // tergulirnya.
+        //
+        // Tidak ada jarak berapa pun yang menghentikan pemotongan saat
+        // tergulir — semua yang lewat tepi atas memang terpotong. Yang
+        // bisa diubah cuma bagaimana ia terbaca: tanpa tanda apa pun,
+        // huruf yang terpenggal di tepi terbaca sebagai tulisan rusak,
+        // bukan sebagai "ada isi di atas sana".
+        child: SingleChildScrollView(
+          // Jarak atas untuk label mengambangnya. Lihat catatan di
+          // level_management_screen.dart.
+          padding: const EdgeInsets.only(top: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── Tarif Biaya Layanan Aplikasi ──────────────────────
               //
-              // Tarifnya sama dan tagihan bulanannya sama; yang berbeda
-              // cuma apakah pelanggan ikut membayarnya di kasir.
+              // Inilah dasar tagihan sekarang. Harga bulanan sudah tidak
+              // dipakai: yang ditagihkan adalah jumlah biaya layanan dari
+              // pesanan-pesanan yang LUNAS selama satu periode.
               //
-              // Bawaannya pelanggan, karena itu satu-satunya cara yang
-              // pernah ada sebelum setelan ini — dan bawaan yang
-              // memindahkan beban diam-diam akan memindahkannya untuk
-              // seluruh merchant yang barisnya pernah disimpan ulang.
-              DropdownButtonFormField<PenanggungBiaya>(
-                value: _penanggung,
+              // Bawaannya 'mati', dan itu disengaja. Merchant yang
+              // tarifnya belum disepakati tidak boleh diam-diam mulai
+              // memungut dari pelanggannya — biaya yang muncul di struk
+              // tanpa pernah dibicarakan adalah hal yang ditanyakan
+              // pelanggan ke kasir, bukan ke kita.
+              DropdownButtonFormField<ModeBiayaLayanan>(
+                value: _mode,
                 decoration: const InputDecoration(
-                  labelText: 'Dibebankan ke',
-                  helperText: 'Menentukan apakah biayanya muncul di '
-                      'checkout dan struk. Tagihan bulanannya sama saja.',
+                  labelText: 'Biaya Layanan Aplikasi',
+                  helperText: 'Dipungut dari pelanggan tiap pesanan, '
+                      'lalu ditagihkan ke merchant tiap bulan',
                   helperMaxLines: 3,
                 ),
                 items: const [
                   DropdownMenuItem(
-                      value: PenanggungBiaya.pelanggan,
-                      child: Text('Pelanggan')),
+                      value: ModeBiayaLayanan.mati, child: Text('Tidak ada')),
                   DropdownMenuItem(
-                      value: PenanggungBiaya.merchant, child: Text('Merchant')),
+                      value: ModeBiayaLayanan.tetap,
+                      child: Text('Rupiah per transaksi')),
                   DropdownMenuItem(
-                      value: PenanggungBiaya.split,
-                      child: Text('Dibagi (split)')),
+                      value: ModeBiayaLayanan.persen,
+                      child: Text('Persen dari subtotal')),
                 ],
-                onChanged: (v) => setState(
-                    () => _penanggung = v ?? PenanggungBiaya.pelanggan),
+                onChanged: (v) =>
+                    setState(() => _mode = v ?? ModeBiayaLayanan.mati),
               ),
-              if (_penanggung == PenanggungBiaya.split) ...[
-                const SizedBox(height: 10),
+              if (_mode == ModeBiayaLayanan.tetap) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _tarifTetap,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Rupiah per transaksi',
+                    prefixText: 'Rp ',
+                    helperText: 'Per pesanan, bukan per menu',
+                    helperMaxLines: 2,
+                  ),
+                ),
+              ],
+              if (_mode == ModeBiayaLayanan.persen) ...[
+                const SizedBox(height: 12),
                 TextField(
                   inputFormatters: batasPanjang(kAmountMaxLength),
-                  controller: _bagianPelanggan,
+                  controller: _tarifPersen,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(
-                    labelText: 'Bagian pelanggan',
+                    labelText: 'Persen dari subtotal',
                     suffixText: '%',
-                    helperText: 'Sisanya ditanggung merchant. Yang '
-                        'ditagihkan ke merchant tetap tarif penuh dikali '
-                        'jumlah transaksi — split cuma menentukan berapa '
-                        'yang sudah lebih dulu dipungut dari pelanggan.',
-                    helperMaxLines: 4,
+                    helperText: 'Dihitung dari harga menu saja — tidak dari '
+                        'Biaya Service dan tidak dari PPN',
+                    helperMaxLines: 3,
                   ),
-                  onChanged: (_) => setState(() {}),
                 ),
               ],
-              const SizedBox(height: 8),
-              Builder(builder: (context) {
-                final muted = KaataTheme.mutedOf(context);
-                return Text(
-                  switch (_penanggung) {
-                    PenanggungBiaya.merchant =>
-                      'Pelanggan tidak melihatnya: tidak muncul di '
-                          'checkout, tidak tercetak di struk, dan tidak '
-                          'menambah total. Ditagihkan ke merchant pada '
-                          'tanggal tagih, sebesar tarif ini dikali jumlah '
-                          'transaksi yang lunas.',
-                    // Contohnya disebut dengan angka, bukan dijelaskan
-                    // dengan kata: "sebagian" sudah salah dibaca sekali
-                    // sebagai "tagihannya ikut berkurang".
-                    PenanggungBiaya.split => _contohSplit(),
-                    PenanggungBiaya.pelanggan =>
-                      'Muncul di checkout dan di struk sebagai '
-                          '"${TarifLayananAplikasi.label}", menambah total '
-                          'yang dibayar pelanggan. Merchant meneruskannya, '
-                          'lalu ditagihkan kembali pada tanggal tagih.',
-                  },
-                  style: TextStyle(fontSize: 11.5, height: 1.4, color: muted),
-                );
-              }),
-            ],
-            const SizedBox(height: 16),
-
-            // Tanggal 29–31 boleh dipilih, dan di bulan yang lebih
-            // pendek jatuh di hari terakhirnya — 31 jadi 30 di April,
-            // 28 di Februari biasa, 29 di Februari kabisat.
-            //
-            // Dulu daftarnya berhenti di 28 supaya artinya sama di
-            // bulan mana pun. Itu menghindari pertanyaannya dengan cara
-            // melarang resto memilih tanggal tagihnya sendiri; resto
-            // yang siklus kasnya di akhir bulan terpaksa menagih di
-            // tanggal yang bukan tanggalnya.
-            DropdownButtonFormField<int>(
-              value: _tanggalTagih,
-              decoration: const InputDecoration(
-                labelText: 'Tanggal Tagihan Diterbitkan',
-                helperText: 'Tagihan terbit tiap bulan pada tanggal ini, '
-                    'untuk sebulan pemakaian sebelumnya. Tanggal 29–31 '
-                    'jatuh di hari terakhir bulan yang lebih pendek.',
-                // Tiga, bukan dua. Popup di web lebih sempit daripada
-                // layar HP tempat angka ini dipilih, dan kalimat yang
-                // terpotong di tengah kata justru kalimat yang
-                // menjelaskan kenapa tanggal 31 boleh dipilih.
-                helperMaxLines: 3,
-              ),
-              items: [
-                for (var d = 1; d <= 31; d++)
-                  DropdownMenuItem(
-                    value: d,
-                    child: Text(d > 28
-                        ? 'Tanggal $d (atau akhir bulan)'
-                        : 'Tanggal $d'),
+              if (_mode != ModeBiayaLayanan.mati) ...[
+                const SizedBox(height: 12),
+                // Siapa yang menanggungnya.
+                //
+                // Tarifnya sama dan tagihan bulanannya sama; yang berbeda
+                // cuma apakah pelanggan ikut membayarnya di kasir.
+                //
+                // Bawaannya pelanggan, karena itu satu-satunya cara yang
+                // pernah ada sebelum setelan ini — dan bawaan yang
+                // memindahkan beban diam-diam akan memindahkannya untuk
+                // seluruh merchant yang barisnya pernah disimpan ulang.
+                DropdownButtonFormField<PenanggungBiaya>(
+                  value: _penanggung,
+                  decoration: const InputDecoration(
+                    labelText: 'Dibebankan ke',
+                    helperText: 'Menentukan apakah biayanya muncul di '
+                        'checkout dan struk. Tagihan bulanannya sama saja.',
+                    helperMaxLines: 3,
                   ),
+                  items: const [
+                    DropdownMenuItem(
+                        value: PenanggungBiaya.pelanggan,
+                        child: Text('Pelanggan')),
+                    DropdownMenuItem(
+                        value: PenanggungBiaya.merchant,
+                        child: Text('Merchant')),
+                    DropdownMenuItem(
+                        value: PenanggungBiaya.split,
+                        child: Text('Dibagi (split)')),
+                  ],
+                  onChanged: (v) => setState(
+                      () => _penanggung = v ?? PenanggungBiaya.pelanggan),
+                ),
+                if (_penanggung == PenanggungBiaya.split) ...[
+                  const SizedBox(height: 10),
+                  TextField(
+                    inputFormatters: batasPanjang(kAmountMaxLength),
+                    controller: _bagianPelanggan,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Bagian pelanggan',
+                      suffixText: '%',
+                      helperText: 'Sisanya ditanggung merchant. Yang '
+                          'ditagihkan ke merchant tetap tarif penuh dikali '
+                          'jumlah transaksi — split cuma menentukan berapa '
+                          'yang sudah lebih dulu dipungut dari pelanggan.',
+                      helperMaxLines: 4,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Builder(builder: (context) {
+                  final muted = KaataTheme.mutedOf(context);
+                  return Text(
+                    switch (_penanggung) {
+                      PenanggungBiaya.merchant =>
+                        'Pelanggan tidak melihatnya: tidak muncul di '
+                            'checkout, tidak tercetak di struk, dan tidak '
+                            'menambah total. Ditagihkan ke merchant pada '
+                            'tanggal tagih, sebesar tarif ini dikali jumlah '
+                            'transaksi yang lunas.',
+                      // Contohnya disebut dengan angka, bukan dijelaskan
+                      // dengan kata: "sebagian" sudah salah dibaca sekali
+                      // sebagai "tagihannya ikut berkurang".
+                      PenanggungBiaya.split => _contohSplit(),
+                      PenanggungBiaya.pelanggan =>
+                        'Muncul di checkout dan di struk sebagai '
+                            '"${TarifLayananAplikasi.label}", menambah total '
+                            'yang dibayar pelanggan. Merchant meneruskannya, '
+                            'lalu ditagihkan kembali pada tanggal tagih.',
+                    },
+                    style: TextStyle(fontSize: 11.5, height: 1.4, color: muted),
+                  );
+                }),
               ],
-              onChanged: (v) => setState(() => _tanggalTagih = v ?? 1),
-            ),
-            const SizedBox(height: 10),
-            // Akibat dari pilihan di atasnya, tertulis sebagai tanggal
-            // sungguhan.
-            //
-            // "Tiap tanggal 31" tidak bisa dijawab tanpa tahu bulan
-            // apa, dan yang membacanya tidak sedang menghitung umur
-            // bulan di kepalanya.
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: KaataTheme.brand.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: KaataTheme.brand.withOpacity(0.25)),
+              const SizedBox(height: 16),
+
+              // Tanggal 29–31 boleh dipilih, dan di bulan yang lebih
+              // pendek jatuh di hari terakhirnya — 31 jadi 30 di April,
+              // 28 di Februari biasa, 29 di Februari kabisat.
+              //
+              // Dulu daftarnya berhenti di 28 supaya artinya sama di
+              // bulan mana pun. Itu menghindari pertanyaannya dengan cara
+              // melarang resto memilih tanggal tagihnya sendiri; resto
+              // yang siklus kasnya di akhir bulan terpaksa menagih di
+              // tanggal yang bukan tanggalnya.
+              DropdownButtonFormField<int>(
+                value: _tanggalTagih,
+                decoration: const InputDecoration(
+                  labelText: 'Tanggal Tagihan Diterbitkan',
+                  helperText: 'Tagihan terbit tiap bulan pada tanggal ini, '
+                      'untuk sebulan pemakaian sebelumnya. Tanggal 29–31 '
+                      'jatuh di hari terakhir bulan yang lebih pendek.',
+                  // Tiga, bukan dua. Popup di web lebih sempit daripada
+                  // layar HP tempat angka ini dipilih, dan kalimat yang
+                  // terpotong di tengah kata justru kalimat yang
+                  // menjelaskan kenapa tanggal 31 boleh dipilih.
+                  helperMaxLines: 3,
+                ),
+                items: [
+                  for (var d = 1; d <= 31; d++)
+                    DropdownMenuItem(
+                      value: d,
+                      child: Text(d > 28
+                          ? 'Tanggal $d (atau akhir bulan)'
+                          : 'Tanggal $d'),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _tanggalTagih = v ?? 1),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.event_outlined, size: 16),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Tagihan berikutnya terbit '
-                          '${_tanggalPanjang.format(_terbitBerikutnya ?? _terbitBawaan)}',
-                          style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w600),
+              const SizedBox(height: 10),
+              // Akibat dari pilihan di atasnya, tertulis sebagai tanggal
+              // sungguhan.
+              //
+              // "Tiap tanggal 31" tidak bisa dijawab tanpa tahu bulan
+              // apa, dan yang membacanya tidak sedang menghitung umur
+              // bulan di kepalanya.
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: KaataTheme.brand.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: KaataTheme.brand.withOpacity(0.25)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.event_outlined, size: 16),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Tagihan berikutnya terbit '
+                            '${_tanggalPanjang.format(_terbitBerikutnya ?? _terbitBawaan)}',
+                            style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _terbitBerikutnya == null
-                        ? 'Mengikuti tanggal tagih di atas.'
-                        : 'Digeser sekali. Sesudah tagihannya terbit, '
-                            'siklusnya kembali ke tanggal $_tanggalTagih.',
-                    style: TextStyle(
-                        fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      TextButton.icon(
-                        onPressed: _pilihTerbitBerikutnya,
-                        icon:
-                            const Icon(Icons.edit_calendar_outlined, size: 16),
-                        label: Text(_terbitBerikutnya == null
-                            ? 'Geser sekali'
-                            : 'Ubah'),
-                        style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                      ),
-                      if (_terbitBerikutnya != null) ...[
-                        const SizedBox(width: 12),
-                        TextButton(
-                          onPressed: () =>
-                              setState(() => _terbitBerikutnya = null),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _terbitBerikutnya == null
+                          ? 'Mengikuti tanggal tagih di atas.'
+                          : 'Digeser sekali. Sesudah tagihannya terbit, '
+                              'siklusnya kembali ke tanggal $_tanggalTagih.',
+                      style: TextStyle(
+                          fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        TextButton.icon(
+                          onPressed: _pilihTerbitBerikutnya,
+                          icon: const Icon(Icons.edit_calendar_outlined,
+                              size: 16),
+                          label: Text(_terbitBerikutnya == null
+                              ? 'Geser sekali'
+                              : 'Ubah'),
                           style: TextButton.styleFrom(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 4),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                          child: const Text('Kembalikan'),
                         ),
+                        if (_terbitBerikutnya != null) ...[
+                          const SizedBox(width: 12),
+                          TextButton(
+                            onPressed: () =>
+                                setState(() => _terbitBerikutnya = null),
+                            style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                minimumSize: Size.zero,
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap),
+                            child: const Text('Kembalikan'),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _jatuhTempo,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  labelText: 'Jatuh tempo (hari sesudah terbit)',
+                  helperText: 'Berapa hari merchant punya waktu membayar',
+                  helperMaxLines: 2,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _tenggang,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  labelText: 'Tenggang (hari)',
+                  helperText: 'Merchant terkunci setelah lewat tenggang ini',
+                  helperMaxLines: 2,
+                ),
+              ),
+              const SizedBox(height: 12),
+              // Cara menagihnya, per merchant.
+              //
+              // VA menuntut akun penyedia pembayaran yang aktif, dan
+              // sebagian merchant ditagih pada masa ketika akunnya belum
+              // siap. Yang terjadi kalau VA-nya tidak terbit: tagihannya
+              // tetap ada, jatuh temponya tetap berjalan, dan merchant
+              // tidak punya satu pun nomor untuk membayar.
+              DropdownButtonFormField<String>(
+                value: _caraTagih,
+                decoration: const InputDecoration(
+                  labelText: 'Cara Penagihan',
+                  helperText: 'VA lewat penyedia, atau transfer ke rekening '
+                      'KaataGo',
+                  helperMaxLines: 2,
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'va', child: Text('Virtual Account')),
+                  DropdownMenuItem(
+                      value: 'transfer', child: Text('Transfer Rekening')),
                 ],
+                onChanged: (v) => setState(() => _caraTagih = v ?? 'va'),
               ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _jatuhTempo,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: 'Jatuh tempo (hari sesudah terbit)',
-                helperText: 'Berapa hari merchant punya waktu membayar',
-                helperMaxLines: 2,
+              const SizedBox(height: 6),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _aktif,
+                title: const Text('Billing aktif',
+                    style: TextStyle(fontSize: 13.5)),
+                subtitle: Text(
+                  _aktif
+                      ? 'Biaya layanan dipungut dan ditagihkan'
+                      : 'Tidak memungut, tidak ditagih, tidak pernah terkunci',
+                  style: TextStyle(
+                      fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                ),
+                onChanged: (v) => setState(() => _aktif = v),
               ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _tenggang,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: 'Tenggang (hari)',
-                helperText: 'Merchant terkunci setelah lewat tenggang ini',
-                helperMaxLines: 2,
-              ),
-            ),
-            const SizedBox(height: 12),
-            // Cara menagihnya, per merchant.
-            //
-            // VA menuntut akun penyedia pembayaran yang aktif, dan
-            // sebagian merchant ditagih pada masa ketika akunnya belum
-            // siap. Yang terjadi kalau VA-nya tidak terbit: tagihannya
-            // tetap ada, jatuh temponya tetap berjalan, dan merchant
-            // tidak punya satu pun nomor untuk membayar.
-            DropdownButtonFormField<String>(
-              value: _caraTagih,
-              decoration: const InputDecoration(
-                labelText: 'Cara Penagihan',
-                helperText: 'VA lewat penyedia, atau transfer ke rekening '
-                    'KaataGo',
-                helperMaxLines: 2,
-              ),
-              items: const [
-                DropdownMenuItem(value: 'va', child: Text('Virtual Account')),
-                DropdownMenuItem(
-                    value: 'transfer', child: Text('Transfer Rekening')),
-              ],
-              onChanged: (v) => setState(() => _caraTagih = v ?? 'va'),
-            ),
-            const SizedBox(height: 6),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _aktif,
-              title:
-                  const Text('Billing aktif', style: TextStyle(fontSize: 13.5)),
-              subtitle: Text(
-                _aktif
-                    ? 'Biaya layanan dipungut dan ditagihkan'
-                    : 'Tidak memungut, tidak ditagih, tidak pernah terkunci',
-                style: TextStyle(
-                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-              ),
-              onChanged: (v) => setState(() => _aktif = v),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
       actionsAlignment: MainAxisAlignment.center,

@@ -370,58 +370,70 @@ class _DialogRekeningState extends State<_DialogRekening> {
       title: Text(widget.ada == null ? 'Rekening Baru' : 'Ubah Rekening'),
       content: Form(
         key: _formKey,
-        child: SingleChildScrollView(
-          // Jarak atas untuk label mengambangnya. Lihat catatan di
-          // level_management_screen.dart.
-          padding: const EdgeInsets.only(top: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Dipilih, bukan diketik. Keunikan rekening ditentukan
-              // pasangan nama bank dan nomornya, dan selama namanya
-              // diketik tangan, "BCA" dan "Bank BCA" adalah dua bank
-              // berbeda bagi basis data — rekening yang sama berakhir
-              // sebagai dua baris dengan mutasi tertaut sebagian.
-              DropdownButtonFormField<String>(
-                value: _bank,
-                isExpanded: true,
-                decoration: InputDecoration(label: requiredLabel('Bank')),
-                items: [
-                  for (final b in _pilihanBank)
-                    DropdownMenuItem(value: b, child: Text(b)),
-                ],
-                onChanged: (v) => setState(() => _bank = v),
-                validator: (v) =>
-                    (v == null || v.isEmpty) ? 'Pilih banknya dulu' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _nomor,
-                decoration:
-                    InputDecoration(label: requiredLabel('Nomor Rekening')),
-                keyboardType: TextInputType.number,
-                inputFormatters: accountNumberFormatters,
-                validator: validateAccountNumber,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _atasNama,
-                decoration: InputDecoration(label: requiredLabel('Atas Nama')),
-                inputFormatters: nameFormatters,
-                textCapitalization: TextCapitalization.words,
-                validator: (v) =>
-                    validateName(v, label: 'Nama pemilik rekening'),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _label,
-                decoration: const InputDecoration(
-                  labelText: 'Sebutan (opsional)',
-                  helperText: 'Misal: BCA Operasional',
+        child: Scrollbar(
+          // Batang gulirnya. Jarak atas membuat label paling atas utuh
+          // saat isinya DIAM; batang ini yang menjelaskan keadaan
+          // tergulirnya.
+          //
+          // Tidak ada jarak berapa pun yang menghentikan pemotongan saat
+          // tergulir — semua yang lewat tepi atas memang terpotong. Yang
+          // bisa diubah cuma bagaimana ia terbaca: tanpa tanda apa pun,
+          // huruf yang terpenggal di tepi terbaca sebagai tulisan rusak,
+          // bukan sebagai "ada isi di atas sana".
+          child: SingleChildScrollView(
+            // Jarak atas untuk label mengambangnya. Lihat catatan di
+            // level_management_screen.dart.
+            padding: const EdgeInsets.only(top: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Dipilih, bukan diketik. Keunikan rekening ditentukan
+                // pasangan nama bank dan nomornya, dan selama namanya
+                // diketik tangan, "BCA" dan "Bank BCA" adalah dua bank
+                // berbeda bagi basis data — rekening yang sama berakhir
+                // sebagai dua baris dengan mutasi tertaut sebagian.
+                DropdownButtonFormField<String>(
+                  value: _bank,
+                  isExpanded: true,
+                  decoration: InputDecoration(label: requiredLabel('Bank')),
+                  items: [
+                    for (final b in _pilihanBank)
+                      DropdownMenuItem(value: b, child: Text(b)),
+                  ],
+                  onChanged: (v) => setState(() => _bank = v),
+                  validator: (v) =>
+                      (v == null || v.isEmpty) ? 'Pilih banknya dulu' : null,
                 ),
-                inputFormatters: nameFormatters,
-              ),
-            ],
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _nomor,
+                  decoration:
+                      InputDecoration(label: requiredLabel('Nomor Rekening')),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: accountNumberFormatters,
+                  validator: validateAccountNumber,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _atasNama,
+                  decoration:
+                      InputDecoration(label: requiredLabel('Atas Nama')),
+                  inputFormatters: nameFormatters,
+                  textCapitalization: TextCapitalization.words,
+                  validator: (v) =>
+                      validateName(v, label: 'Nama pemilik rekening'),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _label,
+                  decoration: const InputDecoration(
+                    labelText: 'Sebutan (opsional)',
+                    helperText: 'Misal: BCA Operasional',
+                  ),
+                  inputFormatters: nameFormatters,
+                ),
+              ],
+            ),
           ),
         ),
       ),

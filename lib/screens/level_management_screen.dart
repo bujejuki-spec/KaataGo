@@ -248,68 +248,79 @@ class _LevelGroupDialogState extends State<_LevelGroupDialog> {
             : 'Ubah Kelompok Level',
         style: const TextStyle(fontSize: 17),
       ),
-      content: SingleChildScrollView(
-        // Jarak atas untuk label mengambangnya.
+      content: Scrollbar(
+        // Batang gulirnya. Jarak atas membuat label paling atas utuh
+        // saat isinya DIAM; batang ini yang menjelaskan keadaan
+        // tergulirnya.
         //
-        // Label mengambang digambar di tepi ATAS kotak medannya. Kalau
-        // medan itu anak pertama sebuah area bergulir, labelnya persis
-        // menempel di tepi potong — dan begitu isinya bergeser sedikit,
-        // yang pertama terpotong adalah labelnya, tepat separuh tinggi
-        // hurufnya. Terbacanya bukan sebagai "ada isi di atas sana",
-        // melainkan sebagai tulisan yang rusak.
-        padding: const EdgeInsets.only(top: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: _nameCtrl,
-              autofocus: widget.existing == null,
-              inputFormatters: nameFormatters,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                label: requiredLabel('Nama Kelompok'),
-                hintText: 'Contoh: Level Pedas, Ukuran, Jenis Susu',
-              ),
-            ),
-            const SizedBox(height: 16),
-            requiredLabel('Pilihan'),
-            const SizedBox(height: 4),
-            for (var i = 0; i < _optionCtrls.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        inputFormatters: batasPanjang(kNameMaxLength),
-                        controller: _optionCtrls[i],
-                        decoration: InputDecoration(
-                          isDense: true,
-                          border: const OutlineInputBorder(),
-                          hintText: 'Pilihan ${i + 1}',
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.remove_circle_outline, size: 20),
-                      tooltip: 'Hapus pilihan',
-                      onPressed: _optionCtrls.length <= 2
-                          ? null
-                          : () => setState(() {
-                                _optionCtrls.removeAt(i).dispose();
-                              }),
-                    ),
-                  ],
+        // Tidak ada jarak berapa pun yang menghentikan pemotongan saat
+        // tergulir — semua yang lewat tepi atas memang terpotong. Yang
+        // bisa diubah cuma bagaimana ia terbaca: tanpa tanda apa pun,
+        // huruf yang terpenggal di tepi terbaca sebagai tulisan rusak,
+        // bukan sebagai "ada isi di atas sana".
+        child: SingleChildScrollView(
+          // Jarak atas untuk label mengambangnya.
+          //
+          // Label mengambang digambar di tepi ATAS kotak medannya. Kalau
+          // medan itu anak pertama sebuah area bergulir, labelnya persis
+          // menempel di tepi potong — dan begitu isinya bergeser sedikit,
+          // yang pertama terpotong adalah labelnya, tepat separuh tinggi
+          // hurufnya. Terbacanya bukan sebagai "ada isi di atas sana",
+          // melainkan sebagai tulisan yang rusak.
+          padding: const EdgeInsets.only(top: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: _nameCtrl,
+                autofocus: widget.existing == null,
+                inputFormatters: nameFormatters,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  label: requiredLabel('Nama Kelompok'),
+                  hintText: 'Contoh: Level Pedas, Ukuran, Jenis Susu',
                 ),
               ),
-            TextButton.icon(
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Tambah Pilihan'),
-              onPressed: () => setState(() =>
-                  _optionCtrls = [..._optionCtrls, TextEditingController()]),
-            ),
-          ],
+              const SizedBox(height: 16),
+              requiredLabel('Pilihan'),
+              const SizedBox(height: 4),
+              for (var i = 0; i < _optionCtrls.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          inputFormatters: batasPanjang(kNameMaxLength),
+                          controller: _optionCtrls[i],
+                          decoration: InputDecoration(
+                            isDense: true,
+                            border: const OutlineInputBorder(),
+                            hintText: 'Pilihan ${i + 1}',
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.remove_circle_outline, size: 20),
+                        tooltip: 'Hapus pilihan',
+                        onPressed: _optionCtrls.length <= 2
+                            ? null
+                            : () => setState(() {
+                                  _optionCtrls.removeAt(i).dispose();
+                                }),
+                      ),
+                    ],
+                  ),
+                ),
+              TextButton.icon(
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Tambah Pilihan'),
+                onPressed: () => setState(() =>
+                    _optionCtrls = [..._optionCtrls, TextEditingController()]),
+              ),
+            ],
+          ),
         ),
       ),
       actionsAlignment: MainAxisAlignment.center,

@@ -615,83 +615,94 @@ class _DialogGajiState extends State<_DialogGaji> {
 
     return AlertDialog(
       title: Text(widget.awal.nama, overflow: TextOverflow.ellipsis),
-      content: SingleChildScrollView(
-        // Jarak atas untuk label mengambangnya.
+      content: Scrollbar(
+        // Batang gulirnya. Jarak atas membuat label paling atas utuh
+        // saat isinya DIAM; batang ini yang menjelaskan keadaan
+        // tergulirnya.
         //
-        // Label mengambang digambar di tepi ATAS kotak medannya. Kalau
-        // medan itu anak pertama sebuah area bergulir, labelnya persis
-        // menempel di tepi potong — dan begitu isinya bergeser sedikit,
-        // yang pertama terpotong adalah labelnya, tepat separuh tinggi
-        // hurufnya. Terbacanya bukan sebagai "ada isi di atas sana",
-        // melainkan sebagai tulisan yang rusak.
-        padding: const EdgeInsets.only(top: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: _pokok,
-              keyboardType: TextInputType.number,
-              inputFormatters: [ThousandsInputFormatter()],
-              decoration: const InputDecoration(
-                labelText: 'Gaji pokok per periode',
-                prefixText: 'Rp ',
-                border: OutlineInputBorder(),
+        // Tidak ada jarak berapa pun yang menghentikan pemotongan saat
+        // tergulir — semua yang lewat tepi atas memang terpotong. Yang
+        // bisa diubah cuma bagaimana ia terbaca: tanpa tanda apa pun,
+        // huruf yang terpenggal di tepi terbaca sebagai tulisan rusak,
+        // bukan sebagai "ada isi di atas sana".
+        child: SingleChildScrollView(
+          // Jarak atas untuk label mengambangnya.
+          //
+          // Label mengambang digambar di tepi ATAS kotak medannya. Kalau
+          // medan itu anak pertama sebuah area bergulir, labelnya persis
+          // menempel di tepi potong — dan begitu isinya bergeser sedikit,
+          // yang pertama terpotong adalah labelnya, tepat separuh tinggi
+          // hurufnya. Terbacanya bukan sebagai "ada isi di atas sana",
+          // melainkan sebagai tulisan yang rusak.
+          padding: const EdgeInsets.only(top: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: _pokok,
+                keyboardType: TextInputType.number,
+                inputFormatters: [ThousandsInputFormatter()],
+                decoration: const InputDecoration(
+                  labelText: 'Gaji pokok per periode',
+                  prefixText: 'Rp ',
+                  border: OutlineInputBorder(),
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _tunjangan,
-              keyboardType: TextInputType.number,
-              inputFormatters: [ThousandsInputFormatter()],
-              decoration: const InputDecoration(
-                labelText: 'Tunjangan tetap',
-                helperText: 'Tidak ikut dipotong kehadiran',
-                prefixText: 'Rp ',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _tunjangan,
+                keyboardType: TextInputType.number,
+                inputFormatters: [ThousandsInputFormatter()],
+                decoration: const InputDecoration(
+                  labelText: 'Tunjangan tetap',
+                  helperText: 'Tidak ikut dipotong kehadiran',
+                  prefixText: 'Rp ',
+                  border: OutlineInputBorder(),
+                ),
               ),
-            ),
-            const SizedBox(height: 18),
-            DropdownButtonFormField<String>(
-              value: _bank,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Bank',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 18),
+              DropdownButtonFormField<String>(
+                value: _bank,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Bank',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (final b in pilihan)
+                    DropdownMenuItem(value: b, child: Text(b)),
+                ],
+                onChanged: (v) => setState(() => _bank = v),
               ),
-              items: [
-                for (final b in pilihan)
-                  DropdownMenuItem(value: b, child: Text(b)),
-              ],
-              onChanged: (v) => setState(() => _bank = v),
-            ),
-            if (kode != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text('Kode bank $kode',
-                    style: TextStyle(
-                        fontSize: 11.5, color: KaataTheme.mutedOf(context))),
+              if (kode != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('Kode bank $kode',
+                      style: TextStyle(
+                          fontSize: 11.5, color: KaataTheme.mutedOf(context))),
+                ),
+              const SizedBox(height: 14),
+              TextField(
+                inputFormatters: batasPanjang(kCodeMaxLength),
+                controller: _rekening,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Nomor rekening',
+                  border: OutlineInputBorder(),
+                ),
               ),
-            const SizedBox(height: 14),
-            TextField(
-              inputFormatters: batasPanjang(kCodeMaxLength),
-              controller: _rekening,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Nomor rekening',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 14),
+              TextField(
+                inputFormatters: batasPanjang(kNameMaxLength),
+                controller: _atasNama,
+                decoration: const InputDecoration(
+                  labelText: 'Atas nama',
+                  border: OutlineInputBorder(),
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              inputFormatters: batasPanjang(kNameMaxLength),
-              controller: _atasNama,
-              decoration: const InputDecoration(
-                labelText: 'Atas nama',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
       actions: [
