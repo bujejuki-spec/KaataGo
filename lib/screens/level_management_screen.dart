@@ -273,6 +273,7 @@ class _LevelGroupDialogState extends State<_LevelGroupDialog> {
                   children: [
                     Expanded(
                       child: TextField(
+                        inputFormatters: batasPanjang(kNameMaxLength),
                         controller: _optionCtrls[i],
                         decoration: InputDecoration(
                           isDense: true,

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../utils/field_rules.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -82,8 +83,7 @@ class DialogPengeluaranState extends State<DialogPengeluaran> {
 
   int get _tersedia => _sumber == 'cash' ? widget.saldoCash : widget.saldoBank;
 
-  String get _namaSumber =>
-      _sumber == 'cash' ? 'Saldo Cash' : 'Saldo Non-Cash';
+  String get _namaSumber => _sumber == 'cash' ? 'Saldo Cash' : 'Saldo Non-Cash';
 
   Future<void> _simpan() async {
     if (!_formKey.currentState!.validate()) return;
@@ -233,6 +233,7 @@ class DialogPengeluaranState extends State<DialogPengeluaran> {
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
+                        inputFormatters: batasPanjang(kNoteMaxLength),
                         controller: _keterangan,
                         decoration:
                             InputDecoration(label: requiredLabel('Keterangan')),

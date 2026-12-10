@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/field_rules.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -122,6 +123,7 @@ class _TautanSitusScreenState extends State<TautanSitusScreen> {
                   ),
                   const SizedBox(height: 18),
                   TextField(
+                    inputFormatters: batasPanjang(kLinkMaxLength),
                     controller: _tautan,
                     keyboardType: TextInputType.url,
                     autocorrect: false,
@@ -190,6 +192,7 @@ class _TautanSitusScreenState extends State<TautanSitusScreen> {
                   ),
                   const SizedBox(height: 18),
                   TextField(
+                    inputFormatters: batasPanjang(kPhoneMaxLength),
                     controller: _wa,
                     keyboardType: TextInputType.phone,
                     autocorrect: false,
@@ -226,8 +229,7 @@ class _TautanSitusScreenState extends State<TautanSitusScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: FilledButton(
-                          onPressed:
-                              _waSah && !_menyimpan ? _simpanWa : null,
+                          onPressed: _waSah && !_menyimpan ? _simpanWa : null,
                           child: const Text('Simpan Nomor'),
                         ),
                       ),

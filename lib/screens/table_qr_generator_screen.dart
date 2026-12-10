@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/field_rules.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -33,8 +34,8 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
   final _prefixCtrl = TextEditingController();
   final _countCtrl = TextEditingController(text: '10');
   final _mulaiCtrl = TextEditingController(text: '1');
-  final _lebarCtrl = TextEditingController(
-      text: UkuranKartu.teks(UkuranKartu.bawaan.lebarCm));
+  final _lebarCtrl =
+      TextEditingController(text: UkuranKartu.teks(UkuranKartu.bawaan.lebarCm));
   final _tinggiCtrl = TextEditingController(
       text: UkuranKartu.teks(UkuranKartu.bawaan.tinggiCm));
   final _restoRepo = RestaurantRepository();
@@ -346,6 +347,7 @@ class _TableQrGeneratorScreenState extends State<TableQrGeneratorScreen> {
                 const SizedBox(height: 14),
                 if (!_bulkMode)
                   TextFormField(
+                    inputFormatters: batasPanjang(kTableNoMaxLength),
                     controller: _tableCtrl,
                     autofocus: true,
                     textCapitalization: TextCapitalization.characters,
@@ -676,11 +678,9 @@ class _UkuranFields extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(
-                child: _isian(lebarCtrl, 'Lebar', Icons.swap_horiz)),
+            Expanded(child: _isian(lebarCtrl, 'Lebar', Icons.swap_horiz)),
             const SizedBox(width: 10),
-            Expanded(
-                child: _isian(tinggiCtrl, 'Tinggi', Icons.swap_vert)),
+            Expanded(child: _isian(tinggiCtrl, 'Tinggi', Icons.swap_vert)),
           ],
         ),
         const SizedBox(height: 10),

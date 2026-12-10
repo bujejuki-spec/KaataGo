@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../utils/field_rules.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -600,6 +601,7 @@ class _FormBatchState extends State<_FormBatch> {
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
+                  inputFormatters: batasPanjang(kNameMaxLength),
                   controller: _nama,
                   textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(

@@ -83,8 +83,52 @@ String pesanGalat(Object? galat) {
     if (jejak.contains(tanda)) return _izin;
   }
 
-  return _umum;
+  // Tidak cocok satu pun. Pesannya tetap kalimat yang sama, tapi
+  // kalau galatnya membawa kode baku, kodenya ikut.
+  //
+  // ── Kenapa kode, padahal berkas ini soal menyembunyikan ──────────
+  //
+  // Nama produk kosong bisa disimpan dan checkout pelanggan gagal
+  // dengan kalimat ini. Keduanya dilaporkan lewat foto layar, dan foto
+  // layar kalimat ini tidak mengandung apa pun — ia justru pesan yang
+  // artinya "tidak satu pun dugaan kami cocok". Tanpa perangkat yang
+  // tersambung ke logcat, jejaknya berhenti di situ.
+  //
+  // Kode SQLSTATE menunjuk GOLONGANNYA tanpa menyebutkan isinya:
+  // 23514 batasan check, 23502 kolom wajib, 23503 kunci asing, 23505
+  // tabrakan nilai unik. Tidak ada nama tabel, nama kolom, maupun
+  // nilai di dalam lima aksara itu.
+  //
+  // Bentuknya disaring ketat, bukan diambil apa adanya. Yang diterima
+  // hanya lima angka SQLSTATE atau PGRST tiga angka; apa pun selain
+  // itu dibuang. Mengambil "apa yang ada sesudah code:" akan
+  // mengembalikan berkas ini ke keadaan yang membuatnya ditulis —
+  // karena galat yang isinya diatur orang lain bisa menaruh apa saja
+  // di sana.
+  final kode = _kodeBaku('$galat');
+  return kode.isEmpty ? _umum : '$_umum ($kode)';
 }
+
+/// Kode baku di dalam sebuah galat, atau teks kosong.
+///
+/// Sengaja TIDAK mengembalikan apa pun yang bentuknya tidak dikenali.
+String _kodeBaku(String galat) {
+  // Penutupnya WAJIB. Tanpa itu, `code: 1234567890` menyerahkan lima
+  // angka pertamanya sebagai SQLSTATE yang tidak pernah ada.
+  final m = RegExp(r'\bcode:\s*"?([0-9]{5}|PGRST[0-9]{3})"?(?![0-9A-Za-z_])')
+      .firstMatch(galat);
+  return m?.group(1) ?? '';
+}
+
+/// Benarkah [pesan] salah satu kalimat yang boleh muncul di layar —
+/// termasuk kalimat umum yang membawa kode baku.
+///
+/// Dipakai `test/galat_tidak_bocor_test.dart`. Ada di sini, bukan di
+/// tesnya, supaya aturan "apa yang boleh keluar" cuma ditulis sekali.
+bool pesanGalatSah(String pesan) =>
+    kSemuaPesanGalat.contains(pesan) ||
+    RegExp('^${RegExp.escape(_umum)} \\((?:[0-9]{5}|PGRST[0-9]{3})\\)\$')
+        .hasMatch(pesan);
 
 const _jaringan = 'Sambungan internet sedang bermasalah. '
     'Periksa jaringannya, lalu coba lagi.';

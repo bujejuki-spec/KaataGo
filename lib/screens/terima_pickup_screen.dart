@@ -593,6 +593,7 @@ class _DialogTerimaState extends State<_DialogTerima> {
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
+                        inputFormatters: batasPanjang(kCodeMaxLength),
                         controller: _segel,
                         decoration: const InputDecoration(
                           labelText: 'Nomor Segel (opsional)',

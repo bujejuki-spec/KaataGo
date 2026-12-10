@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/field_rules.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
@@ -191,8 +192,8 @@ class _SuperAdminPksScreenState extends State<SuperAdminPksScreen> {
       useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Batalkan ${n.nomor}?',
-            style: const TextStyle(fontSize: 16)),
+        title:
+            Text('Batalkan ${n.nomor}?', style: const TextStyle(fontSize: 16)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -205,6 +206,7 @@ class _SuperAdminPksScreenState extends State<SuperAdminPksScreen> {
             ),
             const SizedBox(height: 12),
             TextField(
+              inputFormatters: batasPanjang(kNoteMaxLength),
               controller: alasan,
               autofocus: true,
               maxLines: 2,
@@ -290,7 +292,8 @@ class _SuperAdminPksScreenState extends State<SuperAdminPksScreen> {
                     Text(
                       'Belum diterbitkan — baru keluar setelah Terbitkan '
                       'ditekan dan merchantnya dipilih.',
-                      style: TextStyle(fontSize: 11, color: muted, height: 1.35),
+                      style:
+                          TextStyle(fontSize: 11, color: muted, height: 1.35),
                     ),
                   ],
                 ),
@@ -445,8 +448,7 @@ class _DialogTerbitkanState extends State<_DialogTerbitkan> {
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text('Terbitkan nomor PKS',
-          style: TextStyle(fontSize: 16)),
+      title: const Text('Terbitkan nomor PKS', style: TextStyle(fontSize: 16)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -466,6 +468,7 @@ class _DialogTerbitkanState extends State<_DialogTerbitkan> {
             ),
             const SizedBox(height: 12),
             TextField(
+              inputFormatters: batasPanjang(kNoteMaxLength),
               controller: _catatan,
               enabled: !_sibuk,
               maxLines: 2,

@@ -442,6 +442,7 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
+              inputFormatters: batasPanjang(kCodeMaxLength),
               controller: codeCtrl,
               decoration:
                   InputDecoration(label: requiredLabel('Kode GL Account')),
@@ -1185,6 +1186,7 @@ class _GlAccountRow extends StatelessWidget {
                 SizedBox(
                   width: 100,
                   child: TextFormField(
+                    inputFormatters: batasPanjang(kCodeMaxLength),
                     controller: codeCtrl,
                     decoration: const InputDecoration(
                       hintText: 'Kode',
@@ -1199,6 +1201,7 @@ class _GlAccountRow extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextFormField(
+                    inputFormatters: batasPanjang(kNameMaxLength),
                     controller: nameCtrl,
                     decoration: const InputDecoration(
                       hintText: 'Nama akun',

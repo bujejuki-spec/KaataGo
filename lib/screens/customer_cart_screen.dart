@@ -630,6 +630,7 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
                       const SizedBox(height: 16),
                       if (isDineIn) ...[
                         TextFormField(
+                          inputFormatters: batasPanjang(kTableNoMaxLength),
                           controller: _tableCtrl,
                           enabled: !tableKnown,
                           textCapitalization: TextCapitalization.characters,

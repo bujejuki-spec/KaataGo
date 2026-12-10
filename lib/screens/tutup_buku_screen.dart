@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/field_rules.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -117,6 +118,7 @@ class _TutupBukuScreenState extends State<TutupBukuScreen> {
               ),
               const SizedBox(height: 12),
               TextField(
+                inputFormatters: batasPanjang(kNoteMaxLength),
                 controller: catatan,
                 decoration: const InputDecoration(
                   labelText: 'Catatan (opsional)',

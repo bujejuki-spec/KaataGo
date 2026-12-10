@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../utils/field_rules.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -496,6 +497,7 @@ class _DialogTransferState extends State<DialogTransferSaldo> {
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
+                    inputFormatters: batasPanjang(kNoteMaxLength),
                     controller: _catatan,
                     decoration: const InputDecoration(
                       labelText: 'Catatan (opsional)',

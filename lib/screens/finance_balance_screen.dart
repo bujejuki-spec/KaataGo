@@ -1,4 +1,5 @@
 import '../utils/akses_menu.dart';
+import '../utils/field_rules.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 import '../models/gl_journal_entry.dart';
 import '../db/gl_account_repository.dart';
@@ -604,6 +605,7 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
             ),
             const SizedBox(height: 12),
             TextField(
+              inputFormatters: batasPanjang(kNoteMaxLength),
               controller: noteCtrl,
               decoration: InputDecoration(
                 labelText:
@@ -632,7 +634,8 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
       _load();
     } catch (err) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal memproses: ${pesanGalat(err)}', isError: true);
+      showAppToast(context, 'Gagal memproses: ${pesanGalat(err)}',
+          isError: true);
     }
   }
 
@@ -1623,6 +1626,7 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  inputFormatters: batasPanjang(kNoteMaxLength),
                   controller: _descCtrl,
                   decoration:
                       InputDecoration(label: requiredLabel('Deskripsi')),
@@ -1963,6 +1967,7 @@ class _AddPettyCashDialogState extends State<_AddPettyCashDialog> {
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  inputFormatters: batasPanjang(kNoteMaxLength),
                   controller: _descCtrl,
                   decoration:
                       const InputDecoration(labelText: 'Catatan (opsional)'),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/field_rules.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -671,6 +672,7 @@ class _DialogMutasiState extends State<_DialogMutasi> {
               ),
               const SizedBox(height: 12),
               TextFormField(
+                inputFormatters: batasPanjang(kNoteMaxLength),
                 controller: _keterangan,
                 decoration: const InputDecoration(
                   labelText: 'Keterangan',
@@ -680,6 +682,7 @@ class _DialogMutasiState extends State<_DialogMutasi> {
               ),
               const SizedBox(height: 12),
               TextFormField(
+                inputFormatters: batasPanjang(kCodeMaxLength),
                 controller: _acuan,
                 decoration: const InputDecoration(
                   labelText: 'Nomor Acuan (opsional)',

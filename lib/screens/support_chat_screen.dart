@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../utils/field_rules.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -527,6 +528,7 @@ class _KolomKirim extends StatelessWidget {
                 ),
                 Expanded(
                   child: TextField(
+                    inputFormatters: batasPanjang(kChatMaxLength),
                     controller: controller,
                     minLines: 1,
                     maxLines: 4,

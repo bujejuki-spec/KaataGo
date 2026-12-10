@@ -260,6 +260,7 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
             ),
             const SizedBox(height: 12),
             TextField(
+              inputFormatters: batasPanjang(kLatLngMaxLength),
               controller: ctrl,
               autofocus: true,
               decoration:
@@ -551,6 +552,7 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
                           ),
                           const SizedBox(height: 12),
                           TextFormField(
+                            inputFormatters: batasPanjang(kAddressMaxLength),
                             controller: _addressCtrl,
                             enabled: _editing,
                             decoration: InputDecoration(
@@ -719,6 +721,8 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
                                   child: SizedBox(
                                     height: 44,
                                     child: TextField(
+                                      inputFormatters:
+                                          batasPanjang(kNameMaxLength),
                                       controller: _fasilitasBaru,
                                       textCapitalization:
                                           TextCapitalization.words,

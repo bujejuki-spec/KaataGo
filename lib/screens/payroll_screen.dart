@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/field_rules.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -565,6 +566,7 @@ class _DialogAturanState extends State<_DialogAturan> {
       Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: TextField(
+          inputFormatters: batasPanjang(kAmountMaxLength),
           controller: c,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
@@ -663,6 +665,7 @@ class _DialogGajiState extends State<_DialogGaji> {
               ),
             const SizedBox(height: 14),
             TextField(
+              inputFormatters: batasPanjang(kCodeMaxLength),
               controller: _rekening,
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(
@@ -672,6 +675,7 @@ class _DialogGajiState extends State<_DialogGaji> {
             ),
             const SizedBox(height: 14),
             TextField(
+              inputFormatters: batasPanjang(kNameMaxLength),
               controller: _atasNama,
               decoration: const InputDecoration(
                 labelText: 'Atas nama',

@@ -201,6 +201,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             ),
             const SizedBox(height: 16),
             TextField(
+              inputFormatters: batasPanjang(kEmailMaxLength),
               enabled: false,
               controller: TextEditingController(text: widget.email),
               decoration: const InputDecoration(

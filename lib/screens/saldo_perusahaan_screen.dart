@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../utils/field_rules.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 import 'dart:typed_data';
 
@@ -787,6 +788,7 @@ class _DialogSetorState extends State<_DialogSetor> {
                       ],
                       const SizedBox(height: 12),
                       TextFormField(
+                        inputFormatters: batasPanjang(kNoteMaxLength),
                         controller: _catatan,
                         decoration: const InputDecoration(
                             labelText: 'Catatan (opsional)'),
@@ -906,7 +908,8 @@ class _FormModalState extends State<_FormModal> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _menyimpan = false);
-      AppToast.show(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
+      AppToast.show(context, 'Gagal menyimpan: ${pesanGalat(e)}',
+          isError: true);
     }
   }
 
@@ -963,6 +966,7 @@ class _FormModalState extends State<_FormModal> {
               ),
               const SizedBox(height: 12),
               TextFormField(
+                inputFormatters: batasPanjang(kNameMaxLength),
                 controller: _dari,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
@@ -974,6 +978,7 @@ class _FormModalState extends State<_FormModal> {
               ),
               const SizedBox(height: 12),
               TextFormField(
+                inputFormatters: batasPanjang(kNoteMaxLength),
                 controller: _catatan,
                 decoration: const InputDecoration(
                   labelText: 'Keterangan (opsional)',
@@ -1181,6 +1186,7 @@ class _DialogSaldoAwalState extends State<_DialogSaldoAwal> {
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
+                        inputFormatters: batasPanjang(kNoteMaxLength),
                         controller: _catatan,
                         decoration: const InputDecoration(
                           labelText: 'Catatan (opsional)',

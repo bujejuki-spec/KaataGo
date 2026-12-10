@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../utils/field_rules.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 
 import 'package:flutter/material.dart';
@@ -293,6 +294,7 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
               ),
               const SizedBox(height: 6),
               TextFormField(
+                inputFormatters: batasPanjang(kNoteMaxLength),
                 controller: _bodyCtrl,
                 decoration: InputDecoration(label: requiredLabel('Isi Pesan')),
                 maxLines: 4,
@@ -338,6 +340,7 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
               ],
               if (_isUpdate) ...[
                 TextFormField(
+                  inputFormatters: batasPanjang(kCodeMaxLength),
                   controller: _versionCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Versi (mis. 1.32.0)',
@@ -347,6 +350,7 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
+                  inputFormatters: batasPanjang(kLinkMaxLength),
                   controller: _urlCtrl,
                   decoration: const InputDecoration(labelText: 'Link Unduh'),
                 ),

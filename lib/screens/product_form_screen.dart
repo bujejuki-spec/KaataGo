@@ -600,6 +600,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
+                    inputFormatters: batasPanjang(kNoteMaxLength),
                     controller: _descriptionCtrl,
                     enabled: _editing,
                     decoration: InputDecoration(
@@ -682,6 +683,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
+                    inputFormatters: batasPanjang(kAmountMaxLength),
                     controller: _stockCtrl,
                     enabled: _editing,
                     decoration: InputDecoration(
@@ -878,6 +880,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         children: [
                           Expanded(
                             child: TextFormField(
+                              inputFormatters: batasPanjang(kNameMaxLength),
                               controller: _topping[i].nama,
                               enabled: _editing,
                               decoration: InputDecoration(

@@ -294,6 +294,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
             ),
             const SizedBox(height: 12),
             TextField(
+              inputFormatters: batasPanjang(kLatLngMaxLength),
               controller: ctrl,
               autofocus: true,
               decoration:
@@ -501,6 +502,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  inputFormatters: batasPanjang(kAddressMaxLength),
                   controller: _addressCtrl,
                   enabled: _editing,
                   decoration: InputDecoration(
@@ -723,6 +725,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                 if (_kolomXenditTampil) ...[
                   const SizedBox(height: 20),
                   TextFormField(
+                    inputFormatters: batasPanjang(kCodeMaxLength),
                     controller: _gatewayAccountCtrl,
                     enabled: _editing,
                     decoration: InputDecoration(

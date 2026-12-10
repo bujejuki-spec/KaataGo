@@ -202,3 +202,48 @@ String? validateAccountNumber(String? value, {bool required = true}) {
   if (text.length > 20) return 'Nomor rekening maksimal 20 angka';
   return null;
 }
+
+// ── Batas panjang untuk medan yang tidak punya aturan sendiri ───────
+//
+// Postgres `text` tidak punya batas panjang, dan SELURUH kolom teks
+// KaataGo bertipe itu. Jadi tidak ada angka yang bisa "diikuti dari
+// database": tanpa batas di aplikasi, medannya memang tanpa batas.
+//
+// Yang rusak bukan databasenya. Nama produk 4.000 aksara tersimpan
+// baik-baik dan baru terasa di tempat lain: struk 58 mm yang
+// menggulung sehalaman, baris daftar yang mendorong harganya keluar
+// layar, dan notifikasi dapur yang isinya satu nama saja.
+//
+// Angkanya karena itu diukur dari tempat tersempit yang harus
+// menampungnya, bukan dari kolomnya.
+
+/// Catatan, keterangan, deskripsi, alasan — kalimat, bukan paragraf.
+const kNoteMaxLength = 200;
+
+/// Nomor segel, nomor acuan, kode akun, ID dari sistem lain.
+const kCodeMaxLength = 30;
+
+/// Tautan. Cukup untuk URL rilis GitHub berikut nama berkasnya.
+const kLinkMaxLength = 200;
+
+/// Pesan obrolan dukungan. Panjang, tapi bukan tanpa dasar.
+const kChatMaxLength = 1000;
+
+/// Nomor meja. Muat di label QR dan di kepala struk.
+const kTableNoMaxLength = 10;
+
+/// Angka yang diketik tangan — nominal, persen, hari, stok.
+/// Lima belas aksara sudah melewati seluruh uang yang pernah lewat
+/// sini, termasuk pemisah ribuannya.
+const kAmountMaxLength = 15;
+
+/// Jumlah dalam dialog kuantitas. Empat angka: 9.999 porsi.
+const kQtyMaxLength = 4;
+
+/// Koordinat lintang/bujur yang diketik tangan.
+const kLatLngMaxLength = 20;
+
+/// Pembatas panjang siap pakai, supaya pemanggilnya tidak perlu
+/// mengimpor `services.dart` hanya untuk satu baris.
+List<TextInputFormatter> batasPanjang(int maksimum) =>
+    [LengthLimitingTextInputFormatter(maksimum)];

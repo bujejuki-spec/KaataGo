@@ -41,12 +41,15 @@ void main() {
 
     for (final g in galatBocor) {
       final judul = g.toString();
-      test('"${judul.length > 28 ? '${judul.substring(0, 28)}...' : judul}" '
+      test(
+          '"${judul.length > 28 ? '${judul.substring(0, 28)}...' : judul}" '
           'disaring', () {
         final pesan = pesanGalat(g);
 
-        // Satu dari daftar tetap, bukan olahan dari galatnya.
-        expect(kSemuaPesanGalat, contains(pesan));
+        // Satu dari daftar tetap, bukan olahan dari galatnya —
+        // atau kalimat umum berikut kode bakunya.
+        expect(pesanGalatSah(pesan), isTrue,
+            reason: '"$pesan" bukan kalimat yang boleh muncul di layar');
 
         // Tidak ada satu pun kata kunci yang boleh ikut keluar.
         for (final rahasia in const [
@@ -71,6 +74,52 @@ void main() {
     test('null pun menghasilkan kalimat, bukan "null"', () {
       expect(pesanGalat(null), isNot(contains('null')));
       expect(kSemuaPesanGalat, contains(pesanGalat(null)));
+    });
+  });
+
+  group('kode baku ikut, isinya tidak', () {
+    // Kalimat umum artinya "tidak satu pun dugaan kami cocok", dan
+    // foto layarnya tidak mengandung apa pun yang bisa ditelusuri.
+    // Kode SQLSTATE menunjuk golongan sebabnya tanpa menyebut nama
+    // tabel, nama kolom, maupun nilai.
+    test('SQLSTATE dan PGRST ikut terbawa', () {
+      expect(
+          pesanGalat('PostgrestException(message: new row violates '
+              'check constraint "orders_source_check", code: 23514)'),
+          endsWith('(23514)'));
+      expect(
+          pesanGalat('PostgrestException(message: null value in '
+              'column "resto_id", code: 23502)'),
+          endsWith('(23502)'));
+      expect(
+          pesanGalat('PostgrestException(message: could not find the '
+              "'app_fee' column, code: PGRST204)"),
+          endsWith('(PGRST204)'));
+      expect(pesanGalat('code: "23505"'), endsWith('(23505)'));
+    });
+
+    test('yang bentuknya tidak dikenali dibuang', () {
+      // Isi galat diatur pihak lain. "Apa pun sesudah code:" akan
+      // mengembalikan berkas ini ke keadaan yang membuatnya ditulis.
+      for (final g in const [
+        'StateError: code: rahasia_internal_bocor',
+        'code: orders.resto_id',
+        'code: 42',
+        'code: 1234567890',
+        'code: DROP TABLE orders',
+      ]) {
+        final pesan = pesanGalat(g);
+        expect(kSemuaPesanGalat, contains(pesan),
+            reason: '"$g" menyelundupkan sesuatu ke layar: "$pesan"');
+      }
+    });
+
+    test('kode yang sudah punya kalimatnya sendiri tidak ikut', () {
+      // 42501 sudah jadi "tidak punya akses". Menempelkan kodenya di
+      // situ cuma menambah angka pada kalimat yang sudah jelas.
+      final p = pesanGalat('permission denied, code: 42501');
+      expect(p, isNot(contains('42501')));
+      expect(kSemuaPesanGalat, contains(p));
     });
   });
 
@@ -109,9 +158,9 @@ void main() {
   group('tidak ada lagi galat mentah di seluruh lib/', () {
     test('tidak ada interpolasi galat langsung ke teks', () {
       final tersangka = <String>[];
-      final pola = RegExp(
-          r"\$\{snapshot\.error\}|\$\{(?:e|err|error|galat)\}(?![\w.])"
-          r"|\$(?:e|err|error)(?![\w.])");
+      final pola =
+          RegExp(r"\$\{snapshot\.error\}|\$\{(?:e|err|error|galat)\}(?![\w.])"
+              r"|\$(?:e|err|error)(?![\w.])");
 
       for (final berkas in Directory('lib')
           .listSync(recursive: true)

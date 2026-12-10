@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/field_rules.dart';
 import 'package:intl/intl.dart';
 
 import '../theme.dart';
@@ -201,6 +202,7 @@ class _QuantityDialogState extends State<QuantityDialog> {
           SizedBox(
             width: 56,
             child: TextField(
+              inputFormatters: batasPanjang(kQtyMaxLength),
               controller: _qtyCtrl,
               textAlign: TextAlign.center,
               keyboardType: TextInputType.number,
@@ -655,6 +657,7 @@ class _QuantityDialogState extends State<QuantityDialog> {
               ),
               const SizedBox(height: 4),
               TextField(
+                inputFormatters: batasPanjang(kNoteMaxLength),
                 controller: _notesCtrl,
                 maxLines: 2,
                 decoration: InputDecoration(

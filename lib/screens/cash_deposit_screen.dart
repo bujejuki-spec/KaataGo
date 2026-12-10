@@ -264,6 +264,7 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
             ),
             const SizedBox(height: 12),
             TextField(
+              inputFormatters: batasPanjang(kNoteMaxLength),
               controller: noteCtrl,
               decoration: InputDecoration(
                 labelText:
@@ -331,7 +332,8 @@ class _CashDepositScreenState extends State<CashDepositScreen> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal membatalkan: ${pesanGalat(e)}', isError: true);
+      showAppToast(context, 'Gagal membatalkan: ${pesanGalat(e)}',
+          isError: true);
     }
   }
 
@@ -959,6 +961,7 @@ class _PickupDialogState extends State<_PickupDialog> {
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  inputFormatters: batasPanjang(kCodeMaxLength),
                   controller: _segelCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Nomor Segel (opsional)',
@@ -968,6 +971,7 @@ class _PickupDialogState extends State<_PickupDialog> {
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  inputFormatters: batasPanjang(kNoteMaxLength),
                   controller: _noteCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Catatan (opsional)',
@@ -1331,6 +1335,7 @@ class _AddDepositDialogState extends State<_AddDepositDialog> {
                 ],
                 const SizedBox(height: 12),
                 TextFormField(
+                  inputFormatters: batasPanjang(kNoteMaxLength),
                   controller: _noteCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Catatan (opsional)',

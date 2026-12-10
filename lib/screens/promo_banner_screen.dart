@@ -138,7 +138,8 @@ class _PromoBannerScreenState extends State<PromoBannerScreen> {
       await _repo.reorder(reordered);
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal mengurutkan: ${pesanGalat(e)}', isError: true);
+      showAppToast(context, 'Gagal mengurutkan: ${pesanGalat(e)}',
+          isError: true);
       _load();
     }
   }
@@ -562,6 +563,7 @@ class _BannerFormDialogState extends State<_BannerFormDialog> {
               ),
               const SizedBox(height: 12),
               TextField(
+                inputFormatters: batasPanjang(kNoteMaxLength),
                 controller: _descCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Keterangan (opsional)',

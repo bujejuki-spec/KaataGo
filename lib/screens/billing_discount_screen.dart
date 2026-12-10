@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/field_rules.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -422,6 +423,7 @@ class _FormDiskonState extends State<_FormDiskon> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TextFormField(
+                  inputFormatters: batasPanjang(kNameMaxLength),
                   controller: _nama,
                   textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(

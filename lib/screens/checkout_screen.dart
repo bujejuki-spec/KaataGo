@@ -363,6 +363,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     const SizedBox(height: 12),
                     if (_isDineIn) ...[
                       TextField(
+                        inputFormatters: batasPanjang(kTableNoMaxLength),
                         controller: _tableCtrl,
                         textCapitalization: TextCapitalization.characters,
                         decoration: const InputDecoration(

@@ -1,4 +1,5 @@
 import '../models/bank_account.dart';
+import '../utils/field_rules.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 import '../utils/akses_menu.dart';
 import '../db/bank_account_repository.dart';
@@ -1469,6 +1470,7 @@ class _DialogBayarState extends State<_DialogBayar> {
             ],
             const SizedBox(height: 12),
             TextField(
+              inputFormatters: batasPanjang(kNoteMaxLength),
               controller: _catatan,
               decoration: const InputDecoration(
                 labelText: 'Catatan (opsional)',

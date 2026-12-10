@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/field_rules.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
@@ -82,12 +83,14 @@ class _ScanTableScreenState extends State<ScanTableScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
+              inputFormatters: batasPanjang(kCodeMaxLength),
               controller: restoCtrl,
               decoration: InputDecoration(label: requiredLabel('Merchant ID')),
               autofocus: true,
             ),
             const SizedBox(height: 12),
             TextField(
+              inputFormatters: batasPanjang(kTableNoMaxLength),
               controller: tableCtrl,
               textCapitalization: TextCapitalization.characters,
               decoration: InputDecoration(

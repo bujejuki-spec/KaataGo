@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/field_rules.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -469,6 +470,7 @@ class _AddSettlementDialogState extends State<_AddSettlementDialog> {
                 ],
                 const SizedBox(height: 10),
                 TextFormField(
+                  inputFormatters: batasPanjang(kNoteMaxLength),
                   controller: _noteCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Catatan (opsional)',

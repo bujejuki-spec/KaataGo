@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../utils/field_rules.dart';
 
 import '../db/paket_langganan_repository.dart';
 import '../models/paket_langganan.dart';
@@ -1066,6 +1067,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
             if (_mode == ModeBiayaLayanan.persen) ...[
               const SizedBox(height: 12),
               TextField(
+                inputFormatters: batasPanjang(kAmountMaxLength),
                 controller: _tarifPersen,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
@@ -1113,6 +1115,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
               if (_penanggung == PenanggungBiaya.split) ...[
                 const SizedBox(height: 10),
                 TextField(
+                  inputFormatters: batasPanjang(kAmountMaxLength),
                   controller: _bagianPelanggan,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
@@ -1397,6 +1400,7 @@ class _DialogTolakState extends State<_DialogTolak> {
           ),
           const SizedBox(height: 12),
           TextField(
+            inputFormatters: batasPanjang(kNoteMaxLength),
             controller: _alasan,
             autofocus: true,
             decoration: InputDecoration(
@@ -1651,6 +1655,8 @@ class _DialogPaketState extends State<_DialogPaket> {
                               SizedBox(
                                 width: 90,
                                 child: TextField(
+                                  inputFormatters:
+                                      batasPanjang(kAmountMaxLength),
                                   controller: _hari,
                                   keyboardType: TextInputType.number,
                                   decoration: const InputDecoration(
