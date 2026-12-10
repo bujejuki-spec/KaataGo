@@ -66,7 +66,7 @@ create policy "announcements: resto admin general" on app_announcements
   with check (
     category = 'general'
     and resto_id is not null
-    and is_resto_employee(resto_id, array['admin'])
+    and is_resto_employee(resto_id, array['owner','admin'])
   );
 
 -- Menghapus pengumuman sendiri: yang salah kirim harus bisa ditarik,
@@ -77,7 +77,7 @@ create policy "announcements: resto admin delete own" on app_announcements
   using (
     category = 'general'
     and resto_id is not null
-    and is_resto_employee(resto_id, array['admin'])
+    and is_resto_employee(resto_id, array['owner','admin'])
   );
 
 commit;

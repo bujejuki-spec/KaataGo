@@ -123,8 +123,8 @@ create policy "promo_banners: public read" on promo_banners
 drop policy if exists "promo_banners: admin manage" on promo_banners;
 create policy "promo_banners: admin manage" on promo_banners
   for all
-  using (is_super_admin() or is_resto_employee(resto_id, array['admin']))
-  with check (is_super_admin() or is_resto_employee(resto_id, array['admin']));
+  using (is_super_admin() or is_resto_employee(resto_id, array['owner','admin']))
+  with check (is_super_admin() or is_resto_employee(resto_id, array['owner','admin']));
 
 commit;
 
@@ -1106,7 +1106,7 @@ create policy "announcements: resto admin general" on app_announcements
   with check (
     category = 'general'
     and resto_id is not null
-    and is_resto_employee(resto_id, array['admin'])
+    and is_resto_employee(resto_id, array['owner','admin'])
   );
 
 -- Menghapus pengumuman sendiri: yang salah kirim harus bisa ditarik,
@@ -1117,7 +1117,7 @@ create policy "announcements: resto admin delete own" on app_announcements
   using (
     category = 'general'
     and resto_id is not null
-    and is_resto_employee(resto_id, array['admin'])
+    and is_resto_employee(resto_id, array['owner','admin'])
   );
 
 commit;
@@ -2020,9 +2020,9 @@ create policy "level_groups: public read" on level_groups
 drop policy if exists "level_groups: admin write" on level_groups;
 create policy "level_groups: admin write" on level_groups
   for all using (
-    is_super_admin() or is_resto_employee(resto_id, array['admin'])
+    is_super_admin() or is_resto_employee(resto_id, array['owner','admin'])
   ) with check (
-    is_super_admin() or is_resto_employee(resto_id, array['admin'])
+    is_super_admin() or is_resto_employee(resto_id, array['owner','admin'])
   );
 
 -- ─────────────────────────────────────────────────────────────────────

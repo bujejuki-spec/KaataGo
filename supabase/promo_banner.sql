@@ -50,7 +50,7 @@ create policy "promo_banners: public read" on promo_banners
 drop policy if exists "promo_banners: admin manage" on promo_banners;
 create policy "promo_banners: admin manage" on promo_banners
   for all
-  using (is_super_admin() or is_resto_employee(resto_id, array['admin']))
-  with check (is_super_admin() or is_resto_employee(resto_id, array['admin']));
+  using (is_super_admin() or is_resto_employee(resto_id, array['owner','admin']))
+  with check (is_super_admin() or is_resto_employee(resto_id, array['owner','admin']));
 
 commit;

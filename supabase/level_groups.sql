@@ -49,9 +49,9 @@ create policy "level_groups: public read" on level_groups
 drop policy if exists "level_groups: admin write" on level_groups;
 create policy "level_groups: admin write" on level_groups
   for all using (
-    is_super_admin() or is_resto_employee(resto_id, array['admin'])
+    is_super_admin() or is_resto_employee(resto_id, array['owner','admin'])
   ) with check (
-    is_super_admin() or is_resto_employee(resto_id, array['admin'])
+    is_super_admin() or is_resto_employee(resto_id, array['owner','admin'])
   );
 
 -- ─────────────────────────────────────────────────────────────────────

@@ -75,5 +75,5 @@ create policy "restaurants: super_admin insert" on restaurants
 
 drop policy if exists "restaurants: admin update own" on restaurants;
 create policy "restaurants: admin or super_admin update" on restaurants
-  for update using (is_super_admin() or is_resto_employee(id, array['admin']))
-  with check (is_super_admin() or is_resto_employee(id, array['admin']));
+  for update using (is_super_admin() or is_resto_employee(id, array['owner','admin']))
+  with check (is_super_admin() or is_resto_employee(id, array['owner','admin']));

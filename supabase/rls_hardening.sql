@@ -79,12 +79,12 @@ drop policy if exists "public read/write products" on products;
 create policy "products: public read" on products
   for select using (true);
 create policy "products: employees insert" on products
-  for insert with check (is_resto_employee(resto_id, array['admin','kasir']));
+  for insert with check (is_resto_employee(resto_id, array['owner','admin','kasir']));
 create policy "products: employees update" on products
-  for update using (is_resto_employee(resto_id, array['admin','kasir']))
-  with check (is_resto_employee(resto_id, array['admin','kasir']));
+  for update using (is_resto_employee(resto_id, array['owner','admin','kasir']))
+  with check (is_resto_employee(resto_id, array['owner','admin','kasir']));
 create policy "products: employees delete" on products
-  for delete using (is_resto_employee(resto_id, array['admin','kasir']));
+  for delete using (is_resto_employee(resto_id, array['owner','admin','kasir']));
 -- Guest self-order stock decrements go through decrement_stock() above
 -- (SECURITY DEFINER), so they still work without an employees insert/
 -- update policy covering anonymous requests.
