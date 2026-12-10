@@ -371,6 +371,9 @@ class _DialogRekeningState extends State<_DialogRekening> {
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
+          // Jarak atas untuk label mengambangnya. Lihat catatan di
+          // level_management_screen.dart.
+          padding: const EdgeInsets.only(top: 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

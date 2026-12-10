@@ -1014,6 +1014,9 @@ class _DialogSetelanState extends State<_DialogSetelan> {
       title: Text('Billing ${widget.resto.name}',
           style: const TextStyle(fontSize: 16)),
       content: SingleChildScrollView(
+        // Jarak atas untuk label mengambangnya. Lihat catatan di
+        // level_management_screen.dart.
+        padding: const EdgeInsets.only(top: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,

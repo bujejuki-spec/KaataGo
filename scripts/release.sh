@@ -28,7 +28,27 @@
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-WEB_DIR="$(cd "$APP_DIR/.." && pwd)/KaataGo Web"
+# Repo yang BENAR-BENAR disajikan ke pengunjung.
+#
+# Sampai rilis 3.25.0 baris ini menunjuk "KaataGo Web" — repo
+# KaataGo-LandingPage. Repo itu rapi dan selalu terbaru, dan tidak ada
+# satu pun pengunjung yang pernah melihatnya: Vercel menyajikan
+# bujejuki-spec.github.io, folder landing-page/.
+#
+# Jadi empat rilis berturut-turut memperbarui halaman yang tidak
+# pernah dibuka siapa pun, sementara halaman yang sungguhan dibuka
+# orang tertinggal di 3.24.0 dengan tombol unduh yang menunjuk rilis
+# yang sudah dihapus.
+#
+# Tidak ada yang gagal saat itu terjadi. Skripnya melaporkan berhasil,
+# commit-nya terbit, dan halamannya memang berubah — cuma bukan
+# halaman yang itu. Kegagalan yang melapor sukses adalah kegagalan
+# yang bertahan paling lama.
+#
+# Aset APK-nya TETAP di KaataGo-LandingPage; yang pindah cuma
+# halamannya.
+WEB_DIR="$(cd "$APP_DIR/.." && pwd)/KaataGo Landing"
+WEB_PAGE="$WEB_DIR/landing-page"
 RELEASE_DIR="$APP_DIR/KaataGo Realase"
 REPO="bujejuki-spec/KaataGo-LandingPage"
 
@@ -40,6 +60,7 @@ fail() { printf '\n\033[1;31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 
 # ── Prasyarat ────────────────────────────────────────────────────────
 [[ -d "$WEB_DIR" ]] || fail "Repo landing page tidak ditemukan di: $WEB_DIR"
+[[ -d "$WEB_PAGE" ]] || fail "Folder halaman tidak ditemukan di: $WEB_PAGE"
 command -v python3 >/dev/null || fail "python3 tidak tersedia."
 
 TOKEN="${GITHUB_TOKEN:-}"
@@ -118,12 +139,12 @@ else
   GITHUB_TOKEN="$TOKEN" python3 "$APP_DIR/scripts/github_release.py" \
     "$REPO" "$TAG" "KaataGo $VERSION" \
     "Build $BUILD · ${SIZE_MB} MB · Android 6.0 ke atas" \
-    "$BUILT" "$WEB_DIR/downloads.json"
+    "$BUILT" "$WEB_PAGE/downloads.json"
 fi
 
 # ── 3. Landing page ──────────────────────────────────────────────────
 log "Menyesuaikan nomor versi di landing page"
-python3 - "$WEB_DIR/index.html" "$VERSION" "$SIZE_MB" "$REPO" "$TAG" <<'PY'
+python3 - "$WEB_PAGE/index.html" "$VERSION" "$SIZE_MB" "$REPO" "$TAG" <<'PY'
 import re, sys
 path, version, size, repo, tag = sys.argv[1:6]
 html = open(path).read()
@@ -170,11 +191,14 @@ PY
 if $DRY_RUN; then
   log "Lewati commit & push landing page (dry run)"
 else
-  if git -C "$WEB_DIR" diff --quiet; then
+  if git -C "$WEB_DIR" diff --quiet -- landing-page; then
     log "Landing page sudah sesuai — tidak ada yang perlu di-commit"
   else
     log "Commit & push landing page"
-    git -C "$WEB_DIR" add -A
+    # HANYA folder halamannya. Akar repo ini berisi build konsol
+    # Flutter yang diterbitkan alur lain; `add -A` akan menyeretnya
+    # ikut masuk ke commit rilis tanpa ada yang memintanya.
+    git -C "$WEB_DIR" add -A landing-page
     git -C "$WEB_DIR" commit -q -m "Rilis KaataGo $VERSION
 
 Nomor versi dan ukuran unduhan mengikuti build $BUILD. APK-nya ada di

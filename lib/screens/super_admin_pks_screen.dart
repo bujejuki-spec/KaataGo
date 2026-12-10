@@ -450,6 +450,9 @@ class _DialogTerbitkanState extends State<_DialogTerbitkan> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: const Text('Terbitkan nomor PKS', style: TextStyle(fontSize: 16)),
       content: SingleChildScrollView(
+        // Jarak atas untuk label mengambangnya. Lihat catatan di
+        // level_management_screen.dart.
+        padding: const EdgeInsets.only(top: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
