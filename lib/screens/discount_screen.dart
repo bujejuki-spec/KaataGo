@@ -499,132 +499,140 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
       body: Form(
         key: _formKey,
         child: ResponsiveCenter(
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-            children: [
-              _Section(
-                icon: Icons.sell_outlined,
-                title: 'Nama Diskon',
-                child: TextFormField(
-                  controller: _nameCtrl,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    hintText: 'Contoh: Paket Hemat Siang',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Section(
+                  icon: Icons.sell_outlined,
+                  title: 'Nama Diskon',
+                  child: TextFormField(
+                    controller: _nameCtrl,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      hintText: 'Contoh: Paket Hemat Siang',
+                    ),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
                   ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
                 ),
-              ),
-              const SizedBox(height: 12),
-              _Section(
-                icon: Icons.rule_outlined,
-                title: 'Berlaku Untuk',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SegmentedButton<DiscountBasis>(
-                      segments: [
-                        for (final b in DiscountBasis.values)
+                const SizedBox(height: 12),
+                _Section(
+                  icon: Icons.rule_outlined,
+                  title: 'Berlaku Untuk',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SegmentedButton<DiscountBasis>(
+                        segments: [
+                          for (final b in DiscountBasis.values)
+                            ButtonSegment(
+                                value: b,
+                                label: Text(kDiscountBasisLabels[b]!)),
+                        ],
+                        selected: {_basis},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (v) =>
+                            setState(() => _basis = v.first),
+                      ),
+                      const SizedBox(height: 14),
+                      if (_basis == DiscountBasis.products)
+                        _MenuTerpilih(
+                          products: products,
+                          memuat: _memuatProduk,
+                          items: _items,
+                          onPilih: () => _pilihMenu(products),
+                          onAtur: _aturMenu,
+                          onHapus: (i) => setState(() => _items.removeAt(i)),
+                        )
+                      else
+                        _MinPurchaseFields(
+                          controller: _minCtrl,
+                          compare: _compare,
+                          onCompareChanged: (v) => setState(() => _compare = v),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _Section(
+                  icon: Icons.percent,
+                  title: 'Potongan',
+                  child: Column(
+                    children: [
+                      SegmentedButton<DiscountKind>(
+                        segments: const [
                           ButtonSegment(
-                              value: b, label: Text(kDiscountBasisLabels[b]!)),
-                      ],
-                      selected: {_basis},
-                      showSelectedIcon: false,
-                      onSelectionChanged: (v) =>
-                          setState(() => _basis = v.first),
-                    ),
-                    const SizedBox(height: 14),
-                    if (_basis == DiscountBasis.products)
-                      _MenuTerpilih(
-                        products: products,
-                        memuat: _memuatProduk,
-                        items: _items,
-                        onPilih: () => _pilihMenu(products),
-                        onAtur: _aturMenu,
-                        onHapus: (i) => setState(() => _items.removeAt(i)),
-                      )
-                    else
-                      _MinPurchaseFields(
-                        controller: _minCtrl,
-                        compare: _compare,
-                        onCompareChanged: (v) => setState(() => _compare = v),
+                              value: DiscountKind.percent,
+                              label: Text('Persen')),
+                          ButtonSegment(
+                              value: DiscountKind.amount,
+                              label: Text('Rupiah')),
+                        ],
+                        selected: {_kind},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (v) => setState(() {
+                          _kind = v.first;
+                          _valueCtrl.clear();
+                        }),
                       ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              _Section(
-                icon: Icons.percent,
-                title: 'Potongan',
-                child: Column(
-                  children: [
-                    SegmentedButton<DiscountKind>(
-                      segments: const [
-                        ButtonSegment(
-                            value: DiscountKind.percent, label: Text('Persen')),
-                        ButtonSegment(
-                            value: DiscountKind.amount, label: Text('Rupiah')),
-                      ],
-                      selected: {_kind},
-                      showSelectedIcon: false,
-                      onSelectionChanged: (v) => setState(() {
-                        _kind = v.first;
-                        _valueCtrl.clear();
-                      }),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _valueCtrl,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: _kind == DiscountKind.amount
-                          ? [ThousandsInputFormatter()]
-                          : null,
-                      decoration: InputDecoration(
-                        label: requiredLabel(_kind == DiscountKind.percent
-                            ? 'Persen'
-                            : 'Nominal'),
-                        hintText:
-                            _kind == DiscountKind.percent ? '10' : '5.000',
-                        prefixText: _kind == DiscountKind.amount ? 'Rp ' : null,
-                        suffixText: _kind == DiscountKind.percent ? '%' : null,
-                        // Tanpa ini, "Rp" dan "%" hanya muncul setelah
-                        // ada isinya. Flutter menyembunyikan prefix dan
-                        // suffix selama labelnya belum mengambang — jadi
-                        // kolom kosong berisi petunjuk "5.000" terbaca
-                        // seperti kolom yang sudah berisi lima ribu,
-                        // tanpa satu pun tanda bahwa itu rupiah.
-                        floatingLabelBehavior: FloatingLabelBehavior.always,
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _valueCtrl,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: _kind == DiscountKind.amount
+                            ? [ThousandsInputFormatter()]
+                            : null,
+                        decoration: InputDecoration(
+                          label: requiredLabel(_kind == DiscountKind.percent
+                              ? 'Persen'
+                              : 'Nominal'),
+                          hintText:
+                              _kind == DiscountKind.percent ? '10' : '5.000',
+                          prefixText:
+                              _kind == DiscountKind.amount ? 'Rp ' : null,
+                          suffixText:
+                              _kind == DiscountKind.percent ? '%' : null,
+                          // Tanpa ini, "Rp" dan "%" hanya muncul setelah
+                          // ada isinya. Flutter menyembunyikan prefix dan
+                          // suffix selama labelnya belum mengambang — jadi
+                          // kolom kosong berisi petunjuk "5.000" terbaca
+                          // seperti kolom yang sudah berisi lima ribu,
+                          // tanpa satu pun tanda bahwa itu rupiah.
+                          floatingLabelBehavior: FloatingLabelBehavior.always,
+                        ),
+                        validator: (v) {
+                          final raw = (v ?? '').trim();
+                          if (raw.isEmpty) return 'Wajib diisi';
+                          if (_kind == DiscountKind.percent) {
+                            final n = int.tryParse(raw);
+                            if (n == null) return 'Harus angka';
+                            if (n < 1 || n > 100) return 'Antara 1 sampai 100';
+                          } else {
+                            final n = parseRupiah(raw) ?? 0;
+                            if (n <= 0) return 'Harus lebih dari 0';
+                          }
+                          return null;
+                        },
                       ),
-                      validator: (v) {
-                        final raw = (v ?? '').trim();
-                        if (raw.isEmpty) return 'Wajib diisi';
-                        if (_kind == DiscountKind.percent) {
-                          final n = int.tryParse(raw);
-                          if (n == null) return 'Harus angka';
-                          if (n < 1 || n > 100) return 'Antara 1 sampai 100';
-                        } else {
-                          final n = parseRupiah(raw) ?? 0;
-                          if (n <= 0) return 'Harus lebih dari 0';
-                        }
-                        return null;
-                      },
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              _Section(
-                icon: Icons.event_outlined,
-                child: PromoPeriodFields(
-                  startsOn: _startsOn,
-                  endsOn: _endsOn,
-                  onChanged: (s, e) => setState(() {
-                    _startsOn = s;
-                    _endsOn = e;
-                  }),
+                const SizedBox(height: 12),
+                _Section(
+                  icon: Icons.event_outlined,
+                  child: PromoPeriodFields(
+                    startsOn: _startsOn,
+                    endsOn: _endsOn,
+                    onChanged: (s, e) => setState(() {
+                      _startsOn = s;
+                      _endsOn = e;
+                    }),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

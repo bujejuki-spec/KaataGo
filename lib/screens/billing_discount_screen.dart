@@ -416,179 +416,184 @@ class _FormDiskonState extends State<_FormDiskon> {
       body: Form(
         key: _formKey,
         child: ResponsiveCenter(
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
-            children: [
-              TextFormField(
-                controller: _nama,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  label: requiredLabel('Nama Diskon'),
-                  hintText: 'Contoh: Promo Pembukaan, Kompensasi Gangguan',
-                ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-              ),
-              const SizedBox(height: 18),
-              const Text('Potongan',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: SegmentedButton<DiscountKindBilling>(
-                      segments: const [
-                        ButtonSegment(
-                            value: DiscountKindBilling.percent,
-                            label: Text('Persen')),
-                        ButtonSegment(
-                            value: DiscountKindBilling.amount,
-                            label: Text('Rupiah')),
-                      ],
-                      selected: {_jenis},
-                      onSelectionChanged: (v) => setState(() {
-                        _jenis = v.first;
-                        _nilai.clear();
-                      }),
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _nama,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    label: requiredLabel('Nama Diskon'),
+                    hintText: 'Contoh: Promo Pembukaan, Kompensasi Gangguan',
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _nilai,
-                keyboardType: TextInputType.number,
-                inputFormatters: _jenis == DiscountKindBilling.percent
-                    ? [FilteringTextInputFormatter.digitsOnly]
-                    : [ThousandsInputFormatter()],
-                decoration: InputDecoration(
-                  label: requiredLabel('Nilai'),
-                  prefixText:
-                      _jenis == DiscountKindBilling.amount ? 'Rp ' : null,
-                  suffixText:
-                      _jenis == DiscountKindBilling.percent ? '%' : null,
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
                 ),
-                validator: (v) {
-                  final n = _jenis == DiscountKindBilling.percent
-                      ? int.tryParse((v ?? '').trim()) ?? 0
-                      : parseRupiah(v ?? '') ?? 0;
-                  if (n <= 0) return 'Harus lebih dari 0';
-                  if (_jenis == DiscountKindBilling.percent && n > 100) {
-                    return 'Maksimal 100%';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  const Text('Merchant yang Dapat',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  const Spacer(),
-                  Text('${_sasaran.length} dipilih',
-                      style: TextStyle(
-                          fontSize: 11.5, color: KaataTheme.mutedOf(context))),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Container(
-                // Tingginya ikut tinggi layar, bukan dipaku 300.
-                //
-                // Di tablet yang dipegang mendatar, isinya tinggal
-                // sekitar 600px — kotak 300px memakan separuhnya, dan
-                // bagian "Masa Berlaku" di bawahnya tinggal terlihat
-                // satu baris di tepi layar.
-                //
-                // Yang membuatnya buntu bukan cuma tingginya: daftar
-                // di dalam kotak ini adalah penggulir tersendiri, dan
-                // seretan yang mendarat di atasnya TIDAK diteruskan ke
-                // formulir di luarnya. Kotak yang memenuhi layar
-                // berarti nyaris tidak ada tempat tersisa untuk
-                // menyeret formulirnya — jadi bagian di bawahnya tidak
-                // bisa dicapai sama sekali, bukan sekadar sempit.
-                constraints: BoxConstraints(
-                  maxHeight:
-                      (MediaQuery.sizeOf(context).height * 0.32).clamp(160, 300),
-                ),
-                decoration: BoxDecoration(
-                  border: Border.all(color: KaataTheme.borderOf(context)),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: widget.resto.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text('Belum ada merchant terdaftar.',
-                            style:
-                                TextStyle(color: KaataTheme.mutedOf(context))),
-                      )
-                    : ListView(
-                        shrinkWrap: true,
-                        children: [
-                          for (final r in widget.resto)
-                            CheckboxListTile(
-                              dense: true,
-                              value: _sasaran.contains(r.id),
-                              title: Text(r.name,
-                                  style: const TextStyle(fontSize: 13.5)),
-                              subtitle: Text(r.address,
-                                  style: const TextStyle(fontSize: 11)),
-                              onChanged: (v) => setState(() {
-                                if (v == true) {
-                                  _sasaran.add(r.id);
-                                } else {
-                                  _sasaran.remove(r.id);
-                                }
-                              }),
-                            ),
+                const SizedBox(height: 18),
+                const Text('Potongan',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SegmentedButton<DiscountKindBilling>(
+                        segments: const [
+                          ButtonSegment(
+                              value: DiscountKindBilling.percent,
+                              label: Text('Persen')),
+                          ButtonSegment(
+                              value: DiscountKindBilling.amount,
+                              label: Text('Rupiah')),
                         ],
+                        selected: {_jenis},
+                        onSelectionChanged: (v) => setState(() {
+                          _jenis = v.first;
+                          _nilai.clear();
+                        }),
                       ),
-              ),
-              const SizedBox(height: 20),
-              PromoPeriodFields(
-                startsOn: _mulai,
-                endsOn: _akhir,
-                onChanged: (mulai, akhir) => setState(() {
-                  _mulai = mulai;
-                  _akhir = akhir;
-                }),
-              ),
-              const SizedBox(height: 6),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _aktif,
-                title: const Text('Aktif', style: TextStyle(fontSize: 13.5)),
-                subtitle: Text(
-                  _aktif
-                      ? 'Dipakai saat tagihan berikutnya terbit'
-                      : 'Disimpan, tapi tidak memotong apa pun',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _nilai,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: _jenis == DiscountKindBilling.percent
+                      ? [FilteringTextInputFormatter.digitsOnly]
+                      : [ThousandsInputFormatter()],
+                  decoration: InputDecoration(
+                    label: requiredLabel('Nilai'),
+                    prefixText:
+                        _jenis == DiscountKindBilling.amount ? 'Rp ' : null,
+                    suffixText:
+                        _jenis == DiscountKindBilling.percent ? '%' : null,
+                  ),
+                  validator: (v) {
+                    final n = _jenis == DiscountKindBilling.percent
+                        ? int.tryParse((v ?? '').trim()) ?? 0
+                        : parseRupiah(v ?? '') ?? 0;
+                    if (n <= 0) return 'Harus lebih dari 0';
+                    if (_jenis == DiscountKindBilling.percent && n > 100) {
+                      return 'Maksimal 100%';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    const Text('Merchant yang Dapat',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13)),
+                    const Spacer(),
+                    Text('${_sasaran.length} dipilih',
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            color: KaataTheme.mutedOf(context))),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  // Tingginya ikut tinggi layar, bukan dipaku 300.
+                  //
+                  // Di tablet yang dipegang mendatar, isinya tinggal
+                  // sekitar 600px — kotak 300px memakan separuhnya, dan
+                  // bagian "Masa Berlaku" di bawahnya tinggal terlihat
+                  // satu baris di tepi layar.
+                  //
+                  // Yang membuatnya buntu bukan cuma tingginya: daftar
+                  // di dalam kotak ini adalah penggulir tersendiri, dan
+                  // seretan yang mendarat di atasnya TIDAK diteruskan ke
+                  // formulir di luarnya. Kotak yang memenuhi layar
+                  // berarti nyaris tidak ada tempat tersisa untuk
+                  // menyeret formulirnya — jadi bagian di bawahnya tidak
+                  // bisa dicapai sama sekali, bukan sekadar sempit.
+                  constraints: BoxConstraints(
+                    maxHeight: (MediaQuery.sizeOf(context).height * 0.32)
+                        .clamp(160, 300),
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: KaataTheme.borderOf(context)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: widget.resto.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text('Belum ada merchant terdaftar.',
+                              style: TextStyle(
+                                  color: KaataTheme.mutedOf(context))),
+                        )
+                      : ListView(
+                          shrinkWrap: true,
+                          children: [
+                            for (final r in widget.resto)
+                              CheckboxListTile(
+                                dense: true,
+                                value: _sasaran.contains(r.id),
+                                title: Text(r.name,
+                                    style: const TextStyle(fontSize: 13.5)),
+                                subtitle: Text(r.address,
+                                    style: const TextStyle(fontSize: 11)),
+                                onChanged: (v) => setState(() {
+                                  if (v == true) {
+                                    _sasaran.add(r.id);
+                                  } else {
+                                    _sasaran.remove(r.id);
+                                  }
+                                }),
+                              ),
+                          ],
+                        ),
+                ),
+                const SizedBox(height: 20),
+                PromoPeriodFields(
+                  startsOn: _mulai,
+                  endsOn: _akhir,
+                  onChanged: (mulai, akhir) => setState(() {
+                    _mulai = mulai;
+                    _akhir = akhir;
+                  }),
+                ),
+                const SizedBox(height: 6),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _aktif,
+                  title: const Text('Aktif', style: TextStyle(fontSize: 13.5)),
+                  subtitle: Text(
+                    _aktif
+                        ? 'Dipakai saat tagihan berikutnya terbit'
+                        : 'Disimpan, tapi tidak memotong apa pun',
+                    style: TextStyle(
+                        fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                  ),
+                  onChanged: (v) => setState(() => _aktif = v),
+                ),
+                const SizedBox(height: 22),
+                SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: _menyimpan ? null : _simpan,
+                    child: _menyimpan
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Text('Simpan'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Diskon dipakai saat tagihan berikutnya diterbitkan. Tagihan '
+                  'yang sudah terbit tidak ikut berubah — potongannya sudah '
+                  'tersalin ke sana.',
                   style: TextStyle(
                       fontSize: 11.5, color: KaataTheme.mutedOf(context)),
                 ),
-                onChanged: (v) => setState(() => _aktif = v),
-              ),
-              const SizedBox(height: 22),
-              SizedBox(
-                height: 48,
-                child: FilledButton(
-                  onPressed: _menyimpan ? null : _simpan,
-                  child: _menyimpan
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Simpan'),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Diskon dipakai saat tagihan berikutnya diterbitkan. Tagihan '
-                'yang sudah terbit tidak ikut berubah — potongannya sudah '
-                'tersalin ke sana.',
-                style: TextStyle(
-                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

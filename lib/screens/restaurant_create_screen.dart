@@ -482,279 +482,285 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
         padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
-          child: ListView(
-            children: [
-              TextFormField(
-                controller: _nameCtrl,
-                enabled: _editing,
-                decoration: InputDecoration(
-                  label: requiredLabel('Nama merchant'),
-                  filled: !_editing,
-                  fillColor:
-                      _editing ? null : KaataTheme.disabledFillOf(context),
-                ),
-                inputFormatters: nameFormatters,
-                textCapitalization: TextCapitalization.words,
-                validator: (v) => validateName(v, label: 'Nama merchant'),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _addressCtrl,
-                enabled: _editing,
-                decoration: InputDecoration(
-                  label: requiredLabel('Alamat'),
-                  filled: !_editing,
-                  fillColor:
-                      _editing ? null : KaataTheme.disabledFillOf(context),
-                ),
-                maxLines: 2,
-                validator: (v) => validateAlamat(v),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _phoneCtrl,
-                enabled: _editing,
-                decoration: InputDecoration(
-                  // Wajib sekarang, dan bukan demi kelengkapan data.
-                  // Nomor inilah satu-satunya jalan KaataGo menghubungi
-                  // merchant saat tagihannya jatuh tempo atau ada
-                  // kendala — merchant tanpa nomor cuma bisa dihubungi
-                  // lewat aplikasi yang mungkin justru sedang bermasalah.
-                  label: requiredLabel('Nomor HP'),
-                  helperText: 'Ditampilkan di struk, dan dipakai KaataGo '
-                      'untuk menghubungi merchant',
-                  filled: !_editing,
-                  fillColor:
-                      _editing ? null : KaataTheme.disabledFillOf(context),
-                ),
-                keyboardType: TextInputType.phone,
-                inputFormatters: phoneFormatters,
-                validator: (v) => validatePhone(v),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _emailCtrl,
-                enabled: _editing,
-                decoration: InputDecoration(
-                  labelText: 'Email Merchant (opsional)',
-                  helperText: 'Untuk mengirim tagihan langganan',
-                  filled: !_editing,
-                  fillColor:
-                      _editing ? null : KaataTheme.disabledFillOf(context),
-                ),
-                keyboardType: TextInputType.emailAddress,
-                inputFormatters: emailFormatters,
-                validator: (v) => validateEmailKontak(v),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                value: _category,
-                decoration: InputDecoration(
-                  labelText: 'Kategori (opsional)',
-                  filled: !_editing,
-                  fillColor:
-                      _editing ? null : KaataTheme.disabledFillOf(context),
-                ),
-                items: kRestaurantCategories
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                    .toList(),
-                onChanged:
-                    _editing ? (v) => setState(() => _category = v) : null,
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _ppnCtrl,
-                      enabled: _editing,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: rateFormatters,
-                      decoration: InputDecoration(
-                        labelText: 'PPN (%)',
-                        filled: !_editing,
-                        fillColor: _editing
-                            ? null
-                            : KaataTheme.disabledFillOf(context),
-                      ),
-                      validator: (v) => validateRate(v, label: 'PPN'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _serviceCtrl,
-                      enabled: _editing,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: rateFormatters,
-                      decoration: InputDecoration(
-                        labelText: 'Service (%)',
-                        filled: !_editing,
-                        fillColor: _editing
-                            ? null
-                            : KaataTheme.disabledFillOf(context),
-                      ),
-                      validator: (v) => validateRate(v, label: 'Biaya service'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Harga menu ditampilkan sudah termasuk keduanya. Service hanya '
-                'dikenakan untuk Dine In.',
-                style: TextStyle(
-                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-              ),
-              const SizedBox(height: 14),
-              // Pilihan tetap, bukan kotak isian. Kotak isian menerima
-              // 10000, dan kelipatan 10000 pada tagihan Rp 12.000
-              // membuangnya jadi Rp 10.000 — seperlima pendapatan
-              // merchant, hilang tanpa satu pun galat.
-              const Text('Pembulatan Total',
-                  style:
-                      TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final e in const <int, String>{
-                    0: 'Mati',
-                    100: 'Rp 100',
-                    500: 'Rp 500',
-                    1000: 'Rp 1.000',
-                  }.entries)
-                    ChoiceChip(
-                      label: Text(e.value),
-                      selected: _pembulatan == e.key,
-                      onSelected: _editing
-                          ? (_) => setState(() => _pembulatan = e.key)
-                          : null,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Total dibulatkan KE BAWAH, jadi pelanggan tidak pernah '
-                'membayar lebih dari harga menunya. Rp 68.765 dengan '
-                'kelipatan Rp 100 menjadi Rp 68.700.',
-                style: TextStyle(
-                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-              ),
-              const SizedBox(height: 20),
-              RestoLocationField(
-                latitude: _latitude,
-                longitude: _longitude,
-                enabled: _editing,
-                busy: _locating,
-                onUseCurrent: _useCurrentLocation,
-                onPaste: _pasteCoordinates,
-                onClear: () => setState(() {
-                  _latitude = null;
-                  _longitude = null;
-                }),
-                onPicked: (lat, lng) => setState(() {
-                  _latitude = lat;
-                  _longitude = lng;
-                }),
-              ),
-              const SizedBox(height: 20),
-              const Text('Cara Makan yang Dilayani',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-              const SizedBox(height: 2),
-              Text(
-                'Yang dimatikan tidak muncul sebagai pilihan saat checkout, '
-                'baik di kasir maupun di HP pelanggan.',
-                style: TextStyle(
-                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: const Text('Dine In'),
-                subtitle: const Text('Makan di tempat, pakai nomor meja',
-                    style: TextStyle(fontSize: 11.5)),
-                value: _dineIn,
-                // Mematikan yang terakhir menyala tidak diizinkan.
-                // Resto tanpa satu pun cara makan tidak bisa menerima
-                // pesanan apa pun — itu bukan pengaturan, itu resto yang
-                // tutup, dan untuk itu sudah ada tombol Aktif/Nonaktif di
-                // List Resto.
-                onChanged: !_editing || !_takeAway
-                    ? null
-                    : (v) => setState(() => _dineIn = v),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: const Text('Take Away'),
-                subtitle: const Text('Dibungkus, pakai nama pemesan',
-                    style: TextStyle(fontSize: 11.5)),
-                value: _takeAway,
-                onChanged: !_editing || !_dineIn
-                    ? null
-                    : (v) => setState(() => _takeAway = v),
-              ),
-              const SizedBox(height: 20),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: const Text('Merchant Aktif'),
-                subtitle: Text(
-                  _aktif
-                      ? 'Muncul di daftar pilihan pelanggan, karyawannya bisa masuk'
-                      : 'Hilang dari daftar pelanggan, karyawannya tidak bisa masuk',
-                  style: TextStyle(
-                      fontSize: 11.5,
-                      color: _aktif
-                          ? KaataTheme.mutedOf(context)
-                          : Colors.red.shade400),
-                ),
-                value: _aktif,
-                onChanged: !_editing ? null : _ubahAktif,
-              ),
-              if (_kolomXenditTampil) ...[
-                const SizedBox(height: 20),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 TextFormField(
-                  controller: _gatewayAccountCtrl,
+                  controller: _nameCtrl,
                   enabled: _editing,
                   decoration: InputDecoration(
-                    labelText: 'ID Akun Xendit (opsional)',
+                    label: requiredLabel('Nama merchant'),
                     filled: !_editing,
                     fillColor:
                         _editing ? null : KaataTheme.disabledFillOf(context),
-                    helperText:
-                        'Sub-akun merchant ini di Xendit. Dana QRIS cair '
-                        'langsung ke rekening yang terdaftar di sub-akun itu. '
-                        'Kosongkan kalau belum dibuat.',
-                    helperMaxLines: 4,
                   ),
+                  inputFormatters: nameFormatters,
+                  textCapitalization: TextCapitalization.words,
+                  validator: (v) => validateName(v, label: 'Nama merchant'),
                 ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _addressCtrl,
+                  enabled: _editing,
+                  decoration: InputDecoration(
+                    label: requiredLabel('Alamat'),
+                    filled: !_editing,
+                    fillColor:
+                        _editing ? null : KaataTheme.disabledFillOf(context),
+                  ),
+                  maxLines: 2,
+                  validator: (v) => validateAlamat(v),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _phoneCtrl,
+                  enabled: _editing,
+                  decoration: InputDecoration(
+                    // Wajib sekarang, dan bukan demi kelengkapan data.
+                    // Nomor inilah satu-satunya jalan KaataGo menghubungi
+                    // merchant saat tagihannya jatuh tempo atau ada
+                    // kendala — merchant tanpa nomor cuma bisa dihubungi
+                    // lewat aplikasi yang mungkin justru sedang bermasalah.
+                    label: requiredLabel('Nomor HP'),
+                    helperText: 'Ditampilkan di struk, dan dipakai KaataGo '
+                        'untuk menghubungi merchant',
+                    filled: !_editing,
+                    fillColor:
+                        _editing ? null : KaataTheme.disabledFillOf(context),
+                  ),
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: phoneFormatters,
+                  validator: (v) => validatePhone(v),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _emailCtrl,
+                  enabled: _editing,
+                  decoration: InputDecoration(
+                    labelText: 'Email Merchant (opsional)',
+                    helperText: 'Untuk mengirim tagihan langganan',
+                    filled: !_editing,
+                    fillColor:
+                        _editing ? null : KaataTheme.disabledFillOf(context),
+                  ),
+                  keyboardType: TextInputType.emailAddress,
+                  inputFormatters: emailFormatters,
+                  validator: (v) => validateEmailKontak(v),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: _category,
+                  decoration: InputDecoration(
+                    labelText: 'Kategori (opsional)',
+                    filled: !_editing,
+                    fillColor:
+                        _editing ? null : KaataTheme.disabledFillOf(context),
+                  ),
+                  items: kRestaurantCategories
+                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                      .toList(),
+                  onChanged:
+                      _editing ? (v) => setState(() => _category = v) : null,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _ppnCtrl,
+                        enabled: _editing,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        inputFormatters: rateFormatters,
+                        decoration: InputDecoration(
+                          labelText: 'PPN (%)',
+                          filled: !_editing,
+                          fillColor: _editing
+                              ? null
+                              : KaataTheme.disabledFillOf(context),
+                        ),
+                        validator: (v) => validateRate(v, label: 'PPN'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _serviceCtrl,
+                        enabled: _editing,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        inputFormatters: rateFormatters,
+                        decoration: InputDecoration(
+                          labelText: 'Service (%)',
+                          filled: !_editing,
+                          fillColor: _editing
+                              ? null
+                              : KaataTheme.disabledFillOf(context),
+                        ),
+                        validator: (v) =>
+                            validateRate(v, label: 'Biaya service'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Harga menu ditampilkan sudah termasuk keduanya. Service hanya '
+                  'dikenakan untuk Dine In.',
+                  style: TextStyle(
+                      fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                ),
+                const SizedBox(height: 14),
+                // Pilihan tetap, bukan kotak isian. Kotak isian menerima
+                // 10000, dan kelipatan 10000 pada tagihan Rp 12.000
+                // membuangnya jadi Rp 10.000 — seperlima pendapatan
+                // merchant, hilang tanpa satu pun galat.
+                const Text('Pembulatan Total',
+                    style:
+                        TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final e in const <int, String>{
+                      0: 'Mati',
+                      100: 'Rp 100',
+                      500: 'Rp 500',
+                      1000: 'Rp 1.000',
+                    }.entries)
+                      ChoiceChip(
+                        label: Text(e.value),
+                        selected: _pembulatan == e.key,
+                        onSelected: _editing
+                            ? (_) => setState(() => _pembulatan = e.key)
+                            : null,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Total dibulatkan KE BAWAH, jadi pelanggan tidak pernah '
+                  'membayar lebih dari harga menunya. Rp 68.765 dengan '
+                  'kelipatan Rp 100 menjadi Rp 68.700.',
+                  style: TextStyle(
+                      fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                ),
+                const SizedBox(height: 20),
+                RestoLocationField(
+                  latitude: _latitude,
+                  longitude: _longitude,
+                  enabled: _editing,
+                  busy: _locating,
+                  onUseCurrent: _useCurrentLocation,
+                  onPaste: _pasteCoordinates,
+                  onClear: () => setState(() {
+                    _latitude = null;
+                    _longitude = null;
+                  }),
+                  onPicked: (lat, lng) => setState(() {
+                    _latitude = lat;
+                    _longitude = lng;
+                  }),
+                ),
+                const SizedBox(height: 20),
+                const Text('Cara Makan yang Dilayani',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 2),
+                Text(
+                  'Yang dimatikan tidak muncul sebagai pilihan saat checkout, '
+                  'baik di kasir maupun di HP pelanggan.',
+                  style: TextStyle(
+                      fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: const Text('Dine In'),
+                  subtitle: const Text('Makan di tempat, pakai nomor meja',
+                      style: TextStyle(fontSize: 11.5)),
+                  value: _dineIn,
+                  // Mematikan yang terakhir menyala tidak diizinkan.
+                  // Resto tanpa satu pun cara makan tidak bisa menerima
+                  // pesanan apa pun — itu bukan pengaturan, itu resto yang
+                  // tutup, dan untuk itu sudah ada tombol Aktif/Nonaktif di
+                  // List Resto.
+                  onChanged: !_editing || !_takeAway
+                      ? null
+                      : (v) => setState(() => _dineIn = v),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: const Text('Take Away'),
+                  subtitle: const Text('Dibungkus, pakai nama pemesan',
+                      style: TextStyle(fontSize: 11.5)),
+                  value: _takeAway,
+                  onChanged: !_editing || !_dineIn
+                      ? null
+                      : (v) => setState(() => _takeAway = v),
+                ),
+                const SizedBox(height: 20),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: const Text('Merchant Aktif'),
+                  subtitle: Text(
+                    _aktif
+                        ? 'Muncul di daftar pilihan pelanggan, karyawannya bisa masuk'
+                        : 'Hilang dari daftar pelanggan, karyawannya tidak bisa masuk',
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        color: _aktif
+                            ? KaataTheme.mutedOf(context)
+                            : Colors.red.shade400),
+                  ),
+                  value: _aktif,
+                  onChanged: !_editing ? null : _ubahAktif,
+                ),
+                if (_kolomXenditTampil) ...[
+                  const SizedBox(height: 20),
+                  TextFormField(
+                    controller: _gatewayAccountCtrl,
+                    enabled: _editing,
+                    decoration: InputDecoration(
+                      labelText: 'ID Akun Xendit (opsional)',
+                      filled: !_editing,
+                      fillColor:
+                          _editing ? null : KaataTheme.disabledFillOf(context),
+                      helperText:
+                          'Sub-akun merchant ini di Xendit. Dana QRIS cair '
+                          'langsung ke rekening yang terdaftar di sub-akun itu. '
+                          'Kosongkan kalau belum dibuat.',
+                      helperMaxLines: 4,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                LogoPicker(
+                  existingBase64: _existingLogo,
+                  picked: _pickedLogo,
+                  removed: _logoRemoved,
+                  enabled: _editing,
+                  onChanged: ({File? picked, bool removed = false}) =>
+                      setState(() {
+                    _pickedLogo = picked;
+                    _logoRemoved = removed;
+                  }),
+                ),
+                const SizedBox(height: 24),
+                if (_editing)
+                  EditActionBar(
+                    onCancel: _cancelEdit,
+                    onSave: _save,
+                    saving: _saving,
+                    saveLabel:
+                        _isEditing ? 'Simpan Perubahan' : 'Buat Merchant',
+                  ),
               ],
-              const SizedBox(height: 20),
-              LogoPicker(
-                existingBase64: _existingLogo,
-                picked: _pickedLogo,
-                removed: _logoRemoved,
-                enabled: _editing,
-                onChanged: ({File? picked, bool removed = false}) =>
-                    setState(() {
-                  _pickedLogo = picked;
-                  _logoRemoved = removed;
-                }),
-              ),
-              const SizedBox(height: 24),
-              if (_editing)
-                EditActionBar(
-                  onCancel: _cancelEdit,
-                  onSave: _save,
-                  saving: _saving,
-                  saveLabel: _isEditing ? 'Simpan Perubahan' : 'Buat Merchant',
-                ),
-            ],
+            ),
           ),
         ),
       ),

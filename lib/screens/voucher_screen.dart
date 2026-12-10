@@ -574,370 +574,378 @@ class _FormBatchState extends State<_FormBatch> {
       body: Form(
         key: _formKey,
         child: ResponsiveCenter(
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
-            children: [
-              TextFormField(
-                controller: _kode,
-                textCapitalization: TextCapitalization.characters,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
-                  TextInputFormatter.withFunction((lama, baru) =>
-                      baru.copyWith(text: baru.text.toUpperCase())),
-                ],
-                decoration: InputDecoration(
-                  label: requiredLabel('Kode Voucher'),
-                  hintText: 'HEMAT100',
-                  helperText: 'Satu kode untuk seluruh batch — ini yang '
-                      'diumumkan ke pelanggan',
-                  helperMaxLines: 2,
-                ),
-                validator: (v) => (v == null || v.trim().length < 3)
-                    ? 'Minimal 3 karakter'
-                    : null,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _nama,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  label: requiredLabel('Nama Voucher'),
-                  hintText: 'Promo Pengguna Baru',
-                ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-              ),
-              const SizedBox(height: 18),
-              const Text('Alokasi Dana',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-              const SizedBox(height: 4),
-              Text(
-                'Dananya keluar dari saldo KaataGo saat diterbitkan, dan '
-                'kembali lagi kalau tidak ditebus sampai kedaluwarsa.',
-                style: TextStyle(
-                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: TextFormField(
-                      controller: _total,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [ThousandsInputFormatter()],
-                      decoration: InputDecoration(
-                        label: requiredLabel('Total Dana'),
-                        prefixText: 'Rp ',
-                      ),
-                      onChanged: (_) => setState(() {}),
-                      validator: (v) => (parseRupiah(v ?? '') ?? 0) <= 0
-                          ? 'Harus lebih dari 0'
-                          : null,
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _kode,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
+                    TextInputFormatter.withFunction((lama, baru) =>
+                        baru.copyWith(text: baru.text.toUpperCase())),
+                  ],
+                  decoration: InputDecoration(
+                    label: requiredLabel('Kode Voucher'),
+                    hintText: 'HEMAT100',
+                    helperText: 'Satu kode untuk seluruh batch — ini yang '
+                        'diumumkan ke pelanggan',
+                    helperMaxLines: 2,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: TextFormField(
-                      controller: _jumlah,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: InputDecoration(
-                        label: requiredLabel('Jadi berapa'),
-                        suffixText: 'voucher',
-                      ),
-                      onChanged: (_) => setState(() {}),
-                      validator: (v) =>
-                          (int.tryParse((v ?? '').trim()) ?? 0) <= 0
-                              ? 'Minimal 1'
-                              : null,
-                    ),
+                  validator: (v) => (v == null || v.trim().length < 3)
+                      ? 'Minimal 3 karakter'
+                      : null,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _nama,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    label: requiredLabel('Nama Voucher'),
+                    hintText: 'Promo Pengguna Baru',
                   ),
-                ],
-              ),
-              if (_nilaiPer > 0) ...[
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                ),
+                const SizedBox(height: 18),
+                const Text('Alokasi Dana',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 4),
+                Text(
+                  'Dananya keluar dari saldo KaataGo saat diterbitkan, dan '
+                  'kembali lagi kalau tidak ditebus sampai kedaluwarsa.',
+                  style: TextStyle(
+                      fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                ),
                 const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: KaataTheme.brandOf(context).withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Tiap voucher bernilai ${_rupiah.format(_nilaiPer)}',
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.5,
-                            color: KaataTheme.brandOf(context)),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: TextFormField(
+                        controller: _total,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [ThousandsInputFormatter()],
+                        decoration: InputDecoration(
+                          label: requiredLabel('Total Dana'),
+                          prefixText: 'Rp ',
+                        ),
+                        onChanged: (_) => setState(() {}),
+                        validator: (v) => (parseRupiah(v ?? '') ?? 0) <= 0
+                            ? 'Harus lebih dari 0'
+                            : null,
                       ),
-                      if (_sisa > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: Text(
-                            'Sisa ${_rupiah.format(_sisa)} tidak ikut '
-                            'diterbitkan dan tetap di saldo.',
-                            style: TextStyle(
-                                fontSize: 11.5,
-                                color: KaataTheme.mutedOf(context)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: TextFormField(
+                        controller: _jumlah,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly
+                        ],
+                        decoration: InputDecoration(
+                          label: requiredLabel('Jadi berapa'),
+                          suffixText: 'voucher',
+                        ),
+                        onChanged: (_) => setState(() {}),
+                        validator: (v) =>
+                            (int.tryParse((v ?? '').trim()) ?? 0) <= 0
+                                ? 'Minimal 1'
+                                : null,
+                      ),
+                    ),
+                  ],
+                ),
+                if (_nilaiPer > 0) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: KaataTheme.brandOf(context).withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Tiap voucher bernilai ${_rupiah.format(_nilaiPer)}',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                              color: KaataTheme.brandOf(context)),
+                        ),
+                        if (_sisa > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text(
+                              'Sisa ${_rupiah.format(_sisa)} tidak ikut '
+                              'diterbitkan dan tetap di saldo.',
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: KaataTheme.mutedOf(context)),
+                            ),
                           ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _minBelanja,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [ThousandsInputFormatter()],
+                  decoration: const InputDecoration(
+                    labelText: 'Minimal belanja',
+                    prefixText: 'Rp ',
+                    helperText: 'Kosong = tanpa minimum',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                InkWell(
+                  onTap: () async {
+                    final besok = DateTime.now().add(const Duration(days: 1));
+                    final pilih = await showDatePicker(
+                      context: context,
+                      initialDate: _kedaluwarsa ?? besok,
+                      firstDate: besok,
+                      lastDate: DateTime.now().add(const Duration(days: 730)),
+                    );
+                    if (pilih != null) setState(() => _kedaluwarsa = pilih);
+                  },
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      label: requiredLabel('Kedaluwarsa'),
+                      helperText: 'Minimal besok. Voucher yang belum dipakai '
+                          'hangus dan dananya kembali ke saldo.',
+                      helperMaxLines: 2,
+                    ),
+                    child: Text(
+                      _kedaluwarsa == null
+                          ? 'Pilih tanggal'
+                          : _tanggal.format(_kedaluwarsa!),
+                      style: TextStyle(
+                        color: _kedaluwarsa == null
+                            ? KaataTheme.mutedOf(context)
+                            : null,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    const Text('Berlaku di Merchant',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13)),
+                    const Spacer(),
+                    Text(
+                      _sasaran.isEmpty
+                          ? 'Semua merchant'
+                          : '${_sasaran.length} dipilih',
+                      style: TextStyle(
+                          fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                // Kosong berarti semua resto, dan itu tidak sama dengan
+                // mencentang semuanya satu per satu: daftar yang
+                // dicentang membeku pada resto yang ada hari ini, resto
+                // yang bergabung bulan depan tidak ikut.
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 40,
+                        child: TextField(
+                          controller: _cariResto,
+                          onChanged: (_) => setState(() {}),
+                          style: const TextStyle(fontSize: 13.5),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: 'Cari merchant',
+                            prefixIcon: const Icon(Icons.search, size: 18),
+                            suffixIcon: _cariResto.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    icon: const Icon(Icons.close, size: 16),
+                                    onPressed: () =>
+                                        setState(() => _cariResto.clear()),
+                                  ),
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 10),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed:
+                          _restoTampil.isEmpty ? null : _pilihSemuaTampil,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        minimumSize: const Size(0, 40),
+                      ),
+                      child: Text(
+                        _semuaTampilTerpilih ? 'Lepas semua' : 'Pilih semua',
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  // Tingginya ikut tinggi layar — lihat catatan yang sama
+                  // di billing_discount_screen.dart. Dipaku 240, di
+                  // tablet mendatar kotak ini memenuhi layar, dan karena
+                  // seretan di atas daftar tidak diteruskan ke formulir
+                  // di luarnya, bagian di bawahnya tidak bisa dicapai.
+                  constraints: BoxConstraints(
+                    maxHeight: (MediaQuery.sizeOf(context).height * 0.32)
+                        .clamp(160, 240),
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: KaataTheme.borderOf(context)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      if (_restoTampil.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 18),
+                          child: Center(
+                            child: Text(
+                              'Tidak ada merchant bernama itu',
+                              style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: KaataTheme.mutedOf(context)),
+                            ),
+                          ),
+                        ),
+                      for (final r in _restoTampil)
+                        CheckboxListTile(
+                          dense: true,
+                          value: _sasaran.contains(r.id),
+                          title: Text(r.name,
+                              style: const TextStyle(fontSize: 13.5)),
+                          onChanged: (v) => setState(() {
+                            if (v == true) {
+                              _sasaran.add(r.id);
+                            } else {
+                              _sasaran.remove(r.id);
+                            }
+                          }),
                         ),
                     ],
                   ),
                 ),
-              ],
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _minBelanja,
-                keyboardType: TextInputType.number,
-                inputFormatters: [ThousandsInputFormatter()],
-                decoration: const InputDecoration(
-                  labelText: 'Minimal belanja',
-                  prefixText: 'Rp ',
-                  helperText: 'Kosong = tanpa minimum',
-                ),
-              ),
-              const SizedBox(height: 16),
-              InkWell(
-                onTap: () async {
-                  final besok = DateTime.now().add(const Duration(days: 1));
-                  final pilih = await showDatePicker(
-                    context: context,
-                    initialDate: _kedaluwarsa ?? besok,
-                    firstDate: besok,
-                    lastDate: DateTime.now().add(const Duration(days: 730)),
-                  );
-                  if (pilih != null) setState(() => _kedaluwarsa = pilih);
-                },
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    label: requiredLabel('Kedaluwarsa'),
-                    helperText: 'Minimal besok. Voucher yang belum dipakai '
-                        'hangus dan dananya kembali ke saldo.',
-                    helperMaxLines: 2,
-                  ),
-                  child: Text(
-                    _kedaluwarsa == null
-                        ? 'Pilih tanggal'
-                        : _tanggal.format(_kedaluwarsa!),
-                    style: TextStyle(
-                      color: _kedaluwarsa == null
-                          ? KaataTheme.mutedOf(context)
-                          : null,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  const Text('Berlaku di Merchant',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  const Spacer(),
-                  Text(
-                    _sasaran.isEmpty
-                        ? 'Semua merchant'
-                        : '${_sasaran.length} dipilih',
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  value: _khususBaru,
+                  onChanged: (v) => setState(() => _khususBaru = v ?? false),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Khusus pengguna baru',
+                      style: TextStyle(fontSize: 13.5)),
+                  subtitle: Text(
+                    'Hanya bisa ditebus yang belum pernah memesan lewat '
+                    'KaataGo, di merchant mana pun.',
                     style: TextStyle(
                         fontSize: 11.5, color: KaataTheme.mutedOf(context)),
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // Kosong berarti semua resto, dan itu tidak sama dengan
-              // mencentang semuanya satu per satu: daftar yang
-              // dicentang membeku pada resto yang ada hari ini, resto
-              // yang bergabung bulan depan tidak ikut.
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 40,
-                      child: TextField(
-                        controller: _cariResto,
-                        onChanged: (_) => setState(() {}),
-                        style: const TextStyle(fontSize: 13.5),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          hintText: 'Cari merchant',
-                          prefixIcon: const Icon(Icons.search, size: 18),
-                          suffixIcon: _cariResto.text.isEmpty
-                              ? null
-                              : IconButton(
-                                  icon: const Icon(Icons.close, size: 16),
-                                  onPressed: () =>
-                                      setState(() => _cariResto.clear()),
-                                ),
-                          contentPadding:
-                              const EdgeInsets.symmetric(horizontal: 10),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: _restoTampil.isEmpty ? null : _pilihSemuaTampil,
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      minimumSize: const Size(0, 40),
-                    ),
-                    child: Text(
-                      _semuaTampilTerpilih ? 'Lepas semua' : 'Pilih semua',
-                      style: const TextStyle(fontSize: 12.5),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Container(
-                // Tingginya ikut tinggi layar — lihat catatan yang sama
-                // di billing_discount_screen.dart. Dipaku 240, di
-                // tablet mendatar kotak ini memenuhi layar, dan karena
-                // seretan di atas daftar tidak diteruskan ke formulir
-                // di luarnya, bagian di bawahnya tidak bisa dicapai.
-                constraints: BoxConstraints(
-                  maxHeight:
-                      (MediaQuery.sizeOf(context).height * 0.32).clamp(160, 240),
                 ),
-                decoration: BoxDecoration(
-                  border: Border.all(color: KaataTheme.borderOf(context)),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    if (_restoTampil.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        child: Center(
-                          child: Text(
-                            'Tidak ada merchant bernama itu',
-                            style: TextStyle(
-                                fontSize: 12.5,
-                                color: KaataTheme.mutedOf(context)),
-                          ),
-                        ),
-                      ),
-                    for (final r in _restoTampil)
-                      CheckboxListTile(
-                        dense: true,
-                        value: _sasaran.contains(r.id),
-                        title: Text(r.name,
-                            style: const TextStyle(fontSize: 13.5)),
-                        onChanged: (v) => setState(() {
-                          if (v == true) {
-                            _sasaran.add(r.id);
-                          } else {
-                            _sasaran.remove(r.id);
-                          }
-                        }),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              CheckboxListTile(
-                value: _khususBaru,
-                onChanged: (v) => setState(() => _khususBaru = v ?? false),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: const Text('Khusus pengguna baru',
-                    style: TextStyle(fontSize: 13.5)),
-                subtitle: Text(
-                  'Hanya bisa ditebus yang belum pernah memesan lewat '
-                  'KaataGo, di merchant mana pun.',
+                const SizedBox(height: 10),
+                const Text('Banner 16:9 (opsional)',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                const SizedBox(height: 4),
+                Text(
+                  'Ikut tampil di Kotak Masuk pelanggan bersama kabar '
+                  'vouchernya.',
                   style: TextStyle(
                       fontSize: 11.5, color: KaataTheme.mutedOf(context)),
                 ),
-              ),
-              const SizedBox(height: 10),
-              const Text('Banner 16:9 (opsional)',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              const SizedBox(height: 4),
-              Text(
-                'Ikut tampil di Kotak Masuk pelanggan bersama kabar '
-                'vouchernya.',
-                style: TextStyle(
-                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-              ),
-              const SizedBox(height: 8),
-              if (_banner == null)
-                OutlinedButton.icon(
-                  onPressed: _pilihBanner,
-                  icon:
-                      const Icon(Icons.add_photo_alternate_outlined, size: 18),
-                  label: const Text('Pilih Gambar'),
-                  style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48)),
-                )
-              else
-                Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      // Dipotong ke 16:9 di sini juga, supaya yang
-                      // terlihat sekarang sama dengan yang nanti
-                      // muncul di kotak masuk — pratinjau yang berbeda
-                      // dari hasilnya bukan pratinjau.
-                      child: AspectRatio(
-                        aspectRatio: 16 / 9,
-                        child: Image.memory(
-                          base64Decode(_banner!),
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: Material(
-                        color: Colors.black54,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => setState(() => _banner = null),
-                          child: const Padding(
-                            padding: EdgeInsets.all(6),
-                            child: Icon(Icons.close,
-                                color: Colors.white, size: 18),
+                const SizedBox(height: 8),
+                if (_banner == null)
+                  OutlinedButton.icon(
+                    onPressed: _pilihBanner,
+                    icon: const Icon(Icons.add_photo_alternate_outlined,
+                        size: 18),
+                    label: const Text('Pilih Gambar'),
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48)),
+                  )
+                else
+                  Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        // Dipotong ke 16:9 di sini juga, supaya yang
+                        // terlihat sekarang sama dengan yang nanti
+                        // muncul di kotak masuk — pratinjau yang berbeda
+                        // dari hasilnya bukan pratinjau.
+                        child: AspectRatio(
+                          aspectRatio: 16 / 9,
+                          child: Image.memory(
+                            base64Decode(_banner!),
+                            width: double.infinity,
+                            fit: BoxFit.cover,
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: Material(
+                          color: Colors.black54,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => setState(() => _banner = null),
+                            child: const Padding(
+                              padding: EdgeInsets.all(6),
+                              child: Icon(Icons.close,
+                                  color: Colors.white, size: 18),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                const SizedBox(height: 22),
+                SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: _menyimpan ? null : _simpan,
+                    child: _menyimpan
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : Text(_nilaiPer > 0
+                            ? 'Terbitkan ${_rupiah.format(_nilaiPer * (int.tryParse(_jumlah.text.trim()) ?? 0))}'
+                            : 'Terbitkan'),
+                  ),
                 ),
-              const SizedBox(height: 22),
-              SizedBox(
-                height: 48,
-                child: FilledButton(
-                  onPressed: _menyimpan ? null : _simpan,
-                  child: _menyimpan
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(_nilaiPer > 0
-                          ? 'Terbitkan ${_rupiah.format(_nilaiPer * (int.tryParse(_jumlah.text.trim()) ?? 0))}'
-                          : 'Terbitkan'),
+                const SizedBox(height: 10),
+                Text(
+                  'Setelah terbit, umumkan kodenya ke pelanggan lewat Kirim '
+                  'Pengumuman supaya mereka bisa menebusnya.',
+                  style: TextStyle(
+                      fontSize: 11.5, color: KaataTheme.mutedOf(context)),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Setelah terbit, umumkan kodenya ke pelanggan lewat Kirim '
-                'Pengumuman supaya mereka bisa menebusnya.',
-                style: TextStyle(
-                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -983,7 +991,8 @@ class _PenebusScreenState extends State<_PenebusScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _memuat = false);
-      AppToast.show(context, 'Gagal memuat penebus: ${pesanGalat(e)}', isError: true);
+      AppToast.show(context, 'Gagal memuat penebus: ${pesanGalat(e)}',
+          isError: true);
     }
   }
 

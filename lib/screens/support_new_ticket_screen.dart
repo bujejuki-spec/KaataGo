@@ -115,88 +115,92 @@ class _SupportNewTicketScreenState extends State<SupportNewTicketScreen> {
       body: Form(
         key: _formKey,
         child: ResponsiveCenter(
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-            children: [
-              Text(
-                widget.subjekTetap == null
-                    ? 'Ceritakan kendalanya sejelas mungkin. Makin jelas, '
-                        'makin cepat bisa dibantu.'
-                    : 'Tulis pertanyaanmu. Balasannya masuk ke sini juga, '
-                        'dan HP-mu berbunyi kalau sudah dijawab.',
-                style: TextStyle(fontSize: 12.5, color: muted),
-              ),
-              const SizedBox(height: 18),
-              if (widget.subjekTetap == null)
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  widget.subjekTetap == null
+                      ? 'Ceritakan kendalanya sejelas mungkin. Makin jelas, '
+                          'makin cepat bisa dibantu.'
+                      : 'Tulis pertanyaanmu. Balasannya masuk ke sini juga, '
+                          'dan HP-mu berbunyi kalau sudah dijawab.',
+                  style: TextStyle(fontSize: 12.5, color: muted),
+                ),
+                const SizedBox(height: 18),
+                if (widget.subjekTetap == null)
+                  TextFormField(
+                    controller: _judul,
+                    textCapitalization: TextCapitalization.sentences,
+                    maxLength: 80,
+                    decoration: InputDecoration(
+                      label: requiredLabel('Judul Pengaduan'),
+                      hintText: 'Contoh: QRIS tidak muncul di kasir',
+                    ),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                  ),
+                const SizedBox(height: 6),
                 TextFormField(
-                  controller: _judul,
+                  controller: _isi,
+                  maxLines: 6,
+                  maxLength: 1000,
                   textCapitalization: TextCapitalization.sentences,
-                  maxLength: 80,
                   decoration: InputDecoration(
-                    label: requiredLabel('Judul Pengaduan'),
-                    hintText: 'Contoh: QRIS tidak muncul di kasir',
+                    label: requiredLabel(widget.subjekTetap == null
+                        ? 'Ceritakan keluhannya'
+                        : 'Pesanmu'),
+                    alignLabelWithHint: true,
+                    border: const OutlineInputBorder(),
                   ),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
                 ),
-              const SizedBox(height: 6),
-              TextFormField(
-                controller: _isi,
-                maxLines: 6,
-                maxLength: 1000,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  label: requiredLabel(widget.subjekTetap == null
-                      ? 'Ceritakan keluhannya'
-                      : 'Pesanmu'),
-                  alignLabelWithHint: true,
-                  border: const OutlineInputBorder(),
+                const SizedBox(height: 6),
+                const Text('Foto (opsional)',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                const SizedBox(height: 8),
+                if (_foto == null)
+                  OutlinedButton.icon(
+                    onPressed: _tambahFoto,
+                    icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                    label: const Text('Lampirkan Foto'),
+                  )
+                else
+                  Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(9),
+                        child: Image.memory(byteGambar(_foto!),
+                            width: 88, height: 88, fit: BoxFit.cover),
+                      ),
+                      const SizedBox(width: 12),
+                      TextButton.icon(
+                        onPressed: () => setState(() => _foto = null),
+                        icon: const Icon(Icons.close, size: 17),
+                        label: const Text('Hapus'),
+                      ),
+                    ],
+                  ),
+                const SizedBox(height: 26),
+                SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: _menyimpan ? null : _kirim,
+                    child: _menyimpan
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : Text(widget.subjekTetap == null
+                            ? 'Kirim Pengaduan'
+                            : 'Kirim Pesan'),
+                  ),
                 ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-              ),
-              const SizedBox(height: 6),
-              const Text('Foto (opsional)',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              const SizedBox(height: 8),
-              if (_foto == null)
-                OutlinedButton.icon(
-                  onPressed: _tambahFoto,
-                  icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                  label: const Text('Lampirkan Foto'),
-                )
-              else
-                Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(9),
-                      child: Image.memory(byteGambar(_foto!),
-                          width: 88, height: 88, fit: BoxFit.cover),
-                    ),
-                    const SizedBox(width: 12),
-                    TextButton.icon(
-                      onPressed: () => setState(() => _foto = null),
-                      icon: const Icon(Icons.close, size: 17),
-                      label: const Text('Hapus'),
-                    ),
-                  ],
-                ),
-              const SizedBox(height: 26),
-              SizedBox(
-                height: 48,
-                child: FilledButton(
-                  onPressed: _menyimpan ? null : _kirim,
-                  child: _menyimpan
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(widget.subjekTetap == null
-                          ? 'Kirim Pengaduan'
-                          : 'Kirim Pesan'),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

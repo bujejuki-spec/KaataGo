@@ -294,12 +294,39 @@ void main() {
       expect(sql, contains('Sebutkan alasannya'));
     });
 
-    // Merchant yang baru saja transfer tidak boleh langsung melihat
-    // tagihan yang menuntutnya membayar lagi.
-    test('bulan pertama dicatat lunas, bukan jadi utang baru', () {
+    // Uang paketnya sudah masuk — itulah yang barusan diperiksa
+    // KaataGo Admin. Yang dibutuhkan catatan pendapatannya, dan
+    // tagihan adalah cara yang salah untuk mencatat uang yang sudah
+    // masuk.
+    //
+    // Tes ini dulu menuntut yang SEBALIKNYA: `insert into
+    // billing_invoices` berstatus 'paid'. Itu benar selama penagihan
+    // masih langganan bulanan — merchant yang baru transfer tidak
+    // boleh langsung melihat tagihan yang menuntutnya membayar lagi,
+    // dan tagihan-yang-sudah-lunas adalah cara termurah
+    // menyatakannya.
+    //
+    // Penagihan per transaksi membuatnya salah. Barisnya muncul di
+    // daftar Tagihan merchant sebagai Rp 99.000 yang bukan tagihan,
+    // dan periodenya menjangkau sebulan ke depan — yang dulu menelan
+    // seluruh akrual biaya layanan di dalam rentang itu.
+    test('paket dijurnal, bukan diterbitkan sebagai tagihan', () {
       final blok = sql.substring(sql.indexOf('function putuskan_langganan'));
-      expect(blok, contains("'paid'"));
-      expect(blok, contains('insert into billing_invoices'));
+      final badan = blok.substring(0, blok.indexOf('\$fn\$;'));
+
+      expect(badan, isNot(contains('insert into billing_invoices')),
+          reason: 'menyetujui paket kembali menerbitkan tagihan — '
+              'merchant melihat Rp 99.000 di daftar Tagihan-nya yang '
+              'tidak perlu dibayar siapa pun');
+      expect(badan, contains('insert into gl_journal_entries'),
+          reason: 'tagihannya dihapus tanpa penggantinya. Baris itu '
+              'yang dulu memicu log_billing_journal, jadi tanpa jurnal '
+              'langsung pendapatan paket hilang dari buku KaataGo');
+      expect(badan, contains("'paket', p_request_id::text"),
+          reason: "reference_type 'billing' milik tagihan; memakainya "
+              'di sini membuat jurnal paket terbaca sebagai tagihan '
+              'yang kehilangan barisnya — dan pasangan itu sekaligus '
+              'penjaga ganda-nya');
     });
 
     // Layar yang terkunci hanyalah layar.

@@ -602,373 +602,384 @@ class _FinanceGlMappingScreenState extends State<FinanceGlMappingScreen> {
                     )
                   : Form(
                       key: _formKey,
-                      child: ListView(
+                      child: SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                        children: [
-                          _StatusBanner(
-                            editing: _editing,
-                            mapped: _mappedCount,
-                            total: _metodeLayarIni.length,
-                          ),
-                          const SizedBox(height: 16),
-                          _GlSectionCard(
-                            icon: Icons.trending_up,
-                            color: _incomeColor,
-                            title: 'GL Pemasukan',
-                            subtitle: 'Akun tujuan pemasukan per metode bayar',
-                            children: [
-                              for (final m in _paymentMethods)
-                                _GlAccountRow(
-                                  icon: _paymentIcons[m]!,
-                                  label: _paymentLabels[m]!,
-                                  color: _incomeColor,
-                                  codeCtrl: _codeCtrls[m]!,
-                                  nameCtrl: _nameCtrls[m]!,
-                                  editing: _editing,
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          _GlSectionCard(
-                            icon: Icons.savings_outlined,
-                            color: _pettyCashColor,
-                            title: 'GL Petty Cash',
-                            subtitle:
-                                'Dipakai saat top up & saat mencatat pengeluaran',
-                            children: [
-                              for (final m in _pettyCashMethods)
-                                _GlAccountRow(
-                                  icon: _pettyCashIcons[m]!,
-                                  label: _pettyCashLabels[m]!,
-                                  hint: _pettyCashHints[m],
-                                  color: _pettyCashColor,
-                                  codeCtrl: _codeCtrls[m]!,
-                                  nameCtrl: _nameCtrls[m]!,
-                                  editing: _editing,
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          _GlSectionCard(
-                            icon: Icons.percent,
-                            color: _taxColor,
-                            title: 'Pajak & Biaya Service',
-                            subtitle:
-                                'Tarif dan GL-nya, dipisah dari GL pemasukan',
-                            children: [
-                              _TaxRateRow(
-                                ppnCtrl: _ppnRateCtrl,
-                                serviceCtrl: _serviceRateCtrl,
-                                editing: _editing,
-                              ),
-                              _PembulatanRow(
-                                nilai: _pembulatan,
-                                editing: _editing,
-                                onPilih: (v) =>
-                                    setState(() => _pembulatan = v),
-                              ),
-                              for (final m in _taxMethods)
-                                _GlAccountRow(
-                                  icon: _taxIcons[m]!,
-                                  label: _taxLabels[m]!,
-                                  hint: _taxHints[m],
-                                  color: _taxColor,
-                                  codeCtrl: _codeCtrls[m]!,
-                                  nameCtrl: _nameCtrls[m]!,
-                                  editing: _editing,
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          _GlSectionCard(
-                            icon: Icons.account_tree_outlined,
-                            color: _totalColor,
-                            title: 'GL Total Saldo',
-                            subtitle:
-                                'Akun payung, jadi ringkasan di Jurnal GL',
-                            children: [
-                              _GlAccountRow(
-                                icon: Icons.account_balance_wallet_outlined,
-                                label: 'Total Saldo',
-                                color: _totalColor,
-                                codeCtrl: _codeCtrls[_totalBalanceMethod]!,
-                                nameCtrl: _nameCtrls[_totalBalanceMethod]!,
-                                editing: _editing,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          _GlSectionCard(
-                            icon: Icons.pending_actions,
-                            color: const Color(0xFFF59E0B),
-                            title: 'GL Suspense',
-                            subtitle: 'Titipan yang belum disetujui Finance',
-                            children: [
-                              _GlAccountRow(
-                                icon: Icons.account_balance_outlined,
-                                label: 'GL Suspense Setoran',
-                                hint:
-                                    'Setoran tunai ke bank, menunggu approval',
-                                color: const Color(0xFFF59E0B),
-                                codeCtrl: _codeCtrls[_suspenseMethod]!,
-                                nameCtrl: _nameCtrls[_suspenseMethod]!,
-                                editing: _editing,
-                              ),
-                              _GlAccountRow(
-                                icon: Icons.savings_outlined,
-                                label: 'GL Suspense Petty Cash',
-                                hint:
-                                    'Pengajuan top up kasir, menunggu approval',
-                                color: const Color(0xFFF59E0B),
-                                codeCtrl: _codeCtrls[_suspensePettyMethod]!,
-                                nameCtrl: _nameCtrls[_suspensePettyMethod]!,
-                                editing: _editing,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          _GlSectionCard(
-                            icon: Icons.local_shipping_outlined,
-                            color: const Color(0xFF0EA5E9),
-                            title: 'GL Saldo Perusahaan',
-                            subtitle:
-                                'Uang yang dipegang perusahaan, tunai dan bank',
-                            children: [
-                              _GlAccountRow(
-                                icon: Icons.local_shipping_outlined,
-                                label: 'GL Cash Pickup',
-                                hint: 'Sudah keluar laci, belum diserahkan — '
-                                    'titipan sampai serah terimanya selesai',
-                                color: const Color(0xFF0EA5E9),
-                                codeCtrl: _codeCtrls[_cashPickupMethod]!,
-                                nameCtrl: _nameCtrls[_cashPickupMethod]!,
-                                editing: _editing,
-                              ),
-                              _GlAccountRow(
-                                icon: Icons.account_balance_wallet_outlined,
-                                label: 'GL Saldo Cash Perusahaan',
-                                hint: 'Tujuan akhirnya — uang yang benar-benar '
-                                    'sudah dipegang perusahaan',
-                                color: const Color(0xFF0EA5E9),
-                                codeCtrl: _codeCtrls[_companyCashMethod]!,
-                                nameCtrl: _nameCtrls[_companyCashMethod]!,
-                                editing: _editing,
-                              ),
-                              _GlAccountRow(
-                                icon: Icons.history_toggle_off,
-                                label: 'GL Saldo Awal',
-                                hint: 'Lawan akun saat saldo disamakan dengan '
-                                    'mutasi bank',
-                                color: const Color(0xFF0EA5E9),
-                                codeCtrl: _codeCtrls[_openingBalanceMethod]!,
-                                nameCtrl: _nameCtrls[_openingBalanceMethod]!,
-                                editing: _editing,
-                              ),
-                              _GlAccountRow(
-                                icon: Icons.account_balance_outlined,
-                                label: 'GL Saldo Bank Perusahaan',
-                                hint: 'Uang di rekening — penjualan non-tunai, '
-                                    'setoran kasir, dan setoran dari kas',
-                                color: const Color(0xFF0EA5E9),
-                                codeCtrl: _codeCtrls[_companyBankMethod]!,
-                                nameCtrl: _nameCtrls[_companyBankMethod]!,
-                                editing: _editing,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          _GlSectionCard(
-                            icon: Icons.credit_card_outlined,
-                            color: const Color(0xFFEC4899),
-                            title: 'GL Payment Gateway',
-                            subtitle: 'Potongan penyedia saat dana dicairkan',
-                            children: [
-                              _GlAccountRow(
-                                icon: Icons.percent,
-                                label: 'GL Biaya MDR',
-                                hint:
-                                    'Potongan penyedia — selisih yang dibayar '
-                                    'pelanggan dengan yang cair ke rekening',
-                                color: const Color(0xFFEC4899),
-                                codeCtrl: _codeCtrls[_gatewayFeeMethod]!,
-                                nameCtrl: _nameCtrls[_gatewayFeeMethod]!,
-                                editing: _editing,
-                              ),
-                            ],
-                          ),
-                          if (_untukPlatform) ...[
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _StatusBanner(
+                              editing: _editing,
+                              mapped: _mappedCount,
+                              total: _metodeLayarIni.length,
+                            ),
+                            const SizedBox(height: 16),
+                            _GlSectionCard(
+                              icon: Icons.trending_up,
+                              color: _incomeColor,
+                              title: 'GL Pemasukan',
+                              subtitle:
+                                  'Akun tujuan pemasukan per metode bayar',
+                              children: [
+                                for (final m in _paymentMethods)
+                                  _GlAccountRow(
+                                    icon: _paymentIcons[m]!,
+                                    label: _paymentLabels[m]!,
+                                    color: _incomeColor,
+                                    codeCtrl: _codeCtrls[m]!,
+                                    nameCtrl: _nameCtrls[m]!,
+                                    editing: _editing,
+                                  ),
+                              ],
+                            ),
                             const SizedBox(height: 14),
                             _GlSectionCard(
                               icon: Icons.savings_outlined,
-                              color: const Color(0xFF14B8A6),
-                              title: 'GL Modal',
-                              subtitle: 'Uang masuk dari luar penjualan',
+                              color: _pettyCashColor,
+                              title: 'GL Petty Cash',
+                              subtitle:
+                                  'Dipakai saat top up & saat mencatat pengeluaran',
                               children: [
+                                for (final m in _pettyCashMethods)
+                                  _GlAccountRow(
+                                    icon: _pettyCashIcons[m]!,
+                                    label: _pettyCashLabels[m]!,
+                                    hint: _pettyCashHints[m],
+                                    color: _pettyCashColor,
+                                    codeCtrl: _codeCtrls[m]!,
+                                    nameCtrl: _nameCtrls[m]!,
+                                    editing: _editing,
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            _GlSectionCard(
+                              icon: Icons.percent,
+                              color: _taxColor,
+                              title: 'Pajak & Biaya Service',
+                              subtitle:
+                                  'Tarif dan GL-nya, dipisah dari GL pemasukan',
+                              children: [
+                                _TaxRateRow(
+                                  ppnCtrl: _ppnRateCtrl,
+                                  serviceCtrl: _serviceRateCtrl,
+                                  editing: _editing,
+                                ),
+                                _PembulatanRow(
+                                  nilai: _pembulatan,
+                                  editing: _editing,
+                                  onPilih: (v) =>
+                                      setState(() => _pembulatan = v),
+                                ),
+                                for (final m in _taxMethods)
+                                  _GlAccountRow(
+                                    icon: _taxIcons[m]!,
+                                    label: _taxLabels[m]!,
+                                    hint: _taxHints[m],
+                                    color: _taxColor,
+                                    codeCtrl: _codeCtrls[m]!,
+                                    nameCtrl: _nameCtrls[m]!,
+                                    editing: _editing,
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            _GlSectionCard(
+                              icon: Icons.account_tree_outlined,
+                              color: _totalColor,
+                              title: 'GL Total Saldo',
+                              subtitle:
+                                  'Akun payung, jadi ringkasan di Jurnal GL',
+                              children: [
+                                _GlAccountRow(
+                                  icon: Icons.account_balance_wallet_outlined,
+                                  label: 'Total Saldo',
+                                  color: _totalColor,
+                                  codeCtrl: _codeCtrls[_totalBalanceMethod]!,
+                                  nameCtrl: _nameCtrls[_totalBalanceMethod]!,
+                                  editing: _editing,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            _GlSectionCard(
+                              icon: Icons.pending_actions,
+                              color: const Color(0xFFF59E0B),
+                              title: 'GL Suspense',
+                              subtitle: 'Titipan yang belum disetujui Finance',
+                              children: [
+                                _GlAccountRow(
+                                  icon: Icons.account_balance_outlined,
+                                  label: 'GL Suspense Setoran',
+                                  hint:
+                                      'Setoran tunai ke bank, menunggu approval',
+                                  color: const Color(0xFFF59E0B),
+                                  codeCtrl: _codeCtrls[_suspenseMethod]!,
+                                  nameCtrl: _nameCtrls[_suspenseMethod]!,
+                                  editing: _editing,
+                                ),
                                 _GlAccountRow(
                                   icon: Icons.savings_outlined,
-                                  label: 'GL Setoran Modal',
-                                  hint: 'Setoran investor atau modal awal — '
-                                      'menambah saldo, bukan pendapatan',
-                                  color: const Color(0xFF14B8A6),
-                                  codeCtrl: _codeCtrls[_capitalMethod]!,
-                                  nameCtrl: _nameCtrls[_capitalMethod]!,
+                                  label: 'GL Suspense Petty Cash',
+                                  hint:
+                                      'Pengajuan top up kasir, menunggu approval',
+                                  color: const Color(0xFFF59E0B),
+                                  codeCtrl: _codeCtrls[_suspensePettyMethod]!,
+                                  nameCtrl: _nameCtrls[_suspensePettyMethod]!,
                                   editing: _editing,
                                 ),
                               ],
                             ),
-                          ],
-                          const SizedBox(height: 14),
-                          _GlSectionCard(
-                            icon: Icons.point_of_sale,
-                            color: const Color(0xFFF59E0B),
-                            title: 'GL Selisih Kasir',
-                            subtitle: 'Selisih uang laci saat shift ditutup',
-                            children: [
-                              _GlAccountRow(
-                                icon: Icons.point_of_sale,
-                                label: 'GL Selisih Kasir',
-                                hint:
-                                    'Kurang jadi tagihan kasir, lebih dicatat '
-                                    'sampai penjualannya ketemu',
-                                color: const Color(0xFFF59E0B),
-                                codeCtrl: _codeCtrls[_cashVarianceMethod]!,
-                                nameCtrl: _nameCtrls[_cashVarianceMethod]!,
-                                editing: _editing,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          _GlSectionCard(
-                            icon: Icons.local_offer_outlined,
-                            color: const Color(0xFF10B981),
-                            title: 'GL Diskon',
-                            subtitle: 'Pengurang pendapatan, bukan biaya',
-                            children: [
-                              _GlAccountRow(
-                                icon: Icons.local_offer_outlined,
-                                label: 'GL Diskon Penjualan',
-                                hint: 'Potongan promo — uang yang tidak pernah '
-                                    'masuk, bukan uang yang keluar',
-                                color: const Color(0xFF10B981),
-                                codeCtrl: _codeCtrls[_discountMethod]!,
-                                nameCtrl: _nameCtrls[_discountMethod]!,
-                                editing: _editing,
-                              ),
-                            ],
-                          ),
-                          if (_untukPlatform) ...[
                             const SizedBox(height: 14),
                             _GlSectionCard(
-                              icon: Icons.workspace_premium_outlined,
-                              color: const Color(0xFF6366F1),
-                              title: 'GL Langganan',
+                              icon: Icons.local_shipping_outlined,
+                              color: const Color(0xFF0EA5E9),
+                              title: 'GL Saldo Perusahaan',
                               subtitle:
-                                  'Pendapatan KaataGo dari biaya langganan merchant',
+                                  'Uang yang dipegang perusahaan, tunai dan bank',
                               children: [
                                 _GlAccountRow(
-                                  icon: Icons.trending_up,
-                                  label: 'GL Pendapatan Langganan',
-                                  hint: 'Dicatat sebesar harga daftar, sebelum '
-                                      'potongan',
-                                  color: const Color(0xFF6366F1),
-                                  codeCtrl: _codeCtrls[_subscriptionMethod]!,
-                                  nameCtrl: _nameCtrls[_subscriptionMethod]!,
+                                  icon: Icons.local_shipping_outlined,
+                                  label: 'GL Cash Pickup',
+                                  hint: 'Sudah keluar laci, belum diserahkan — '
+                                      'titipan sampai serah terimanya selesai',
+                                  color: const Color(0xFF0EA5E9),
+                                  codeCtrl: _codeCtrls[_cashPickupMethod]!,
+                                  nameCtrl: _nameCtrls[_cashPickupMethod]!,
                                   editing: _editing,
                                 ),
+                                _GlAccountRow(
+                                  icon: Icons.account_balance_wallet_outlined,
+                                  label: 'GL Saldo Cash Perusahaan',
+                                  hint:
+                                      'Tujuan akhirnya — uang yang benar-benar '
+                                      'sudah dipegang perusahaan',
+                                  color: const Color(0xFF0EA5E9),
+                                  codeCtrl: _codeCtrls[_companyCashMethod]!,
+                                  nameCtrl: _nameCtrls[_companyCashMethod]!,
+                                  editing: _editing,
+                                ),
+                                _GlAccountRow(
+                                  icon: Icons.history_toggle_off,
+                                  label: 'GL Saldo Awal',
+                                  hint:
+                                      'Lawan akun saat saldo disamakan dengan '
+                                      'mutasi bank',
+                                  color: const Color(0xFF0EA5E9),
+                                  codeCtrl: _codeCtrls[_openingBalanceMethod]!,
+                                  nameCtrl: _nameCtrls[_openingBalanceMethod]!,
+                                  editing: _editing,
+                                ),
+                                _GlAccountRow(
+                                  icon: Icons.account_balance_outlined,
+                                  label: 'GL Saldo Bank Perusahaan',
+                                  hint:
+                                      'Uang di rekening — penjualan non-tunai, '
+                                      'setoran kasir, dan setoran dari kas',
+                                  color: const Color(0xFF0EA5E9),
+                                  codeCtrl: _codeCtrls[_companyBankMethod]!,
+                                  nameCtrl: _nameCtrls[_companyBankMethod]!,
+                                  editing: _editing,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            _GlSectionCard(
+                              icon: Icons.credit_card_outlined,
+                              color: const Color(0xFFEC4899),
+                              title: 'GL Payment Gateway',
+                              subtitle: 'Potongan penyedia saat dana dicairkan',
+                              children: [
+                                _GlAccountRow(
+                                  icon: Icons.percent,
+                                  label: 'GL Biaya MDR',
+                                  hint:
+                                      'Potongan penyedia — selisih yang dibayar '
+                                      'pelanggan dengan yang cair ke rekening',
+                                  color: const Color(0xFFEC4899),
+                                  codeCtrl: _codeCtrls[_gatewayFeeMethod]!,
+                                  nameCtrl: _nameCtrls[_gatewayFeeMethod]!,
+                                  editing: _editing,
+                                ),
+                              ],
+                            ),
+                            if (_untukPlatform) ...[
+                              const SizedBox(height: 14),
+                              _GlSectionCard(
+                                icon: Icons.savings_outlined,
+                                color: const Color(0xFF14B8A6),
+                                title: 'GL Modal',
+                                subtitle: 'Uang masuk dari luar penjualan',
+                                children: [
+                                  _GlAccountRow(
+                                    icon: Icons.savings_outlined,
+                                    label: 'GL Setoran Modal',
+                                    hint: 'Setoran investor atau modal awal — '
+                                        'menambah saldo, bukan pendapatan',
+                                    color: const Color(0xFF14B8A6),
+                                    codeCtrl: _codeCtrls[_capitalMethod]!,
+                                    nameCtrl: _nameCtrls[_capitalMethod]!,
+                                    editing: _editing,
+                                  ),
+                                ],
+                              ),
+                            ],
+                            const SizedBox(height: 14),
+                            _GlSectionCard(
+                              icon: Icons.point_of_sale,
+                              color: const Color(0xFFF59E0B),
+                              title: 'GL Selisih Kasir',
+                              subtitle: 'Selisih uang laci saat shift ditutup',
+                              children: [
+                                _GlAccountRow(
+                                  icon: Icons.point_of_sale,
+                                  label: 'GL Selisih Kasir',
+                                  hint:
+                                      'Kurang jadi tagihan kasir, lebih dicatat '
+                                      'sampai penjualannya ketemu',
+                                  color: const Color(0xFFF59E0B),
+                                  codeCtrl: _codeCtrls[_cashVarianceMethod]!,
+                                  nameCtrl: _nameCtrls[_cashVarianceMethod]!,
+                                  editing: _editing,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            _GlSectionCard(
+                              icon: Icons.local_offer_outlined,
+                              color: const Color(0xFF10B981),
+                              title: 'GL Diskon',
+                              subtitle: 'Pengurang pendapatan, bukan biaya',
+                              children: [
                                 _GlAccountRow(
                                   icon: Icons.local_offer_outlined,
-                                  label: 'GL Diskon Langganan',
+                                  label: 'GL Diskon Penjualan',
                                   hint:
-                                      'Potongan harga langganan untuk merchant '
-                                      'tertentu',
-                                  color: const Color(0xFF6366F1),
-                                  codeCtrl:
-                                      _codeCtrls[_subscriptionDiscountMethod]!,
-                                  nameCtrl:
-                                      _nameCtrls[_subscriptionDiscountMethod]!,
+                                      'Potongan promo — uang yang tidak pernah '
+                                      'masuk, bukan uang yang keluar',
+                                  color: const Color(0xFF10B981),
+                                  codeCtrl: _codeCtrls[_discountMethod]!,
+                                  nameCtrl: _nameCtrls[_discountMethod]!,
                                   editing: _editing,
                                 ),
                               ],
                             ),
+                            if (_untukPlatform) ...[
+                              const SizedBox(height: 14),
+                              _GlSectionCard(
+                                icon: Icons.workspace_premium_outlined,
+                                color: const Color(0xFF6366F1),
+                                title: 'GL Langganan',
+                                subtitle:
+                                    'Pendapatan KaataGo dari biaya langganan merchant',
+                                children: [
+                                  _GlAccountRow(
+                                    icon: Icons.trending_up,
+                                    label: 'GL Pendapatan Langganan',
+                                    hint:
+                                        'Dicatat sebesar harga daftar, sebelum '
+                                        'potongan',
+                                    color: const Color(0xFF6366F1),
+                                    codeCtrl: _codeCtrls[_subscriptionMethod]!,
+                                    nameCtrl: _nameCtrls[_subscriptionMethod]!,
+                                    editing: _editing,
+                                  ),
+                                  _GlAccountRow(
+                                    icon: Icons.local_offer_outlined,
+                                    label: 'GL Diskon Langganan',
+                                    hint:
+                                        'Potongan harga langganan untuk merchant '
+                                        'tertentu',
+                                    color: const Color(0xFF6366F1),
+                                    codeCtrl: _codeCtrls[
+                                        _subscriptionDiscountMethod]!,
+                                    nameCtrl: _nameCtrls[
+                                        _subscriptionDiscountMethod]!,
+                                    editing: _editing,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              _GlSectionCard(
+                                icon: Icons.card_giftcard_outlined,
+                                color: const Color(0xFFF59E0B),
+                                title: 'GL Voucher',
+                                subtitle:
+                                    'Promo KaataGo — dananya keluar sejak '
+                                    'vouchernya diterbitkan',
+                                children: [
+                                  _GlAccountRow(
+                                    icon: Icons.confirmation_number_outlined,
+                                    label: 'GL Voucher',
+                                    hint: 'Sudah diterbitkan, belum ada yang '
+                                        'menebus',
+                                    color: const Color(0xFFF59E0B),
+                                    codeCtrl: _codeCtrls[_voucherMethod]!,
+                                    nameCtrl: _nameCtrls[_voucherMethod]!,
+                                    editing: _editing,
+                                  ),
+                                  _GlAccountRow(
+                                    icon: Icons.redeem_outlined,
+                                    label: 'GL Voucher Redeem',
+                                    hint: 'Sudah ditebus pelanggan, menunggu '
+                                        'dipakai atau hangus',
+                                    color: const Color(0xFFF59E0B),
+                                    codeCtrl: _codeCtrls[_voucherRedeemMethod]!,
+                                    nameCtrl: _nameCtrls[_voucherRedeemMethod]!,
+                                    editing: _editing,
+                                  ),
+                                ],
+                              ),
+                            ],
                             const SizedBox(height: 14),
                             _GlSectionCard(
-                              icon: Icons.card_giftcard_outlined,
-                              color: const Color(0xFFF59E0B),
-                              title: 'GL Voucher',
-                              subtitle: 'Promo KaataGo — dananya keluar sejak '
-                                  'vouchernya diterbitkan',
+                              icon: Icons.trending_down,
+                              color: _expenseColor,
+                              title: 'GL Pengeluaran',
+                              subtitle:
+                                  'Kategori biaya — muncul saat mencatat pengeluaran',
+                              trailing: Text(
+                                '${_expenseAccounts.length}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: _expenseColor,
+                                    fontSize: 15),
+                              ),
                               children: [
-                                _GlAccountRow(
-                                  icon: Icons.confirmation_number_outlined,
-                                  label: 'GL Voucher',
-                                  hint: 'Sudah diterbitkan, belum ada yang '
-                                      'menebus',
-                                  color: const Color(0xFFF59E0B),
-                                  codeCtrl: _codeCtrls[_voucherMethod]!,
-                                  nameCtrl: _nameCtrls[_voucherMethod]!,
-                                  editing: _editing,
-                                ),
-                                _GlAccountRow(
-                                  icon: Icons.redeem_outlined,
-                                  label: 'GL Voucher Redeem',
-                                  hint: 'Sudah ditebus pelanggan, menunggu '
-                                      'dipakai atau hangus',
-                                  color: const Color(0xFFF59E0B),
-                                  codeCtrl: _codeCtrls[_voucherRedeemMethod]!,
-                                  nameCtrl: _nameCtrls[_voucherRedeemMethod]!,
-                                  editing: _editing,
+                                if (_expenseAccounts.isEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 12),
+                                    child: Text('Belum ada GL pengeluaran.',
+                                        style: TextStyle(
+                                            color: KaataTheme.mutedOf(context),
+                                            fontSize: 13)),
+                                  )
+                                else
+                                  ..._expenseAccounts.map((a) => _ExpenseGlRow(
+                                        account: a,
+                                        onDelete: () =>
+                                            _deleteExpenseGlAccount(a),
+                                      )),
+                                const SizedBox(height: 10),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    onPressed: _addExpenseGlAccount,
+                                    icon: const Icon(Icons.add, size: 18),
+                                    label: const Text('Tambah GL Pengeluaran'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: _expenseColor,
+                                      side: BorderSide(
+                                          color:
+                                              _expenseColor.withOpacity(0.5)),
+                                      minimumSize: const Size.fromHeight(44),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
                           ],
-                          const SizedBox(height: 14),
-                          _GlSectionCard(
-                            icon: Icons.trending_down,
-                            color: _expenseColor,
-                            title: 'GL Pengeluaran',
-                            subtitle:
-                                'Kategori biaya — muncul saat mencatat pengeluaran',
-                            trailing: Text(
-                              '${_expenseAccounts.length}',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: _expenseColor,
-                                  fontSize: 15),
-                            ),
-                            children: [
-                              if (_expenseAccounts.isEmpty)
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 12),
-                                  child: Text('Belum ada GL pengeluaran.',
-                                      style: TextStyle(
-                                          color: KaataTheme.mutedOf(context),
-                                          fontSize: 13)),
-                                )
-                              else
-                                ..._expenseAccounts.map((a) => _ExpenseGlRow(
-                                      account: a,
-                                      onDelete: () =>
-                                          _deleteExpenseGlAccount(a),
-                                    )),
-                              const SizedBox(height: 10),
-                              SizedBox(
-                                width: double.infinity,
-                                child: OutlinedButton.icon(
-                                  onPressed: _addExpenseGlAccount,
-                                  icon: const Icon(Icons.add, size: 18),
-                                  label: const Text('Tambah GL Pengeluaran'),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: _expenseColor,
-                                    side: BorderSide(
-                                        color: _expenseColor.withOpacity(0.5)),
-                                    minimumSize: const Size.fromHeight(44),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                        ),
                       ),
                     ),
         ));
@@ -1485,9 +1496,7 @@ class _PembulatanRow extends StatelessWidget {
           const Text(
             'Pembulatan Total',
             style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: _taxColor),
+                fontSize: 12.5, fontWeight: FontWeight.w600, color: _taxColor),
           ),
           const SizedBox(height: 6),
           if (editing)
@@ -1506,8 +1515,7 @@ class _PembulatanRow extends StatelessWidget {
           else
             Text(
               _pilihan[nilai] ?? 'Rp $nilai',
-              style:
-                  const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
             ),
           const SizedBox(height: 8),
           Text(

@@ -245,170 +245,176 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
       maxWidth: 640,
       child: Form(
         key: _formKey,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
-          children: [
-            // Warnanya dari tema, bukan ditulis mati.
-            //
-            // Sebelumnya biru tua 0xFF075985 — dipilih untuk latar
-            // pastel di tema terang, dan nyaris lenyap begitu latarnya
-            // jadi gelap. Kalimat di sini menjelaskan siapa yang akan
-            // menerima pengumumannya; yang tidak terbaca membuat orang
-            // menekan Kirim tanpa tahu ke mana perginya.
-            Container(
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                color: KaataTheme.tintOf(context, Colors.lightBlue),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                    color: KaataTheme.onTintOf(context, Colors.lightBlue)
-                        .withOpacity(0.35)),
-              ),
-              child: Text(
-                _isUpdate
-                    ? 'Pemberitahuan versi baru. Muncul di tab "Update Aplikasi" '
-                        'pada kotak masuk semua pengguna, dan sebagai banner di '
-                        'layar awal untuk yang memesan tanpa akun.'
-                    : toEveryone
-                        ? 'Pengumuman umum ke seluruh merchant. Muncul di tab '
-                            '"General" pada kotak masuk semua pengguna yang login.'
-                        : 'Pengumuman umum untuk '
-                            '${_restoName ?? 'merchant yang sedang kamu buka'}. '
-                            'Masuk ke tab "General" di kotak masuk, berikut '
-                            'notifikasinya. Merchant lain tidak menerimanya.',
-                style: TextStyle(
-                    fontSize: 12.5,
-                    color: KaataTheme.onTintOf(context, Colors.lightBlue)),
-              ),
-            ),
-            const SizedBox(height: 18),
-            TextFormField(
-              controller: _titleCtrl,
-              decoration: InputDecoration(label: requiredLabel('Judul')),
-              maxLength: 80,
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-            ),
-            const SizedBox(height: 6),
-            TextFormField(
-              controller: _bodyCtrl,
-              decoration: InputDecoration(label: requiredLabel('Isi Pesan')),
-              maxLines: 4,
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-            ),
-            const SizedBox(height: 14),
-            // Sasarannya dipilih tegas, tanpa bawaan yang tersembunyi.
-            //
-            // Promo dan pengumuman internal punya pembaca yang berbeda.
-            // Jadwal shift yang ikut terkirim ke pelanggan bukan cuma
-            // tidak berguna — sebagian memang tidak pantas dibaca
-            // mereka, dan yang mengirimnya baru tahu setelah terkirim.
-            if (!_isUpdate && !toEveryone) ...[
-              const Text('Dikirim ke',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              const SizedBox(height: 8),
-              SegmentedButton<AnnouncementAudience>(
-                segments: [
-                  for (final a in AnnouncementAudience.values)
-                    ButtonSegment(
-                      value: a,
-                      label: Text(kAnnouncementAudienceLabels[a]!),
-                    ),
-                ],
-                selected: {_audience},
-                onSelectionChanged: (v) => setState(() => _audience = v.first),
-                style: ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                  textStyle:
-                      WidgetStateProperty.all(const TextStyle(fontSize: 12.5)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Warnanya dari tema, bukan ditulis mati.
+              //
+              // Sebelumnya biru tua 0xFF075985 — dipilih untuk latar
+              // pastel di tema terang, dan nyaris lenyap begitu latarnya
+              // jadi gelap. Kalimat di sini menjelaskan siapa yang akan
+              // menerima pengumumannya; yang tidak terbaca membuat orang
+              // menekan Kirim tanpa tahu ke mana perginya.
+              Container(
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: KaataTheme.tintOf(context, Colors.lightBlue),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                      color: KaataTheme.onTintOf(context, Colors.lightBlue)
+                          .withOpacity(0.35)),
+                ),
+                child: Text(
+                  _isUpdate
+                      ? 'Pemberitahuan versi baru. Muncul di tab "Update Aplikasi" '
+                          'pada kotak masuk semua pengguna, dan sebagai banner di '
+                          'layar awal untuk yang memesan tanpa akun.'
+                      : toEveryone
+                          ? 'Pengumuman umum ke seluruh merchant. Muncul di tab '
+                              '"General" pada kotak masuk semua pengguna yang login.'
+                          : 'Pengumuman umum untuk '
+                              '${_restoName ?? 'merchant yang sedang kamu buka'}. '
+                              'Masuk ke tab "General" di kotak masuk, berikut '
+                              'notifikasinya. Merchant lain tidak menerimanya.',
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      color: KaataTheme.onTintOf(context, Colors.lightBlue)),
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                kAnnouncementAudienceHints[_audience]!,
-                style: TextStyle(
-                    fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-              ),
-              const SizedBox(height: 16),
-            ],
-            if (_isUpdate) ...[
+              const SizedBox(height: 18),
               TextFormField(
-                controller: _versionCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Versi (mis. 1.32.0)',
-                  helperText:
-                      'Dipakai untuk tahu apakah aplikasi pengguna sudah tertinggal',
-                ),
+                controller: _titleCtrl,
+                decoration: InputDecoration(label: requiredLabel('Judul')),
+                maxLength: 80,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _bodyCtrl,
+                decoration: InputDecoration(label: requiredLabel('Isi Pesan')),
+                maxLines: 4,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
               ),
               const SizedBox(height: 14),
-              TextFormField(
-                controller: _urlCtrl,
-                decoration: const InputDecoration(labelText: 'Link Unduh'),
-              ),
-            ] else ...[
-              const Text('Gambar Promo (opsional)',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              const SizedBox(height: 8),
-              if (_imageBase64 == null)
-                OutlinedButton.icon(
-                  onPressed: _pickImage,
-                  icon:
-                      const Icon(Icons.add_photo_alternate_outlined, size: 18),
-                  label: const Text('Pilih Gambar'),
-                  style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48)),
-                )
-              else
-                Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.memory(
-                        base64Decode(_imageBase64!),
-                        width: double.infinity,
-                        fit: BoxFit.contain,
+              // Sasarannya dipilih tegas, tanpa bawaan yang tersembunyi.
+              //
+              // Promo dan pengumuman internal punya pembaca yang berbeda.
+              // Jadwal shift yang ikut terkirim ke pelanggan bukan cuma
+              // tidak berguna — sebagian memang tidak pantas dibaca
+              // mereka, dan yang mengirimnya baru tahu setelah terkirim.
+              if (!_isUpdate && !toEveryone) ...[
+                const Text('Dikirim ke',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                const SizedBox(height: 8),
+                SegmentedButton<AnnouncementAudience>(
+                  segments: [
+                    for (final a in AnnouncementAudience.values)
+                      ButtonSegment(
+                        value: a,
+                        label: Text(kAnnouncementAudienceLabels[a]!),
                       ),
-                    ),
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: Material(
-                        color: Colors.black54,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => setState(() => _imageBase64 = null),
-                          child: const Padding(
-                            padding: EdgeInsets.all(6),
-                            child: Icon(Icons.close,
-                                color: Colors.white, size: 18),
+                  ],
+                  selected: {_audience},
+                  onSelectionChanged: (v) =>
+                      setState(() => _audience = v.first),
+                  style: ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    textStyle: WidgetStateProperty.all(
+                        const TextStyle(fontSize: 12.5)),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  kAnnouncementAudienceHints[_audience]!,
+                  style: TextStyle(
+                      fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                ),
+                const SizedBox(height: 16),
+              ],
+              if (_isUpdate) ...[
+                TextFormField(
+                  controller: _versionCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Versi (mis. 1.32.0)',
+                    helperText:
+                        'Dipakai untuk tahu apakah aplikasi pengguna sudah tertinggal',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _urlCtrl,
+                  decoration: const InputDecoration(labelText: 'Link Unduh'),
+                ),
+              ] else ...[
+                const Text('Gambar Promo (opsional)',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                const SizedBox(height: 8),
+                if (_imageBase64 == null)
+                  OutlinedButton.icon(
+                    onPressed: _pickImage,
+                    icon: const Icon(Icons.add_photo_alternate_outlined,
+                        size: 18),
+                    label: const Text('Pilih Gambar'),
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48)),
+                  )
+                else
+                  Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.memory(
+                          base64Decode(_imageBase64!),
+                          width: double.infinity,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: Material(
+                          color: Colors.black54,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => setState(() => _imageBase64 = null),
+                            child: const Padding(
+                              padding: EdgeInsets.all(6),
+                              child: Icon(Icons.close,
+                                  color: Colors.white, size: 18),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+              ],
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  icon: _saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.campaign_outlined),
+                  label: const Text('Kirim Pengumuman'),
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52)),
+                  onPressed:
+                      _saving || !bolehUbahDiSini(context) ? null : _publish,
                 ),
-            ],
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                icon: _saving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.campaign_outlined),
-                label: const Text('Kirim Pengumuman'),
-                style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52)),
-                onPressed:
-                    _saving || !bolehUbahDiSini(context) ? null : _publish,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

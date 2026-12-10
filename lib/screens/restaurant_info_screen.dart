@@ -474,315 +474,323 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Form(
                     key: _formKey,
-                    child: ListView(
-                      children: [
-                        // Bukan isian yang dimatikan, tapi keterangan biasa.
-                        //
-                        // Nama resto tidak pernah bisa diubah dari halaman
-                        // ini oleh siapa pun, jadi kotak isian yang selalu
-                        // abu-abu cuma menjanjikan sesuatu yang tidak
-                        // pernah terjadi. Label mengambangnya juga yang
-                        // terpotong di tepi atas begitu daftarnya tergulir
-                        // — label semacam itu memang selalu terpotong di
-                        // area gulir, dan di sini ia tidak perlu ada.
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                          decoration: BoxDecoration(
-                            color: KaataTheme.disabledFillOf(context),
-                            borderRadius: BorderRadius.circular(10),
-                            border:
-                                Border.all(color: KaataTheme.borderOf(context)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Nama Merchant',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: KaataTheme.mutedOf(context),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Bukan isian yang dimatikan, tapi keterangan biasa.
+                          //
+                          // Nama resto tidak pernah bisa diubah dari halaman
+                          // ini oleh siapa pun, jadi kotak isian yang selalu
+                          // abu-abu cuma menjanjikan sesuatu yang tidak
+                          // pernah terjadi. Label mengambangnya juga yang
+                          // terpotong di tepi atas begitu daftarnya tergulir
+                          // — label semacam itu memang selalu terpotong di
+                          // area gulir, dan di sini ia tidak perlu ada.
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                            decoration: BoxDecoration(
+                              color: KaataTheme.disabledFillOf(context),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                  color: KaataTheme.borderOf(context)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Nama Merchant',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: KaataTheme.mutedOf(context),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                _nameCtrl.text,
-                                style: const TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w600,
+                                const SizedBox(height: 4),
+                                Text(
+                                  _nameCtrl.text,
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Hanya KaataGo Admin yang bisa ubah nama merchant, '
-                          'silahkan hubungi KaataGo Admin jika ada perubahan '
-                          'nama merchant',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: KaataTheme.mutedOf(context),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        DropdownButtonFormField<String>(
-                          value: _selectedCategory,
-                          decoration: InputDecoration(
-                            label: requiredLabel('Kategori Merchant'),
-                            filled: !_editing,
-                            fillColor: _editing
-                                ? null
-                                : KaataTheme.disabledFillOf(context),
-                          ),
-                          isExpanded: true,
-                          items: kRestaurantCategories
-                              .map((c) =>
-                                  DropdownMenuItem(value: c, child: Text(c)))
-                              .toList(),
-                          onChanged: _editing
-                              ? (value) =>
-                                  setState(() => _selectedCategory = value)
-                              : null,
-                          validator: (v) => v == null ? 'Wajib dipilih' : null,
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _addressCtrl,
-                          enabled: _editing,
-                          decoration: InputDecoration(
-                            label: requiredLabel('Alamat'),
-                            filled: !_editing,
-                            fillColor: _editing
-                                ? null
-                                : KaataTheme.disabledFillOf(context),
-                          ),
-                          maxLines: 2,
-                          validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'Wajib diisi'
-                              : null,
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _phoneCtrl,
-                          enabled: _editing,
-                          decoration: InputDecoration(
-                            // Wajib, dan bukan demi kelengkapan data: nomor
-                            // ini satu-satunya jalan KaataGo menghubungi
-                            // merchant saat tagihannya jatuh tempo atau ada
-                            // kendala — merchant tanpa nomor cuma bisa
-                            // dihubungi lewat aplikasi yang mungkin justru
-                            // sedang bermasalah.
-                            label: requiredLabel('Nomor HP'),
-                            helperText: 'Ditampilkan di struk, dan dipakai '
-                                'KaataGo untuk menghubungi merchant',
-                            filled: !_editing,
-                            fillColor: _editing
-                                ? null
-                                : KaataTheme.disabledFillOf(context),
-                          ),
-                          keyboardType: TextInputType.phone,
-                          inputFormatters: phoneFormatters,
-                          validator: (v) => validatePhone(v),
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _emailCtrl,
-                          enabled: _editing,
-                          decoration: InputDecoration(
-                            labelText: 'Email Merchant (opsional)',
-                            helperText: 'Dipakai KaataGo mengirim tagihan '
-                                'langganan',
-                            filled: !_editing,
-                            fillColor: _editing
-                                ? null
-                                : KaataTheme.disabledFillOf(context),
-                          ),
-                          keyboardType: TextInputType.emailAddress,
-                          inputFormatters: emailFormatters,
-                          validator: (v) => validateEmailKontak(v),
-                        ),
-                        const SizedBox(height: 16),
-                        RestoLocationField(
-                          latitude: _latitude,
-                          longitude: _longitude,
-                          enabled: _editing,
-                          busy: _locating,
-                          onUseCurrent: _useCurrentLocation,
-                          onPaste: _pasteCoordinates,
-                          onClear: () => setState(() {
-                            _latitude = null;
-                            _longitude = null;
-                          }),
-                          onPicked: (lat, lng) => setState(() {
-                            _latitude = lat;
-                            _longitude = lng;
-                          }),
-                        ),
-                        const SizedBox(height: 20),
-                        const Text('Cara Makan yang Dilayani',
+                          const SizedBox(height: 6),
+                          Text(
+                            'Hanya KaataGo Admin yang bisa ubah nama merchant, '
+                            'silahkan hubungi KaataGo Admin jika ada perubahan '
+                            'nama merchant',
                             style: TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 13)),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Yang dimatikan tidak muncul sebagai pilihan saat '
-                          'checkout, baik di kasir maupun di HP pelanggan.',
-                          style: TextStyle(
                               fontSize: 11.5,
-                              color: KaataTheme.mutedOf(context)),
-                        ),
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                          title: const Text('Dine In'),
-                          subtitle: const Text(
-                              'Makan di tempat, pakai nomor meja',
-                              style: TextStyle(fontSize: 11.5)),
-                          value: _dineIn,
-                          // Yang terakhir menyala tidak bisa dimatikan —
-                          // resto tanpa satu pun cara makan tidak bisa
-                          // menerima pesanan sama sekali. Untuk berhenti
-                          // berjualan sudah ada tombol Aktif/Nonaktif.
-                          onChanged: !_editing || !_takeAway
-                              ? null
-                              : (v) => setState(() => _dineIn = v),
-                        ),
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                          title: const Text('Take Away'),
-                          subtitle: const Text('Dibungkus, pakai nama pemesan',
-                              style: TextStyle(fontSize: 11.5)),
-                          value: _takeAway,
-                          onChanged: !_editing || !_dineIn
-                              ? null
-                              : (v) => setState(() => _takeAway = v),
-                        ),
-                        const SizedBox(height: 22),
-                        const Text('Jam Buka',
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 15)),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Hari yang tidak dicentang berarti tutup. Ditampilkan '
-                          'ke pelanggan di Info Merchant.',
-                          style: TextStyle(
-                              fontSize: 12, color: KaataTheme.mutedOf(context)),
-                        ),
-                        const SizedBox(height: 8),
-                        for (var h = 1; h <= 7; h++) _barisJam(h),
-                        const SizedBox(height: 22),
-                        const Text('Fasilitas',
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 15)),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Ditampilkan ke pelanggan saat memilih tempat. Yang '
-                          'membuat orang memilih satu tempat dibanding lainnya '
-                          'sering bukan menunya.',
-                          style: TextStyle(
-                              fontSize: 12, color: KaataTheme.mutedOf(context)),
-                        ),
-                        const SizedBox(height: 10),
-                        if (_fasilitas.isEmpty && !_editing)
-                          Text('Belum ada fasilitas yang dicantumkan.',
-                              style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: KaataTheme.mutedOf(context)))
-                        else
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final f in _fasilitas)
-                                Chip(
-                                  label: Text(f,
-                                      style: const TextStyle(fontSize: 12.5)),
-                                  onDeleted: _editing
-                                      ? () =>
-                                          setState(() => _fasilitas.remove(f))
-                                      : null,
-                                ),
-                            ],
+                              color: KaataTheme.mutedOf(context),
+                            ),
                           ),
-                        if (_editing) ...[
                           const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: SizedBox(
-                                  height: 44,
-                                  child: TextField(
-                                    controller: _fasilitasBaru,
-                                    textCapitalization:
-                                        TextCapitalization.words,
-                                    onSubmitted: (_) => _tambahFasilitas(),
-                                    decoration: InputDecoration(
-                                      isDense: true,
-                                      hintText: 'Tulis fasilitas lain',
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
+                          DropdownButtonFormField<String>(
+                            value: _selectedCategory,
+                            decoration: InputDecoration(
+                              label: requiredLabel('Kategori Merchant'),
+                              filled: !_editing,
+                              fillColor: _editing
+                                  ? null
+                                  : KaataTheme.disabledFillOf(context),
+                            ),
+                            isExpanded: true,
+                            items: kRestaurantCategories
+                                .map((c) =>
+                                    DropdownMenuItem(value: c, child: Text(c)))
+                                .toList(),
+                            onChanged: _editing
+                                ? (value) =>
+                                    setState(() => _selectedCategory = value)
+                                : null,
+                            validator: (v) =>
+                                v == null ? 'Wajib dipilih' : null,
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _addressCtrl,
+                            enabled: _editing,
+                            decoration: InputDecoration(
+                              label: requiredLabel('Alamat'),
+                              filled: !_editing,
+                              fillColor: _editing
+                                  ? null
+                                  : KaataTheme.disabledFillOf(context),
+                            ),
+                            maxLines: 2,
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Wajib diisi'
+                                : null,
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _phoneCtrl,
+                            enabled: _editing,
+                            decoration: InputDecoration(
+                              // Wajib, dan bukan demi kelengkapan data: nomor
+                              // ini satu-satunya jalan KaataGo menghubungi
+                              // merchant saat tagihannya jatuh tempo atau ada
+                              // kendala — merchant tanpa nomor cuma bisa
+                              // dihubungi lewat aplikasi yang mungkin justru
+                              // sedang bermasalah.
+                              label: requiredLabel('Nomor HP'),
+                              helperText: 'Ditampilkan di struk, dan dipakai '
+                                  'KaataGo untuk menghubungi merchant',
+                              filled: !_editing,
+                              fillColor: _editing
+                                  ? null
+                                  : KaataTheme.disabledFillOf(context),
+                            ),
+                            keyboardType: TextInputType.phone,
+                            inputFormatters: phoneFormatters,
+                            validator: (v) => validatePhone(v),
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _emailCtrl,
+                            enabled: _editing,
+                            decoration: InputDecoration(
+                              labelText: 'Email Merchant (opsional)',
+                              helperText: 'Dipakai KaataGo mengirim tagihan '
+                                  'langganan',
+                              filled: !_editing,
+                              fillColor: _editing
+                                  ? null
+                                  : KaataTheme.disabledFillOf(context),
+                            ),
+                            keyboardType: TextInputType.emailAddress,
+                            inputFormatters: emailFormatters,
+                            validator: (v) => validateEmailKontak(v),
+                          ),
+                          const SizedBox(height: 16),
+                          RestoLocationField(
+                            latitude: _latitude,
+                            longitude: _longitude,
+                            enabled: _editing,
+                            busy: _locating,
+                            onUseCurrent: _useCurrentLocation,
+                            onPaste: _pasteCoordinates,
+                            onClear: () => setState(() {
+                              _latitude = null;
+                              _longitude = null;
+                            }),
+                            onPicked: (lat, lng) => setState(() {
+                              _latitude = lat;
+                              _longitude = lng;
+                            }),
+                          ),
+                          const SizedBox(height: 20),
+                          const Text('Cara Makan yang Dilayani',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 13)),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Yang dimatikan tidak muncul sebagai pilihan saat '
+                            'checkout, baik di kasir maupun di HP pelanggan.',
+                            style: TextStyle(
+                                fontSize: 11.5,
+                                color: KaataTheme.mutedOf(context)),
+                          ),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            title: const Text('Dine In'),
+                            subtitle: const Text(
+                                'Makan di tempat, pakai nomor meja',
+                                style: TextStyle(fontSize: 11.5)),
+                            value: _dineIn,
+                            // Yang terakhir menyala tidak bisa dimatikan —
+                            // resto tanpa satu pun cara makan tidak bisa
+                            // menerima pesanan sama sekali. Untuk berhenti
+                            // berjualan sudah ada tombol Aktif/Nonaktif.
+                            onChanged: !_editing || !_takeAway
+                                ? null
+                                : (v) => setState(() => _dineIn = v),
+                          ),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            title: const Text('Take Away'),
+                            subtitle: const Text(
+                                'Dibungkus, pakai nama pemesan',
+                                style: TextStyle(fontSize: 11.5)),
+                            value: _takeAway,
+                            onChanged: !_editing || !_dineIn
+                                ? null
+                                : (v) => setState(() => _takeAway = v),
+                          ),
+                          const SizedBox(height: 22),
+                          const Text('Jam Buka',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 15)),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Hari yang tidak dicentang berarti tutup. Ditampilkan '
+                            'ke pelanggan di Info Merchant.',
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: KaataTheme.mutedOf(context)),
+                          ),
+                          const SizedBox(height: 8),
+                          for (var h = 1; h <= 7; h++) _barisJam(h),
+                          const SizedBox(height: 22),
+                          const Text('Fasilitas',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 15)),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Ditampilkan ke pelanggan saat memilih tempat. Yang '
+                            'membuat orang memilih satu tempat dibanding lainnya '
+                            'sering bukan menunya.',
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: KaataTheme.mutedOf(context)),
+                          ),
+                          const SizedBox(height: 10),
+                          if (_fasilitas.isEmpty && !_editing)
+                            Text('Belum ada fasilitas yang dicantumkan.',
+                                style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: KaataTheme.mutedOf(context)))
+                          else
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final f in _fasilitas)
+                                  Chip(
+                                    label: Text(f,
+                                        style: const TextStyle(fontSize: 12.5)),
+                                    onDeleted: _editing
+                                        ? () =>
+                                            setState(() => _fasilitas.remove(f))
+                                        : null,
+                                  ),
+                              ],
+                            ),
+                          if (_editing) ...[
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: SizedBox(
+                                    height: 44,
+                                    child: TextField(
+                                      controller: _fasilitasBaru,
+                                      textCapitalization:
+                                          TextCapitalization.words,
+                                      onSubmitted: (_) => _tambahFasilitas(),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: 'Tulis fasilitas lain',
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              SizedBox(
-                                width: 104,
-                                height: 44,
-                                child: FilledButton(
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size(104, 44),
-                                    padding: EdgeInsets.zero,
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: 104,
+                                  height: 44,
+                                  child: FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(104, 44),
+                                      padding: EdgeInsets.zero,
+                                    ),
+                                    onPressed: _tambahFasilitas,
+                                    child: const Text('Tambah'),
                                   ),
-                                  onPressed: _tambahFasilitas,
-                                  child: const Text('Tambah'),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Text('Yang sering dipakai',
+                                style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: KaataTheme.mutedOf(context))),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final f in _fasilitasUmum)
+                                  if (!_fasilitas.contains(f))
+                                    ActionChip(
+                                      label: Text(f,
+                                          style: const TextStyle(fontSize: 12)),
+                                      onPressed: () =>
+                                          setState(() => _fasilitas.add(f)),
+                                    ),
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 20),
+                          LogoPicker(
+                            existingBase64: _existingLogo,
+                            picked: _pickedLogo,
+                            removed: _logoRemoved,
+                            enabled: _editing,
+                            onChanged: ({File? picked, bool removed = false}) =>
+                                setState(() {
+                              _pickedLogo = picked;
+                              _logoRemoved = removed;
+                            }),
                           ),
-                          const SizedBox(height: 10),
-                          Text('Yang sering dipakai',
-                              style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: KaataTheme.mutedOf(context))),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final f in _fasilitasUmum)
-                                if (!_fasilitas.contains(f))
-                                  ActionChip(
-                                    label: Text(f,
-                                        style: const TextStyle(fontSize: 12)),
-                                    onPressed: () =>
-                                        setState(() => _fasilitas.add(f)),
-                                  ),
-                            ],
-                          ),
+                          const SizedBox(height: 24),
+                          if (_editing)
+                            EditActionBar(
+                              onCancel: _cancelEdit,
+                              onSave: _save,
+                              saving: _saving,
+                            ),
                         ],
-                        const SizedBox(height: 20),
-                        LogoPicker(
-                          existingBase64: _existingLogo,
-                          picked: _pickedLogo,
-                          removed: _logoRemoved,
-                          enabled: _editing,
-                          onChanged: ({File? picked, bool removed = false}) =>
-                              setState(() {
-                            _pickedLogo = picked;
-                            _logoRemoved = removed;
-                          }),
-                        ),
-                        const SizedBox(height: 24),
-                        if (_editing)
-                          EditActionBar(
-                            onCancel: _cancelEdit,
-                            onSave: _save,
-                            saving: _saving,
-                          ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
