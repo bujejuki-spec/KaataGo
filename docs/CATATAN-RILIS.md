@@ -37,6 +37,16 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.25.1
+
+- **Label yang terpotong di dialog yang panjang.** Judul medan paling
+  atas — "Nama Kelompok", "Biaya Layanan Aplikasi", dan beberapa lagi —
+  terpotong rata tengah sampai terbaca seperti tulisan rusak. Sekarang
+  utuh saat dialognya dibuka. Dialog yang isinya lebih tinggi daripada
+  layar juga menampilkan batang gulir di tepi kanan, jadi yang lewat
+  tepi atas terbaca sebagai "ada isi di atas sana", bukan sebagai
+  huruf yang hilang
+
 ## 3.24.0
 
 - **Biaya Layanan Aplikasi bisa dibagi.** Penanggungnya sekarang tiga:
