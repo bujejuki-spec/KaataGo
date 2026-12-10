@@ -47,6 +47,19 @@ class FirestoreProductRepository {
     await _client.from('products').delete().eq('id', id);
   }
 
+  /// Berapa pesanan yang masih berjalan memakai produk ini.
+  ///
+  /// Penjaga yang SEBENARNYA adalah pemicu di server — ia berlaku
+  /// untuk semua jalan masuk, termasuk yang belum ada. Angka ini
+  /// cuma supaya layarnya bisa mengatakan BERAPA, dan mengatakannya
+  /// sebelum orangnya menjawab "ya" pada pertanyaan yang jawabannya
+  /// sudah pasti ditolak.
+  Future<int> pesananBerjalanUntuk(String id) async {
+    final n = await _client
+        .rpc('pesanan_berjalan_untuk_produk', params: {'p_product_id': id});
+    return (n as num?)?.toInt() ?? 0;
+  }
+
   /// Menu resto ini, terus diperbarui.
   ///
   /// Aliran realtime TIDAK BISA memilih kolom: `.stream()` selalu

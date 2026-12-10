@@ -325,43 +325,56 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final maxToppings =
         (int.tryParse(_maxToppingCtrl.text.trim()) ?? 0).clamp(0, 99);
 
-    if (widget.existing == null) {
-      await provider.addProduct(
-        id: productId,
-        photoUrl: photoUrl,
-        name: name,
-        category: category,
-        price: price,
-        stock: stock,
-        description: description.isEmpty ? null : description,
-        photoBase64: photoBase64,
-        levelGroups: _selectedLevelGroups.toList(),
-        levelPrices: levelPrices,
-        toppings: toppings,
-        maxToppings: maxToppings,
-        ppnExempt: _ppnExempt,
-        serviceExempt: _serviceExempt,
-        outOfStock: _outOfStock,
-        badges: _badges.toList(),
-      );
-    } else {
-      await provider.updateProduct(widget.existing!.copyWith(
-        name: name,
-        category: category,
-        price: price,
-        stock: stock,
-        description: description.isEmpty ? null : description,
-        photoBase64: photoBase64,
-        photoUrl: photoUrl,
-        levelGroups: _selectedLevelGroups.toList(),
-        levelPrices: levelPrices,
-        toppings: toppings,
-        maxToppings: maxToppings,
-        ppnExempt: _ppnExempt,
-        serviceExempt: _serviceExempt,
-        outOfStock: _outOfStock,
-        badges: _badges.toList(),
-      ));
+    // ── Kenapa ada try di sini sekarang ─────────────────────────
+    //
+    // Sebelumnya tidak ada sama sekali. Galat apa pun menggantung
+    // _saving di true: tombolnya mati, tidak ada pesan, dan
+    // satu-satunya jalan keluar adalah menutup layarnya — yang
+    // membuang apa yang baru diketik.
+    try {
+      if (widget.existing == null) {
+        await provider.addProduct(
+          id: productId,
+          photoUrl: photoUrl,
+          name: name,
+          category: category,
+          price: price,
+          stock: stock,
+          description: description.isEmpty ? null : description,
+          photoBase64: photoBase64,
+          levelGroups: _selectedLevelGroups.toList(),
+          levelPrices: levelPrices,
+          toppings: toppings,
+          maxToppings: maxToppings,
+          ppnExempt: _ppnExempt,
+          serviceExempt: _serviceExempt,
+          outOfStock: _outOfStock,
+          badges: _badges.toList(),
+        );
+      } else {
+        await provider.updateProduct(widget.existing!.copyWith(
+          name: name,
+          category: category,
+          price: price,
+          stock: stock,
+          description: description.isEmpty ? null : description,
+          photoBase64: photoBase64,
+          photoUrl: photoUrl,
+          levelGroups: _selectedLevelGroups.toList(),
+          levelPrices: levelPrices,
+          toppings: toppings,
+          maxToppings: maxToppings,
+          ppnExempt: _ppnExempt,
+          serviceExempt: _serviceExempt,
+          outOfStock: _outOfStock,
+          badges: _badges.toList(),
+        ));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
+      return;
     }
 
     if (!mounted) return;
@@ -390,6 +403,28 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   Future<void> _hapus() async {
     final produk = widget.existing;
     if (produk == null) return;
+
+    // Ditanya SEBELUM pertanyaannya.
+    //
+    // Penjaga yang sebenarnya ada di server — pemicu yang menolak
+    // penghapusan selama masih ada pesanan berjalan. Tapi membiarkan
+    // orangnya menjawab "ya" pada pertanyaan yang sudah pasti ditolak
+    // adalah cara terburuk menyampaikannya: dia sudah memutuskan,
+    // sudah menekan tombol merah, dan baru setelah itu diberi tahu
+    // bahwa keputusannya tidak berlaku.
+    final berjalan =
+        await context.read<ProductProvider>().pesananBerjalanUntuk(produk.id);
+    if (!mounted) return;
+    if (berjalan > 0) {
+      showAppToast(
+        context,
+        'Belum bisa dihapus — "${produk.name}" masih dipakai $berjalan '
+        'pesanan yang belum selesai. Tunggu sampai semuanya selesai '
+        'atau dibatalkan.',
+        isError: true,
+      );
+      return;
+    }
 
     final yakin = await showDialog<bool>(
       context: context,

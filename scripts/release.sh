@@ -140,15 +140,31 @@ for marker in ('<code id="app-version">', '<span id="app-size">', 'var APK_URL')
 html = re.sub(r'(<code id="app-version">)[^<]*(</code>)', rf'\g<1>{version}\g<2>', html)
 html = re.sub(r'(<span id="app-size">)[^<]*(</span>)', rf'\g<1>± {size} MB\g<2>', html)
 
-# Tautannya menunjuk berkas bernomor versi, supaya yang mendarat di HP
-# orang bisa dibedakan. Aset bernama tetap tetap diunggah juga, jadi
-# tautan lama yang sudah tersebar tidak ikut mati.
-apk = f'https://github.com/{repo}/releases/download/{tag}/KaataGo-{version}.apk'
+# Tautannya TANPA nomor versi, dan itu disengaja.
+#
+# Dulu ia menunjuk KaataGo-{version}.apk di tag rilisnya. Nama berkas
+# yang mendarat di HP orang jadi bisa dibedakan — tapi harganya baru
+# ketahuan belakangan: tautan itu mati begitu rilisnya dihapus, dan
+# halaman yang sudah tersimpan di cache HP orang TIDAK ikut diperbarui
+# saat halaman barunya terbit.
+#
+# Jadi orang yang membuka halaman ini minggu lalu, lalu menekan Unduh
+# hari ini, mendapat 404 dari GitHub. Dia tidak tahu halamannya basi;
+# yang dia tahu aplikasinya tidak bisa diunduh.
+#
+# releases/latest/download/KaataGo.apk selalu menunjuk rilis terbaru,
+# apa pun isi cache-nya dan berapa pun rilis lama yang sudah dihapus.
+# Aset bernomor versi tetap diunggah untuk yang mau memilih sendiri.
+#
+# Nomor versinya tetap tampil di halaman — yang hilang cuma nomor di
+# nama berkasnya, dan berkas yang bisa diunduh mengalahkan nama yang
+# rapi pada berkas yang tidak ada.
+apk = f'https://github.com/{repo}/releases/latest/download/KaataGo.apk'
 html = re.sub(r'(var APK_URL = ")[^"]*(")', rf'\g<1>{apk}\g<2>', html)
 
 open(path, 'w').write(html)
 print(f'  versi → {version}, ukuran → ± {size} MB')
-print(f'  tautan unduh → KaataGo-{version}.apk')
+print('  tautan unduh → releases/latest/download/KaataGo.apk')
 PY
 
 if $DRY_RUN; then

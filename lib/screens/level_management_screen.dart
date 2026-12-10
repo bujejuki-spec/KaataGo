@@ -249,6 +249,15 @@ class _LevelGroupDialogState extends State<_LevelGroupDialog> {
         style: const TextStyle(fontSize: 17),
       ),
       content: SingleChildScrollView(
+        // Jarak atas untuk label mengambangnya.
+        //
+        // Label mengambang digambar di tepi ATAS kotak medannya. Kalau
+        // medan itu anak pertama sebuah area bergulir, labelnya persis
+        // menempel di tepi potong — dan begitu isinya bergeser sedikit,
+        // yang pertama terpotong adalah labelnya, tepat separuh tinggi
+        // hurufnya. Terbacanya bukan sebagai "ada isi di atas sana",
+        // melainkan sebagai tulisan yang rusak.
+        padding: const EdgeInsets.only(top: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

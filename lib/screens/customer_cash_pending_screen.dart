@@ -146,9 +146,19 @@ class _CustomerCashPendingScreenState extends State<CustomerCashPendingScreen> {
               const SizedBox(height: 14),
               HitungMundurBayar(deadline: _deadline),
               const SizedBox(height: 14),
+              // Layar ini dulu berbunyi "Pesanan kamu sudah diteruskan
+              // ke dapur". Itu TIDAK BENAR: pesanan baru berpindah ke
+              // Diproses saat statusnya lunas, dan yang tunai masih
+              // menunggu.
+              //
+              // Yang dibaca pelanggan adalah "makananku sedang
+              // dimasak" — lalu dia duduk menunggu, dan tidak ada yang
+              // dimasak. Kalimat itu justru MENGHAPUS alasan untuk ke
+              // kasir, yaitu satu-satunya hal yang harus dia lakukan.
               Text(
-                'Pesanan kamu sudah diteruskan ke dapur. Sebutkan nomor pesanan '
-                'di atas saat membayar di kasir.',
+                'Dapur belum mulai memasaknya. Pesanan kamu baru diproses '
+                'setelah pembayarannya selesai di kasir — sebutkan nomor '
+                'pesanan di atas.',
                 textAlign: TextAlign.center,
                 style:
                     TextStyle(color: KaataTheme.mutedOf(context), fontSize: 13),

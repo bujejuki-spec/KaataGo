@@ -598,6 +598,21 @@ class _ProductTabState extends State<_ProductTab> {
                               ));
                             },
                             onLongPress: () async {
+                              // Sama seperti tombol Hapus di layar Edit
+                              // Produk: ditanya sebelum pertanyaannya.
+                              final berjalan =
+                                  await provider.pesananBerjalanUntuk(p.id);
+                              if (!context.mounted) return;
+                              if (berjalan > 0) {
+                                showAppToast(
+                                  context,
+                                  'Belum bisa dihapus — "${p.name}" masih '
+                                  'dipakai $berjalan pesanan yang belum '
+                                  'selesai.',
+                                  isError: true,
+                                );
+                                return;
+                              }
                               final confirm = await showDialog<bool>(
                                 context: context,
                                 // Dialognya dibuka di navigator yang SAMA dengan yang

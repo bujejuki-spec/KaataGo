@@ -270,10 +270,14 @@ class _CustomerQrisStatisScreenState extends State<CustomerQrisStatisScreen> {
                             style: TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 15)),
                         const SizedBox(height: 6),
+                        // Bukan "sudah diteruskan ke dapur": bukti yang
+                        // terkirim belum pembayaran yang dipastikan, dan
+                        // pesanannya masih menunggu. Lihat catatan di
+                        // customer_cash_pending_screen.dart.
                         Text(
-                          'Pesanan kamu sudah diteruskan ke dapur. Kasir '
-                          'memastikan pembayarannya, dan statusnya berubah '
-                          'sendiri begitu dipastikan.',
+                          'Dapur belum mulai memasaknya. Kasir memastikan '
+                          'pembayarannya dulu, dan pesanan kamu langsung '
+                          'diproses begitu dipastikan.',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 13, color: muted),
                         ),

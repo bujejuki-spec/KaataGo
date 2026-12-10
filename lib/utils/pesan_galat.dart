@@ -45,21 +45,7 @@ String pesanGalat(Object? galat) {
 
   // Jaringan. Paling sering, dan satu-satunya yang benar-benar bisa
   // diperbaiki sendiri oleh yang membacanya.
-  for (final tanda in const [
-    'socketexception',
-    'failed host lookup',
-    'clientexception',
-    'connection closed',
-    'connection refused',
-    'connection reset',
-    'network is unreachable',
-    'software caused connection abort',
-    'handshakeexception',
-    'timeoutexception',
-    'timed out',
-  ]) {
-    if (jejak.contains(tanda)) return _jaringan;
-  }
+  if (galatJaringan(galat)) return _jaringan;
 
   // Langganan realtime putus. Datanya sendiri biasanya masih bisa
   // dibaca; yang hilang cuma pembaruan otomatisnya.
@@ -146,3 +132,38 @@ const _umum = 'Terjadi gangguan sesaat. Coba lagi sebentar lagi.';
 /// Dipakai `test/galat_tidak_bocor_test.dart` untuk memastikan tidak ada
 /// cabang baru yang diam-diam mengembalikan isi galatnya.
 const kSemuaPesanGalat = [_jaringan, _realtime, _izin, _umum];
+
+/// Benarkah [galat] soal sambungan, bukan penolakan dari server.
+///
+/// Bedanya menentukan apa yang pantas dilakukan terhadapnya, dan dua
+/// hal yang sering tertukar:
+///
+///   Tidak sampai   — tidak ada sinyal. Mencobanya lagi nanti masuk
+///                    akal; memberitahukannya sekarang tidak, karena
+///                    yang membacanya sudah tahu sinyalnya mati.
+///
+///   Sampai, lalu DITOLAK — RLS, kolom wajib, batasan. Mencobanya lagi
+///                    seribu kali akan ditolak seribu kali. Yang perlu
+///                    adalah memberitahukannya, sekarang.
+///
+/// Sate Marwadi golongan kedua, dan sinyalnya penuh.
+bool galatJaringan(Object? galat) {
+  if (galat == null) return false;
+  final jejak = '${galat.runtimeType} $galat'.toLowerCase();
+  for (final tanda in const [
+    'socketexception',
+    'failed host lookup',
+    'clientexception',
+    'connection closed',
+    'connection refused',
+    'connection reset',
+    'network is unreachable',
+    'software caused connection abort',
+    'handshakeexception',
+    'timeoutexception',
+    'timed out',
+  ]) {
+    if (jejak.contains(tanda)) return true;
+  }
+  return false;
+}
