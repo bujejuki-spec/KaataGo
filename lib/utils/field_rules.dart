@@ -26,6 +26,17 @@ const kPhoneMaxLength = 15;
 const kEmailMaxLength = 40;
 const kNipMaxLength = 15;
 
+/// Alamat lebih panjang daripada nama, dan tidak disaring karakternya.
+///
+/// Alamat sungguhan membawa hal yang tidak ada di nama: nomor blok,
+/// RT/RW, patokan, tanda baca yang tidak lazim. Menyaringnya dengan
+/// daftar karakter yang diizinkan akan menolak alamat yang benar —
+/// dan penolakan itu terjadi saat KaataGo Admin sedang mendaftarkan
+/// merchant yang menunggu di telepon.
+///
+/// Yang dijaga cuma dua: tidak kosong, dan tidak sepanjang paragraf.
+const kAddressMaxLength = 120;
+
 /// Huruf, angka, spasi, dan tanda baca yang wajar dipakai pada nama
 /// ("Warung 88", "Bpk. Andi", "Kopi & Roti"). Emoji dan simbol lain
 /// tidak termasuk — itulah yang dijaga di sini.
@@ -60,6 +71,22 @@ List<TextInputFormatter> get phoneFormatters => [
       FilteringTextInputFormatter.digitsOnly,
       LengthLimitingTextInputFormatter(kPhoneMaxLength),
     ];
+
+/// Alamat merchant.
+///
+/// Ada karena medannya menampilkan bintang wajib tanpa aturan di
+/// belakangnya: bintangnya digambar `requiredLabel`, aturannya
+/// ditegakkan `validator`, dan tidak ada yang mengikat keduanya. Yang
+/// terjadi — merchant tersimpan tanpa alamat, dan yang menemukannya
+/// adalah orang yang mencari merchant itu di peta.
+String? validateAlamat(String? value, {bool required = true}) {
+  final text = (value ?? '').trim();
+  if (text.isEmpty) return required ? 'Alamat wajib diisi' : null;
+  if (text.length > kAddressMaxLength) {
+    return 'Alamat maksimal $kAddressMaxLength karakter';
+  }
+  return null;
+}
 
 String? validatePhone(String? value,
     {bool required = true, String label = 'Nomor HP'}) {

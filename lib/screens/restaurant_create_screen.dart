@@ -508,6 +508,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                       _editing ? null : KaataTheme.disabledFillOf(context),
                 ),
                 maxLines: 2,
+                validator: (v) => validateAlamat(v),
               ),
               const SizedBox(height: 12),
               TextFormField(
