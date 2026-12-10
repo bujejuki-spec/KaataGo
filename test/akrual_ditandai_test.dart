@@ -162,6 +162,64 @@ void main() {
     });
   });
 
+  group('satu-satunya tagihan yang terbit adalah biaya layanan', () {
+    /// Menyetujui paket dulu menuliskan satu baris billing_invoices
+    /// ber-id `<resto>-<YYYYMM>-langganan`, lunas, sebesar harga
+    /// paket, berperiode satu bulan ke depan.
+    ///
+    /// Ia bukan tagihan: uangnya sudah masuk, dan yang dibutuhkan cuma
+    /// catatan pendapatannya. Merchant yang melihatnya di daftar
+    /// Tagihan tidak punya cara tahu ia tidak perlu dibayar.
+    ///
+    /// Dijaga atas SELURUH berkas, bukan yang terbaru saja. Perilaku
+    /// itu hidup di tiga berkas sekaligus — berkas asalnya, berkas
+    /// perbaikannya, dan bundel proyek baru — jadi menjalankan ulang
+    /// salah satunya memulihkannya tanpa satu pun galat.
+    test('tidak ada berkas SQL yang menerbitkan tagihan langganan', () {
+      final pelanggar = Directory('supabase')
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.sql'))
+          .where((f) => f
+              .readAsStringSync()
+              .split('\n')
+              .where((l) => !l.trimLeft().startsWith('--'))
+              .join('\n')
+              .contains("|| '-langganan'"))
+          .map((f) => f.path)
+          .toList();
+
+      expect(pelanggar, isEmpty,
+          reason: 'berkas ini masih menerbitkan tagihan langganan; '
+              'menjalankannya memulihkan baris yang bukan tagihan ke '
+              'daftar Tagihan merchant');
+    });
+
+    test('pendapatan paket tetap punya jurnalnya', () {
+      final kandidat = Directory('supabase')
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.sql'))
+          .map((f) => f.readAsStringSync())
+          // Yang MENDEFINISIKANNYA, bukan yang cuma menyebutnya.
+          // Berkas hak akses memberi `grant execute` atas namanya
+          // tanpa menyentuh isinya.
+          .where((t) => t.contains(
+              'create or replace function putuskan_langganan'))
+          .toList();
+
+      expect(kandidat, isNotEmpty);
+      for (final t in kandidat) {
+        expect(t, contains("'paket', p_request_id::text"),
+            reason: 'tagihannya dihapus tanpa penggantinya. Baris itu '
+                'yang memicu log_billing_journal, jadi tanpa jurnal '
+                'langsung pendapatan paket hilang dari buku KaataGo — '
+                'dan uang yang masuk tanpa jurnal tidak ketemu siapa '
+                'pun sampai ada yang menghitung ulang seluruh setoran');
+      }
+    });
+  });
+
   group('satu baris buruk tidak menghentikan penagihan', () {
     test('backfill mengecualikan langganan lama dan tagihan uji', () {
       expect(kode, contains("not like '%-langganan'"),

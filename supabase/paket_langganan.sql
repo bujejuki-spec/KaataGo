@@ -487,7 +487,9 @@ declare
   v_req record;
   v_hari smallint;
   v_mulai date;
-  v_jatuh date;
+  v_gl record;
+  v_now timestamptz := now();
+  v_resto text;
 begin
   if not is_super_admin() then
     raise exception 'Hanya KaataGo Admin yang bisa memutuskan pengajuan.';
@@ -537,23 +539,43 @@ begin
 
   perform terapkan_paket(v_req.resto_id, v_req.paket, v_email);
 
-  -- Bulan pertama sudah dibayar — itulah yang barusan diperiksa. Jadi
-  -- tagihannya dicatat lunas, bukan diterbitkan sebagai utang baru.
-  -- Tanpa ini merchant yang baru saja transfer langsung melihat tagihan
-  -- yang menuntutnya membayar lagi.
-  v_jatuh := v_mulai;
-  insert into billing_invoices (
-    id, resto_id, period_start, period_end, due_date, amount,
-    status, submitted_at, confirmed_by, confirmed_at, paid_note)
-  values (
-    v_req.resto_id || '-' || to_char(v_mulai, 'YYYYMM') || '-langganan',
-    v_req.resto_id, v_mulai, (v_mulai + interval '1 month' - interval '1 day')::date,
-    v_jatuh, v_req.harga, 'paid', v_req.diajukan_at, v_email, now(),
-    'Pembayaran paket ' || v_req.paket || ' saat berlangganan')
-  on conflict (resto_id, period_start) do update
-    set status = 'paid',
-        confirmed_by = excluded.confirmed_by,
-        confirmed_at = now();
+  -- Uang paketnya dijurnal, TANPA menerbitkan tagihan.
+  --
+  -- Penagihan sekarang per transaksi, dan satu-satunya tagihan yang
+  -- boleh terbit adalah Biaya Layanan Aplikasi. Paketnya sudah
+  -- dibayar — itulah yang barusan diperiksa — jadi yang dibutuhkan
+  -- cuma catatan pendapatannya. Tagihan adalah cara yang salah untuk
+  -- mencatat uang yang sudah masuk, dan merchant yang melihatnya di
+  -- daftar Tagihan tidak punya cara tahu ia tidak perlu dibayar.
+  --
+  -- Satu baris kredit, bukan berpasangan dengan debit: saldo KaataGo
+  -- adalah total kredit dikurangi total debit atas seluruh buku, jadi
+  -- pasangan debit membuat pendapatan ini tidak menaikkan saldo.
+  if coalesce(v_req.harga, 0) > 0
+     and not exists (
+       select 1 from gl_journal_entries
+       where reference_type = 'paket'
+         and reference_id = p_request_id::text
+     )
+  then
+    select name into v_resto from restaurants where id = v_req.resto_id;
+    select * into v_gl from _gl_account_for(_kaatago_id(), 'subscription');
+
+    if v_gl.gl_code is not null and v_gl.gl_code <> '' then
+      insert into gl_journal_entries (
+        resto_id, entry_date, entry_time, gl_code, gl_name,
+        reference_type, reference_id, amount, entry_type, description
+      ) values (
+        _kaatago_id(),
+        (v_now at time zone 'Asia/Jakarta')::date,
+        (v_now at time zone 'Asia/Jakarta')::time,
+        v_gl.gl_code, v_gl.gl_name,
+        'paket', p_request_id::text, v_req.harga, 'credit',
+        'Paket ' || v_req.paket || ' — '
+          || coalesce(v_resto, v_req.resto_id::text)
+      );
+    end if;
+  end if;
 
   update subscription_requests
   set status = 'selesai',
