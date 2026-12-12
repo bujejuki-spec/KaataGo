@@ -21,6 +21,7 @@ import '../widgets/responsive.dart';
 import '../widgets/dialog_actions.dart';
 import '../utils/pesan_galat.dart';
 import '../db/resto_platform.dart';
+import '../db/bukti_tagihan_repository.dart';
 
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -255,6 +256,10 @@ class _BillingScreenState extends State<BillingScreen> {
         proofBase64: hasil.foto == null ? null : base64Encode(hasil.foto!),
         note: hasil.catatan,
       );
+      // Buktinya diingat sesi supaya tidak ditanyakan berulang. Bukti
+      // yang BARU saja dikirim membuat ingatan itu basi — tanpa ini,
+      // Super Admin di perangkat yang sama masih melihat yang lama.
+      BuktiTagihanRepository.lupakan(inv.id);
       if (!mounted) return;
       showAppToast(context, 'Bukti terkirim. Menunggu diverifikasi KaataGo.');
       _muat();

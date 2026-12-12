@@ -1,4 +1,3 @@
-import 'dart:convert';
 import '../widgets/tombol_menu_cangkang.dart';
 
 import 'package:flutter/material.dart';
@@ -19,6 +18,7 @@ import '../widgets/dialog_actions.dart';
 import '../widgets/responsive.dart';
 import '../widgets/update_download_button.dart';
 import '../utils/pesan_galat.dart';
+import '../widgets/gambar_pengumuman.dart';
 
 /// Resto yang kabarnya pantas sampai ke seorang pelanggan.
 ///
@@ -177,14 +177,7 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen> {
               ),
               if (item.hasImage) ...[
                 const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.memory(
-                    base64Decode(item.imageBase64!),
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                  ),
-                ),
+                GambarPengumuman(pengumuman: item),
               ],
               const SizedBox(height: 10),
               TeksPengumuman(item.body),
@@ -552,16 +545,7 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen> {
               ),
               if (item.hasImage) ...[
                 const SizedBox(width: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.memory(
-                    base64Decode(item.imageBase64!),
-                    width: 56,
-                    height: 56,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                  ),
-                ),
+                const PenandaGambarPengumuman(),
               ],
             ],
           ),

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import '../utils/field_rules.dart';
 
 import '../db/paket_langganan_repository.dart';
@@ -24,6 +23,7 @@ import '../widgets/required_label.dart';
 import '../widgets/responsive.dart';
 import '../widgets/dialog_actions.dart';
 import '../db/resto_platform.dart';
+import '../widgets/bukti_tagihan_gambar.dart';
 
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -767,29 +767,7 @@ class _KartuTagihanAdmin extends StatelessWidget {
             ),
           if (invoice.hasProof) ...[
             const SizedBox(height: 9),
-            GestureDetector(
-              onTap: () => showDialog<void>(
-                context: context,
-                // Dialognya dibuka di navigator yang SAMA dengan yang
-                // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
-                useRootNavigator: false,
-                builder: (_) => Dialog(
-                  child: InteractiveViewer(
-                    child: Image.memory(base64Decode(invoice.proofBase64!)),
-                  ),
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.memory(
-                  base64Decode(invoice.proofBase64!),
-                  height: 140,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
-              ),
-            ),
+            BuktiTagihanGambar(tagihan: invoice),
           ],
           // Hanya untuk yang belum dibayar. Mengirimkan tagihan yang
           // sudah lunas adalah cara tercepat membuat merchant berhenti

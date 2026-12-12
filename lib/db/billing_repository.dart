@@ -2,6 +2,22 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/billing.dart';
 
+/// Kolom tagihan TANPA `proof_base64`.
+///
+/// Rata-rata 83 kB per baris, dan daftarnya mengambil sampai 500 baris
+/// sekaligus — sampai 25 MB sekali buka, untuk layar yang sebagian
+/// besar isinya nama resto dan nominal. Yang dibawa cuma `has_proof`,
+/// satu boolean yang cukup untuk memutuskan apakah kotak buktinya
+/// digambar. Isinya diambil [BuktiTagihanRepository] belakangan.
+const _kolomTagihan = 'id, resto_id, period_start, period_end, due_date, '
+    'amount, gross_amount, status, paid_note, paid_via, submitted_at, '
+    'confirmed_at, confirmed_by, reject_reason, discount_id, '
+    'discount_name, discount_amount, va_id, va_bank, va_number, '
+    'va_expires_at, has_proof';
+
+/// Sama, ditambah nama restonya — dipakai layar lintas resto.
+const _kolomTagihanDenganResto = '$_kolomTagihan, restaurants(name)';
+
 class BillingRepository {
   final _client = Supabase.instance.client;
 
@@ -89,7 +105,7 @@ class BillingRepository {
   Future<List<BillingInvoice>> invoicesOf(String restoId) async {
     final rows = await _client
         .from('billing_invoices')
-        .select()
+        .select(_kolomTagihan)
         .eq('resto_id', restoId)
         .order('due_date', ascending: false);
     return rows.map((r) => BillingInvoice.fromMap(r)).toList();
@@ -97,7 +113,7 @@ class BillingRepository {
 
   /// Tagihan lintas resto — hanya Super Admin yang bisa membacanya.
   Future<List<BillingInvoice>> allInvoices({bool onlyOpen = false}) async {
-    var q = _client.from('billing_invoices').select('*, restaurants(name)');
+    var q = _client.from('billing_invoices').select(_kolomTagihanDenganResto);
     if (onlyOpen) {
       q = q.inFilter('status', ['unpaid', 'review']);
     }
@@ -203,7 +219,7 @@ class BillingRepository {
   Future<List<BillingInvoice>> paidInvoices() async {
     final rows = await _client
         .from('billing_invoices')
-        .select('*, restaurants(name)')
+        .select(_kolomTagihanDenganResto)
         .inFilter('status', ['paid', 'waived'])
         .order('confirmed_at', ascending: false)
         .limit(500);

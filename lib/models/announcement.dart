@@ -109,9 +109,48 @@ class Announcement {
     this.read = false,
     this.restoName,
     this.audience = AnnouncementAudience.all,
+    this.punyaGambarMenurutServer,
   });
 
-  bool get hasImage => imageBase64 != null && imageBase64!.isNotEmpty;
+  /// Punya gambar menurut SERVER, meski gambarnya belum diambil.
+  ///
+  /// Daftar kotak masuk sengaja tidak mengambil `image_base64`: empat
+  /// pengumuman bergambar menyumbang 2,02 MB dari 2,15 MB seluruh
+  /// tabel, dan daftarnya mengambil seratus baris sekaligus. Kolom
+  /// bentukan `has_image` memberi jawabannya tanpa isinya.
+  ///
+  /// Null berarti barisnya datang dari kueri yang tidak menanyakannya —
+  /// pembaca lama, atau baris yang memang membawa gambarnya.
+  final bool? punyaGambarMenurutServer;
+
+  /// Ada gambarnya.
+  ///
+  /// Dijawab [punyaGambarMenurutServer] kalau barisnya datang dari
+  /// daftar; kalau gambarnya sendiri sudah ada, itu yang menjawab.
+  bool get hasImage =>
+      (imageBase64 != null && imageBase64!.isNotEmpty) ||
+      (punyaGambarMenurutServer ?? false);
+
+  /// Gambarnya sudah ada di tangan, bukan sekadar diketahui ada.
+  bool get gambarSudahDimuat => imageBase64 != null && imageBase64!.isNotEmpty;
+
+  /// Salinan dengan gambarnya disisipkan — dipakai sesudah gambarnya
+  /// diambil terpisah.
+  Announcement denganGambar(String? gambar) => Announcement(
+        id: id,
+        title: title,
+        body: body,
+        version: version,
+        downloadUrl: downloadUrl,
+        category: category,
+        restoId: restoId,
+        imageBase64: gambar,
+        createdAt: createdAt,
+        read: read,
+        restoName: restoName,
+        audience: audience,
+        punyaGambarMenurutServer: punyaGambarMenurutServer,
+      );
 
   /// Pengumuman ini pantas muncul di kotak masuk orang yang restonya
   /// [restoId].
@@ -163,6 +202,7 @@ class Announcement {
       category: AnnouncementCategoryDb.fromDb(map['category'] as String?),
       restoId: map['resto_id'] as String?,
       imageBase64: map['image_base64'] as String?,
+      punyaGambarMenurutServer: map['has_image'] as bool?,
       createdAt: DateTime.parse(map['created_at'] as String).toUtc(),
       read: read,
       audience: _audienceDb.entries

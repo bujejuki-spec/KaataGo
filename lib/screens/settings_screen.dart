@@ -76,8 +76,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final restoId = context.read<AuthProvider>().restoId!;
       final rows = await Supabase.instance.client
+          // Kolomnya disebut satu per satu, bukan select() polos.
+          //
+          // `settings` membawa qris_static_base64 — rata-rata 251 kB
+          // per baris. Layar ini tidak pernah menyentuhnya, tapi
+          // select() polos tetap mengangkutnya lewat jaringan tiap kali
+          // layarnya dibuka.
           .from('settings')
-          .select()
+          .select(
+              'merchant_name, qris_id, bank_name, account_number, account_holder')
           .eq('resto_id', restoId)
           .limit(1);
       if (rows.isNotEmpty && mounted) {

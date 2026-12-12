@@ -3,13 +3,40 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/restaurant.dart';
 import 'logo_resto_repository.dart';
 
+/// Kolom yang dibaca [Restaurant.fromMap] — TANPA `logo_base64`.
+///
+/// ── Kenapa disebut satu per satu ─────────────────────────────────────
+///
+/// `select()` polos mengambil seluruh baris, dan baris `restaurants`
+/// rata-rata 16,5 kB — 71 kB di antaranya kolom `logo_base64` sendirian,
+/// sisanya gabungan semua kolom lain kurang dari 300 byte.
+///
+/// Logonya sudah pindah ke tabel `resto_logo` dan disisipkan kembali
+/// oleh [_lengkapiLogo]. Jadi tiap kali daftar merchant dibuka, 26 baris
+/// x 71 kB diangkut lewat jaringan untuk kemudian DITIMPA oleh logo dari
+/// tabel sebelah.
+///
+/// Diperiksa sebelum kolom ini ditinggalkan: tidak ada satu pun resto
+/// yang logonya cuma ada di kolom lama (`hanya_di_kolom_lama: 0`).
+/// Yang tersisa cuma satu kemungkinan sempit — merchant yang masih
+/// memakai APK lama lalu MENGGANTI logonya, karena APK itu menulis ke
+/// kolom lama. Logonya akan terbaca yang lama sampai ia memperbarui
+/// aplikasinya.
+const _kolomResto = 'id, name, address, phone, email, category, facilities, '
+    'opening_hours, latitude, longitude, active, is_deleted, deleted_at, '
+    'ppn_percent, service_percent, rounding_step, dine_in_enabled, '
+    'take_away_enabled';
+
 class RestaurantRepository {
   final _client = Supabase.instance.client;
   final _logo = LogoRestoRepository();
 
   Future<Restaurant?> getOnce(String id) async {
-    final rows =
-        await _client.from('restaurants').select().eq('id', id).limit(1);
+    final rows = await _client
+        .from('restaurants')
+        .select(_kolomResto)
+        .eq('id', id)
+        .limit(1);
     if (rows.isEmpty) return null;
     return _lengkapiLogo(Restaurant.fromMap(id, rows.first));
   }
@@ -64,7 +91,10 @@ class RestaurantRepository {
   /// mana pun. Menyaringnya di satu tempat berarti tidak ada layar baru
   /// yang bisa lupa menyaringnya.
   Future<List<Restaurant>> getAll({bool includeDeleted = false}) async {
-    var q = _client.from('restaurants').select().eq('is_platform', false);
+    var q = _client
+        .from('restaurants')
+        .select(_kolomResto)
+        .eq('is_platform', false);
     if (!includeDeleted) q = q.eq('is_deleted', false);
     final rows = await q.order('name');
     return _lengkapiLogoBanyak(
@@ -76,7 +106,7 @@ class RestaurantRepository {
   Future<List<Restaurant>> getAllActive() async {
     final rows = await _client
         .from('restaurants')
-        .select()
+        .select(_kolomResto)
         .eq('active', true)
         .eq('is_platform', false)
         .eq('is_deleted', false)

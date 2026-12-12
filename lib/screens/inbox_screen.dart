@@ -1,4 +1,3 @@
-import 'dart:convert';
 import '../widgets/tombol_menu_cangkang.dart';
 
 import 'package:flutter/material.dart';
@@ -17,6 +16,7 @@ import '../widgets/responsive.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/count_badge.dart';
 import '../utils/pesan_galat.dart';
+import '../widgets/gambar_pengumuman.dart';
 
 /// Kotak masuk pengumuman KaataGo, untuk semua peran yang login.
 ///
@@ -115,18 +115,7 @@ class _InboxScreenState extends State<InboxScreen> {
               ),
               if (item.hasImage) ...[
                 const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  // Gambar promo ditampilkan utuh, bukan dipotong pas
-                  // kotak: yang dipotong biasanya justru nominal diskon
-                  // atau tanggal berlakunya, yang ditaruh perancangnya
-                  // di tepi gambar.
-                  child: Image.memory(
-                    base64Decode(item.imageBase64!),
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                  ),
-                ),
+                GambarPengumuman(pengumuman: item),
               ],
               const SizedBox(height: 10),
               TeksPengumuman(item.body),

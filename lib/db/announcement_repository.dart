@@ -2,6 +2,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/announcement.dart';
 
+/// Kolom pengumuman TANPA `image_base64`.
+///
+/// Daftarnya mengambil seratus baris sekaligus, dan empat pengumuman
+/// bergambar menyumbang 2,02 MB dari 2,15 MB seluruh tabel. Yang
+/// dibawa di sini cuma `has_image` — satu boolean yang cukup untuk
+/// memutuskan apakah thumbnail-nya digambar. Isinya diambil
+/// [GambarPengumumanRepository] belakangan, sebanyak yang kelihatan.
+const _kolomPengumuman = 'id, title, body, version, download_url, category, '
+    'resto_id, audience, created_at, has_image';
+
 class AnnouncementRepository {
   final _client = Supabase.instance.client;
 
@@ -119,7 +129,7 @@ class AnnouncementRepository {
   Future<List<Announcement>> inboxFor(String email, {String? restoId}) async {
     final rows = await _sejakDaftar(await _client
         .from('app_announcements')
-        .select()
+        .select(_kolomPengumuman)
         .order('created_at', ascending: false));
 
     final states =
@@ -161,7 +171,7 @@ class AnnouncementRepository {
   }) async {
     final rows = await _sejakDaftar(await _client
         .from('app_announcements')
-        .select()
+        .select(_kolomPengumuman)
         .order('created_at', ascending: false)
         .limit(100));
 
@@ -219,7 +229,7 @@ class AnnouncementRepository {
   Future<Announcement?> latest() async {
     final rows = await _client
         .from('app_announcements')
-        .select()
+        .select(_kolomPengumuman)
         .eq('category', 'update')
         .isFilter('resto_id', null)
         .not('version', 'is', null)

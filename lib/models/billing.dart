@@ -316,6 +316,7 @@ class BillingInvoice {
     required this.amount,
     this.status = InvoiceStatus.unpaid,
     this.proofBase64,
+    this.punyaBuktiMenurutServer,
     this.paidNote,
     this.submittedAt,
     this.confirmedBy,
@@ -336,7 +337,22 @@ class BillingInvoice {
   bool get open =>
       status == InvoiceStatus.unpaid || status == InvoiceStatus.review;
 
-  bool get hasProof => proofBase64 != null && proofBase64!.isNotEmpty;
+  /// Punya bukti menurut SERVER, meski buktinya belum diambil.
+  ///
+  /// Daftar tagihan sengaja tidak mengambil `proof_base64`: rata-rata
+  /// 83 kB per baris, dan daftarnya mengambil sampai 500 baris
+  /// sekaligus. Kolom bentukan `has_proof` memberi jawabannya tanpa
+  /// isinya.
+  ///
+  /// Null berarti barisnya datang dari kueri yang tidak menanyakannya.
+  final bool? punyaBuktiMenurutServer;
+
+  bool get hasProof =>
+      (proofBase64 != null && proofBase64!.isNotEmpty) ||
+      (punyaBuktiMenurutServer ?? false);
+
+  /// Buktinya sudah di tangan, bukan sekadar diketahui ada.
+  bool get buktiSudahDimuat => proofBase64 != null && proofBase64!.isNotEmpty;
 
   /// Nominal terkecil yang boleh ditagih lewat Virtual Account.
   ///
@@ -376,6 +392,7 @@ class BillingInvoice {
         amount: (map['amount'] as num?)?.toInt() ?? 0,
         status: _statusOf(map['status']),
         proofBase64: map['proof_base64'] as String?,
+        punyaBuktiMenurutServer: map['has_proof'] as bool?,
         paidNote: map['paid_note'] as String?,
         submittedAt: _waktu(map['submitted_at']),
         confirmedBy: map['confirmed_by'] as String?,
