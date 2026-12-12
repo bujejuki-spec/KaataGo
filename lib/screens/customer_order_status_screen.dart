@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../providers/table_session_provider.dart';
 import '../utils/id_time.dart';
 import '../widgets/cancel_order_button.dart';
+import '../widgets/tombol_bayar_sekarang.dart';
 import 'customer_receipt_screen.dart';
 import '../widgets/dialog_actions.dart';
 import '../utils/pesan_galat.dart';
@@ -301,6 +302,15 @@ class CustomerOrderStatusScreen extends StatelessWidget {
                                 const TextStyle(fontWeight: FontWeight.bold)),
                       ],
                     ),
+                    // Satu-satunya jalan kembali ke layar bayarnya.
+                    // Sebelum ini layar itu cuma pernah dibuka sekali,
+                    // tepat sesudah checkout — ditekan kembali sekali,
+                    // hilang untuk selamanya.
+                    if (!order.dibatalkan &&
+                        order.paymentStatus == OrderPaymentStatus.pending) ...[
+                      const SizedBox(height: 10),
+                      TombolBayarSekarang(pesanan: order),
+                    ],
                     // Di sinilah pelanggan berada saat berubah pikiran:
                     // beberapa menit setelah memesan, masih duduk di
                     // restonya. Riwayat baru dibuka jauh sesudahnya.

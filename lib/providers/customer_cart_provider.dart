@@ -15,9 +15,16 @@ import '../utils/tax_calculator.dart';
 /// (used by the cashier) because checkout here creates a Firestore order
 /// instead of a local SQLite transaction, and only ever pays via QRIS.
 class CustomerCartProvider extends ChangeNotifier {
-  final _orderRepo = OrderRepository();
-  final _firestoreProductRepo = FirestoreProductRepository();
-  final _sessionRepo = SessionRepository();
+  // `late final`, bukan `final`: ketiganya menyentuh Supabase.instance
+  // saat dibuat, jadi dengan `final` cukup MEMBUAT keranjang ini sudah
+  // menuntut Supabase sudah siap. Itu yang membuat aturan keranjang —
+  // penggabungan baris kembar, harga topping, pembulatan — tidak bisa
+  // diuji sama sekali tanpa menyalakan separuh aplikasi, dan aturan
+  // yang tidak bisa diuji adalah aturan yang salahnya baru ketahuan
+  // dari layar pelanggan.
+  late final _orderRepo = OrderRepository();
+  late final _firestoreProductRepo = FirestoreProductRepository();
+  late final _sessionRepo = SessionRepository();
 
   final _uuid = const Uuid();
 
@@ -91,7 +98,6 @@ class CustomerCartProvider extends ChangeNotifier {
     tarifLayanan = value;
     notifyListeners();
   }
-
 
   int get itemCount => _items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -189,16 +195,16 @@ class CustomerCartProvider extends ChangeNotifier {
   /// Pembulatan harus yang TERAKHIR terjadi, sesudah semua yang
   /// menambah dan semua yang mengurangi.
   int pembulatanFor(OrderType orderType) {
-    final sebelum = chargesFor(orderType).total -
-        (discountFor(orderType)?.amount ?? 0);
+    final sebelum =
+        chargesFor(orderType).total - (discountFor(orderType)?.amount ?? 0);
     return bulatkanKeBawah(sebelum, pembulatan);
   }
 
   /// Yang benar-benar harus dibayar: setelah potongan, dan setelah
   /// pembulatan.
   int payableFor(OrderType orderType) {
-    final sebelum = chargesFor(orderType).total -
-        (discountFor(orderType)?.amount ?? 0);
+    final sebelum =
+        chargesFor(orderType).total - (discountFor(orderType)?.amount ?? 0);
     return sebelum + bulatkanKeBawah(sebelum, pembulatan);
   }
 
@@ -258,6 +264,17 @@ class CustomerCartProvider extends ChangeNotifier {
     final item = _items[index];
     item.quantity = quantity;
     if (selectedLevels != null) item.selectedLevels = selectedLevels;
+    // Topping, yang dulu hilang di sini.
+    //
+    // Parameternya diterima, dipakai memanggil, lalu tidak pernah
+    // dipasang ke itemnya — satu baris yang tidak ada. Dialognya
+    // menutup seperti biasa, tidak ada galat, dan topping yang barusan
+    // dicentang tidak masuk ke keranjang maupun ke harganya.
+    //
+    // Harus SEBELUM variantKey dibaca di bawah: kunci itu ikut
+    // menghitung topping, dan kalau dipasang sesudahnya, penggabungan
+    // baris kembar akan memakai kunci yang sudah basi.
+    if (selectedToppings != null) item.selectedToppings = selectedToppings;
     item.notes = notes;
 
     // Editing a line's options can turn it into a duplicate of another
@@ -369,8 +386,8 @@ class CustomerCartProvider extends ChangeNotifier {
       serviceAmount: tax.service,
       ppnAmount: tax.ppn,
       appFeeAmount: tax.appFee,
-      roundingAmount: bulatkanKeBawah(
-          tax.total - (applied?.amount ?? 0), pembulatan),
+      roundingAmount:
+          bulatkanKeBawah(tax.total - (applied?.amount ?? 0), pembulatan),
       discountAmount: applied?.amount ?? 0,
       discountId: applied?.discount.id,
       discountName: applied?.discount.name,

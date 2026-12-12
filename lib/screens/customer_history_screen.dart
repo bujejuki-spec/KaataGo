@@ -11,6 +11,7 @@ import '../models/customer_order.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
 import '../widgets/cancel_order_button.dart';
+import '../widgets/tombol_bayar_sekarang.dart';
 import '../utils/id_time.dart';
 import 'customer_receipt_screen.dart';
 import 'product_review_form.dart';
@@ -395,6 +396,15 @@ class _CustomerHistoryScreenState extends State<CustomerHistoryScreen> {
                       onPressed: () => _nilaiMenu(order),
                     ),
                   ),
+                ),
+              // Riwayat pun harus punya jalan ini. Pesanan yang
+              // belum dibayar sering baru disadari di sini — beberapa
+              // jam kemudian, setelah layar bayarnya lama ditutup.
+              if (!order.dibatalkan &&
+                  order.paymentStatus == OrderPaymentStatus.pending)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                  child: TombolBayarSekarang(pesanan: order),
                 ),
               if (order.canBeCancelledByCustomer)
                 Padding(
