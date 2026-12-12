@@ -5,6 +5,7 @@ import '../widgets/hitung_mundur_bayar.dart';
 import 'package:intl/intl.dart';
 
 import '../models/customer_order.dart';
+import '../utils/nomor_pesanan_pendek.dart';
 
 /// Layar penutup untuk pesanan yang dipilih dibayar tunai di kasir.
 ///
@@ -57,9 +58,9 @@ class _CustomerCashPendingScreenState extends State<CustomerCashPendingScreen> {
     final amount = widget.amount;
     final currency =
         NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-    final ref = orderId.length >= 8
-        ? orderId.substring(0, 8).toUpperCase()
-        : orderId.toUpperCase();
+    // Enam, bukan delapan. Layar ini menyuruh menyebutkan nomornya
+    // ke kasir, dan yang terbaca di layar kasir ada enam aksara.
+    final ref = nomorPesananPendek(orderId);
 
     return Scaffold(
       appBar: AppBar(

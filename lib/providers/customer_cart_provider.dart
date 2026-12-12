@@ -79,6 +79,10 @@ class CustomerCartProvider extends ChangeNotifier {
         servicePercent: servicePercent,
         serviceApplies: orderType == OrderType.dineIn,
         tarifLayanan: tarifLayanan,
+        // Potongan masuk ke dalam perhitungan, bukan dikurangkan
+        // sesudahnya: ia memotong subtotal lebih dulu, lalu service
+        // dan PPN dihitung dari sisanya.
+        potongan: discountFor(orderType)?.amount ?? 0,
         // Pembulatannya TIDAK di sini — lihat [pembulatanFor].
       );
 
@@ -117,19 +121,35 @@ class CustomerCartProvider extends ChangeNotifier {
 
   /// Diskon terbaik untuk isi keranjang sekarang, atau null.
   ///
-  /// Dihitung dari total tagihan — sesudah service dan PPN — karena
-  /// itulah angka yang dilihat dan dijanjikan ke pelanggan.
+  /// ── Diukur dari SUBTOTAL, bukan dari total tagihan ───────────────
+  ///
+  /// Dulu ambangnya dibandingkan dengan total sesudah service dan PPN,
+  /// dengan alasan "itulah angka yang dilihat pelanggan". Tapi itu
+  /// membuat syarat "belanja 200 ribu" bisa terpenuhi oleh belanja
+  /// 170 ribu yang digenapkan pungutan — yang menentukan promonya
+  /// keluar jadi tarif service merchant, bukan seberapa banyak
+  /// orangnya belanja.
+  ///
+  /// Subtotal juga satu-satunya angka yang MASIH BISA dipakai:
+  /// potongannya sekarang memotong subtotal sebelum service dan PPN
+  /// dihitung, jadi memakai total sebagai ambang berarti ambangnya
+  /// bergantung pada potongan yang belum ditentukan.
   AppliedDiscount? discountFor(OrderType orderType) => bestDiscountFor(
         discounts: discounts,
-        total: chargesFor(orderType).total,
+        total: subtotalMenu,
         subtotalOf: _dasarDiskon,
         qtyOf: _jumlahDiskon,
       );
 
+  /// Subtotal harga menu — sebelum potongan, sebelum pungutan apa pun.
+  int get subtotalMenu => _items.fold<int>(0, (sum, i) => sum + i.subtotal);
+
   /// Total sesudah potongan dan sesudah pembulatan, belum dikurangi
   /// voucher.
+  /// [tax] sudah bersih dari potongan — [applied] cuma ikut supaya
+  /// pemanggilnya terbaca, tidak dikurangkan lagi di sini.
   int _totalDibayar(TaxBreakdown tax, AppliedDiscount? applied) {
-    final sebelum = tax.total - (applied?.amount ?? 0);
+    final sebelum = tax.total;
     return sebelum + bulatkanKeBawah(sebelum, pembulatan);
   }
 
@@ -187,24 +207,24 @@ class CustomerCartProvider extends ChangeNotifier {
   ///
   /// ── Kenapa dihitung di sini, bukan di [chargesFor] ───────────────
   ///
-  /// Potongan dikurangkan SESUDAH chargesFor. Dibulatkan di dalamnya,
+  /// Potongan kini dihitung DI DALAM chargesFor, jadi `total`-nya
+  /// sudah bersih — dikurangi lagi di sini, potongannya terpakai dua
+  /// kali, tanpa galat apa pun, cuma tagihan yang terlalu murah.
+  ///
+  /// Pembulatan tetap di sini. Dibulatkan di dalam chargesFor,
   /// urutannya jadi: bulatkan, lalu kurangi potongan — dan hasilnya
   /// bukan kelipatan apa pun lagi. Potongan 15% atas Rp 68.700
   /// meninggalkan Rp 58.395, dan kasir tetap harus mencari uang Rp 5.
   ///
   /// Pembulatan harus yang TERAKHIR terjadi, sesudah semua yang
   /// menambah dan semua yang mengurangi.
-  int pembulatanFor(OrderType orderType) {
-    final sebelum =
-        chargesFor(orderType).total - (discountFor(orderType)?.amount ?? 0);
-    return bulatkanKeBawah(sebelum, pembulatan);
-  }
+  int pembulatanFor(OrderType orderType) =>
+      bulatkanKeBawah(chargesFor(orderType).total, pembulatan);
 
   /// Yang benar-benar harus dibayar: setelah potongan, dan setelah
   /// pembulatan.
   int payableFor(OrderType orderType) {
-    final sebelum =
-        chargesFor(orderType).total - (discountFor(orderType)?.amount ?? 0);
+    final sebelum = chargesFor(orderType).total;
     return sebelum + bulatkanKeBawah(sebelum, pembulatan);
   }
 
@@ -386,8 +406,7 @@ class CustomerCartProvider extends ChangeNotifier {
       serviceAmount: tax.service,
       ppnAmount: tax.ppn,
       appFeeAmount: tax.appFee,
-      roundingAmount:
-          bulatkanKeBawah(tax.total - (applied?.amount ?? 0), pembulatan),
+      roundingAmount: bulatkanKeBawah(tax.total, pembulatan),
       discountAmount: applied?.amount ?? 0,
       discountId: applied?.discount.id,
       discountName: applied?.discount.name,

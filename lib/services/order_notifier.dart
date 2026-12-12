@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../db/order_repository.dart';
 import '../models/customer_order.dart';
 import 'notification_service.dart';
+import '../utils/nomor_pesanan_pendek.dart';
 
 /// Siapa yang sedang mendengarkan, dan karena itu pesanan mana yang
 /// pantas membunyikan HP-nya.
@@ -213,6 +214,5 @@ class OrderNotifier {
     );
   }
 
-  String _ref(String id) =>
-      id.length >= 6 ? id.substring(0, 6).toUpperCase() : id.toUpperCase();
+  String _ref(String id) => nomorPesananPendek(id);
 }

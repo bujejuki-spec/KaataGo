@@ -1183,11 +1183,17 @@ class _CustomerAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white.withOpacity(0.7), width: 2),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Image.memory(
-        base64Decode(photo),
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => const KaataLogo(size: 64),
+      // ClipOval sendiri: potongan bawaan Container memakai lingkaran
+      // TEPI LUAR, sementara fotonya sudah digeser ke dalam sejauh
+      // lebar tepinya. Sudut siku fotonya lalu menyembul ke cincin
+      // putihnya di empat arah diagonal, dan cincinnya terlihat
+      // terputus-putus.
+      child: ClipOval(
+        child: Image.memory(
+          base64Decode(photo),
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const KaataLogo(size: 64),
+        ),
       ),
     );
   }

@@ -9,6 +9,7 @@ import 'package:printing/printing.dart';
 import 'gallery_saver.dart';
 import '../widgets/app_toast.dart';
 import 'pesan_galat.dart';
+import 'nomor_pesanan_pendek.dart';
 
 /// Saves the payment QR a customer is looking at as a PNG in their photo
 /// gallery, so they can pay from their banking app — which means leaving
@@ -38,7 +39,8 @@ Future<bool> saveQrisToGallery(
     );
   } catch (e) {
     if (!context.mounted) return false;
-    showAppToast(context, 'Gagal membuat gambar QR: ${pesanGalat(e)}', isError: true);
+    showAppToast(context, 'Gagal membuat gambar QR: ${pesanGalat(e)}',
+        isError: true);
     return false;
   }
 
@@ -122,8 +124,7 @@ Future<Uint8List> _renderQrisPng({
                 color: PdfColors.grey200,
                 borderRadius: pw.BorderRadius.circular(16),
               ),
-              child: pw.Text(
-                  'Pesanan #${orderId.substring(0, 8).toUpperCase()}',
+              child: pw.Text('Pesanan #${nomorPesananPendek(orderId)}',
                   style: pw.TextStyle(
                       fontSize: 12, fontWeight: pw.FontWeight.bold)),
             ),

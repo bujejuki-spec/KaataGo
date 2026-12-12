@@ -31,6 +31,15 @@ class TaxBreakdown {
   /// dipakai, dan tidak ada tempat yang bisa salah menambahkan.
   final int rounding;
 
+  /// Potongan diskon — selalu nol atau POSITIF, dan sudah dikurangkan
+  /// dari [total].
+  ///
+  /// [base] tetap subtotal menu SEBELUM potongan, supaya baris
+  /// "Subtotal" di struk tetap menyebut harga menunya. Invariannya:
+  ///
+  ///     base - discount + service + ppn + appFee + rounding = total
+  final int discount;
+
   /// What the customer pays.
   final int total;
 
@@ -39,17 +48,29 @@ class TaxBreakdown {
     required this.service,
     required this.ppn,
     this.appFee = 0,
+    this.discount = 0,
     this.rounding = 0,
     required this.total,
   });
 
+  /// Yang benar-benar dipungut service dan PPN: subtotal sesudah
+  /// potongan.
+  int get dasarPungutan => base - discount;
+
   static const zero = TaxBreakdown(
-      base: 0, service: 0, ppn: 0, appFee: 0, rounding: 0, total: 0);
+      base: 0,
+      service: 0,
+      ppn: 0,
+      appFee: 0,
+      discount: 0,
+      rounding: 0,
+      total: 0);
 
   bool get hasService => service > 0;
   bool get hasPpn => ppn > 0;
   bool get hasAppFee => appFee > 0;
   bool get hasRounding => rounding != 0;
+  bool get hasDiscount => discount > 0;
   bool get hasAny => hasService || hasPpn || hasAppFee || hasRounding;
 }
 
@@ -251,14 +272,26 @@ class TaxableLine {
 
 /// Builds the bill up from original prices.
 ///
-///     service = base × service%
-///     ppn     = (base + service) × ppn%
-///     total   = base + service + ppn
+///     dasar   = base − potongan
+///     service = dasar × service%
+///     ppn     = dasar × ppn%
+///     total   = dasar + service + ppn + appFee + rounding
 ///
-/// PPN is charged on base **plus** service, not on base alone, because
-/// service charge is itself subject to PPN. Taxing the bare base instead
-/// under-reports by a few hundred rupiah per bill — small enough to go
-/// unnoticed until it has to be reconciled against a tax filing.
+/// ── Urutannya: potongan dulu, pungutan belakangan ────────────────────
+///
+/// Diskon memotong SUBTOTAL, bukan total akhir. Jadi service dan PPN
+/// ikut mengecil bersamanya — yang dipungut dihitung dari yang
+/// benar-benar dibayar atas menunya, bukan dari harga sebelum potongan
+/// yang tidak pernah ditagihkan ke siapa pun.
+///
+/// ── PPN dari subtotal saja ───────────────────────────────────────────
+///
+/// Sebelumnya `ppn = (base + service) × ppn%` — service ikut kena PPN.
+/// Itu cara PB1 restoran dihitung di Indonesia, dan berubahnya ke sini
+/// adalah KEPUTUSAN MERCHANT, bukan perbaikan bug: angka yang keluar
+/// lebih kecil, dan tidak akan cocok dengan hitungan pajak restoran
+/// yang lazim. Yang mengubahnya kembali cukup menambahkan kembali
+/// lineService ke dalam perkalian di bawah.
 ///
 /// [serviceApplies] is false for Take Away: a service charge pays for
 /// table service, so there is nothing to charge for.
@@ -273,25 +306,62 @@ TaxBreakdown calculateCharges({
   required double servicePercent,
   required bool serviceApplies,
   TarifLayananAplikasi tarifLayanan = TarifLayananAplikasi.mati,
+  int potongan = 0,
   int pembulatan = 0,
 }) {
-  var base = 0;
+  final base = lines.fold<int>(0, (sum, l) => sum + l.baseTotal);
+
+  // Potongan tidak boleh melebihi subtotalnya sendiri. Tanpa batas ini,
+  // diskon rupiah tetap yang lebih besar daripada keranjangnya membuat
+  // dasar pungutan jadi negatif — dan PPN minus adalah angka yang tidak
+  // ada artinya di mana pun ia muncul.
+  final diskon = potongan.clamp(0, base);
+
+  // Potongan dibagi ke tiap baris sebanding besarnya, bukan dipotong
+  // dari satu baris.
+  //
+  // Tiap baris punya pembebasannya sendiri — ada yang bebas PPN, ada
+  // yang bebas service. Memotong dari satu baris saja memindahkan
+  // potongannya ke baris yang kebetulan pertama, dan pungutan baris
+  // lain dihitung dari harga yang tidak jadi dibayar.
+  final bagian = <int>[];
+  var terbagi = 0;
+  for (final line in lines) {
+    final n = base == 0 ? 0 : (diskon * line.baseTotal / base).floor();
+    bagian.add(n);
+    terbagi += n;
+  }
+  // Sisa pembagian ditaruh di baris TERBESAR, supaya selisih satu-dua
+  // rupiah tidak pernah membuat sebuah baris terpotong melebihi
+  // harganya sendiri.
+  if (bagian.isNotEmpty && terbagi < diskon) {
+    var iTerbesar = 0;
+    for (var i = 1; i < lines.length; i++) {
+      if (lines[i].baseTotal > lines[iTerbesar].baseTotal) iTerbesar = i;
+    }
+    bagian[iTerbesar] += diskon - terbagi;
+  }
+
   var service = 0;
   var ppn = 0;
 
-  for (final line in lines) {
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
     final s =
         (!line.serviceExempt && serviceApplies) ? servicePercent / 100 : 0.0;
     final v = line.ppnExempt ? 0.0 : ppnPercent / 100;
 
-    final lineService = (line.baseTotal * s).round();
-    final linePpn = ((line.baseTotal + lineService) * v).round();
+    final dasar = (line.baseTotal - bagian[i]).clamp(0, line.baseTotal);
 
-    base += line.baseTotal;
-    service += lineService;
-    ppn += linePpn;
+    service += (dasar * s).round();
+    // PPN dari dasar saja — service TIDAK ikut. Lihat catatan di atas.
+    ppn += (dasar * v).round();
   }
 
+  // Biaya Layanan Aplikasi tetap dihitung dari subtotal SEBELUM
+  // potongan: yang menagihkannya KaataGo, dan diskon adalah janji
+  // merchant ke pelanggannya, bukan potongan yang ikut ditanggung
+  // KaataGo. Diubah hanya kalau kesepakatannya memang begitu.
   final appFee = tarifLayanan.untuk(base);
 
   // Pembulatan dihitung TERAKHIR, dari total yang sudah lengkap.
@@ -299,7 +369,7 @@ TaxBreakdown calculateCharges({
   // Dibulatkan per komponen, tiap pembulatan kecil menumpuk dan
   // jumlahnya tidak lagi sama dengan totalnya — dan yang menemukan
   // selisihnya adalah yang mencocokkan setoran kasir di akhir hari.
-  final kotor = base + service + ppn + appFee;
+  final kotor = base - diskon + service + ppn + appFee;
   final rounding = bulatkanKeBawah(kotor, pembulatan);
 
   return TaxBreakdown(
@@ -307,6 +377,7 @@ TaxBreakdown calculateCharges({
     service: service,
     ppn: ppn,
     appFee: appFee,
+    discount: diskon,
     rounding: rounding,
     total: kotor + rounding,
   );

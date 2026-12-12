@@ -32,12 +32,16 @@ void main() {
 
       expect(result.base, 100000);
       expect(result.service, 5000);
-      // 11% of 105.000, not of 100.000.
-      expect(result.ppn, 11550);
-      expect(result.total, 116550);
+      // 11% dari 100.000 — subtotal saja. Service TIDAK ikut kena PPN.
+      expect(result.ppn, 11000);
+      expect(result.total, 116000);
     });
 
-    test('charges PPN on base + service, not base alone', () {
+    test('PPN dari subtotal saja, service tidak ikut dipajaki', () {
+      // KEPUTUSAN MERCHANT, bukan perbaikan bug. PB1 restoran di
+      // Indonesia justru memungut atas service juga, jadi angka ini
+      // tidak akan cocok dengan hitungan pajak restoran yang lazim.
+      // Lihat catatan di calculateCharges.
       final result = calculateCharges(
         lines: [const TaxableLine(baseTotal: 100000)],
         ppnPercent: 11,
@@ -45,10 +49,61 @@ void main() {
         serviceApplies: true,
       );
 
-      // Taxing the bare base would give 11.000 — the 550 shortfall this
-      // ordering exists to prevent.
-      expect(result.ppn, greaterThan(11000));
-      expect(result.ppn, ((result.base + result.service) * 0.11).round());
+      expect(result.ppn, (result.base * 0.11).round());
+      expect(result.ppn, lessThan(((result.base + result.service) * 0.11).round()));
+    });
+
+    test('diskon memotong subtotal, jadi service dan PPN ikut mengecil', () {
+      final result = calculateCharges(
+        lines: [const TaxableLine(baseTotal: 100000)],
+        ppnPercent: 11,
+        servicePercent: 5,
+        serviceApplies: true,
+        potongan: 20000,
+      );
+
+      // base tetap harga menunya, supaya baris "Subtotal" di struk
+      // tetap menyebut harga menu.
+      expect(result.base, 100000);
+      expect(result.discount, 20000);
+      expect(result.dasarPungutan, 80000);
+      expect(result.service, 4000);
+      expect(result.ppn, 8800);
+      expect(result.total, 80000 + 4000 + 8800);
+    });
+
+    test('potongan dibagi sebanding, menghormati pembebasan tiap baris', () {
+      final result = calculateCharges(
+        lines: [
+          const TaxableLine(baseTotal: 60000),
+          const TaxableLine(baseTotal: 40000, ppnExempt: true),
+        ],
+        ppnPercent: 10,
+        servicePercent: 0,
+        serviceApplies: true,
+        potongan: 10000,
+      );
+
+      // Potongan 10.000 dibagi 60/40 → baris pertama kena 6.000.
+      // PPN hanya dari baris pertama: 10% dari 54.000.
+      expect(result.ppn, 5400);
+    });
+
+    test('potongan tidak pernah melebihi subtotalnya', () {
+      final result = calculateCharges(
+        lines: [const TaxableLine(baseTotal: 10000)],
+        ppnPercent: 11,
+        servicePercent: 5,
+        serviceApplies: true,
+        potongan: 999999,
+      );
+
+      expect(result.discount, 10000);
+      expect(result.dasarPungutan, 0);
+      expect(result.service, 0);
+      // PPN minus adalah angka yang tidak ada artinya di mana pun.
+      expect(result.ppn, 0);
+      expect(result.total, 0);
     });
 
     test('drops service for take away but keeps PPN', () {
@@ -93,8 +148,9 @@ void main() {
       expect(result.base, 300000);
       // Only the first two lines carry service.
       expect(result.service, 5000 + 5000);
-      // Line 1: 11% of 105.000. Line 2: exempt. Line 3: 11% of 100.000.
-      expect(result.ppn, 11550 + 0 + 11000);
+      // Baris 1: 11% dari 100.000. Baris 2: bebas. Baris 3: 11% dari
+      // 100.000 — service-nya tidak pernah ikut dihitung.
+      expect(result.ppn, 11000 + 0 + 11000);
     });
 
     test('components always add back up to the total', () {
@@ -105,7 +161,14 @@ void main() {
           servicePercent: 5,
           serviceApplies: true,
         );
-        expect(result.base + result.service + result.ppn, result.total,
+        expect(
+            result.base -
+                result.discount +
+                result.service +
+                result.ppn +
+                result.appFee +
+                result.rounding,
+            result.total,
             reason: 'breakdown drifted for $amount');
       }
     });
@@ -156,11 +219,9 @@ void main() {
       final hargaMenu = menuPrice(35000, ppnPercent: 11);
 
       expect(charges.total, greaterThan(hargaMenu));
-      // Selisihnya lebih besar daripada biaya service-nya sendiri,
-      // karena service pun kena PPN. Menyangka selisihnya persis sama
-      // dengan service adalah cara paling mudah salah menghitung ulang
-      // angka ini di tempat lain.
-      expect(charges.total - hargaMenu, greaterThan(charges.service));
+      // Sejak PPN dihitung dari subtotal saja, selisihnya PERSIS
+      // sebesar biaya service-nya — service tidak lagi menambah PPN.
+      expect(charges.total - hargaMenu, charges.service);
     });
 
     test('Take Away: keduanya sama persis', () {

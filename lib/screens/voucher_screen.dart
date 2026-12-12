@@ -560,7 +560,7 @@ class _FormBatchState extends State<_FormBatch> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _menyimpan = false);
-      final pesan = pesanGalat(e).contains('vouchers_code_key')
+      final pesan = galatNilaiKembar(e, indeks: 'vouchers_code_key')
           ? 'Kode ini sudah dipakai voucher lain.'
           : 'Gagal menerbitkan: ${pesanGalat(e)}';
       AppToast.show(context, pesan, isError: true);

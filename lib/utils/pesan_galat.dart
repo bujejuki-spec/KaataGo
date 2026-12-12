@@ -133,6 +133,39 @@ const _umum = 'Terjadi gangguan sesaat. Coba lagi sebentar lagi.';
 /// cabang baru yang diam-diam mengembalikan isi galatnya.
 const kSemuaPesanGalat = [_jaringan, _realtime, _izin, _umum];
 
+/// Benarkah [galat] penolakan karena nilai yang harus unik sudah dipakai.
+///
+/// ── Kenapa fungsi ini ada, dan kenapa ia menerima galat ASLINYA ──────
+///
+/// Dua layar pernah menulis begini:
+///
+///     pesanGalat(e).contains('level_groups_resto_id_name_key')
+///
+/// Cabang itu TIDAK PERNAH sekali pun benar. [pesanGalat] justru
+/// dibuat untuk membuang isi galatnya — yang dikembalikannya hanya
+/// kalimat dari daftar tetap, paling banter ditambah kode lima angka.
+/// Nama indeks tidak mungkin selamat melewatinya.
+///
+/// Akibatnya pelanggan merchant melihat "Terjadi gangguan sesaat.
+/// Coba lagi sebentar lagi. (23505)" saat yang sebenarnya terjadi
+/// adalah namanya sudah dipakai. Kalimat itu menyuruh mencoba lagi,
+/// dan mencoba lagi akan gagal persis sama — selamanya.
+///
+/// Jadi fungsi ini membaca galat ASLINYA, sebelum disaring. Pemisahan
+/// tugasnya tetap: yang memutuskan kalimat apa yang pantas muncul
+/// adalah layarnya, dan yang mengarang kalimat untuk galat yang tidak
+/// dikenali tetap [pesanGalat].
+///
+/// [indeks] boleh disebut kalau layarnya mau memastikan tabrakan yang
+/// SPESIFIK; tanpa itu, kode 23505 saja sudah cukup di layar yang cuma
+/// punya satu aturan unik.
+bool galatNilaiKembar(Object? galat, {String? indeks}) {
+  if (galat == null) return false;
+  final jejak = '$galat'.toLowerCase();
+  if (indeks != null && jejak.contains(indeks.toLowerCase())) return true;
+  return jejak.contains('23505') || jejak.contains('duplicate key value');
+}
+
 /// Benarkah [galat] soal sambungan, bukan penolakan dari server.
 ///
 /// Bedanya menentukan apa yang pantas dilakukan terhadapnya, dan dua

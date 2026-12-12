@@ -4,6 +4,7 @@ import '../models/customer_order.dart';
 import '../theme.dart';
 import 'dialog_actions.dart';
 import '../utils/lebar_web.dart';
+import '../utils/nomor_pesanan_pendek.dart';
 
 /// Mencentang menu satu per satu sebelum pesanan dinyatakan selesai.
 ///
@@ -184,6 +185,5 @@ class _KitchenChecklistDialogState extends State<KitchenChecklistDialog> {
     );
   }
 
-  String _ref(String id) =>
-      id.length >= 6 ? '#${id.substring(0, 6).toUpperCase()}' : '#$id';
+  String _ref(String id) => '#${nomorPesananPendek(id)}';
 }

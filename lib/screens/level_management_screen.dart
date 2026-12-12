@@ -43,8 +43,9 @@ class LevelManagementScreen extends StatelessWidget {
       // itu menunjuk dua tempat sekaligus.
       showAppToast(
         context,
-        pesanGalat(e).contains('level_groups_resto_id_name_key')
-            ? 'Sudah ada kelompok bernama "${result.name}".'
+        galatNilaiKembar(e, indeks: 'level_groups_resto_id_name_key')
+            ? 'Sudah ada kelompok bernama "${result.name}". '
+                'Pakai nama lain.'
             : 'Gagal menyimpan: ${pesanGalat(e)}',
         isError: true,
       );

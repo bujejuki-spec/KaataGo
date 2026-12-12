@@ -279,117 +279,126 @@ class _BannerCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: KaataTheme.borderOf(context)),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Image.memory(
-                  base64Decode(banner.imageBase64),
-                  fit: BoxFit.cover,
-                  // Gambar rusak tidak boleh menjatuhkan seluruh daftar —
-                  // tanpa ini satu baris cacat mengosongkan layarnya.
-                  errorBuilder: (_, __, ___) => Container(
-                    color: KaataTheme.softFillOf(context),
-                    alignment: Alignment.center,
-                    child: const Icon(Icons.broken_image_outlined,
-                        color: Colors.grey),
-                  ),
-                ),
-              ),
-              // Sebabnya disebut, bukan cuma "tidak tampil".
-              //
-              // Banner yang saklarnya menyala tapi tanggalnya sudah
-              // lewat dulu tidak bertanda apa pun — terlihat tayang
-              // padahal tidak, dan pemiliknya baru tahu saat ada yang
-              // menanyakan promonya di kasir.
-              if (!banner.isLive())
-                Positioned.fill(
-                  child: Container(
-                    color: Colors.black.withOpacity(0.45),
-                    alignment: Alignment.center,
-                    child: Text(
-                      !banner.active
-                          ? 'TIDAK TAMPIL'
-                          : banner.period.isExpired()
-                              ? 'SUDAH LEWAT'
-                              : 'BELUM MULAI',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 6, 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      // Radius DALAM, bukan clipBehavior-nya Container. Sama persis
+      // dengan ProductGridCard — isinya gambar yang menyentuh tepi,
+      // jadi sudut sikunya menimpa garis tepi di keempat sudut dan
+      // terbaca sebagai sudut kartu yang terpotong.
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
               children: [
-                if (banner.title != null && banner.title!.isNotEmpty)
-                  Text(banner.title!,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 14.5)),
-                if (banner.description != null &&
-                    banner.description!.isNotEmpty)
-                  Text(banner.description!,
-                      style: TextStyle(
-                          fontSize: 12.5, color: KaataTheme.mutedOf(context))),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Text('Urutan ${position + 1}',
-                        style: TextStyle(
-                            fontSize: 11.5,
-                            color: KaataTheme.mutedOf(context))),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.arrow_upward, size: 18),
-                      tooltip: 'Naikkan',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: position == 0 ? null : onUp,
+                AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.memory(
+                    base64Decode(banner.imageBase64),
+                    fit: BoxFit.cover,
+                    // Gambar rusak tidak boleh menjatuhkan seluruh daftar —
+                    // tanpa ini satu baris cacat mengosongkan layarnya.
+                    errorBuilder: (_, __, ___) => Container(
+                      color: KaataTheme.softFillOf(context),
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.broken_image_outlined,
+                          color: Colors.grey),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.arrow_downward, size: 18),
-                      tooltip: 'Turunkan',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: position == total - 1 ? null : onDown,
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        banner.active ? Icons.visibility : Icons.visibility_off,
-                        size: 19,
-                      ),
-                      tooltip: banner.active ? 'Sembunyikan' : 'Tampilkan',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: onToggle,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      tooltip: 'Ubah',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: onEdit,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, size: 19),
-                      color: Colors.red.shade400,
-                      tooltip: 'Hapus',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: onDelete,
-                    ),
-                  ],
+                  ),
                 ),
+                // Sebabnya disebut, bukan cuma "tidak tampil".
+                //
+                // Banner yang saklarnya menyala tapi tanggalnya sudah
+                // lewat dulu tidak bertanda apa pun — terlihat tayang
+                // padahal tidak, dan pemiliknya baru tahu saat ada yang
+                // menanyakan promonya di kasir.
+                if (!banner.isLive())
+                  Positioned.fill(
+                    child: Container(
+                      color: Colors.black.withOpacity(0.45),
+                      alignment: Alignment.center,
+                      child: Text(
+                        !banner.active
+                            ? 'TIDAK TAMPIL'
+                            : banner.period.isExpired()
+                                ? 'SUDAH LEWAT'
+                                : 'BELUM MULAI',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 6, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (banner.title != null && banner.title!.isNotEmpty)
+                    Text(banner.title!,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 14.5)),
+                  if (banner.description != null &&
+                      banner.description!.isNotEmpty)
+                    Text(banner.description!,
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            color: KaataTheme.mutedOf(context))),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Text('Urutan ${position + 1}',
+                          style: TextStyle(
+                              fontSize: 11.5,
+                              color: KaataTheme.mutedOf(context))),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.arrow_upward, size: 18),
+                        tooltip: 'Naikkan',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: position == 0 ? null : onUp,
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.arrow_downward, size: 18),
+                        tooltip: 'Turunkan',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: position == total - 1 ? null : onDown,
+                      ),
+                      IconButton(
+                        icon: Icon(
+                          banner.active
+                              ? Icons.visibility
+                              : Icons.visibility_off,
+                          size: 19,
+                        ),
+                        tooltip: banner.active ? 'Sembunyikan' : 'Tampilkan',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: onToggle,
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        tooltip: 'Ubah',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: onEdit,
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, size: 19),
+                        color: Colors.red.shade400,
+                        tooltip: 'Hapus',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: onDelete,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

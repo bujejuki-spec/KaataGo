@@ -14,6 +14,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/kaata_qr_card.dart';
 import '../utils/id_time.dart';
 import '../utils/pesan_galat.dart';
+import '../utils/nomor_pesanan_pendek.dart';
 
 /// Layar pembayaran QRIS untuk pesanan mandiri.
 ///
@@ -219,7 +220,8 @@ class _CustomerQrisScreenState extends State<CustomerQrisScreen> {
       // Perpindahan layarnya ditangani pemantau pesanan.
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal konfirmasi pembayaran: ${pesanGalat(e)}', isError: true);
+      showAppToast(context, 'Gagal konfirmasi pembayaran: ${pesanGalat(e)}',
+          isError: true);
       setState(() => _confirming = false);
     }
   }
@@ -490,7 +492,7 @@ class _OrderPlacedScreen extends StatelessWidget {
               const Text('Pembayaran Berhasil',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              Text('Nomor pesanan: ${orderId.substring(0, 8).toUpperCase()}',
+              Text('Nomor pesanan: ${nomorPesananPendek(orderId)}',
                   style: const TextStyle(color: Colors.grey)),
               const SizedBox(height: 4),
               const Text(

@@ -14,6 +14,7 @@ import '../widgets/tombol_bayar_sekarang.dart';
 import 'customer_receipt_screen.dart';
 import '../widgets/dialog_actions.dart';
 import '../utils/pesan_galat.dart';
+import '../utils/nomor_pesanan_pendek.dart';
 
 /// Lets the customer track their own orders live. Also where they end
 /// their session once done.
@@ -182,7 +183,7 @@ class CustomerOrderStatusScreen extends StatelessWidget {
                         Text(
                             order.punyaNomor
                                 ? 'Pesanan ${order.nomorTampil}'
-                                : 'Pesanan #${order.id.substring(0, 6).toUpperCase()}',
+                                : 'Pesanan #${nomorPesananPendek(order.id)}',
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold)),
                         Row(

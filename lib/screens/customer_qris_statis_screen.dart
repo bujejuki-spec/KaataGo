@@ -14,6 +14,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/dialog_actions.dart';
 import '../widgets/gambar_tersimpan.dart';
 import '../widgets/hitung_mundur_bayar.dart';
+import '../utils/nomor_pesanan_pendek.dart';
 
 /// Pelanggan membayar QRIS Statis dari HP-nya sendiri.
 ///
@@ -179,9 +180,9 @@ class _CustomerQrisStatisScreenState extends State<CustomerQrisStatisScreen> {
   Widget build(BuildContext context) {
     final rp =
         NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-    final ref = widget.orderId.length >= 8
-        ? widget.orderId.substring(0, 8).toUpperCase()
-        : widget.orderId.toUpperCase();
+    // Sama dengan layar bayar di kasir: nomor ini disebutkan ke
+    // orang, dan yang dicari orang itu di layarnya ada enam aksara.
+    final ref = nomorPesananPendek(widget.orderId);
     final muted = KaataTheme.mutedOf(context);
 
     return PopScope(

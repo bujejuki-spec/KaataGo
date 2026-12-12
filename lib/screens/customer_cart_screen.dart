@@ -405,10 +405,13 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
 
     String? tableNumber;
     if (isDineIn) {
-      // Table came in via QR scan already — nothing new to save.
-      // Otherwise this is the first time it's known, so persist it.
-      tableNumber = session.tableNumber ?? _tableCtrl.text.trim();
-      if (session.tableNumber == null) {
+      // Dari QR: nomornya melekat pada mejanya, isian di layar cuma
+      // menampilkannya. Selain itu: yang diketik sekarang yang berlaku,
+      // termasuk kalau pelanggannya mengubah nomor yang dipakai di
+      // pesanan sebelumnya.
+      final dariQr = session.enteredViaQr ? session.tableNumber : null;
+      tableNumber = dariQr ?? _tableCtrl.text.trim();
+      if (dariQr == null && tableNumber != session.tableNumber) {
         await session.setTableNumber(tableNumber);
       }
     }
@@ -525,8 +528,21 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
       symbol: 'Rp ',
       decimalDigits: 0,
     );
-    final tableKnown =
-        context.watch<TableSessionProvider>().tableNumber != null;
+    // Terkunci HANYA kalau nomornya datang dari QR meja.
+    //
+    // Sebelumnya syaratnya cuma "nomornya sudah ada" — jadi pelanggan
+    // yang masuk lewat Pilih Merchant dan mengetik sendiri nomor
+    // mejanya menemukan isiannya mati di pesanan kedua, lengkap dengan
+    // keterangan "Terisi otomatis dari QR yang kamu scan" padahal ia
+    // tidak pernah memindai apa pun.
+    //
+    // Yang dikunci QR memang pantas dikunci: nomornya melekat pada meja
+    // yang stikernya ditempel di situ. Yang diketik sendiri tidak —
+    // orang pindah meja, atau salah ketik di pesanan pertama, dan satu
+    // kesalahan ketik lalu ikut ke semua pesanan berikutnya sampai
+    // sesinya berakhir.
+    final sesiMeja = context.watch<TableSessionProvider>();
+    final tableKnown = sesiMeja.enteredViaQr && sesiMeja.tableNumber != null;
     final isDineIn = _orderType == OrderType.dineIn;
 
     final isi = Consumer<CustomerCartProvider>(
@@ -676,12 +692,27 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
                             validateName(v, label: 'Nama customer'),
                       ),
                       const SizedBox(height: 16),
+                      // Pembulatan dan total yang benar-benar dibayar
+                      // DITERUSKAN, sama seperti layar kasir.
+                      //
+                      // Tanpa keduanya, pelanggan membaca Total yang
+                      // belum dibulatkan sementara yang ditagihkan —
+                      // dan yang jadi nominal QRIS-nya — sudah
+                      // dibulatkan. Dua angka untuk satu pesanan, dan
+                      // yang kedua baru terlihat di layar bayar, saat
+                      // orangnya sudah memutuskan.
                       ChargeSummary(
                         charges: cart.chargesFor(_orderType),
                         ppnPercent: _ppnPercent,
                         servicePercent: _servicePercent,
                         serviceApplies: isDineIn,
                         currency: currency,
+                        pembulatan: cart.discountFor(_orderType) == null
+                            ? cart.pembulatanFor(_orderType)
+                            : 0,
+                        totalTampil: cart.discountFor(_orderType) == null
+                            ? cart.payableFor(_orderType)
+                            : null,
                       ),
                       if (cart.discountFor(_orderType) case final applied?) ...[
                         const SizedBox(height: 8),

@@ -121,20 +121,35 @@ void main() {
     final sumber = File('lib/providers/cart_provider.dart').readAsStringSync();
 
     test('sesudah potongan, bukan sebelum', () {
-      // Dibulatkan di dalam chargesFor, urutannya jadi: bulatkan, lalu
-      // kurangi potongan — dan hasilnya bukan kelipatan apa pun lagi.
-      // Potongan 15% atas Rp 68.700 meninggalkan Rp 58.395, dan kasir
-      // tetap harus mencari uang Rp 5.
+      // Dulu diperiksa dari urutan baris di payableFor: potongan
+      // dikurangkan di sana, lalu dibulatkan. Sejak potongannya pindah
+      // ke DALAM calculateCharges, urutan baris itu tidak lagi
+      // menceritakan apa pun — jadi yang diperiksa sekarang hasilnya.
+      //
+      // Yang dijaga tetap sama: kalau pembulatannya terjadi sebelum
+      // potongan, hasil akhirnya bukan kelipatan apa pun lagi, dan
+      // kasir tetap harus mencari uang Rp 5.
+      for (final potongan in const [0, 1, 4321, 15000]) {
+        final b = calculateCharges(
+          lines: [const TaxableLine(baseTotal: 68765)],
+          ppnPercent: 11,
+          servicePercent: 5,
+          serviceApplies: true,
+          potongan: potongan,
+          pembulatan: 100,
+        );
+        expect(b.total % 100, 0,
+            reason: 'Potongan $potongan membuat totalnya bukan kelipatan '
+                '100 lagi — pembulatannya terjadi terlalu awal.');
+      }
+    });
+
+    test('pembulatannya tetap dihitung di provider, bukan dua kali', () {
+      // chargesFor sengaja TIDAK meneruskan pembulatan; yang
+      // membulatkan payableFor. Diteruskan juga, pembulatannya terjadi
+      // dua kali atas angka yang berbeda.
       expect(sumber, contains('// Pembulatannya TIDAK di sini'));
       expect(sumber, contains('int pembulatanFor(OrderType orderType)'));
-
-      final payable = sumber
-          .substring(sumber.indexOf('int payableFor(OrderType orderType)'));
-      final potong = payable.indexOf('discountFor');
-      final bulat = payable.indexOf('bulatkanKeBawah');
-      expect(potong, greaterThan(0));
-      expect(bulat, greaterThan(potong),
-          reason: 'Pembulatannya terjadi sebelum potongan dikurangkan.');
     });
 
     test('yang tersimpan sama dengan yang ditampilkan', () {
