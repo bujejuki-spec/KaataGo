@@ -37,6 +37,10 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.26.2
+
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.26.1
 
 - Nama kategori produk tidak bisa dipakai dua kali di satu merchant

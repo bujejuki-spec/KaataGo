@@ -58,12 +58,37 @@ class SessionRepository {
   /// Live "is this session still active" flag — the customer app listens
   /// to this so a session ended remotely (by the Edge Function) reflects
   /// immediately in the UI too, not just ones ended locally.
-  Stream<bool> watchActive(String sessionId) {
+  /// Apakah sesi [sessionId] masih aktif menurut server.
+  ///
+  /// `null` berarti BELUM DIKETAHUI — barisnya tidak ada di server saat
+  /// ini. Itu BUKAN sama dengan "sesinya sudah diakhiri".
+  ///
+  /// ── Kenapa bedanya penting ───────────────────────────────────────
+  ///
+  /// Dulu baris kosong dipetakan jadi `false`, dan pemanggilnya
+  /// membaca `false` sebagai "sesi diakhiri dari jauh" lalu
+  /// mengeluarkan pelanggannya dari merchant. Akibatnya: pelanggan
+  /// memilih merchant, masuk, lalu dilempar kembali ke daftar
+  /// merchant — dan percobaan kedua berhasil.
+  ///
+  /// Sebabnya urutan, bukan jaringan. `setResto` menulis baris
+  /// sesinya ke server tanpa ditunggu (`.catchError((_) {})`),
+  /// sementara langganan ini terpasang saat layarnya dibangun —
+  /// sepersekian detik lebih awal. Snapshot pertamanya kosong karena
+  /// barisnya memang belum sampai, dan sesi yang baru lahir langsung
+  /// dinyatakan mati.
+  ///
+  /// Percobaan kedua berhasil karena `setResto` memakai ulang
+  /// sessionId yang sama, dan barisnya sudah ada di sana.
+  ///
+  /// Baris kosong juga terjadi saat pelanggan offline — dan "offline"
+  /// paling tidak boleh berarti "sesinya hangus".
+  Stream<bool?> watchActive(String sessionId) {
     return _client
         .from('sessions')
         .stream(primaryKey: ['id'])
         .eq('id', sessionId)
         .map((rows) =>
-            rows.isEmpty ? false : (rows.first['active'] as bool? ?? false));
+            rows.isEmpty ? null : (rows.first['active'] as bool? ?? false));
   }
 }

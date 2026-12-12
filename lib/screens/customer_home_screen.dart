@@ -136,7 +136,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   String? _streamRestoId;
 
   StreamSubscription<List<CustomerOrder>>? _orderWatch;
-  StreamSubscription<bool>? _remoteActiveWatch;
+  StreamSubscription<bool?>? _remoteActiveWatch;
   String? _watchedSessionId;
   Timer? _autoEndTimer;
 
@@ -182,12 +182,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     try {
       final resto = await RestaurantRepository().getOnce(restoId);
       if (!mounted || resto == null) return;
-      context
-          .read<CustomerCartProvider>()
-          .setRates(
-              ppn: resto.ppnPercent,
-              service: resto.servicePercent,
-              pembulatan: resto.roundingStep);
+      context.read<CustomerCartProvider>().setRates(
+          ppn: resto.ppnPercent,
+          service: resto.servicePercent,
+          pembulatan: resto.roundingStep);
     } catch (_) {
       // Offline — prices fall back to the stored originals.
     }
@@ -260,7 +258,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     // the UI catches up once we're back online/foregrounded.
     _remoteActiveWatch =
         SessionRepository().watchActive(session.sessionId!).listen((active) {
-      if (!active && mounted) {
+      // `== false` dengan sengaja, bukan `!active`. `null` berarti
+      // barisnya belum ada di server — belum diketahui, bukan sudah
+      // diakhiri. Lihat catatan di SessionRepository.watchActive.
+      if (active == false && mounted) {
         context.read<TableSessionProvider>().applyRemoteEnded();
       }
     });
