@@ -1,7 +1,7 @@
 # KaataGo — Technical Specification Document
 
-**Versi Aplikasi:** 3.24.9 (build 2228)
-**Versi Dokumen:** 2.0
+**Versi Aplikasi:** 3.26.0 (build 2231)
+**Versi Dokumen:** 2.1
 **Tanggal Terbit:** 9 Desember 2026
 **Status:** Rilis
 **Jenis Dokumen:** TSD — sisi teknis
@@ -456,6 +456,34 @@ baris yang ditolak policy.
 saja: ia mematikan tombol yang menulis saat aksesnya baca-saja,
 supaya orang tidak mengisi satu formulir panjang untuk ditolak di
 ujungnya.
+
+### 5.4 Penjaga penghapusan: pemicu, bukan kebijakan
+
+Dua hal tidak boleh dihapus selama masih dipakai, dan keduanya dijaga
+**pemicu `before delete`**, bukan kebijakan RLS. RLS menjawab "boleh
+tidak orang ini menghapus"; yang perlu dijawab di sini "boleh tidak
+baris ini dihapus sekarang" — pertanyaan tentang keadaan data, bukan
+tentang siapa yang bertanya.
+
+| Baris | Pemicu | Syarat |
+|---|---|---|
+| `products` | `trg_produk_ditahan_pesanan_berjalan` | Semua pesanan atas produk itu sudah `done` atau `cancelled`, dan tidak ada yang `payment_status = 'pending'` |
+| `categories` | `trg_kategori_ditahan_produk` | Tidak ada produk di resto itu yang `category` sama dengan namanya |
+
+Keduanya melempar `errcode = '23514'` supaya aplikasi bisa membedakan
+penolakan ini dari gangguan jaringan.
+
+Aplikasi memeriksa lebih dulu lewat RPC (`pesanan_berjalan_untuk_produk`,
+`produk_pakai_kategori`) **sebelum dialog konfirmasi muncul** —
+bertanya "yakin hapus?" lalu menolak sesudah dijawab ya membuat orang
+mengira jawabannya yang salah, bukan permintaannya yang memang tidak
+bisa dipenuhi. Pemeriksaan itu menjawab **0 kalau gagal atau timeout**,
+disengaja: penjaga sebenarnya ada di server, dan angka palsu saat
+jaringan buruk akan mengunci baris yang sebenarnya boleh dihapus tanpa
+sebab yang kelihatan dari mana pun.
+
+`products.id` bertipe `text`, bukan `uuid` — id-nya dibuat di aplikasi.
+`products.category` menyimpan NAMA kategori, bukan id-nya; lihat 14.
 
 ## 6. Buku Besar (GL)
 
@@ -1618,8 +1646,24 @@ sendiri oleh pemilik proyek. Tidak ada kunci yang tertulis di repo.
 
 ## 10. Penyimpanan Lokal & Luring
 
-`sqflite` versi skema **12**, empat tabel: `products`, `categories`,
+`sqflite` versi skema **21**, empat tabel: `products`, `categories`,
 `transactions`, `transaction_items`.
+
+Angka versinya tidak dipaku di tes mana pun — lihat 15.12. Yang dijaga
+adalah ia tidak TURUN, bukan berhenti di satu angka.
+
+Kolom uang di `transactions` disimpan, bukan dihitung ulang:
+`baseAmount`, `serviceAmount`, `ppnAmount`, `appFeeAmount`,
+`roundingAmount`, dan sejak versi 21 `discountAmount` dengan
+`discountName`. Alasannya satu dan sama untuk semuanya — tarif,
+kelipatan pembulatan, dan diskon bisa berubah atau dihapus merchant
+kapan saja, sementara struk yang dicetak ulang bulan depan harus
+memperlihatkan angka yang BENAR-BENAR dibayar hari itu. Struk yang
+kehilangan salah satu barisnya tidak lagi berjumlah sama dengan uang
+yang diterima kasir.
+
+Penjualan sebelum 3.26.0 tidak menyimpan diskonnya, jadi struknya
+tidak bisa dipulihkan secara surut.
 
 Katalog disimpan supaya menu tetap tampil tanpa sambungan. Pesanan yang
 dibuat saat luring tersimpan lokal dan dikirim saat sambungan kembali.
@@ -1805,6 +1849,17 @@ perangkat akhirnya tidak dijalankan.
 5. Perbarui nomor versi & ukuran di landing page, lalu push
 6. Panggil `publish-release` — pemberitahuan versi masuk ke kotak masuk
 
+**Landing page-nya ada di `bujejuki-spec.github.io`, folder
+`landing-page/`** — itulah yang disajikan Vercel. Aset APK-nya tetap
+terbit sebagai GitHub Release di repo `KaataGo-LandingPage`; dua repo,
+dua peran, dan namanya menyesatkan. `WEB_DIR` menunjuk yang pertama,
+dan hanya folder `landing-page/` yang di-commit: akar repo itu berisi
+build konsol Flutter yang diterbitkan alur lain.
+
+Sampai 3.25.0 baris itu menunjuk `KaataGo-LandingPage`, jadi empat
+rilis memperbarui halaman yang tidak disajikan siapa pun — lihat
+15.11.
+
 Lalu `tool/umumkan.sh <versi>` membacakan `rilis/<versi>.md` ke
 `app_announcements` — catatan rilis yang dibaca merchant, terpisah dari
 pemberitahuan versi di langkah 6.
@@ -1844,6 +1899,8 @@ diganti.
 | Selisih shift tidak dijurnal | Tersimpan di `cashier_shifts` saja | Saldo Cash tetap lebih besar daripada uang yang sebenarnya ada sampai ada yang menjurnalnya; akun GL-nya belum diputuskan |
 | Baris `product_reviews` lama tanpa `order_id` | Dibiarkan apa adanya | Ikut menghitung rata-rata, tapi tidak tertaut pesanan mana pun — jadi tidak muncul sebagai "sudah dinilai" di riwayat |
 | `for-user-id` hanya dikenal Xendit | Terikat satu penyedia | Pindah penyedia berarti menulis ulang `create-qris`, webhook, dan pemetaan statusnya |
+| `products.category` menyimpan NAMA, bukan id | Dibiarkan | Menghapus kategori terpakai sudah ditahan (`trg_kategori_ditahan_produk`), tapi MENGGANTI namanya tetap memutus hubungan diam-diam — produknya menunjuk nama yang tidak ada lagi |
+| Diskon penjualan sebelum 3.26.0 | Tidak tersimpan | Struk lama yang dicetak ulang tidak bisa menampilkan potongannya; angkanya tidak pernah ada, jadi tidak ada yang bisa dipulihkan |
 | Aturan tanggal terbit ditulis dua kali | `_billing_due_on` di server, `tanggalTerbitBerikutnya()` di aplikasi | Disengaja — layar harus menunjukkan akibatnya sebelum disimpan — tapi keduanya harus ikut berubah bersamaan, dan hanya tes aplikasi yang menjaganya |
 | `monthly_price` masih ada di `resto_billing` | Tidak menentukan apa pun yang dibayar | Nol untuk semua resto; memakainya sebagai syarat membuat semuanya terbaca gratis |
 | Empat berkas `*_kosongkan_kolom_lama.sql` menunggu | Belum dijalankan | Kolom lama masih dibaca sebagai cadangan sampai seluruh merchant memasang rilis terbaru |
@@ -2033,3 +2090,89 @@ Layar yang perlu memindahkan orangnya ke menu lain memakai
 menunya supaya sorotan di rel ikut berpindah. Jalur `pop` tetap
 dipertahankan untuk ponsel, tempat layarnya memang didorong sebagai
 rute biasa.
+
+### 15.11 Kegagalan yang melapor sukses
+
+`scripts/release.sh` memperbarui landing page di repo
+`KaataGo-LandingPage`. Yang disajikan ke pengunjung adalah
+`bujejuki-spec.github.io`, folder `landing-page/`.
+
+Jadi empat rilis berturut-turut memperbarui halaman yang tidak pernah
+dibuka siapa pun, sementara halaman yang sungguhan dibuka orang
+tertinggal di 3.24.0 dengan tombol unduh yang menunjuk rilis yang
+sudah dihapus.
+
+**Tidak ada yang gagal saat itu terjadi.** Skripnya melapor berhasil,
+commit-nya terbit, halamannya memang berubah — cuma bukan halaman yang
+itu. Tidak ada galat untuk dicari, tidak ada log yang merah, tidak ada
+tes yang jatuh.
+
+Satu-satunya cara menemukannya adalah membuka situsnya sendiri lalu
+menyadari angkanya salah. Yang menemukannya akhirnya adalah orang yang
+menekan Unduh dan mendapat 404 — empat rilis sesudah sebabnya masuk.
+
+**Bentuk umumnya:** sebuah proses yang melapor sukses atas pekerjaan
+yang memang ia lakukan, pada sasaran yang salah. Verifikasi yang
+membaca keluaran prosesnya sendiri tidak akan pernah menangkapnya;
+yang menangkap cuma memeriksa hasilnya di tempat pemakainya melihat.
+Sejak itu tiap rilis diverifikasi dengan membaca halaman yang
+disajikan, bukan laporan skripnya.
+
+### 15.12 Penjaga yang mengukur dengan angka tetap
+
+Tiga kali dalam satu hari, dalam tiga bentuk berbeda:
+
+**Penjaring yang mengenal sebagian bentuk.** Pencari label terpotong
+hanya mengenal `TextField` dan `TextFormField`, menemukan tiga tempat,
+dan melaporkan sudah bersih. Yang dilaporkan orang berikutnya adalah
+sebuah `DropdownButtonFormField` — bersama dua tempat lain yang
+sama-sama lolos. Penjaring yang cuma mengenal sebagian bentuk lebih
+buruk daripada tidak ada penjaring: ia **menghentikan pencarian**.
+
+**Jendela beraksara tetap.** Skrip pembungkus memeriksa 220 aksara
+sebelum titik sisip untuk melihat apakah sudah terbungkus, sementara
+catatan yang disisipkannya sendiri sekitar 300 aksara. Ia tidak pernah
+melihat apa yang baru saja ditulisnya, dan membungkusnya lagi tanpa
+henti. Bentuk yang sama pernah menjatuhkan penjaga `Form`-di-`ListView`
+yang membaca 400 aksara dan meleset karena ada sepuluh baris komentar
+di tengahnya. Dan `substring(i, i + 700)` di sebuah tes melewati ujung
+berkas.
+
+**Angka yang dipaku di tes.** `pembulatan_total_test` menuntut
+`version: 20,` persis, jadi ia jatuh pada setiap penambahan kolom yang
+sah. Tes yang gagal karena perubahan yang benar akan **ditambal
+angkanya, bukan dibaca maksudnya** — dan sesudah dua-tiga kali begitu
+ia berhenti menjaga apa pun.
+
+**Aturannya:** penjaga memeriksa maksud, bukan ukuran. Batas yang
+ditulis sebagai angka harus dijaga ujungnya (`clamp`), dan nilai yang
+boleh naik diperiksa dengan `greaterThanOrEqualTo`, bukan kesamaan.
+Daftar bentuk yang dikenali penjaring diberi tesnya sendiri, supaya
+menyusutnya ketahuan.
+
+### 15.13 Suku yang hilang di rumus yang diturunkan mundur
+
+`ReceiptData.subtotal` tidak dihitung dari barangnya — ia diturunkan
+MUNDUR dari total dengan mengurangi setiap pungutan. Rumus seperti itu
+benar hanya kalau **setiap** suku ikut disebut.
+
+Diskon tidak disebut. Akibatnya bertingkat: subtotalnya kurang sebesar
+potongan; lalu karena persen Service dan PPN di struk dihitung terhadap
+subtotal itu, persen yang tercetak ikut salah. Service 5% atas diskon
+20% tercetak sebagai 4%. **Satu suku yang hilang, tiga angka keliru,
+dan tidak ada satu pun galat.**
+
+Berkas yang sama sudah memperingatkan bentuk ini persis, untuk
+`appFeeAmount`, dengan kalimat yang nyaris sama. Peringatan itu dibaca
+sebagai aturan tentang `appFeeAmount` — bukan tentang polanya. Begitu
+juga komentar migrasi 20 ("struk yang kehilangan baris Pembulatan
+tidak lagi berjumlah sama dengan uang yang diterima kasir"), yang
+sebenarnya berlaku untuk diskon juga.
+
+Dua pelajaran. Pertama, **peringatan yang menyebut satu medan akan
+dibaca sebagai peringatan tentang medan itu**; kalau yang dimaksud
+polanya, polanya yang harus disebut. Kedua, angka yang menjawab
+pertanyaan berbeda diberi nama berbeda: sekarang ada `subtotal`
+("barangnya berapa") dan `dasarPungutan` ("pungutannya dihitung dari
+berapa"), karena satu nama untuk dua maksud adalah undangan untuk
+memakai yang salah.
