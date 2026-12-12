@@ -49,8 +49,11 @@ void main() {
     expect(find.text('Biaya Service 5%'), findsOneWidget);
     expect(find.text('1.000'), findsOneWidget);
     expect(find.text('PPN 11%'), findsOneWidget);
-    expect(find.text('2.310'), findsOneWidget);
-    expect(find.text('23.310'), findsOneWidget);
+    // 11% dari 20.000 — subtotal saja. Dulu 2.310, yaitu 11% dari
+    // 21.000 (subtotal + service). Lihat catatan di calculateCharges:
+    // service tidak lagi ikut dipajaki, dan itu keputusan merchant.
+    expect(find.text('2.200'), findsOneWidget);
+    expect(find.text('23.200'), findsOneWidget);
   });
 
   testWidgets('tidak lagi mengaku harga sudah termasuk PPN', (tester) async {
