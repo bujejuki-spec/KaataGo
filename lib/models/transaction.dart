@@ -98,6 +98,24 @@ class PosTransaction {
   /// dibayar — bukan hasil hitung ulang dengan setelan yang baru.
   final int? roundingAmount;
 
+  /// Potongan diskon yang dipakai di penjualan ini, dan namanya.
+  ///
+  /// [total] sudah DIKURANGI angka ini. Tanpa menyimpannya, struknya
+  /// merinci barang yang berjumlah lebih besar daripada totalnya,
+  /// tanpa satu baris pun yang menjelaskan selisihnya — yang memegang
+  /// struk itu membaca totalnya sebagai salah hitung.
+  ///
+  /// Alasannya sama persis dengan roundingAmount di atas, dan dengan
+  /// kalimat yang sudah tertulis di migrasi 20: struk yang kehilangan
+  /// salah satu barisnya tidak lagi berjumlah sama dengan uang yang
+  /// diterima kasir. Diskonnya terlewat waktu itu.
+  ///
+  /// Namanya ikut disimpan karena diskonnya bisa diganti atau dihapus
+  /// merchant kapan saja, sementara struk yang dicetak ulang bulan
+  /// depan harus menyebut potongan yang BENAR-BENAR dipakai hari itu.
+  final int? discountAmount;
+  final String? discountName;
+
   PosTransaction({
     required this.id,
     this.orderNo,
@@ -114,6 +132,8 @@ class PosTransaction {
     this.ppnAmount,
     this.appFeeAmount,
     this.roundingAmount,
+    this.discountAmount,
+    this.discountName,
   });
 
   /// Change owed back. Null unless this was a cash sale.
@@ -134,6 +154,8 @@ class PosTransaction {
       'ppnAmount': ppnAmount,
       'appFeeAmount': appFeeAmount,
       'roundingAmount': roundingAmount,
+      'discountAmount': discountAmount,
+      'discountName': discountName,
       'orderNo': orderNo,
     };
   }
@@ -164,6 +186,8 @@ class PosTransaction {
         ppnAmount: ppnAmount,
         appFeeAmount: appFeeAmount,
         roundingAmount: roundingAmount,
+        discountAmount: discountAmount,
+        discountName: discountName,
       );
 
   factory PosTransaction.fromMap(
@@ -195,6 +219,11 @@ class PosTransaction {
           (map['app_fee_amount'] as num?)?.toInt(),
       roundingAmount: (map['roundingAmount'] as num?)?.toInt() ??
           (map['rounding_amount'] as num?)?.toInt(),
+      // Dua sumber, dua nama kolom — sama seperti `orderNo` di atas.
+      discountAmount: (map['discountAmount'] as num?)?.toInt() ??
+          (map['discount_amount'] as num?)?.toInt(),
+      discountName: map['discountName'] as String? ??
+          map['discount_name'] as String?,
     );
   }
 }

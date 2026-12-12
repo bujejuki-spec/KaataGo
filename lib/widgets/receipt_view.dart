@@ -47,6 +47,10 @@ class ReceiptView extends StatelessWidget {
             for (final line in data.lines) _item(line, currency),
             _dashed(),
             _row('Subtotal', currency.format(data.subtotal), soft: true),
+            if ((data.discountAmount ?? 0) > 0)
+              _row(data.discountLabel,
+                  '-${currency.format(data.discountAmount!)}',
+                  soft: true),
             if ((data.serviceAmount ?? 0) > 0)
               _row(data.serviceLabel, currency.format(data.serviceAmount!),
                   soft: true),

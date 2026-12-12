@@ -64,6 +64,15 @@ class ReceiptData {
   /// mengurangi yang dibayar.
   final int? roundingAmount;
 
+  /// Potongan diskon, dan namanya. POSITIF — ia dikurangkan dari
+  /// [total], bukan ditambahkan.
+  ///
+  /// Namanya dicetak di sebelah angkanya kalau ada ("Diskon Jumat
+  /// Berkah"), karena potongan tanpa sebab terbaca sebagai salah
+  /// hitung, persis seperti potongan yang tidak dicetak sama sekali.
+  final int? discountAmount;
+  final String? discountName;
+
   /// Explains that the listed prices already include these charges.
   final String? inclusiveNote;
 
@@ -90,6 +99,8 @@ class ReceiptData {
     this.ppnAmount,
     this.appFeeAmount,
     this.roundingAmount,
+    this.discountAmount,
+    this.discountName,
     this.inclusiveNote,
     this.cashReceived,
     this.paid = true,
@@ -113,13 +124,25 @@ class ReceiptData {
       (serviceAmount ?? 0) -
       (ppnAmount ?? 0) -
       (appFeeAmount ?? 0) -
-      (roundingAmount ?? 0);
+      (roundingAmount ?? 0) +
+      // DITAMBAH, bukan dikurangi. `total` sudah dipotong diskon, jadi
+      // untuk kembali ke harga barang sebelum potongan ia harus
+      // dikembalikan.
+      //
+      // Inilah akibat yang paling mahal dari diskon yang tidak tercatat,
+      // dan bentuknya sama persis dengan yang sudah diperingatkan untuk
+      // appFeeAmount di atas: subtotalnya kurang sebesar potongan, dan
+      // karena persen service dan PPN dihitung TERHADAP subtotal ini,
+      // persen yang tercetak ikut salah. Satu suku yang hilang, tiga
+      // angka keliru, dan tidak ada satu pun galat.
+      (discountAmount ?? 0);
 
   bool get hasCharges =>
       (serviceAmount ?? 0) > 0 ||
       (ppnAmount ?? 0) > 0 ||
       (appFeeAmount ?? 0) > 0 ||
-      (roundingAmount ?? 0) != 0;
+      (roundingAmount ?? 0) != 0 ||
+      (discountAmount ?? 0) > 0;
 
   /// Label baris service, dengan persentasenya — "Biaya Service 5%".
   ///
@@ -129,19 +152,38 @@ class ReceiptData {
   /// yang tidak cocok dengan angka di sebelahnya lebih buruk daripada
   /// tidak ada persen sama sekali.
   String get serviceLabel =>
-      labelPungutan('Biaya Service', serviceAmount, subtotal);
+      labelPungutan('Biaya Service', serviceAmount, dasarPungutan);
+
+  /// Angka yang pungutannya benar-benar dihitung dari: harga barang
+  /// SESUDAH potongan.
+  ///
+  /// Diskon memotong lebih dulu, baru service dan PPN dihitung dari
+  /// sisanya. Memakai [subtotal] di sini — yang sengaja dikembalikan ke
+  /// harga sebelum potongan supaya cocok dengan rincian barangnya —
+  /// membuat persen yang tercetak lebih kecil daripada yang dipakai:
+  /// service 5% atas potongan 20% tercetak sebagai 4%.
+  ///
+  /// Dua angka yang sama-sama benar untuk pertanyaan yang berbeda.
+  /// Yang satu menjawab "barangnya berapa", yang satu "pungutannya
+  /// dihitung dari berapa".
+  int get dasarPungutan => subtotal - (discountAmount ?? 0);
 
   /// Label baris PPN. Dasarnya subtotal DITAMBAH service, karena itulah
   /// yang dikenai PPN — dihitung dari subtotal saja, 11% akan tercetak
   /// sebagai 11,55%.
   String get ppnLabel =>
-      labelPungutan('PPN', ppnAmount, subtotal + (serviceAmount ?? 0));
-
+      labelPungutan('PPN', ppnAmount, dasarPungutan + (serviceAmount ?? 0));
 
   /// Label baris pembulatan — sama dengan yang dipakai POS lain di
   /// Indonesia, supaya kasir yang pindah dari aplikasi sebelumnya tidak
   /// perlu menerka maksudnya.
   static const labelPembulatan = 'Pembulatan';
+
+  /// Label baris diskon, dengan namanya kalau ada.
+  String get discountLabel =>
+      (discountName != null && discountName!.trim().isNotEmpty)
+          ? 'Diskon — ${discountName!.trim()}'
+          : 'Diskon';
 
   int? get changeDue => cashReceived == null ? null : cashReceived! - total;
 

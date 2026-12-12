@@ -15,6 +15,18 @@ class CategorySyncRepository {
     });
   }
 
+  /// Berapa produk yang masih memakai kategori bernama [nama].
+  ///
+  /// Dipakai untuk memberi tahu SEBELUM dialog konfirmasi muncul.
+  /// Penjaga sebenarnya ada di server (trigger
+  /// trg_kategori_ditahan_produk); ini cuma supaya orangnya tidak
+  /// menekan Hapus lalu bertemu galat.
+  Future<int> produkPakaiKategori(String restoId, String nama) async {
+    final n = await _client.rpc('produk_pakai_kategori',
+        params: {'p_resto_id': restoId, 'p_nama': nama});
+    return (n as num?)?.toInt() ?? 0;
+  }
+
   Future<void> delete(String id) async {
     await _client.from('categories').delete().eq('id', id);
   }

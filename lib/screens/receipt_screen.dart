@@ -121,6 +121,8 @@ class _ReceiptScreenState extends State<ReceiptScreen>
       ppnAmount: tx.ppnAmount,
       appFeeAmount: tx.appFeeAmount,
       roundingAmount: tx.roundingAmount,
+      discountAmount: tx.discountAmount,
+      discountName: tx.discountName,
       cashReceived: tx.cashReceived,
       footerRows: [
         ('Metode', _paymentLabel(tx.paymentMethod)),
@@ -239,8 +241,8 @@ class _ReceiptScreenState extends State<ReceiptScreen>
                               ? const SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2))
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2))
                               : const Icon(Icons.receipt_long_outlined,
                                   size: 18),
                           label: const Text('Struk'),
@@ -254,8 +256,8 @@ class _ReceiptScreenState extends State<ReceiptScreen>
                               ? const SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2))
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2))
                               : const Icon(Icons.soup_kitchen_outlined,
                                   size: 18),
                           label: const Text('Dapur'),

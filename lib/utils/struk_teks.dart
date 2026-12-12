@@ -237,6 +237,10 @@ class StrukTeks {
     // ── Hitungan ─────────────────────────────────────────────────────
     out.add(BarisStruk('-' * k));
     out.add(BarisStruk(_kiriKanan('Subtotal', uang.format(data.subtotal), k)));
+    if ((data.discountAmount ?? 0) > 0) {
+      out.add(BarisStruk(_kiriKanan(_ascii(data.discountLabel),
+          '-${uang.format(data.discountAmount!)}', k)));
+    }
     if ((data.serviceAmount ?? 0) > 0) {
       out.add(BarisStruk(_kiriKanan(
           _ascii(data.serviceLabel), uang.format(data.serviceAmount!), k)));
@@ -257,8 +261,8 @@ class StrukTeks {
     // yang perlu ditambahkan di sini — dan tidak boleh, karena "-
     // -100" adalah hal yang pernah tercetak di struk aplikasi lain.
     if ((data.roundingAmount ?? 0) != 0) {
-      out.add(BarisStruk(_kiriKanan(ReceiptData.labelPembulatan,
-          uang.format(data.roundingAmount!), k)));
+      out.add(BarisStruk(_kiriKanan(
+          ReceiptData.labelPembulatan, uang.format(data.roundingAmount!), k)));
     }
     out.add(BarisStruk('${data.itemCount} item'));
 
@@ -297,8 +301,7 @@ class StrukTeks {
     }
 
     out.add(const BarisStruk(''));
-    out.add(
-        const BarisStruk('Terima kasih sudah memesan!', tengah: true));
+    out.add(const BarisStruk('Terima kasih sudah memesan!', tengah: true));
     return out;
   }
 
@@ -310,7 +313,9 @@ class StrukTeks {
   /// bukan nilainya. Label yang terpotong masih bisa diduga dari
   /// konteks; angka yang terpotong adalah angka yang salah.
   static String _kiriKanan(String kiri, String kanan, int kolom) {
-    if (kanan.isEmpty) return kiri.length <= kolom ? kiri : kiri.substring(0, kolom);
+    if (kanan.isEmpty) {
+      return kiri.length <= kolom ? kiri : kiri.substring(0, kolom);
+    }
     final ruang = kolom - kanan.length - 1;
     if (ruang < 1) return kanan.padLeft(kolom);
     final label = kiri.length > ruang ? kiri.substring(0, ruang) : kiri;
@@ -322,8 +327,7 @@ class StrukTeks {
   /// Printer tidak membungkus sendiri: kelebihannya dibuang, tidak
   /// dipindahkan ke baris berikutnya. Jadi nama menu panjang yang
   /// dikirim apa adanya hilang separuh, dan tidak ada galat apa pun.
-  static List<String> bungkus(String teks, int lebar) =>
-      _bungkus(teks, lebar);
+  static List<String> bungkus(String teks, int lebar) => _bungkus(teks, lebar);
 
   static String ascii(String teks) => _ascii(teks);
 
@@ -359,9 +363,20 @@ class StrukTeks {
   /// Manis ú 2 gelas", dan yang membacanya mengira datanya rusak.
   static String _ascii(String teks) {
     const ganti = {
-      '·': '-', '•': '-', '–': '-', '—': '-', '−': '-',
-      '‘': "'", '’': "'", '“': '"', '”': '"', '…': '...',
-      ' ': ' ', '×': 'x', '₹': 'Rp', '°': 'o',
+      '·': '-',
+      '•': '-',
+      '–': '-',
+      '—': '-',
+      '−': '-',
+      '‘': "'",
+      '’': "'",
+      '“': '"',
+      '”': '"',
+      '…': '...',
+      ' ': ' ',
+      '×': 'x',
+      '₹': 'Rp',
+      '°': 'o',
     };
     final sb = StringBuffer();
     // Dibaca per rune, bukan per code unit: emoji di nama menu memakai

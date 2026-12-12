@@ -37,6 +37,29 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.26.0
+
+- **Diskon muncul di struk.** Potongan yang dipakai di sebuah penjualan
+  sekarang tercetak sebagai barisnya sendiri, lengkap dengan nama
+  diskonnya. Sebelumnya potongannya dikurangkan dari total tapi tidak
+  pernah ditampilkan — struknya merinci barang senilai Rp 100.000 lalu
+  menutup dengan total Rp 90.000, tanpa satu baris pun yang menjelaskan
+  selisihnya. Berlaku di ketiganya: layar, gambar yang dibagikan, dan
+  kertas printer. Persen Biaya Service dan PPN yang tercetak ikut
+  dibetulkan — sebelumnya dihitung dari harga sebelum potongan, jadi
+  tercetak lebih kecil daripada yang benar-benar dipakai. Penjualan
+  SEBELUM versi ini tidak bisa diperbaiki surut: angkanya tidak pernah
+  tersimpan
+- **Rincian tiap pesanan di Riwayat Pesanan.** Dibuka satu pesanan,
+  sekarang terlihat urutannya dari harga barang, diskon, Biaya Service,
+  PPN, Biaya Layanan Aplikasi, pembulatan, sampai total — urutan yang
+  sama persis dengan struknya
+- **Kategori yang masih dipakai tidak bisa dihapus.** Dulu bisa, dan
+  produk yang memakainya tertinggal menunjuk kategori yang sudah tidak
+  ada — tidak muncul di kelompok mana pun dan tidak ada galat apa pun
+  yang memberi tahu. Sekarang ditolak sambil menyebutkan berapa produk
+  yang memakainya
+
 ## 3.25.1
 
 - **Label yang terpotong di dialog yang panjang.** Judul medan paling
@@ -46,6 +69,23 @@ hanya pengumumannya memakai kalimat umum.
   layar juga menampilkan batang gulir di tepi kanan, jadi yang lewat
   tepi atas terbaca sebagai "ada isi di atas sana", bukan sebagai
   huruf yang hilang
+
+## 3.25.0
+
+- **Medan wajib benar-benar wajib.** Sebelas layar memakai daftar
+  bergulir yang hanya memasang medan yang terlihat, jadi medan yang
+  tergulir keluar layar tidak ikut diperiksa — nama produk kosong bisa
+  tersimpan. Semua medan sekarang diperiksa, terlihat atau tidak
+- **Hapus produk.** Lewat layar Ubah Produk atau tekan-tahan di daftar.
+  Produk yang masih punya pesanan belum selesai ditolak sampai semua
+  pesanannya selesai atau dibatalkan
+- **Produk tersimpan ke server lebih dulu.** Tambah dan ubah produk
+  menunggu jawaban server, bukan mengirim diam-diam di belakang. Yang
+  ditolak server sekarang terlihat, bukan hilang tanpa kabar
+- **Pelanggan yang bayar tunai diberi tahu harus ke kasir.** Layarnya
+  dulu bilang pesanannya sudah diteruskan ke dapur, padahal dapur tidak
+  memasak sebelum pembayarannya selesai
+- Perbaikan bug dan penyempurnaan tampilan
 
 ## 3.24.0
 

@@ -115,6 +115,8 @@ class _CustomerReceiptScreenState extends State<CustomerReceiptScreen> {
       ppnAmount: order.ppnAmount,
       appFeeAmount: order.appFeeAmount,
       roundingAmount: order.roundingAmount,
+      discountAmount: order.discountAmount,
+      discountName: order.discountName,
       footerRows: [
         ('Metode', _paymentLabel(order)),
         ('Dibayar', dateFmt.format(paidAt)),

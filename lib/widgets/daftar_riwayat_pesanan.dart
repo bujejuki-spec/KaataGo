@@ -5,6 +5,7 @@ import '../models/customer_order.dart';
 import '../models/metode_bayar.dart';
 import '../theme.dart';
 import '../utils/id_time.dart';
+import 'rincian_pungutan.dart';
 
 /// Nama metode bayar yang sama di mana pun ia ditampilkan.
 ///
@@ -189,6 +190,10 @@ class _KartuPesanan extends StatelessWidget {
                 ],
               ),
             ),
+          // Rincian dari harga barang sampai yang dibayar. Tanpa ini,
+          // daftar barang dan totalnya berdiri bersebelahan tanpa
+          // penjelasan apa pun untuk selisihnya.
+          RincianPungutan(pesanan: pesanan),
           if (onKetuk != null) ...[
             const SizedBox(height: 8),
             Align(

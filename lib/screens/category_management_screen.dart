@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/category_provider.dart';
 import '../utils/akses_menu.dart';
 import '../widgets/dialog_actions.dart';
+import '../utils/pesan_galat.dart';
 import '../utils/field_rules.dart';
 import '../widgets/responsive.dart';
 import '../widgets/required_label.dart';
@@ -86,6 +87,35 @@ class CategoryManagementScreen extends StatelessWidget {
                         trailing: IconButton(
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () async {
+                            // Diperiksa SEBELUM dialognya muncul.
+                            // Menanyakan "yakin hapus?" lalu menolak
+                            // sesudah dijawab ya membuat orang mengira
+                            // jawabannya yang salah, bukan permintaannya
+                            // yang memang tidak bisa dipenuhi.
+                            final dipakai =
+                                await provider.produkPakaiKategori(c.name);
+                            if (!context.mounted) return;
+                            if (dipakai > 0) {
+                              await showDialog<void>(
+                                context: context,
+                                useRootNavigator: false,
+                                builder: (_) => AlertDialog(
+                                  title: const Text('Kategori masih dipakai'),
+                                  content: Text(
+                                      '"${c.name}" dipakai $dipakai produk. '
+                                      'Pindahkan produk itu ke kategori lain '
+                                      'dulu, baru kategori ini bisa dihapus.'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: const Text('Mengerti'),
+                                    ),
+                                  ],
+                                  actionsAlignment: MainAxisAlignment.center,
+                                ),
+                              );
+                              return;
+                            }
                             final confirm = await showDialog<bool>(
                               context: context,
                               // Dialognya dibuka di navigator yang SAMA dengan yang
@@ -94,7 +124,7 @@ class CategoryManagementScreen extends StatelessWidget {
                               builder: (_) => AlertDialog(
                                 title: const Text('Hapus kategori?'),
                                 content: Text(
-                                    'Hapus "${c.name}"? Produk yang sudah pakai kategori ini tidak ikut terhapus.'),
+                                    'Hapus "${c.name}"? Tidak ada produk yang memakainya.'),
                                 actions: [
                                   DialogActions(
                                     confirmLabel: 'Hapus',
@@ -107,7 +137,14 @@ class CategoryManagementScreen extends StatelessWidget {
                               ),
                             );
                             if (confirm == true) {
-                              await provider.deleteCategory(c.id);
+                              try {
+                                await provider.deleteCategory(c.id);
+                              } catch (e) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(pesanGalat(e))),
+                                );
+                              }
                             }
                           },
                         ),

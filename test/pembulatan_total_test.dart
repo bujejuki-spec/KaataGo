@@ -118,8 +118,7 @@ void main() {
   });
 
   group('pembulatan terjadi PALING AKHIR', () {
-    final sumber =
-        File('lib/providers/cart_provider.dart').readAsStringSync();
+    final sumber = File('lib/providers/cart_provider.dart').readAsStringSync();
 
     test('sesudah potongan, bukan sebelum', () {
       // Dibulatkan di dalam chargesFor, urutannya jadi: bulatkan, lalu
@@ -129,8 +128,8 @@ void main() {
       expect(sumber, contains('// Pembulatannya TIDAK di sini'));
       expect(sumber, contains('int pembulatanFor(OrderType orderType)'));
 
-      final payable = sumber.substring(
-          sumber.indexOf('int payableFor(OrderType orderType)'));
+      final payable = sumber
+          .substring(sumber.indexOf('int payableFor(OrderType orderType)'));
       final potong = payable.indexOf('discountFor');
       final bulat = payable.indexOf('bulatkanKeBawah');
       expect(potong, greaterThan(0));
@@ -160,11 +159,20 @@ void main() {
 
     test('kolom lokalnya ikut dibuat dan dimigrasikan', () {
       final db = File('lib/db/database_helper.dart').readAsStringSync();
-      expect(db, contains('version: 20,'));
+      // Nomor versinya TIDAK dipaku. Memaku angkanya membuat tes ini
+      // gagal pada setiap penambahan kolom berikutnya — termasuk yang
+      // benar — dan tes yang gagal karena perubahan yang sah akan
+      // ditambal angkanya, bukan dibaca maksudnya. Yang perlu dijaga
+      // adalah skemanya naik melewati versi ini, bukan berhenti di
+      // sini.
+      final versi =
+          int.parse(RegExp(r'version:\s*(\d+),').firstMatch(db)!.group(1)!);
+      expect(versi, greaterThanOrEqualTo(20),
+          reason: 'versi skema turun di bawah migrasi pembulatan');
       expect(db, contains('roundingAmount INTEGER'));
       expect(db, contains('oldVersion < 20'));
-      expect(db,
-          contains('ALTER TABLE transactions ADD COLUMN roundingAmount'));
+      expect(
+          db, contains('ALTER TABLE transactions ADD COLUMN roundingAmount'));
     });
 
     test('Info Resto tidak mematikan setelan orang lain', () {
@@ -192,8 +200,8 @@ void main() {
         'lib/widgets/charge_summary.dart',
         'lib/screens/checkout_screen.dart',
       ]) {
-        expect(File(p).readAsStringSync(),
-            contains('ReceiptData.labelPembulatan'),
+        expect(
+            File(p).readAsStringSync(), contains('ReceiptData.labelPembulatan'),
             reason: '$p tidak memakai label bersamanya.');
       }
     });
@@ -243,8 +251,10 @@ void main() {
       // Dihitung langsung dari total yang datang, pembulatannya
       // dikenakan dua kali — dan tiap kali baris itu disentuh ulang,
       // totalnya turun lagi satu kelipatan.
-      expect(sql,
-          contains('v_sebelum := new.total - coalesce(new.rounding_amount, 0);'));
+      expect(
+          sql,
+          contains(
+              'v_sebelum := new.total - coalesce(new.rounding_amount, 0);'));
     });
 
     test('pemicunya berjalan SESUDAH pemicu biaya layanan', () {
@@ -291,8 +301,8 @@ void main() {
 
   group('bisa disetel dari dua tempat', () {
     test('Owner/Finance: Mapping GL Account', () {
-      final s = File('lib/screens/finance_gl_mapping_screen.dart')
-          .readAsStringSync();
+      final s =
+          File('lib/screens/finance_gl_mapping_screen.dart').readAsStringSync();
       expect(s, contains('_PembulatanRow('));
       expect(s, contains('setRoundingStep(restoId, _pembulatan)'));
     });

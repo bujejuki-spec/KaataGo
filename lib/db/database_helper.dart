@@ -44,7 +44,7 @@ class DatabaseHelper {
   Future<Database> _openAt(String path) {
     return openDatabase(
       path,
-      version: 20,
+      version: 21,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE products (
@@ -87,6 +87,8 @@ class DatabaseHelper {
             ppnAmount INTEGER,
             appFeeAmount INTEGER,
             roundingAmount INTEGER,
+            discountAmount INTEGER,
+            discountName TEXT,
             orderNo INTEGER
           )
         ''');
@@ -270,6 +272,30 @@ class DatabaseHelper {
             await db.execute(
                 'ALTER TABLE transactions ADD COLUMN roundingAmount INTEGER');
           } catch (_) {}
+        }
+        if (oldVersion < 21) {
+          // Potongan diskon. Alasannya persis sama dengan pembulatan di
+          // atas — dan kalimat itu sudah tertulis di sana satu versi
+          // sebelumnya, cuma tidak terbaca sebagai berlaku untuk diskon
+          // juga.
+          //
+          // Akibatnya lebih buruk daripada pembulatan: pembulatan paling
+          // besar beberapa ratus rupiah, sedangkan diskon bisa puluhan
+          // ribu. Struk yang kehilangan barisnya merinci barang yang
+          // berjumlah jauh lebih besar daripada totalnya, dan yang
+          // memegangnya membaca itu sebagai salah hitung.
+          //
+          // Penjualan lama tidak bisa diperbaiki surut: angkanya tidak
+          // pernah disimpan, jadi tidak ada yang bisa dipulihkan. Yang
+          // bisa dijamin cuma penjualan sejak versi ini.
+          for (final kolom in const [
+            'ALTER TABLE transactions ADD COLUMN discountAmount INTEGER',
+            'ALTER TABLE transactions ADD COLUMN discountName TEXT',
+          ]) {
+            try {
+              await db.execute(kolom);
+            } catch (_) {}
+          }
         }
       },
     );

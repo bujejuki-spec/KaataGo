@@ -356,6 +356,12 @@ class CartProvider extends ChangeNotifier {
       ppnAmount: tax.ppn,
       appFeeAmount: tax.appFee,
       roundingAmount: bulat,
+      // Potongannya ikut tersimpan, bukan cuma terpakai. `total` di
+      // atas sudah dikurangi angka ini; tanpa menyimpannya, struknya
+      // kehilangan satu-satunya baris yang menjelaskan selisih antara
+      // rincian barang dan totalnya.
+      discountAmount: applied?.amount ?? 0,
+      discountName: applied?.discount.name,
       items: _items
           .map((i) => TransactionItem(
                 productId: i.product.id,

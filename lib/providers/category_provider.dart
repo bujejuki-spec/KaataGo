@@ -82,6 +82,25 @@ class CategoryProvider extends ChangeNotifier {
     await load();
   }
 
+  /// Berapa produk yang masih memakai kategori ini.
+  ///
+  /// Gagal atau timeout mengembalikan 0 — SENGAJA. Penjaga sebenarnya
+  /// ada di server; kalau pemeriksaan ini mengembalikan angka palsu
+  /// saat jaringan sedang buruk, yang terjadi adalah kategori yang
+  /// sebenarnya kosong jadi tidak bisa dihapus selamanya, dan
+  /// sebabnya tidak kelihatan dari mana pun.
+  Future<int> produkPakaiKategori(String nama) async {
+    final id = restoId;
+    if (id == null) return 0;
+    try {
+      return await _syncRepo
+          .produkPakaiKategori(id, nama)
+          .timeout(const Duration(seconds: 8));
+    } catch (_) {
+      return 0;
+    }
+  }
+
   Future<void> deleteCategory(String id) async {
     if (_tanpaSalinanLokal) {
       await _syncRepo.delete(id);

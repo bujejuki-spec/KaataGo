@@ -37,7 +37,8 @@ Future<bool> saveReceiptToGallery(
     bytes = await _renderReceiptPng(data);
   } catch (e) {
     if (!context.mounted) return false;
-    showAppToast(context, 'Gagal membuat struk: ${pesanGalat(e)}', isError: true);
+    showAppToast(context, 'Gagal membuat struk: ${pesanGalat(e)}',
+        isError: true);
     return false;
   }
 
@@ -70,7 +71,8 @@ Future<void> shareReceipt(BuildContext context, ReceiptData data) async {
     );
   } catch (e) {
     if (!context.mounted) return;
-    showAppToast(context, 'Gagal membagikan struk: ${pesanGalat(e)}', isError: true);
+    showAppToast(context, 'Gagal membagikan struk: ${pesanGalat(e)}',
+        isError: true);
   }
 }
 
@@ -97,8 +99,7 @@ Future<void> printReceipt(BuildContext context, ReceiptData data) async {
     final galat = await CetakBluetooth.cetakStruk(data);
     if (galat == null) return;
     if (!context.mounted) return;
-    showAppToast(context, '$galat Memakai dialog cetak bawaan.',
-        isError: true);
+    showAppToast(context, '$galat Memakai dialog cetak bawaan.', isError: true);
   }
 
   try {
@@ -115,7 +116,8 @@ Future<void> printReceipt(BuildContext context, ReceiptData data) async {
     );
   } catch (e) {
     if (!context.mounted) return;
-    showAppToast(context, 'Gagal mencetak struk: ${pesanGalat(e)}', isError: true);
+    showAppToast(context, 'Gagal mencetak struk: ${pesanGalat(e)}',
+        isError: true);
   }
 }
 
@@ -302,14 +304,16 @@ Future<pw.Document> _buildReceiptDoc(ReceiptData data,
           ],
           rule(),
           kv('Subtotal', currency.format(data.subtotal), soft: true),
+          if ((data.discountAmount ?? 0) > 0)
+            kv(data.discountLabel, '-${currency.format(data.discountAmount!)}',
+                soft: true),
           if ((data.serviceAmount ?? 0) > 0)
             kv(data.serviceLabel, currency.format(data.serviceAmount!),
                 soft: true),
           if ((data.ppnAmount ?? 0) > 0)
             kv(data.ppnLabel, currency.format(data.ppnAmount!), soft: true),
           if ((data.appFeeAmount ?? 0) > 0)
-            kv(TarifLayananAplikasi.label,
-                currency.format(data.appFeeAmount!),
+            kv(TarifLayananAplikasi.label, currency.format(data.appFeeAmount!),
                 soft: true),
           if ((data.roundingAmount ?? 0) != 0)
             kv(ReceiptData.labelPembulatan,
