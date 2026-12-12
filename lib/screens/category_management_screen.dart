@@ -45,7 +45,18 @@ class CategoryManagementScreen extends StatelessWidget {
       ),
     );
     if (name == null || !context.mounted) return;
-    await context.read<CategoryProvider>().addCategory(name);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<CategoryProvider>().addCategory(name);
+    } on KategoriKembar {
+      // Satu-satunya penolakan yang kalimatnya menyebut sebabnya.
+      // Lihat catatan di KategoriKembar.
+      messenger.showSnackBar(
+        const SnackBar(content: Text(KategoriKembar.pesan)),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(pesanGalat(e))));
+    }
   }
 
   @override

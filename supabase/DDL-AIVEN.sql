@@ -133,6 +133,11 @@ create table if not exists categories (
 );
 
 create index if not exists idx_categories_resto on categories(resto_id);
+-- Satu nama, satu kali, per restoran. Huruf besar-kecil dan spasi di
+-- ujung tidak membuatnya jadi nama lain. Lihat
+-- kategori_tidak_kembar.sql untuk pemicu yang memberi pesannya.
+create unique index if not exists idx_categories_nama_unik
+  on categories (resto_id, lower(btrim(name)));
 
 
 -- ── order_type.sql ────────────────────────────────────────────────────

@@ -4,6 +4,22 @@ import 'package:uuid/uuid.dart';
 import '../db/category_repository.dart';
 import '../db/category_sync_repository.dart';
 import '../models/category.dart';
+import '../utils/pesan_galat.dart';
+
+/// Nama kategori yang sudah dipakai di restoran yang sama.
+///
+/// Punya kelas sendiri karena kalimatnya BOLEH menyebut sebabnya.
+/// [pesanGalat] sengaja tidak pernah membocorkan isi galat server, jadi
+/// kalau penolakan ini lewat sana yang terbaca cuma "Terjadi gangguan
+/// sesaat" — dan orangnya akan menekan Tambah berulang kali.
+class KategoriKembar implements Exception {
+  const KategoriKembar();
+
+  static const pesan = 'Nama kategori itu sudah ada. Pakai nama lain.';
+
+  @override
+  String toString() => pesan;
+}
 
 class CategoryProvider extends ChangeNotifier {
   final _repo = CategoryRepository();
@@ -67,19 +83,65 @@ class CategoryProvider extends ChangeNotifier {
     }
   }
 
+  /// Menambah kategori.
+  ///
+  /// Melempar [KategoriKembar] kalau server menolak karena namanya
+  /// sudah ada di restoran ini.
+  ///
+  /// ── Kenapa penolakan server TIDAK lagi ditelan ──────────────────
+  ///
+  /// Sebelum ini barisnya `_syncRepo.upsert(...).catchError((_) {})`.
+  /// Artinya: kategori masuk ke salinan lokal, server menolaknya, dan
+  /// layarnya menampilkan kategori yang tidak pernah ada di mana pun
+  /// selain HP itu. Penjaga di database jadi tak kelihatan — dan yang
+  /// paling buruk, kategori hantu itu bisa dipilih di form produk,
+  /// sehingga produknya menunjuk nama yang tidak ada di server.
+  ///
+  /// Yang ditelan sekarang hanya galat JARINGAN. Itu memang harus
+  /// ditelan: offline-first berarti kategori tetap tersimpan lokal dan
+  /// menyusul naik nanti. Penolakan server bukan gangguan jaringan —
+  /// ia jawaban, dan jawaban harus sampai ke orangnya.
   Future<void> addCategory(String name) async {
     final category = ProductCategory(id: _uuid.v4(), name: name);
     if (_tanpaSalinanLokal) {
       if (restoId == null) return;
-      await _syncRepo.upsert(category, restoId!);
+      try {
+        await _syncRepo.upsert(category, restoId!);
+      } catch (e) {
+        throw _terjemahkan(e);
+      }
       await load();
       return;
     }
     await _repo.insert(category, restoId);
     if (restoId != null) {
-      _syncRepo.upsert(category, restoId!).catchError((_) {});
+      try {
+        await _syncRepo.upsert(category, restoId!);
+      } catch (e) {
+        if (!galatJaringan(e)) {
+          // Server menolak. Salinan lokalnya dibuang supaya daftar di
+          // layar tidak berbeda dari daftar di server.
+          await _repo.delete(category.id);
+          await load();
+          throw _terjemahkan(e);
+        }
+      }
     }
     await load();
+  }
+
+  /// Penolakan server jadi galat yang bisa dibedakan layar.
+  Object _terjemahkan(Object galat) {
+    final jejak = '$galat'.toLowerCase();
+    // 23505 indeks unik, 23514 pesan dari pemicu. Keduanya bisa muncul
+    // untuk sebab yang sama, tergantung mana yang menyentuh baris itu
+    // lebih dulu.
+    if (jejak.contains('sudah ada') ||
+        jejak.contains('idx_categories_nama_unik') ||
+        jejak.contains('23505')) {
+      return const KategoriKembar();
+    }
+    return galat;
   }
 
   /// Berapa produk yang masih memakai kategori ini.
