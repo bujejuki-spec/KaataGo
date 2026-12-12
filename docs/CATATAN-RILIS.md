@@ -37,6 +37,11 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.26.3
+
+- Daftar merchant, kotak masuk, dan layar tagihan jauh lebih ringan dibuka
+- Gambar pengumuman ditampilkan saat pengumumannya dibuka
+
 ## 3.26.2
 
 - Perbaikan bug dan penyempurnaan tampilan
