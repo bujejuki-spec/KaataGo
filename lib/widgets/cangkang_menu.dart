@@ -616,6 +616,16 @@ class CangkangMenuState extends State<CangkangMenu> {
           if (_entriDari(w) case final e?) e,
       ];
 
+  /// Kelompok yang ada isinya untuk peran ini.
+  ///
+  /// Isinya sudah disaring hak akses lewat [tileTampak], jadi sebuah
+  /// kelompok bisa tinggal nol untuk sebagian peran — Kasir melihat
+  /// "Keuangan 0", kelompok yang dibuka hanya untuk menemukan kosong.
+  /// Yang kosong tidak digambar sama sekali; angka 0 di sebelah nama
+  /// bukan keterangan, cuma undangan ke jalan buntu.
+  ///
+  /// Judul KELOMPOK ikut hilang kalau semuanya kosong — penjaganya
+  /// `grup.isNotEmpty` di build, yang kini melihat daftar tersaring.
   List<_Kelompok> _kelompok(BuildContext context) => [
         for (final w in tileTampak(context, _kartu))
           if (w is HubGroupTile)
@@ -630,7 +640,7 @@ class CangkangMenuState extends State<CangkangMenu> {
                   if (_entriDari(anak) case final e?) e,
               ],
             ),
-      ];
+      ].where((g) => g.isi.isNotEmpty).toList();
 
   void _tandai(String judul) {
     // Pasca-bingkai: ini dipanggil dari dalam penangan ketukan, dan

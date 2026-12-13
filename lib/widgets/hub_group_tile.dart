@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
-import '../utils/akses_menu.dart';
 import 'badged_hub_tile.dart';
 import 'hub_menu_tile.dart';
 import 'responsive.dart';
@@ -70,14 +69,36 @@ class HubGroupTile extends StatelessWidget {
   /// Ditanyakan juga oleh tata letak di sekelilingnya: kartu yang
   /// menghilang tapi jaraknya tetap ada meninggalkan lubang di tengah
   /// daftar, dan lubang itu terbaca sebagai menu yang gagal dimuat.
-  bool terlihat(BuildContext context) {
-    final akses = AksesMenu.of(context);
-    if (akses == null || akses.peta.isEmpty) return true;
-    final judulIsi = [
-      for (final w in tiles())
-        if (_judul(w) != null) _judul(w)!,
+  /// Dipakai PENGGARIS YANG SAMA dengan menunya sendiri: [tileTerlihat].
+  ///
+  /// Sebelumnya di sini hanya hak akses yang diperiksa, sementara
+  /// [tileTerlihat] menyaring menu dengan DUA syarat — `menuMerchantAktif`
+  /// dan `bolehLihatMenu`. Kelompok yang seluruh isinya dimatikan lewat
+  /// fitur merchant karena itu tetap lolos: Kasir melihat "Keuangan 0",
+  /// pintu yang di baliknya tidak ada apa-apa.
+  ///
+  /// Dua penggaris untuk satu pertanyaan akan berselisih lagi setiap
+  /// kali salah satunya ditambah syarat. Sekarang cuma ada satu.
+  ///
+  /// Harganya: `tiles()` kini selalu dibangun, bukan hanya saat merchant
+  /// punya pembatasan. Yang dibangun cuma objek widget-nya — tidak
+  /// dirender, tidak membaca jaringan — dan jumlah kelompoknya segelintir.
+  bool terlihat(BuildContext context) => _terlihatDari(context, tiles());
+
+  /// Sama, tapi atas daftar yang SUDAH dibangun.
+  ///
+  /// [build] perlu daftarnya juga, dan memanggil [tiles] dua kali dalam
+  /// satu gambar membangun ulang semua kartunya tanpa guna. Dijaga
+  /// hub_grouping_test: "boleh dihitung, tapi tidak berkali-kali dalam
+  /// satu gambar".
+  static bool _terlihatDari(BuildContext context, List<Widget> isi) {
+    final menu = [
+      for (final w in isi)
+        if (_judul(w) != null) w,
     ];
-    return judulIsi.isEmpty || judulIsi.any(akses.bolehLihat);
+    // Kelompok yang isinya bukan menu sama sekali tidak pernah
+    // disembunyikan: yang tidak dikenali jatuh ke "boleh".
+    return menu.isEmpty || menu.any((w) => tileTerlihat(context, w));
   }
 
   @override
@@ -101,7 +122,10 @@ class HubGroupTile extends StatelessWidget {
     // membatalkan itu. Selama petanya kosong — keadaan setiap merchant
     // yang belum diatur KaataGo Admin — tidak ada yang perlu diperiksa,
     // jadi tidak ada yang dibangun.
-    if (!terlihat(context)) return const SizedBox.shrink();
+    // Dibangun SEKALI, lalu dipakai pemeriksaan tampak dan penyaringan
+    // di bawahnya.
+    final semua = tiles();
+    if (!_terlihatDari(context, semua)) return const SizedBox.shrink();
 
     // Kelompok yang tersisa satu menu membubarkan dirinya sendiri.
     //
@@ -115,7 +139,7 @@ class HubGroupTile extends StatelessWidget {
     // UAM — dan yang tersisa tetap satu pintu berisi satu kartu, persis
     // keadaan yang mau dihindari. Menghitungnya dari kode tidak akan
     // pernah menangkap itu, karena di kode jumlahnya memang tiga.
-    final isi = tileTampak(context, tiles());
+    final isi = tileTampak(context, semua);
 
     // Kelompok tanpa isi sama sekali tidak dipajang.
     //
