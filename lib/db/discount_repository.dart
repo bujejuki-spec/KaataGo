@@ -11,7 +11,50 @@ class DiscountRepository {
         .select()
         .eq('resto_id', restoId)
         .order('created_at', ascending: false);
-    return rows.map((r) => Discount.fromMap(r)).toList();
+    final diskon = [for (final r in rows) Discount.fromMap(r)];
+
+    // Pemakaiannya DIHITUNG, bukan dibaca dari kolom yang dinaikkan
+    // tiap transaksi. Angka yang disimpan terpisah akan berpisah dari
+    // kenyataannya suatu hari, dan yang menemukannya adalah pelanggan
+    // yang ditolak padahal kuotanya masih ada.
+    //
+    // Ditanyakan hanya kalau memang ada yang berkuota: merchant yang
+    // tidak memakai fitur ini tidak perlu membayar satu permintaan
+    // tambahan tiap kali daftar promonya dibuka.
+    if (!diskon.any((d) => d.quota > 0)) return diskon;
+
+    final hitung = await _pemakaian(restoId);
+    return [
+      for (final d in diskon)
+        d.quota > 0 ? d.denganPemakaian(hitung[d.id] ?? 0) : d,
+    ];
+  }
+
+  /// Berapa kali tiap promo resto ini sudah dipakai di transaksi yang
+  /// dibayar.
+  ///
+  /// Lewat view `diskon_terpakai`, supaya aturan "hanya yang dibayar"
+  /// ditulis satu kali — di SQL, dekat datanya. Aturan yang sama
+  /// ditulis dua kali akan berbeda suatu saat, dan bedanya berupa
+  /// promo yang kuotanya habis di satu layar tapi belum di layar lain.
+  ///
+  /// Gagalnya tidak menghentikan daftarnya: tanpa hitungan, promo
+  /// berkuota tampil seperti belum terpakai. Itu arah yang benar untuk
+  /// gagal — kasir yang tidak bisa memberi promo yang sudah dijanjikan
+  /// lebih merugikan daripada satu transaksi yang lewat kuota.
+  Future<Map<String, int>> _pemakaian(String restoId) async {
+    try {
+      final rows = await _client
+          .from('diskon_terpakai')
+          .select('discount_id, terpakai')
+          .eq('resto_id', restoId);
+      return {
+        for (final r in rows)
+          r['discount_id'] as String: (r['terpakai'] as num?)?.toInt() ?? 0,
+      };
+    } catch (_) {
+      return const {};
+    }
   }
 
   /// Diskon yang sedang berlaku hari ini.

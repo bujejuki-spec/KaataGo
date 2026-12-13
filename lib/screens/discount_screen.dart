@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../utils/field_rules.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 import 'package:intl/intl.dart';
@@ -224,7 +225,35 @@ class _DiscountCard extends StatelessWidget {
                         style: const TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 15)),
                   ),
-                  PeriodBadge(period: discount.period, active: discount.active),
+                  // Kuota yang habis ditandai di sini, bukan dibiarkan
+                  // tampak seperti promo yang masih jalan. Ia memang
+                  // berhenti sendiri, tapi merchant yang tidak diberi
+                  // tahu akan mengira promonya rusak.
+                  if (discount.kuotaHabis)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444).withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text('Kuota habis',
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFFEF4444))),
+                    )
+                  else
+                    PeriodBadge(
+                        period: discount.period, active: discount.active),
+                  if (discount.quota > 0 && !discount.kuotaHabis) ...[
+                    const SizedBox(width: 6),
+                    Text('${discount.terpakai}/${discount.quota}',
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: KaataTheme.mutedOf(context))),
+                  ],
                   Switch(
                     value: discount.active,
                     onChanged: onToggle,
@@ -382,6 +411,13 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
         : formatRupiahInput(widget.existing!.minPurchase),
   );
 
+  /// Kosong berarti tanpa batas — bukan nol.
+  late final _kuotaCtrl = TextEditingController(
+    text: widget.existing == null || widget.existing!.quota == 0
+        ? ''
+        : '${widget.existing!.quota}',
+  );
+
   late DiscountBasis _basis = widget.existing?.basis ?? DiscountBasis.products;
   late DiscountKind _kind = widget.existing?.kind ?? DiscountKind.percent;
   late MinCompare _compare = widget.existing?.compare ?? MinCompare.atLeast;
@@ -399,6 +435,7 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
     _nameCtrl.dispose();
     _valueCtrl.dispose();
     _minCtrl.dispose();
+    _kuotaCtrl.dispose();
     super.dispose();
   }
 
@@ -438,6 +475,7 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
         startsOn: _startsOn,
         endsOn: _endsOn,
         active: widget.existing?.active ?? true,
+        quota: int.tryParse(_kuotaCtrl.text.trim()) ?? 0,
         createdBy: context.read<AuthProvider>().user?.email,
         createdAt: widget.existing?.createdAt ?? DateTime.now(),
       ));
@@ -631,6 +669,17 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
                       _startsOn = s;
                       _endsOn = e;
                     }),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _Section(
+                  icon: Icons.confirmation_number_outlined,
+                  title: 'Batas pemakaian',
+                  child: _KuotaField(
+                    controller: _kuotaCtrl,
+                    terpakai: widget.existing?.terpakai ?? 0,
+                    kuotaTersimpan: widget.existing?.quota ?? 0,
+                    onChanged: () => setState(() {}),
                   ),
                 ),
               ],
@@ -1227,6 +1276,86 @@ class _MinPurchaseFields extends StatelessWidget {
             textStyle: WidgetStateProperty.all(const TextStyle(fontSize: 11.5)),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Batas jumlah transaksi yang boleh memakai promo ini.
+///
+/// Kosong berarti tanpa batas — bukan nol. Nol sebagai "tanpa batas"
+/// terbaca sebagai "tidak boleh dipakai siapa pun" oleh orang yang
+/// mengisinya, dan tidak ada cara menebak mana yang dimaksud.
+class _KuotaField extends StatelessWidget {
+  final TextEditingController controller;
+
+  /// Sudah dipakai berapa kali, dihitung dari transaksi yang dibayar.
+  final int terpakai;
+
+  /// Kuota yang TERSIMPAN di server, bukan yang sedang diketik.
+  final int kuotaTersimpan;
+
+  final VoidCallback onChanged;
+
+  const _KuotaField({
+    required this.controller,
+    required this.terpakai,
+    required this.kuotaTersimpan,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final diketik = int.tryParse(controller.text.trim()) ?? 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onChanged: (_) => onChanged(),
+          decoration: const InputDecoration(
+            labelText: 'Maksimal berapa transaksi',
+            hintText: 'Kosongkan kalau tanpa batas',
+            prefixIcon: Icon(Icons.confirmation_number_outlined),
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          diketik > 0
+              ? 'Promo berhenti sendiri sesudah $diketik transaksi dibayar.'
+              : 'Tanpa batas — promo berlaku sampai tanggalnya habis.',
+          style: TextStyle(fontSize: 12, color: KaataTheme.mutedOf(context)),
+        ),
+        // Yang dihitung hanya transaksi yang DIBAYAR. Pesanan yang
+        // dibatalkan atau kedaluwarsa tidak menghanguskan jatah.
+        if (terpakai > 0 || kuotaTersimpan > 0) ...[
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: KaataTheme.softFillOf(context),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              kuotaTersimpan > 0
+                  ? 'Sudah dipakai $terpakai dari $kuotaTersimpan transaksi'
+                      '${terpakai >= kuotaTersimpan ? " — kuotanya habis." : "."}'
+                  : 'Sudah dipakai $terpakai transaksi.',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: kuotaTersimpan > 0 && terpakai >= kuotaTersimpan
+                    ? const Color(0xFFEF4444)
+                    : KaataTheme.mutedOf(context),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

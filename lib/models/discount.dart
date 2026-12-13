@@ -315,6 +315,27 @@ class Discount {
   final DateTime? endsOn;
 
   final bool active;
+
+  /// Batas jumlah transaksi yang boleh memakai promo ini. 0 tanpa batas.
+  ///
+  /// "Sepuluh pembeli pertama" dulu tidak bisa dinyatakan: promo
+  /// berlaku sampai tanggalnya habis atau sampai ada yang mematikannya
+  /// dengan tangan — dan yang mematikan dengan tangan selalu terlambat,
+  /// karena ia baru tahu kuotanya lewat sesudah melihat laporannya.
+  final int quota;
+
+  /// Berapa kali promo ini sudah dipakai di transaksi yang DIBAYAR.
+  ///
+  /// Dihitung dari `orders.discount_id`, bukan disimpan sebagai angka
+  /// yang dinaikkan tiap transaksi. Angka yang disimpan terpisah akan
+  /// berpisah dari kenyataannya suatu hari — pesanan yang dibatalkan,
+  /// baris yang gagal tersimpan, dua kasir yang menekan bersamaan — dan
+  /// yang menemukannya adalah pelanggan yang ditolak padahal kuotanya
+  /// masih ada.
+  ///
+  /// Tidak ikut [toMap]: ini bacaan, bukan milik barisnya.
+  final int terpakai;
+
   final String? createdBy;
   final DateTime createdAt;
 
@@ -331,14 +352,42 @@ class Discount {
     this.startsOn,
     this.endsOn,
     this.active = true,
+    this.quota = 0,
+    this.terpakai = 0,
     this.createdBy,
     required this.createdAt,
   });
 
   PromoPeriod get period => PromoPeriod(startsOn: startsOn, endsOn: endsOn);
 
-  /// Berlaku hari ini dan tidak dimatikan.
-  bool isLive([DateTime? now]) => active && period.isLive(now);
+  /// Berlaku hari ini, tidak dimatikan, dan kuotanya belum habis.
+  bool isLive([DateTime? now]) => active && period.isLive(now) && !kuotaHabis;
+
+  /// Kuotanya sudah terpakai seluruhnya.
+  bool get kuotaHabis => quota > 0 && terpakai >= quota;
+
+  /// Sisa jatah, atau null kalau tanpa batas.
+  int? get sisaKuota => quota > 0 ? (quota - terpakai).clamp(0, quota) : null;
+
+  /// Salinan dengan hitungan pemakaian terpasang.
+  Discount denganPemakaian(int n) => Discount(
+        id: id,
+        restoId: restoId,
+        name: name,
+        basis: basis,
+        kind: kind,
+        value: value,
+        items: items,
+        minPurchase: minPurchase,
+        compare: compare,
+        startsOn: startsOn,
+        endsOn: endsOn,
+        active: active,
+        quota: quota,
+        terpakai: n,
+        createdBy: createdBy,
+        createdAt: createdAt,
+      );
 
   /// Potongan untuk sebuah nilai dasar.
   ///
@@ -374,6 +423,10 @@ class Discount {
         'starts_on': startsOn?.toIso8601String().split('T').first,
         'ends_on': endsOn?.toIso8601String().split('T').first,
         'active': active,
+        'quota': quota,
+        // `terpakai` sengaja TIDAK ikut: ia dihitung dari orders, dan
+        // menuliskannya kembali membuat angka yang bisa berselisih
+        // dengan sumbernya sendiri.
         if (createdBy != null) 'created_by': createdBy,
       };
 
@@ -399,6 +452,7 @@ class Discount {
         startsOn: _date(map['starts_on']),
         endsOn: _date(map['ends_on']),
         active: map['active'] != false,
+        quota: (map['quota'] as num?)?.toInt() ?? 0,
         createdBy: map['created_by'] as String?,
         createdAt: DateTime.parse(map['created_at'] as String),
       );
