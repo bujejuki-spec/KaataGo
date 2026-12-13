@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_app/models/discount.dart';
 import 'package:pos_app/models/order_type.dart';
@@ -101,5 +102,23 @@ void main() {
   test('satu promo saja: tidak ada yang perlu dipilih', () {
     final cart = keranjang([promo('a', 'Satu-satunya', 5)]);
     expect(cart.diskonTersedia(OrderType.dineIn).length, 1);
+  });
+
+  group('pemilihnya terpasang di kedua layar', () {
+    // Dua layar yang menghitung uang dengan cara berbeda adalah dua
+    // angka yang suatu saat berselisih di depan orang yang sama —
+    // pemesan melihat satu total di HP-nya, kasir melihat yang lain.
+    for (final berkas in const [
+      'lib/screens/checkout_screen.dart',
+      'lib/screens/customer_cart_screen.dart',
+    ]) {
+      test(berkas, () {
+        final isi = File(berkas).readAsStringSync();
+        expect(isi, contains('cart.diskonTersedia('));
+        expect(isi, contains('pilihan.length > 1'),
+            reason: 'Tombol ganti hanya kalau memang ada pilihan lain.');
+        expect(isi, contains('groupValue: terpilih'));
+      });
+    }
   });
 }
