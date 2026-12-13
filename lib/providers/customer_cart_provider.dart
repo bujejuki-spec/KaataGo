@@ -134,12 +134,48 @@ class CustomerCartProvider extends ChangeNotifier {
   /// potongannya sekarang memotong subtotal sebelum service dan PPN
   /// dihitung, jadi memakai total sebagai ambang berarti ambangnya
   /// bergantung pada potongan yang belum ditentukan.
-  AppliedDiscount? discountFor(OrderType orderType) => bestDiscountFor(
+  AppliedDiscount? discountFor(OrderType orderType) {
+    final tersedia = diskonTersedia(orderType);
+    if (tersedia.isEmpty) return null;
+
+    // Pilihan kasir dipakai hanya selama promonya MASIH memenuhi
+    // syarat. Keranjang yang berubah sesudah dipilih bisa membuatnya
+    // tidak berlaku lagi — dan diam-diam memotong dengan promo yang
+    // syaratnya sudah tidak terpenuhi adalah uang resto yang hilang
+    // tanpa ada yang memutuskannya.
+    if (_diskonDipilih != null) {
+      for (final a in tersedia) {
+        if (a.discount.id == _diskonDipilih) return a;
+      }
+    }
+    return tersedia.first;
+  }
+
+  /// Diskon yang DIPILIH kasir, kalau ia memilih.
+  ///
+  /// Null berarti biarkan aplikasi yang memilih — yang terbesar. Yang
+  /// disimpan id-nya, bukan objeknya: daftar promo bisa dimuat ulang
+  /// dari server di tengah transaksi, dan objek lama yang masih
+  /// dipegang akan diam-diam memakai nilai yang sudah berubah.
+  String? _diskonDipilih;
+
+  String? get diskonDipilih => _diskonDipilih;
+
+  /// Semua potongan yang memenuhi syarat untuk keranjang ini.
+  List<AppliedDiscount> diskonTersedia(OrderType orderType) => semuaDiskonUntuk(
         discounts: discounts,
         total: subtotalMenu,
         subtotalOf: _dasarDiskon,
         qtyOf: _jumlahDiskon,
       );
+
+  /// Kasir memilih promo mana yang dipakai. Null mengembalikannya ke
+  /// pilihan aplikasi.
+  void pilihDiskon(String? discountId) {
+    if (_diskonDipilih == discountId) return;
+    _diskonDipilih = discountId;
+    notifyListeners();
+  }
 
   /// Subtotal harga menu — sebelum potongan, sebelum pungutan apa pun.
   int get subtotalMenu => _items.fold<int>(0, (sum, i) => sum + i.subtotal);
@@ -333,6 +369,10 @@ class CustomerCartProvider extends ChangeNotifier {
 
   void clear() {
     _items.clear();
+    // Pilihan promonya ikut dilupakan. Kalau tidak, pesanan berikutnya
+    // mewarisi promo yang dipilih untuk pelanggan sebelumnya — diam,
+    // dan baru ketahuan saat tutup buku.
+    _diskonDipilih = null;
     notifyListeners();
   }
 

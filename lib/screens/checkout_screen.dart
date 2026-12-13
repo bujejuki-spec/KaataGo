@@ -31,6 +31,7 @@ import '../widgets/quantity_dialog.dart';
 import '../widgets/cart_line_tile.dart';
 import '../models/cart_item.dart';
 import '../utils/field_rules.dart';
+import '../models/discount.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -441,6 +442,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         pembulatan: cart.pembulatanFor(_orderType),
                         payable: cart.payableFor(_orderType),
                         currency: currency,
+                        // Promo lain yang juga berlaku. Dipakai tetap
+                        // satu — menumpuk dua memberi potongan yang
+                        // tidak pernah direncanakan siapa pun — tapi
+                        // yang terbesar belum tentu yang dijanjikan ke
+                        // pelanggan yang sedang berdiri di depan kasir.
+                        pilihan: cart.diskonTersedia(_orderType),
+                        terpilih: applied.discount.id,
+                        onPilih: (id) => cart.pilihDiskon(id),
                       ),
                     ],
                     const SizedBox(height: 16),
@@ -706,13 +715,66 @@ class _DiscountLine extends StatelessWidget {
   final int payable;
   final NumberFormat currency;
 
+  /// Seluruh promo yang memenuhi syarat, terbesar lebih dulu.
+  final List<AppliedDiscount> pilihan;
+
+  /// Id promo yang sedang dipakai.
+  final String terpilih;
+  final void Function(String id) onPilih;
+
   const _DiscountLine({
     required this.name,
     required this.amount,
     required this.pembulatan,
     required this.payable,
     required this.currency,
+    required this.pilihan,
+    required this.terpilih,
+    required this.onPilih,
   });
+
+  /// Daftar promo yang berlaku, untuk dipilih salah satu.
+  ///
+  /// Hanya muncul kalau memang ada lebih dari satu. Tombol "ganti" yang
+  /// membuka daftar berisi satu baris cuma menambah satu ketukan untuk
+  /// menemukan bahwa tidak ada yang bisa diganti.
+  Future<void> _buka(BuildContext context) async {
+    final dipilih = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Text('Pakai promo yang mana?',
+                  style: Theme.of(sheet).textTheme.titleMedium),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Text('Hanya satu yang bisa dipakai.',
+                  style: TextStyle(
+                      fontSize: 12.5, color: KaataTheme.mutedOf(sheet))),
+            ),
+            for (final p in pilihan)
+              RadioListTile<String>(
+                value: p.discount.id,
+                groupValue: terpilih,
+                onChanged: (v) => Navigator.of(sheet).pop(v),
+                title: Text(p.discount.name),
+                secondary: Text('− ${currency.format(p.amount)}',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (dipilih != null) onPilih(dipilih);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -730,12 +792,29 @@ class _DiscountLine extends StatelessWidget {
                   size: 16, color: Color(0xFF15803D)),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(name,
-                    style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF15803D)),
-                    overflow: TextOverflow.ellipsis),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(name,
+                          style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF15803D)),
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                    if (pilihan.length > 1)
+                      TextButton(
+                        onPressed: () => _buka(context),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 28),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: Text('Ganti (${pilihan.length})',
+                            style: const TextStyle(fontSize: 12)),
+                      ),
+                  ],
+                ),
               ),
               Text('− ${currency.format(amount)}',
                   style: const TextStyle(

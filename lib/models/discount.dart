@@ -489,7 +489,34 @@ AppliedDiscount? bestDiscountFor({
   required int Function(DiscountItem item) qtyOf,
   DateTime? now,
 }) {
-  AppliedDiscount? terbaik;
+  final semua = semuaDiskonUntuk(
+    discounts: discounts,
+    total: total,
+    subtotalOf: subtotalOf,
+    qtyOf: qtyOf,
+    now: now,
+  );
+  return semua.isEmpty ? null : semua.first;
+}
+
+/// SELURUH potongan yang memenuhi syarat, terbesar lebih dulu.
+///
+/// Dipakai hanya satu — menumpuk dua promo yang kebetulan berlaku
+/// bersamaan memberi potongan yang tidak pernah direncanakan siapa pun.
+/// Tapi yang mana, itu bukan selalu keputusan aplikasi: promo terbesar
+/// belum tentu yang dijanjikan ke pelanggan yang sedang berdiri di
+/// depan kasir.
+///
+/// Jadi daftarnya dibuka, dan yang memilih orangnya. [bestDiscountFor]
+/// tetap ada untuk yang tidak memilih: ia mengambil yang pertama.
+List<AppliedDiscount> semuaDiskonUntuk({
+  required List<Discount> discounts,
+  required int total,
+  required int Function(DiscountItem item) subtotalOf,
+  required int Function(DiscountItem item) qtyOf,
+  DateTime? now,
+}) {
+  final hasil = <AppliedDiscount>[];
 
   for (final d in discounts) {
     if (!d.isLive(now)) continue;
@@ -519,9 +546,15 @@ AppliedDiscount? bestDiscountFor({
     }
 
     if (potongan <= 0) continue;
-    if (terbaik == null || potongan > terbaik.amount) {
-      terbaik = AppliedDiscount(d, potongan);
-    }
+    hasil.add(AppliedDiscount(d, potongan));
   }
-  return terbaik;
+
+  // Terbesar lebih dulu. Urutan yang mengikuti urutan baris di basis
+  // data membuat pilihan teratas berubah tiap kali promo lain dibuat.
+  // Seri dipecah nama supaya urutannya tetap sama di dua perangkat.
+  hasil.sort((a, b) {
+    final selisih = b.amount.compareTo(a.amount);
+    return selisih != 0 ? selisih : a.discount.name.compareTo(b.discount.name);
+  });
+  return hasil;
 }
