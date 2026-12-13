@@ -141,8 +141,13 @@ class CartProvider extends ChangeNotifier {
 
     // Tanpa sasaran berarti seluruh harga menunya — berikut tambahan
     // apa pun yang dipilih pemesan.
+    //
+    // Harga DASAR, sebelum PPN. Diskon memotong subtotal lebih dulu,
+    // lalu PPN dihitung dari sisanya; memakai harga yang sudah ber-PPN
+    // membuat potongannya ikut memotong pajak yang belum ada. Diskon
+    // 10% atas barang 100.000 keluar 11.000, bukan 10.000.
     if (item.targets.isEmpty) {
-      return baris.fold<int>(0, (s, l) => s + menuSubtotalOf(l));
+      return baris.fold<int>(0, (s, l) => s + l.subtotal);
     }
 
     // Beberapa sasaran dijumlahkan, bukan dipilih salah satu. Promo
@@ -153,17 +158,11 @@ class CartProvider extends ChangeNotifier {
     for (final l in baris) {
       for (final t in item.targets) {
         if (!t.cocok(l.selectedLevels, l.selectedToppings)) continue;
-        total += _hargaMenu(t.tambahanHarga(produk), l) * l.quantity;
+        total += t.tambahanHarga(produk) * l.quantity;
       }
     }
     return total;
   }
-
-  /// Tambahan harga dipajaki sama seperti menunya sendiri — kalau tidak,
-  /// potongan 100% menyisakan beberapa ratus rupiah yang tidak bisa
-  /// dijelaskan ke pelanggan.
-  int _hargaMenu(int harga, CartItem line) => menuPrice(harga,
-      ppnPercent: ppnPercent, ppnExempt: line.product.ppnExempt);
 
   /// Jumlah yang cocok dengan sasarannya.
   int _jumlahDiskon(DiscountItem item) {
