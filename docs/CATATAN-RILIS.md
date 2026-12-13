@@ -37,6 +37,14 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.26.4
+
+- Diskon persen dihitung dari harga barang, bukan harga yang sudah ber-PPN
+- Dua promo berlaku bersamaan: bisa dipilih mana yang dipakai
+- Diskon bisa dibatasi jumlah transaksi — berhenti sendiri saat kuotanya habis
+- Pemasukan, Total Saldo, dan Pengeluaran kini ada untuk Kasir, Admin, dan Keuangan
+- Kelompok menu yang kosong tidak lagi ditampilkan
+
 ## 3.26.3
 
 - Daftar merchant, kotak masuk, dan layar tagihan jauh lebih ringan dibuka
