@@ -34,6 +34,8 @@ import 'finance_income_screen.dart';
 import 'finance_journal_screen.dart';
 import 'finance_report_screen.dart';
 import 'settings_screen.dart';
+import 'pengeluaran_screen.dart';
+import 'total_saldo_screen.dart';
 
 /// Home screen for the 'finance' role: view resto-wide income (grouped
 /// per day, broken down by payment method), view balance + record
@@ -115,6 +117,32 @@ class FinanceHomeScreen extends StatelessWidget {
                         MaterialPageRoute(
                             builder: (_) => const FinanceIncomeScreen()),
                       ),
+                    ),
+                    HubMenuTile(
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: 'Total Saldo',
+                      subtitle: 'Saldo cash & non-cash, transaksi harian, dan '
+                          'pengeluarannya',
+                      color: const Color(0xFF14B8A6),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const TotalSaldoScreen(),
+                        ),
+                      ),
+                      destination: () => const TotalSaldoScreen(),
+                    ),
+                    HubMenuTile(
+                      icon: Icons.remove_circle_outline,
+                      title: 'Pengeluaran',
+                      subtitle: 'Belanja uang perusahaan — cash atau non-cash, '
+                          'langsung tanpa persetujuan',
+                      color: const Color(0xFFEF4444),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PengeluaranScreen(),
+                        ),
+                      ),
+                      destination: () => const PengeluaranScreen(),
                     ),
                     // Penandanya menghitung pengajuan yang menunggu, bukan
                     // sekadar "ada yang baru": yang membuat Finance harus

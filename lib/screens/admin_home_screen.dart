@@ -26,6 +26,9 @@ import 'cash_deposit_screen.dart';
 import 'tutup_buku_screen.dart';
 import 'cashier_shift_screen.dart';
 import 'finance_balance_screen.dart';
+import 'finance_income_screen.dart';
+import 'pengeluaran_screen.dart';
+import 'total_saldo_screen.dart';
 
 /// Home screen for the 'admin' role — styled the same as Finance/Super
 /// Admin's hub (gradient header + colorful menu cards) instead of
@@ -46,243 +49,262 @@ class AdminHomeScreen extends StatelessWidget {
 
     // menampilkan menu yang sama.
 
-    final kartu = <Widget>[                // Dibuka dua kali sehari pada dua saat tersibuk: awal shift
-                // ketika antrean mulai, dan akhir shift ketika sudah ingin
-                // pulang. Menu yang harus dicari di dalam grup pada dua saat
-                // itu adalah menu yang dilewati — dan shift yang tidak pernah
-                // ditutup membuat seluruh gunanya hilang.
-                HubMenuTile(
-                  icon: Icons.point_of_sale,
-                  title: 'Shift Kasir',
-                  subtitle: 'Buka shift, tutup shift, dan hitung uang laci',
-                  color: const Color(0xFFF59E0B),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const CashierShiftScreen()),
-                  ),
-                  destination: () => const CashierShiftScreen(),
-                ),
-                HubGroupTile(
-                  icon: Icons.point_of_sale_outlined,
-                  title: 'Penjualan',
-                  subtitle:
-                      'Input pesanan, pesanan masuk, pending payment, riwayat',
-                  color: const Color(0xFF10B981),
-                  loadCount: () => restoId == null
-                      ? Future.value(0)
-                      : OrderRepository().pendingCashPaymentCount(restoId),
-                  tiles: () => [
-                    HubMenuTile(
-                      icon: Icons.point_of_sale_outlined,
-                      title: 'Kasir / Input Pesanan',
-                      subtitle: 'Pilih produk, checkout, terima pembayaran',
-                      color: const Color(0xFF10B981),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const PosHomeScreen()),
-                      ),
-                      destination: () => const PosHomeScreen(),
-                    ),
-                    HubMenuTile(
-                      icon: Icons.tv_outlined,
-                      title: 'Layar Pelanggan',
-                      subtitle:
-                          'Buka di perangkat kedua yang menghadap pelanggan',
-                      color: const Color(0xFF14B8A6),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const CustomerDisplayScreen()),
-                      ),
-                      destination: () => const CustomerDisplayScreen(),
-                    ),
-                    BadgedHubTile(
-                      icon: Icons.pending_actions_outlined,
-                      title: 'Pending Payment',
-                      subtitle:
-                          'Pesanan dari HP customer yang bayar tunai di kasir',
-                      color: const Color(0xFFF59E0B),
-                      loadCount: () => restoId == null
-                          ? Future.value(0)
-                          : OrderRepository().pendingCashPaymentCount(restoId),
-                      destination: () => const PendingPaymentScreen(),
-                    ),
-                    // Satu menu, bukan "Pesanan Masuk" + "Riwayat
-                    // Kasir". Keduanya menjawab pertanyaan yang sama
-                    // dengan separuh jawaban masing-masing.
-                    HubMenuTile(
-                      icon: Icons.receipt_long_outlined,
-                      title: 'Riwayat Pesanan',
-                      subtitle: 'Semua pesanan per tanggal — isi, meja, '
-                          'pelanggan, cetak ulang struk',
-                      color: const Color(0xFF0EA5E9),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const RiwayatPesananScreen()),
-                      ),
-                      destination: () => const RiwayatPesananScreen(),
-                    ),
-                  ],
-                ),
-                HubGroupTile(
-                  icon: Icons.account_balance_wallet_outlined,
-                  title: 'Keuangan',
-                  subtitle: 'Saldo hari ini, petty cash, setoran, tutup buku',
-                  color: const Color(0xFF6366F1),
-                  loadCount: () => _penandaKeuangan(restoId),
-                  tiles: () => [
-                    BadgedHubTile(
-                      icon: Icons.account_balance_wallet_outlined,
-                      title: 'Saldo & Pengeluaran',
-                      subtitle:
-                          'Penghasilan hari ini, tunai di laci, petty cash',
-                      color: const Color(0xFF6366F1),
-                      loadCount: () => restoId == null
-                          ? Future.value(0)
-                          : PettyCashRepository().pendingCount(restoId),
-                      destination: () => const FinanceBalanceScreen(),
-                    ),
-                    BadgedHubTile(
-                      icon: Icons.account_balance_outlined,
-                      title: 'Setor Saldo Cash',
-                      subtitle:
-                          'Setor ke rekening, atau serahkan ke petugas pickup',
-                      color: const Color(0xFF0EA5E9),
-                      loadCount: () => restoId == null
-                          ? Future.value(0)
-                          : CashDepositRepository().pendingCount(restoId),
-                      destination: () => const CashDepositScreen(),
-                    ),
-                    // Menutup hari adalah pekerjaan operasional:
-                    // memastikan shiftnya sudah ditutup dan angkanya
-                    // sudah berhenti bergerak. Rekonsiliasi mutasi bank
-                    // sengaja tidak ikut — itu pemeriksaan, dan
-                    // pemeriksaan tidak dipegang orang yang sehari-hari
-                    // memegang lacinya.
-                  ],
-                ),
-                HubGroupTile(
-                  icon: Icons.summarize_outlined,
-                  title: 'Report',
-                  subtitle: 'Laporan Penjualan, Tutup Buku',
-                  color: const Color(0xFF8B5CF6),
-                  tiles: () => [
-                    HubMenuTile(
-                      icon: Icons.insights_outlined,
-                      title: 'Laporan Penjualan',
-                      subtitle: 'Menu terlaris, menu tidak laku, dan jam ramai',
-                      color: const Color(0xFF8B5CF6),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const MerchantReportScreen()),
-                      ),
-                      destination: () => const MerchantReportScreen(),
-                    ),
-                    HubMenuTile(
-                      icon: Icons.event_available_outlined,
-                      title: 'Tutup Buku',
-                      subtitle: 'Kunci angka sebuah hari, per metode bayar',
-                      color: const Color(0xFF0EA5E9),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const TutupBukuScreen()),
-                      ),
-                      destination: () => const TutupBukuScreen(),
-                    ),
-                  ],
-                ),
-                HubGroupTile(
-                  icon: Icons.tune,
-                  title: 'Pengelolaan',
-                  subtitle: 'Produk, karyawan, diskon, dan pengumuman',
-                  color: const Color(0xFF8B5CF6),
-                  tiles: () => [
-                    HubMenuTile(
-                      icon: Icons.inventory_2_outlined,
-                      title: 'Kelola Produk',
-                      subtitle: 'Produk, kategori, level/varian, dan topping',
-                      color: const Color(0xFF6366F1),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const ProductListScreen()),
-                      ),
-                      destination: () => const ProductListScreen(),
-                    ),
-                    HubMenuTile(
-                      icon: Icons.badge_outlined,
-                      title: 'Kelola Karyawan',
-                      subtitle: 'Tambah, ubah, dan nonaktifkan akun karyawan',
-                      color: const Color(0xFF0EA5E9),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const EmployeeManagementScreen()),
-                      ),
-                      destination: () => const EmployeeManagementScreen(),
-                    ),
-                    HubMenuTile(
-                      icon: Icons.local_offer_outlined,
-                      title: 'Diskon',
-                      subtitle:
-                          'Promo per menu, bundling, atau minimum belanja',
-                      color: const Color(0xFF10B981),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const DiscountScreen()),
-                      ),
-                      destination: () => const DiscountScreen(),
-                    ),
-                    HubMenuTile(
-                      icon: Icons.campaign_outlined,
-                      title: 'Kirim Pengumuman',
-                      subtitle:
-                          'Blast info & promo ke kotak masuk merchant ini',
-                      color: const Color(0xFF8B5CF6),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const PublishAnnouncementScreen()),
-                      ),
-                      destination: () => const PublishAnnouncementScreen(),
-                    ),
-                  ],
-                ),
-                HubMenuTile(
-                  icon: Icons.fingerprint,
-                  title: 'Absensi',
-                  subtitle: 'Absen masuk dan pulang, ajukan izin, slip gaji',
-                  color: const Color(0xFF8B5CF6),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const AbsensiScreen()),
-                  ),
-                  destination: () => const AbsensiScreen(),
-                ),
-                HubMenuTile(
-                  icon: Icons.badge_outlined,
-                  title: 'Absensi Karyawan',
-                  subtitle:
-                      'Rekap kehadiran per periode gaji, cetak PDF & XLSX',
-                  color: const Color(0xFF0EA5E9),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const AbsensiReportScreen()),
-                  ),
-                  destination: () => const AbsensiReportScreen(),
-                ),
-                const InboxTile(),
-                HubMenuTile(
-                  icon: Icons.settings_outlined,
-                  title: 'Pengaturan',
-                  subtitle: 'Info merchant, QR meja, rekening, metode bayar',
-                  color: const Color(0xFFEC4899),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const SettingsMenuScreen()),
-                  ),
-                  destination: () => const SettingsMenuScreen(),
-                ),
-              ];
-
+    final kartu = <Widget>[
+      // Dibuka dua kali sehari pada dua saat tersibuk: awal shift
+      // ketika antrean mulai, dan akhir shift ketika sudah ingin
+      // pulang. Menu yang harus dicari di dalam grup pada dua saat
+      // itu adalah menu yang dilewati — dan shift yang tidak pernah
+      // ditutup membuat seluruh gunanya hilang.
+      HubMenuTile(
+        icon: Icons.point_of_sale,
+        title: 'Shift Kasir',
+        subtitle: 'Buka shift, tutup shift, dan hitung uang laci',
+        color: const Color(0xFFF59E0B),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const CashierShiftScreen()),
+        ),
+        destination: () => const CashierShiftScreen(),
+      ),
+      HubGroupTile(
+        icon: Icons.point_of_sale_outlined,
+        title: 'Penjualan',
+        subtitle: 'Input pesanan, pesanan masuk, pending payment, riwayat',
+        color: const Color(0xFF10B981),
+        loadCount: () => restoId == null
+            ? Future.value(0)
+            : OrderRepository().pendingCashPaymentCount(restoId),
+        tiles: () => [
+          HubMenuTile(
+            icon: Icons.point_of_sale_outlined,
+            title: 'Kasir / Input Pesanan',
+            subtitle: 'Pilih produk, checkout, terima pembayaran',
+            color: const Color(0xFF10B981),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PosHomeScreen()),
+            ),
+            destination: () => const PosHomeScreen(),
+          ),
+          HubMenuTile(
+            icon: Icons.tv_outlined,
+            title: 'Layar Pelanggan',
+            subtitle: 'Buka di perangkat kedua yang menghadap pelanggan',
+            color: const Color(0xFF14B8A6),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CustomerDisplayScreen()),
+            ),
+            destination: () => const CustomerDisplayScreen(),
+          ),
+          BadgedHubTile(
+            icon: Icons.pending_actions_outlined,
+            title: 'Pending Payment',
+            subtitle: 'Pesanan dari HP customer yang bayar tunai di kasir',
+            color: const Color(0xFFF59E0B),
+            loadCount: () => restoId == null
+                ? Future.value(0)
+                : OrderRepository().pendingCashPaymentCount(restoId),
+            destination: () => const PendingPaymentScreen(),
+          ),
+          // Satu menu, bukan "Pesanan Masuk" + "Riwayat
+          // Kasir". Keduanya menjawab pertanyaan yang sama
+          // dengan separuh jawaban masing-masing.
+          HubMenuTile(
+            icon: Icons.receipt_long_outlined,
+            title: 'Riwayat Pesanan',
+            subtitle: 'Semua pesanan per tanggal — isi, meja, '
+                'pelanggan, cetak ulang struk',
+            color: const Color(0xFF0EA5E9),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const RiwayatPesananScreen()),
+            ),
+            destination: () => const RiwayatPesananScreen(),
+          ),
+        ],
+      ),
+      HubGroupTile(
+        icon: Icons.account_balance_wallet_outlined,
+        title: 'Keuangan',
+        subtitle: 'Saldo hari ini, petty cash, setoran, tutup buku',
+        color: const Color(0xFF6366F1),
+        loadCount: () => _penandaKeuangan(restoId),
+        tiles: () => [
+          HubMenuTile(
+            icon: Icons.trending_up,
+            title: 'Pemasukan',
+            subtitle: 'Rekap harian, breakdown Tunai/QRIS/Transfer',
+            color: const Color(0xFF10B981),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const FinanceIncomeScreen(),
+              ),
+            ),
+            destination: () => const FinanceIncomeScreen(),
+          ),
+          HubMenuTile(
+            icon: Icons.account_balance_wallet_outlined,
+            title: 'Total Saldo',
+            subtitle: 'Saldo cash & non-cash, transaksi harian, dan '
+                'pengeluarannya',
+            color: const Color(0xFF14B8A6),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const TotalSaldoScreen(),
+              ),
+            ),
+            destination: () => const TotalSaldoScreen(),
+          ),
+          HubMenuTile(
+            icon: Icons.remove_circle_outline,
+            title: 'Pengeluaran',
+            subtitle: 'Belanja uang perusahaan — cash atau non-cash, '
+                'langsung tanpa persetujuan',
+            color: const Color(0xFFEF4444),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const PengeluaranScreen(),
+              ),
+            ),
+            destination: () => const PengeluaranScreen(),
+          ),
+          BadgedHubTile(
+            icon: Icons.account_balance_wallet_outlined,
+            title: 'Saldo & Pengeluaran',
+            subtitle: 'Penghasilan hari ini, tunai di laci, petty cash',
+            color: const Color(0xFF6366F1),
+            loadCount: () => restoId == null
+                ? Future.value(0)
+                : PettyCashRepository().pendingCount(restoId),
+            destination: () => const FinanceBalanceScreen(),
+          ),
+          BadgedHubTile(
+            icon: Icons.account_balance_outlined,
+            title: 'Setor Saldo Cash',
+            subtitle: 'Setor ke rekening, atau serahkan ke petugas pickup',
+            color: const Color(0xFF0EA5E9),
+            loadCount: () => restoId == null
+                ? Future.value(0)
+                : CashDepositRepository().pendingCount(restoId),
+            destination: () => const CashDepositScreen(),
+          ),
+          // Menutup hari adalah pekerjaan operasional:
+          // memastikan shiftnya sudah ditutup dan angkanya
+          // sudah berhenti bergerak. Rekonsiliasi mutasi bank
+          // sengaja tidak ikut — itu pemeriksaan, dan
+          // pemeriksaan tidak dipegang orang yang sehari-hari
+          // memegang lacinya.
+        ],
+      ),
+      HubGroupTile(
+        icon: Icons.summarize_outlined,
+        title: 'Report',
+        subtitle: 'Laporan Penjualan, Tutup Buku',
+        color: const Color(0xFF8B5CF6),
+        tiles: () => [
+          HubMenuTile(
+            icon: Icons.insights_outlined,
+            title: 'Laporan Penjualan',
+            subtitle: 'Menu terlaris, menu tidak laku, dan jam ramai',
+            color: const Color(0xFF8B5CF6),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MerchantReportScreen()),
+            ),
+            destination: () => const MerchantReportScreen(),
+          ),
+          HubMenuTile(
+            icon: Icons.event_available_outlined,
+            title: 'Tutup Buku',
+            subtitle: 'Kunci angka sebuah hari, per metode bayar',
+            color: const Color(0xFF0EA5E9),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const TutupBukuScreen()),
+            ),
+            destination: () => const TutupBukuScreen(),
+          ),
+        ],
+      ),
+      HubGroupTile(
+        icon: Icons.tune,
+        title: 'Pengelolaan',
+        subtitle: 'Produk, karyawan, diskon, dan pengumuman',
+        color: const Color(0xFF8B5CF6),
+        tiles: () => [
+          HubMenuTile(
+            icon: Icons.inventory_2_outlined,
+            title: 'Kelola Produk',
+            subtitle: 'Produk, kategori, level/varian, dan topping',
+            color: const Color(0xFF6366F1),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ProductListScreen()),
+            ),
+            destination: () => const ProductListScreen(),
+          ),
+          HubMenuTile(
+            icon: Icons.badge_outlined,
+            title: 'Kelola Karyawan',
+            subtitle: 'Tambah, ubah, dan nonaktifkan akun karyawan',
+            color: const Color(0xFF0EA5E9),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                  builder: (_) => const EmployeeManagementScreen()),
+            ),
+            destination: () => const EmployeeManagementScreen(),
+          ),
+          HubMenuTile(
+            icon: Icons.local_offer_outlined,
+            title: 'Diskon',
+            subtitle: 'Promo per menu, bundling, atau minimum belanja',
+            color: const Color(0xFF10B981),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const DiscountScreen()),
+            ),
+            destination: () => const DiscountScreen(),
+          ),
+          HubMenuTile(
+            icon: Icons.campaign_outlined,
+            title: 'Kirim Pengumuman',
+            subtitle: 'Blast info & promo ke kotak masuk merchant ini',
+            color: const Color(0xFF8B5CF6),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                  builder: (_) => const PublishAnnouncementScreen()),
+            ),
+            destination: () => const PublishAnnouncementScreen(),
+          ),
+        ],
+      ),
+      HubMenuTile(
+        icon: Icons.fingerprint,
+        title: 'Absensi',
+        subtitle: 'Absen masuk dan pulang, ajukan izin, slip gaji',
+        color: const Color(0xFF8B5CF6),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const AbsensiScreen()),
+        ),
+        destination: () => const AbsensiScreen(),
+      ),
+      HubMenuTile(
+        icon: Icons.badge_outlined,
+        title: 'Absensi Karyawan',
+        subtitle: 'Rekap kehadiran per periode gaji, cetak PDF & XLSX',
+        color: const Color(0xFF0EA5E9),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const AbsensiReportScreen()),
+        ),
+        destination: () => const AbsensiReportScreen(),
+      ),
+      const InboxTile(),
+      HubMenuTile(
+        icon: Icons.settings_outlined,
+        title: 'Pengaturan',
+        subtitle: 'Info merchant, QR meja, rekening, metode bayar',
+        color: const Color(0xFFEC4899),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const SettingsMenuScreen()),
+        ),
+        destination: () => const SettingsMenuScreen(),
+      ),
+    ];
 
     CangkangMenu.of(context)?.pakaiKartu(kartu);
-
 
     // Berandanya layar Kasir, bukan daftar menu.
 

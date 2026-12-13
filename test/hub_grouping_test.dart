@@ -38,16 +38,20 @@ void main() {
     // 12: tambah "Printer". Kasirlah yang berdiri di depan printernya,
     // jadi dia juga yang memasangkannya kembali kalau tersambungnya
     // lepas di tengah jam sibuk.
-    'kasir': 12,
+    //
+    // 15/20/23: Pemasukan, Total Saldo, dan Pengeluaran ditambahkan ke
+    // Kasir, Admin, dan Keuangan (Keuangan sudah punya Pemasukan, jadi
+    // dua). Sebelumnya ketiganya cuma ada di hub Owner.
+    'kasir': 15,
     // 18, bukan 19: "Pesanan Masuk" dan "Riwayat Kasir" jadi satu
     // menu "Riwayat Pesanan".
     // Admin dan owner tidak berubah oleh "Printer": menunya dipasang
     // di hub Pengaturan, bukan sebagai kartu di beranda — sejajar
     // dengan QR Meja dan Info Pembayaran yang juga disetel sekali lalu
     // ditinggalkan.
-    'admin': 17,
+    'admin': 20,
     // Finance tetap bentuk lama, jadi kartu Keluar-nya masih di sana.
-    'finance': 21,
+    'finance': 23,
     // 14: pernah 15 — tambah 'Akses Menu per Paket', lalu "Printer"
     // (KaataGo Admin ikut memegangnya supaya bisa menuntun merchant
     // yang printernya tidak menyahut tanpa harus menebak isi
@@ -87,8 +91,7 @@ void main() {
         // Memindahkan menu ke dalam pintu adalah tempat paling mudah
         // menjatuhkan salah satunya tanpa suara — dan yang hilang tidak
         // menimbulkan galat apa pun, cuma menu yang tidak ada lagi.
-        final jumlah = RegExp(
-                r'^ +(HubMenuTile|BadgedHubTile|const InboxTile)',
+        final jumlah = RegExp(r'^ +(HubMenuTile|BadgedHubTile|const InboxTile)',
                 multiLine: true)
             .allMatches(isi(e.key))
             .length;
@@ -117,9 +120,8 @@ void main() {
         // penjaga ini melapor setiap menu sebagai tertumpuk — padahal
         // tidak ada satu pun yang pindah. Indentasi bukan jangkar yang
         // sah; yang dijaga penutupnya ada, bukan di kolom berapa.
-        final tutup = RegExp(r'^ {4,24}\],$', multiLine: true)
-            .allMatches(sebelum)
-            .length;
+        final tutup =
+            RegExp(r'^ {4,24}\],$', multiLine: true).allMatches(sebelum).length;
         expect(buka, lessThanOrEqualTo(tutup), reason: peran);
       }
     });
@@ -242,8 +244,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Penjualan'), findsOneWidget);
-      expect(find.text('Input pesanan, pending payment, riwayat'),
-          findsOneWidget);
+      expect(
+          find.text('Input pesanan, pending payment, riwayat'), findsOneWidget);
     });
 
     testWidgets('diketuk membuka halaman berisi menunya', (tester) async {
@@ -325,8 +327,9 @@ void main() {
       await tester.tap(find.text('Keuangan'));
       await tester.pumpAndSettle();
       expect(find.text('Saldo'), findsOneWidget);
-      expect(layarDibangun, 0, reason: 'Layar baru boleh dibangun saat '
-          'menunya sendiri diketuk, bukan saat kelompoknya dibuka.');
+      expect(layarDibangun, 0,
+          reason: 'Layar baru boleh dibangun saat '
+              'menunya sendiri diketuk, bukan saat kelompoknya dibuka.');
     });
 
     testWidgets('tanpa penanda tetap kartu biasa', (tester) async {

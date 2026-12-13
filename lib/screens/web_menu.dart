@@ -727,6 +727,22 @@ const _admin = <MenuWeb>[
     layar: FinanceBalanceScreen.new,
   ),
   MenuWeb(
+    kelompok: 'Keuangan',
+    ikon: Icons.trending_up,
+    judul: 'Pemasukan',
+    layar: FinanceIncomeScreen.new,
+  ),
+  MenuWeb(
+    ikon: Icons.account_balance_wallet_outlined,
+    judul: 'Total Saldo',
+    layar: TotalSaldoScreen.new,
+  ),
+  MenuWeb(
+    ikon: Icons.remove_circle_outline,
+    judul: 'Pengeluaran',
+    layar: PengeluaranScreen.new,
+  ),
+  MenuWeb(
     ikon: Icons.account_balance_outlined,
     judul: 'Setor Saldo Cash',
     layar: CashDepositScreen.new,
@@ -840,6 +856,16 @@ const _finance = <MenuWeb>[
     ikon: Icons.account_balance_wallet_outlined,
     judul: 'Saldo & Pengeluaran',
     layar: FinanceBalanceScreen.new,
+  ),
+  MenuWeb(
+    ikon: Icons.account_balance_wallet_outlined,
+    judul: 'Total Saldo',
+    layar: TotalSaldoScreen.new,
+  ),
+  MenuWeb(
+    ikon: Icons.remove_circle_outline,
+    judul: 'Pengeluaran',
+    layar: PengeluaranScreen.new,
   ),
   MenuWeb(
     ikon: Icons.account_balance_outlined,
