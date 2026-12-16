@@ -258,6 +258,34 @@ cmd_pulihkan() {
   while IFS=$'\t' read -r t kolom; do
     [[ -n "$t" ]] || continue
     [[ -f "$KELUARAN/$t.csv" ]] || continue
+
+    # restaurants dimuat dengan pemicunya DITAHAN.
+    #
+    # Ada pemicu insert di restaurants yang menyemai sendiri bagan akun
+    # dari _default_gl_accounts(). Kalau dibiarkan, barisnya sudah ada
+    # sebelum gl_accounts.csv sempat dimuat, dan \copy menyerah di baris
+    # pertama — 24 akun proyek lama kalah oleh 20 akun bawaan, empat
+    # akun suntingan hilang tanpa ada yang menyebutkannya.
+    #
+    # Satu transaksi, jadi pemicunya tidak mungkin tertinggal mati
+    # kalau skripnya putus di tengah.
+    if [[ "$t" == "restaurants" ]]; then
+      cat > "$KELUARAN/_muat_resto.sql" <<SQL
+begin;
+alter table public.restaurants disable trigger user;
+\copy public.restaurants ($kolom) from '$KELUARAN/restaurants.csv' with (format csv)
+alter table public.restaurants enable trigger user;
+commit;
+SQL
+      if psql "$TUJUAN" -q -v ON_ERROR_STOP=1 -f "$KELUARAN/_muat_resto.sql" 2>&1; then
+        ok "restaurants dimuat (pemicu ditahan)"
+      else
+        warn "restaurants GAGAL dimuat"
+      fi
+      rm -f "$KELUARAN/_muat_resto.sql"
+      continue
+    fi
+
     psql "$TUJUAN" -q -c \
       "\copy public.$t ($kolom) from '$KELUARAN/$t.csv' with (format csv)" \
       && ok "$t dimuat" || warn "$t GAGAL dimuat"
