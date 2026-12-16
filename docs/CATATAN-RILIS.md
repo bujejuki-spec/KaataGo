@@ -37,6 +37,27 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.27.0
+
+Rilis ini **membuang banyak menu**, bukan menambah. Scope aplikasinya
+dipersempit supaya yang tersisa adalah yang benar-benar dipakai
+sehari-hari di kasir.
+
+Yang dibuang dari sisi merchant:
+
+- Absensi, Payroll, dan Slip Gaji — berikut peran HR
+- Shift Kasir — kasir tidak perlu lagi membuka dan menutup shift
+- Setor Saldo Cash, Terima Pickup, dan Saldo Perusahaan
+- Periksa Pembukuan, Rekonsiliasi, dan Tutup Buku
+- Pencairan Gateway dan Pembayaran dari KaataGo
+- Paket Langganan — penagihan kini per transaksi
+- Foto profil pelanggan
+
+Transfer Saldo Cash, Pemasukan, Total Saldo, dan Pengeluaran **tetap
+ada** dan tidak berubah.
+
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.26.4
 
 - Diskon persen dihitung dari harga barang, bukan harga yang sudah ber-PPN
