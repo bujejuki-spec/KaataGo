@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
-import '../screens/cash_deposit_screen.dart';
 import '../screens/customer_inbox_screen.dart';
 import '../screens/customer_order_status_screen.dart';
 import '../screens/employee_orders_screen.dart';
@@ -96,11 +95,6 @@ class NotificationRouter {
       case 'petty_pending':
       case 'petty_reviewed':
         return const FinanceBalanceScreen();
-
-      // Setoran tunai, alurnya sama: menunggu diperiksa.
-      case 'deposit_pending':
-      case 'deposit_reviewed':
-        return const CashDepositScreen();
 
       // Pesanan dari HP pelanggan yang memilih bayar di kasir.
       case 'pending_payment':

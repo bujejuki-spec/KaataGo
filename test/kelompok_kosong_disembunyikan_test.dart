@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pos_app/utils/menu_dimatikan.dart';
+import 'package:pos_app/models/menu_access.dart';
+import 'package:pos_app/utils/akses_menu.dart';
 import 'package:pos_app/widgets/hub_group_tile.dart';
 import 'package:pos_app/widgets/hub_menu_tile.dart';
 import 'package:pos_app/widgets/tampak_menu.dart';
@@ -17,9 +18,10 @@ import 'package:pos_app/widgets/tampak_menu.dart';
 /// `menuMerchantAktif` dan `bolehLihatMenu`, sementara
 /// `HubGroupTile.terlihat` dulu hanya memeriksa yang kedua.
 ///
-/// Keempat menu di [menuMerchantDimatikan] kebetulan seluruhnya isi
-/// kelompok Keuangan, jadi kelompok itu kosong untuk SETIAP peran —
-/// bukan cuma Kasir.
+/// Dulu penyebabnya daftar [menuMerchantDimatikan], yang kebetulan
+/// seluruh isinya menu kelompok Keuangan. Daftar itu sudah dibuang
+/// bersama keempat menunya, jadi kini satu-satunya yang
+/// menyembunyikan menu adalah UAM — dan itulah yang dipasang di sini.
 ///
 /// ── Kenapa dipasang, bukan dibaca ────────────────────────────────────
 ///
@@ -44,18 +46,30 @@ void main() {
         tiles: () => isi,
       );
 
-  Future<void> pasang(WidgetTester tester, Widget w) => tester.pumpWidget(
-        MaterialApp(home: Scaffold(body: ListView(children: [w]))),
+  /// Memasang widgetnya dengan UAM yang menyembunyikan [tersembunyi].
+  ///
+  /// Lewat [AksesMenu] sungguhan, bukan tiruan: yang diuji justru
+  /// apakah kelompoknya ikut penggaris yang sama dengan isinya.
+  Future<void> pasang(
+    WidgetTester tester,
+    Widget w, {
+    List<String> tersembunyi = const [],
+  }) =>
+      tester.pumpWidget(
+        MaterialApp(
+          home: AksesMenu(
+            peta: {for (final m in tersembunyi) m: TingkatAkses.tidakAda},
+            child: Scaffold(body: ListView(children: [w])),
+          ),
+        ),
       );
 
-  testWidgets('seluruh isinya dimatikan merchant: kelompoknya hilang',
+  testWidgets('seluruh isinya disembunyikan UAM: kelompoknya hilang',
       (tester) async {
-    // Dua menu yang sungguhan dimatikan, bukan nama karangan.
-    final mati = menuMerchantDimatikan.take(2).toList();
-    expect(mati.length, 2,
-        reason: 'Daftarnya dikosongkan? Tes ini jadi hampa.');
+    const mati = ['Pemasukan', 'Pengeluaran'];
 
-    await pasang(tester, grup([for (final m in mati) menu(m)]));
+    await pasang(tester, grup([for (final m in mati) menu(m)]),
+        tersembunyi: mati);
 
     expect(find.text('Keuangan'), findsNothing,
         reason: 'Pintu yang di baliknya tidak ada apa-apa tidak dipajang.');
@@ -65,14 +79,15 @@ void main() {
   });
 
   testWidgets('satu isinya masih hidup: kelompoknya tetap ada', (tester) async {
-    final mati = menuMerchantDimatikan.first;
+    const mati = 'Pemasukan';
     await pasang(
         tester,
         grup([
           menu(mati),
           menu('Laporan Penjualan'),
           menu('Rekap Kas'),
-        ]));
+        ]),
+        tersembunyi: const [mati]);
 
     expect(find.text('Keuangan'), findsOneWidget);
     expect(find.text(mati), findsNothing,
@@ -90,7 +105,8 @@ void main() {
     final tutup = badan.indexOf('\n  }');
     expect(badan.substring(0, tutup), contains('tileTerlihat'));
     expect(badan.substring(0, tutup).contains('AksesMenu.of'), isFalse,
-        reason: 'Itu melewatkan menuMerchantAktif — persis bug Keuangan 0.');
+        reason:
+            'Penggaris kedua akan berselisih lagi — persis bug Keuangan 0.');
   });
 
   test('laci menu tidak menggambar kelompok tanpa isi', () {

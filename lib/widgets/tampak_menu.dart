@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import '../utils/akses_menu.dart';
-import '../utils/menu_dimatikan.dart';
 import 'badged_hub_tile.dart';
 import 'hub_group_tile.dart';
 import 'hub_menu_tile.dart';
@@ -23,10 +22,10 @@ import 'inbox_tile.dart';
 /// akses menu, yang tidak jelas jatuh ke "boleh".
 bool tileTerlihat(BuildContext context, Widget tile) {
   if (tile is HubMenuTile) {
-    return menuMerchantAktif(tile.title) && bolehLihatMenu(context, tile.title);
+    return bolehLihatMenu(context, tile.title);
   }
   if (tile is BadgedHubTile) {
-    return menuMerchantAktif(tile.title) && bolehLihatMenu(context, tile.title);
+    return bolehLihatMenu(context, tile.title);
   }
   if (tile is HubGroupTile) return tile.terlihat(context);
   return true;

@@ -16,14 +16,10 @@ import '../widgets/hub_menu_tile.dart';
 import 'billing_screen.dart';
 import 'discount_screen.dart';
 import '../widgets/inbox_tile.dart';
-import 'cash_deposit_screen.dart';
 import 'pembayaran_kaatago_screen.dart';
 import 'periksa_pembukuan_screen.dart';
-import 'saldo_perusahaan_screen.dart';
-import 'terima_pickup_screen.dart';
 import 'cashier_shift_screen.dart';
 import 'chef_home_screen.dart';
-import 'finance_balance_screen.dart';
 import 'finance_gateway_settlement_screen.dart';
 import 'finance_gl_mapping_screen.dart';
 import 'finance_income_screen.dart';
@@ -184,39 +180,9 @@ class OwnerHomeScreen extends StatelessWidget {
             onTap: () => _open(context, const FinanceIncomeScreen()),
             destination: () => const FinanceIncomeScreen(),
           ),
-          BadgedHubTile(
-            icon: Icons.account_balance_wallet_outlined,
-            title: 'Saldo & Pengeluaran',
-            subtitle: 'Penghasilan hari ini, petty cash, dan pengeluarannya',
-            color: const Color(0xFF6366F1),
-            loadCount: () => restoId == null
-                ? Future.value(0)
-                : PettyCashRepository().pendingCount(restoId),
-            destination: () => const FinanceBalanceScreen(),
-          ),
-          BadgedHubTile(
-            icon: Icons.account_balance_outlined,
-            title: 'Setor Saldo Cash',
-            subtitle: 'Riwayat setoran & cash pickup berikut buktinya',
-            color: const Color(0xFF0EA5E9),
-            loadCount: () => restoId == null
-                ? Future.value(0)
-                : CashDepositRepository().pendingCount(restoId),
-            destination: () => const CashDepositScreen(),
-          ),
           // Penandanya menghitung uang yang sedang di jalan:
           // sudah keluar laci dan belum diakui diterima siapa
           // pun. Itu angka yang layak mengganggu orang.
-          BadgedHubTile(
-            icon: Icons.local_shipping_outlined,
-            title: 'Terima Cash Pickup',
-            subtitle: 'Serah terima uang yang dijemput petugas',
-            color: const Color(0xFFF59E0B),
-            loadCount: () => restoId == null
-                ? Future.value(0)
-                : CashDepositRepository().pickupBelumDiterima(restoId),
-            destination: () => const TerimaPickupScreen(),
-          ),
           // Uang perusahaan, dan di mana ia berada. Berbeda
           // dari Saldo & Pengeluaran, yang menjawab
           // pertanyaan hari ini.
@@ -234,16 +200,6 @@ class OwnerHomeScreen extends StatelessWidget {
                   builder: (_) => const PembayaranKaataGoScreen()),
             ),
             destination: () => const PembayaranKaataGoScreen(),
-          ),
-          HubMenuTile(
-            icon: Icons.account_balance_wallet_outlined,
-            title: 'Saldo Perusahaan',
-            subtitle: 'Uang perusahaan: tunai, bank, modal, pengeluaran',
-            color: const Color(0xFF14B8A6),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SaldoPerusahaanScreen()),
-            ),
-            destination: () => const SaldoPerusahaanScreen(),
           ),
           HubMenuTile(
             icon: Icons.rule_folder_outlined,

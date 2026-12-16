@@ -6,19 +6,15 @@ import '../db/announcement_repository.dart';
 import '../db/support_repository.dart';
 import '../providers/auth_provider.dart';
 import '../utils/akses_menu.dart';
-import '../utils/menu_dimatikan.dart';
 import 'billing_discount_screen.dart';
 import 'billing_screen.dart';
-import 'cash_deposit_screen.dart';
 import 'cashier_shift_screen.dart';
 import 'category_management_screen.dart';
 import 'discount_screen.dart';
 import 'bank_account_screen.dart';
 import 'pembayaran_kaatago_screen.dart';
 import 'periksa_pembukuan_screen.dart';
-import 'saldo_perusahaan_screen.dart';
 import 'super_admin_uam_screen.dart';
-import 'terima_pickup_screen.dart';
 import 'rekonsiliasi_screen.dart';
 import 'tutup_buku_screen.dart';
 import 'employee_management_screen.dart';
@@ -287,10 +283,7 @@ List<MenuWeb> menuWebUntuk(AuthProvider auth) {
   // merchant.
   if (auth.isSuperAdmin) return _superAdmin;
 
-  List<MenuWeb> merchant(List<MenuWeb> daftar) => [
-        for (final m in daftar)
-          if (menuMerchantAktif(m.judul)) m
-      ];
+  List<MenuWeb> merchant(List<MenuWeb> daftar) => [for (final m in daftar) m];
 
   if (auth.isOwner) return merchant(_owner);
   if (auth.isAdmin) return merchant(_admin);
@@ -437,7 +430,6 @@ const _superAdmin = <MenuWeb>[
     layar: VoucherScreen.new,
   ),
   MenuWeb(
-    kelompok: 'Pembukuan KaataGo',
     ikon: Icons.account_balance_wallet_outlined,
     judul: 'Saldo & Pengeluaran',
     layar: _saldoKaataGo,
@@ -523,11 +515,6 @@ const _owner = <MenuWeb>[
     judul: 'Pemasukan',
     layar: FinanceIncomeScreen.new,
   ),
-  MenuWeb(
-    ikon: Icons.account_balance_wallet_outlined,
-    judul: 'Saldo & Pengeluaran',
-    layar: FinanceBalanceScreen.new,
-  ),
   // Dua menu yang lahir di aplikasi. Ditinggalkan di sana saja,
   // konsol web akan jadi aplikasi yang lebih miskin untuk orang yang
   // sama — dan yang memakainya di laptop tidak punya cara tahu menu
@@ -546,11 +533,6 @@ const _owner = <MenuWeb>[
     ikon: Icons.remove_circle_outline,
     judul: 'Pengeluaran',
     layar: PengeluaranScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.account_balance_outlined,
-    judul: 'Setor Saldo Cash',
-    layar: CashDepositScreen.new,
   ),
   MenuWeb(
     ikon: Icons.numbers,
@@ -636,16 +618,6 @@ const _owner = <MenuWeb>[
     layar: RekonsiliasiScreen.new,
   ),
   MenuWeb(
-    ikon: Icons.local_shipping_outlined,
-    judul: 'Terima Cash Pickup',
-    layar: TerimaPickupScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.account_balance_wallet_outlined,
-    judul: 'Saldo Perusahaan',
-    layar: SaldoPerusahaanScreen.new,
-  ),
-  MenuWeb(
     ikon: Icons.confirmation_number_outlined,
     judul: 'Pembayaran dari KaataGo',
     layar: PembayaranKaataGoScreen.new,
@@ -703,12 +675,6 @@ const _admin = <MenuWeb>[
   ),
   MenuWeb(
     kelompok: 'Keuangan',
-    ikon: Icons.account_balance_wallet_outlined,
-    judul: 'Saldo & Pengeluaran',
-    layar: FinanceBalanceScreen.new,
-  ),
-  MenuWeb(
-    kelompok: 'Keuangan',
     ikon: Icons.trending_up,
     judul: 'Pemasukan',
     layar: FinanceIncomeScreen.new,
@@ -722,11 +688,6 @@ const _admin = <MenuWeb>[
     ikon: Icons.remove_circle_outline,
     judul: 'Pengeluaran',
     layar: PengeluaranScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.account_balance_outlined,
-    judul: 'Setor Saldo Cash',
-    layar: CashDepositScreen.new,
   ),
   MenuWeb(
     ikon: Icons.event_available_outlined,
@@ -810,11 +771,6 @@ const _finance = <MenuWeb>[
   ),
   MenuWeb(
     ikon: Icons.account_balance_wallet_outlined,
-    judul: 'Saldo & Pengeluaran',
-    layar: FinanceBalanceScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.account_balance_wallet_outlined,
     judul: 'Total Saldo',
     layar: TotalSaldoScreen.new,
   ),
@@ -822,11 +778,6 @@ const _finance = <MenuWeb>[
     ikon: Icons.remove_circle_outline,
     judul: 'Pengeluaran',
     layar: PengeluaranScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.account_balance_outlined,
-    judul: 'Setor Saldo Cash',
-    layar: CashDepositScreen.new,
   ),
   MenuWeb(
     ikon: Icons.point_of_sale,
@@ -891,16 +842,6 @@ const _finance = <MenuWeb>[
     ikon: Icons.compare_arrows,
     judul: 'Rekonsiliasi Bank',
     layar: RekonsiliasiScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.local_shipping_outlined,
-    judul: 'Terima Cash Pickup',
-    layar: TerimaPickupScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.account_balance_wallet_outlined,
-    judul: 'Saldo Perusahaan',
-    layar: SaldoPerusahaanScreen.new,
   ),
   MenuWeb(
     ikon: Icons.confirmation_number_outlined,

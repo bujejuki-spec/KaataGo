@@ -16,9 +16,7 @@ import '../widgets/hub_menu_tile.dart';
 import 'discount_screen.dart';
 import 'printer_screen.dart';
 import '../widgets/inbox_tile.dart';
-import 'cash_deposit_screen.dart';
 import 'cashier_shift_screen.dart';
-import 'finance_balance_screen.dart';
 import 'pending_payment_screen.dart';
 import 'pos_home_screen.dart';
 import 'chef_home_screen.dart';
@@ -244,26 +242,6 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
               ),
             ),
             destination: () => const PengeluaranScreen(),
-          ),
-          BadgedHubTile(
-            icon: Icons.account_balance_wallet_outlined,
-            title: 'Saldo & Pengeluaran',
-            subtitle: 'Penghasilan hari ini, tunai di laci, petty cash',
-            color: const Color(0xFF6366F1),
-            loadCount: () => restoId == null
-                ? Future.value(0)
-                : PettyCashRepository().pendingCount(restoId),
-            destination: () => const FinanceBalanceScreen(),
-          ),
-          BadgedHubTile(
-            icon: Icons.account_balance_outlined,
-            title: 'Setor Saldo Cash',
-            subtitle: 'Setor ke rekening, atau serahkan ke petugas pickup',
-            color: const Color(0xFF0EA5E9),
-            loadCount: () => restoId == null
-                ? Future.value(0)
-                : CashDepositRepository().pendingCount(restoId),
-            destination: () => const CashDepositScreen(),
           ),
         ],
       ),

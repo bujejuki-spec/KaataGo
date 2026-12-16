@@ -42,19 +42,22 @@ void main() {
     // 15/20/23: Pemasukan, Total Saldo, dan Pengeluaran ditambahkan ke
     // Kasir, Admin, dan Keuangan (Keuangan sudah punya Pemasukan, jadi
     // dua). Sebelumnya ketiganya cuma ada di hub Owner.
-    // Absensi dibuang bersama rumpun absensi/payroll.
-    'kasir': 14,
+    // Absensi/payroll dibuang, lalu empat menu kas & pembukuan
+    // yang sudah lama dimatikan untuk merchant.
+    'kasir': 12,
     // 18, bukan 19: "Pesanan Masuk" dan "Riwayat Kasir" jadi satu
     // menu "Riwayat Pesanan".
     // Admin dan owner tidak berubah oleh "Printer": menunya dipasang
     // di hub Pengaturan, bukan sebagai kartu di beranda — sejajar
     // dengan QR Meja dan Info Pembayaran yang juga disetel sekali lalu
     // ditinggalkan.
-    // Absensi, Absensi Karyawan dibuang bersama rumpun absensi/payroll.
-    'admin': 18,
+    // Absensi/payroll dibuang, lalu empat menu kas & pembukuan
+    // yang sudah lama dimatikan untuk merchant.
+    'admin': 16,
     // Finance tetap bentuk lama, jadi kartu Keluar-nya masih di sana.
-    // Absensi, Absensi Karyawan, Payroll dibuang bersama rumpun absensi/payroll.
-    'finance': 20,
+    // Absensi/payroll dibuang, lalu empat menu kas & pembukuan
+    // yang sudah lama dimatikan untuk merchant.
+    'finance': 16,
     // 14: pernah 15 — tambah 'Akses Menu per Paket', lalu "Printer"
     // (KaataGo Admin ikut memegangnya supaya bisa menuntun merchant
     // yang printernya tidak menyahut tanpa harus menebak isi
@@ -78,8 +81,9 @@ void main() {
     // yang mati begitu satu menu dibuka, dan membuat tombol keluarnya
     // diam saja. Lalu "Pesanan Masuk" + "Riwayat Kasir" jadi satu
     // "Riwayat Pesanan", dan "Pengeluaran" masuk sebagai menu baru.
-    // Absensi, Absensi Karyawan, Payroll dibuang bersama rumpun absensi/payroll.
-    'owner': 31,
+    // Absensi/payroll dibuang, lalu empat menu kas & pembukuan
+    // yang sudah lama dimatikan untuk merchant.
+    'owner': 27,
   };
 
   String isi(String peran) =>

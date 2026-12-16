@@ -20,10 +20,8 @@ import 'product_list_screen.dart';
 import 'settings_menu_screen.dart';
 import 'merchant_report_screen.dart';
 import 'riwayat_pesanan_screen.dart';
-import 'cash_deposit_screen.dart';
 import 'tutup_buku_screen.dart';
 import 'cashier_shift_screen.dart';
-import 'finance_balance_screen.dart';
 import 'finance_income_screen.dart';
 import 'pengeluaran_screen.dart';
 import 'total_saldo_screen.dart';
@@ -162,26 +160,6 @@ class AdminHomeScreen extends StatelessWidget {
               ),
             ),
             destination: () => const PengeluaranScreen(),
-          ),
-          BadgedHubTile(
-            icon: Icons.account_balance_wallet_outlined,
-            title: 'Saldo & Pengeluaran',
-            subtitle: 'Penghasilan hari ini, tunai di laci, petty cash',
-            color: const Color(0xFF6366F1),
-            loadCount: () => restoId == null
-                ? Future.value(0)
-                : PettyCashRepository().pendingCount(restoId),
-            destination: () => const FinanceBalanceScreen(),
-          ),
-          BadgedHubTile(
-            icon: Icons.account_balance_outlined,
-            title: 'Setor Saldo Cash',
-            subtitle: 'Setor ke rekening, atau serahkan ke petugas pickup',
-            color: const Color(0xFF0EA5E9),
-            loadCount: () => restoId == null
-                ? Future.value(0)
-                : CashDepositRepository().pendingCount(restoId),
-            destination: () => const CashDepositScreen(),
           ),
           // Menutup hari adalah pekerjaan operasional:
           // memastikan shiftnya sudah ditutup dan angkanya
