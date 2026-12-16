@@ -240,8 +240,25 @@ cmd_pulihkan() {
   psql "$TUJUAN" -v ON_ERROR_STOP=0 -f "$KELUARAN/skema.sql" \
     > "$KELUARAN/pulihkan-skema.log" 2>&1 || true
   local galat
-  galat=$(grep -c '^ERROR' "$KELUARAN/pulihkan-skema.log" || true)
-  ok "skema dijalankan — $galat baris ERROR (lihat pulihkan-skema.log)"
+  # psql menulis galatnya sebagai "psql:berkas.sql:123: ERROR: ...",
+  # tidak pernah diawali ERROR di kolom pertama. Pola '^ERROR' lama
+  # karena itu SELALU menghasilkan nol, dan setiap pemulihan melapor
+  # bersih apa pun yang terjadi — termasuk pemicu push yang gagal
+  # dibuat dan baru ketahuan dari 'bandingkan'.
+  galat=$(grep -cE '(^|: )ERROR:' "$KELUARAN/pulihkan-skema.log" || true)
+
+  # "already exists" wajar: beberapa objek sudah ada sebelum skemanya
+  # dijalankan. Selain itu tidak, dan yang selain itu yang dicetak.
+  local serius
+  serius=$(grep -E '(^|: )ERROR:' "$KELUARAN/pulihkan-skema.log" \
+    | grep -v 'already exists' || true)
+
+  if [[ -z "$serius" ]]; then
+    ok "skema dijalankan — $galat galat, semuanya 'already exists'"
+  else
+    warn "skema dijalankan — $galat galat, $(printf '%s\n' "$serius" | wc -l | tr -d ' ') di antaranya BUKAN 'already exists':"
+    printf '%s\n' "$serius" | sed 's/^/      /'
+  fi
   [[ "$galat" == "0" ]] || warn "Baca lognya. Galat 'already exists' aman; selain itu tidak."
 
   log "Bucket storage"
@@ -259,30 +276,46 @@ cmd_pulihkan() {
     [[ -n "$t" ]] || continue
     [[ -f "$KELUARAN/$t.csv" ]] || continue
 
-    # restaurants dimuat dengan pemicunya DITAHAN.
+    # gl_accounts dan expense_gl_accounts DIGABUNG, tidak ditimpa.
     #
-    # Ada pemicu insert di restaurants yang menyemai sendiri bagan akun
-    # dari _default_gl_accounts(). Kalau dibiarkan, barisnya sudah ada
-    # sebelum gl_accounts.csv sempat dimuat, dan \copy menyerah di baris
-    # pertama — 24 akun proyek lama kalah oleh 20 akun bawaan, empat
-    # akun suntingan hilang tanpa ada yang menyebutkannya.
+    # Ada pemicu insert di restaurants yang menyemai bagan akun dari
+    # _default_gl_accounts(). Barisnya sudah ada sebelum CSV-nya sempat
+    # dimuat, dan \copy menyerah di baris pertama — 20 akun bawaan
+    # menang atas 24 akun proyek lama, empat akun suntingan hilang
+    # tanpa ada yang menyebutkannya.
     #
-    # Satu transaksi, jadi pemicunya tidak mungkin tertinggal mati
-    # kalau skripnya putus di tengah.
-    if [[ "$t" == "restaurants" ]]; then
-      cat > "$KELUARAN/_muat_resto.sql" <<SQL
+    # Pemicunya TIDAK ditahan, meski itu menyelesaikan tabrakannya.
+    # Pemicu yang sama juga melahirkan resto_billing, resto_slug dan
+    # level_groups, dan ketiganya tidak ada di daftar salin — menahan
+    # pemicunya akan membuat semuanya tidak pernah lahir. Itu menukar
+    # satu lubang diam dengan lubang diam yang lain.
+    #
+    # Jadi barisnya dimasukkan lewat tabel sementara: yang baru
+    # ditambahkan, yang sudah disemai disesuaikan isinya ke nilai
+    # proyek lama.
+    if [[ "$t" == "gl_accounts" || "$t" == "expense_gl_accounts" ]]; then
+      local kunci isi
+      if [[ "$t" == "gl_accounts" ]]; then
+        kunci='(resto_id, payment_method)'
+        isi='gl_code = excluded.gl_code, gl_name = excluded.gl_name'
+      else
+        kunci='(resto_id, gl_code)'
+        isi='gl_name = excluded.gl_name'
+      fi
+      cat > "$KELUARAN/_gabung.sql" <<SQL
 begin;
-alter table public.restaurants disable trigger user;
-\copy public.restaurants ($kolom) from '$KELUARAN/restaurants.csv' with (format csv)
-alter table public.restaurants enable trigger user;
+create temp table _m (like public.$t) on commit drop;
+\copy _m ($kolom) from '$KELUARAN/$t.csv' with (format csv)
+insert into public.$t ($kolom) select $kolom from _m
+on conflict $kunci do update set $isi;
 commit;
 SQL
-      if psql "$TUJUAN" -q -v ON_ERROR_STOP=1 -f "$KELUARAN/_muat_resto.sql" 2>&1; then
-        ok "restaurants dimuat (pemicu ditahan)"
+      if psql "$TUJUAN" -q -v ON_ERROR_STOP=1 -f "$KELUARAN/_gabung.sql" 2>&1; then
+        ok "$t digabung"
       else
-        warn "restaurants GAGAL dimuat"
+        warn "$t GAGAL digabung"
       fi
-      rm -f "$KELUARAN/_muat_resto.sql"
+      rm -f "$KELUARAN/_gabung.sql"
       continue
     fi
 
