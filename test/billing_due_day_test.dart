@@ -19,7 +19,10 @@ void main() {
 
     test('dipotong ke hari terakhir bulan yang lebih pendek', () {
       expect(sql, contains('least('));
-      expect(sql, contains("date_trunc('month', p_month)\n                        + interval '1 month - 1 day'"));
+      expect(
+          sql,
+          contains(
+              "date_trunc('month', p_month)\n                        + interval '1 month - 1 day'"));
     });
 
     test('umur bulannya dihitung, bukan didaftar', () {
@@ -30,7 +33,10 @@ void main() {
     test('bulan berikutnya dihitung ulang, bukan digeser', () {
       // 31 Januari yang digeser satu bulan bukan 28 Februari di semua
       // penanggalan.
-      expect(sql, contains("_billing_day_in_month(\n           p_day, (date_trunc('month', p_from) + interval '1 month')::date)"));
+      expect(
+          sql,
+          contains(
+              "_billing_day_in_month(\n           p_day, (date_trunc('month', p_from) + interval '1 month')::date)"));
     });
 
     test('contoh perhitungannya ditulis di berkasnya', () {
@@ -54,12 +60,14 @@ void main() {
     });
 
     test('merchant gratis atau nonaktif tidak punya tanggal berikutnya', () {
-      expect(sql, contains("coalesce(s.monthly_price, 0) = 0\n        then null"));
+      expect(
+          sql, contains("coalesce(s.monthly_price, 0) = 0\n        then null"));
     });
 
     test('tipe kembaliannya dibuang dulu sebelum diganti', () {
       // create or replace tidak bisa mengubah tipe kembalian.
-      expect(sql, contains('drop function if exists resto_billing_state(text);'));
+      expect(
+          sql, contains('drop function if exists resto_billing_state(text);'));
     });
 
     test('setiap berkas yang membuatnya ikut membuangnya dulu', () {
@@ -73,7 +81,8 @@ void main() {
         if (!isi.contains('function resto_billing_state(p_resto_id text)')) {
           continue;
         }
-        expect(isi, contains('drop function if exists resto_billing_state(text);'),
+        expect(
+            isi, contains('drop function if exists resto_billing_state(text);'),
             reason: f.path);
       }
     });

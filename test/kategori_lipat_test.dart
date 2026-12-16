@@ -42,8 +42,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('buka → lipat → buka lagi mengembalikan menunya',
-      (tester) async {
+  testWidgets('buka → lipat → buka lagi mengembalikan menunya', (tester) async {
     await pasang(tester);
     expect(find.text('Menu 0'), findsOneWidget);
 

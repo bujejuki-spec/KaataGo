@@ -17,8 +17,8 @@ void main() {
     test('tanpa label mengambang yang bisa terpotong', () {
       // Label mengambang selalu terpotong di tepi atas area gulir, dan
       // di sini ia tidak perlu ada.
-      final blok = layar.substring(
-          layar.indexOf("'Nama Merchant',") - 900, layar.indexOf("'Nama Merchant',"));
+      final blok = layar.substring(layar.indexOf("'Nama Merchant',") - 900,
+          layar.indexOf("'Nama Merchant',"));
       expect(blok, isNot(contains('InputDecoration')));
     });
 

@@ -64,7 +64,8 @@ void main() {
     test('tetap tertutup untuk authenticated', () {
       // Penjadwal yang bisa dipanggil dari HP berarti siapa pun bisa
       // membanjiri notifikasi orang lain.
-      expect(patch,
+      expect(
+          patch,
           contains('revoke all on function queue_review_prompts() from '
               'public, anon, authenticated'));
     });

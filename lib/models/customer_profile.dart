@@ -3,7 +3,6 @@ class CustomerProfile {
   final String name;
   final String? phone;
 
-
   CustomerProfile({
     required this.email,
     required this.name,

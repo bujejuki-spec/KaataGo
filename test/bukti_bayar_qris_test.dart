@@ -63,7 +63,8 @@ void main() {
   group('ember bukti bayar', () {
     test('tertutup, bukan publik', () {
       // Bukti transfer memuat nama pengirim dan nominalnya.
-      expect(sqlEmber, contains("values ('bukti-bayar', 'bukti-bayar', false)"));
+      expect(
+          sqlEmber, contains("values ('bukti-bayar', 'bukti-bayar', false)"));
       expect(sqlEmber, contains('do update set public = false'));
     });
 
@@ -99,15 +100,18 @@ void main() {
       // Daftarnya disaring di Dart lewat isPendingCashPayment yang sudah
       // menyertakan QRIS Statis; hitungan ini menyaring di SQL. Keduanya
       // harus menjawab pertanyaan yang sama.
-      expect(repo,
-          contains("inFilter('payment_method', const ['cash', 'qris_static'])"));
+      expect(
+          repo,
+          contains(
+              "inFilter('payment_method', const ['cash', 'qris_static'])"));
     });
 
     test('QRIS Statis punya layar bayarnya sendiri di sisi pelanggan', () {
       final cart = baca('lib/screens/customer_cart_screen.dart');
       expect(cart, contains("'qris_static' => CustomerQrisStatisScreen("));
       // Dan tidak lagi dianggap dibayar di kasir.
-      expect(cart, contains("bool get _payAtCashier => _paymentMethod == 'cash';"));
+      expect(cart,
+          contains("bool get _payAtCashier => _paymentMethod == 'cash';"));
     });
 
     test('mitra tidak ditanya lagi cara bayarnya untuk QRIS Statis', () {
@@ -116,7 +120,8 @@ void main() {
       // uang yang dicari di laci dan tidak pernah ada di sana.
       final layar = baca('lib/screens/pending_payment_screen.dart');
       final blok = layar.substring(layar.indexOf('Future<void> _settle('));
-      final sebelumSheet = blok.substring(0, blok.indexOf('showModalBottomSheet'));
+      final sebelumSheet =
+          blok.substring(0, blok.indexOf('showModalBottomSheet'));
       expect(sebelumSheet, contains("order.paymentMethod == 'qris_static'"));
       expect(sebelumSheet, contains('_DialogBuktiQris'));
       expect(sebelumSheet, contains('return;'));

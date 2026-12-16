@@ -11,8 +11,7 @@ import 'package:pos_app/models/voucher_payout.dart';
 void main() {
   final layar =
       File('lib/screens/pembayaran_kaatago_screen.dart').readAsStringSync();
-  final repo =
-      File('lib/db/voucher_payout_repository.dart').readAsStringSync();
+  final repo = File('lib/db/voucher_payout_repository.dart').readAsStringSync();
 
   VoucherPayout buat({String status = 'pending'}) => VoucherPayout(
         id: 'p1',

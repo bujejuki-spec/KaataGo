@@ -119,17 +119,23 @@ void main() {
 
     test('tidak ditambahkan lagi di Saldo Total', () {
       expect(layar, contains('return _incomeBalance + _pettyCashBalance;'));
-      expect(layar,
-          isNot(contains('_incomeBalance + _pettyCashBalance + _setoranKeRekening')));
-      expect(layar,
-          isNot(contains('_incomeBalance + _pettyCashBalance + _depositedTotal')));
+      expect(
+          layar,
+          isNot(contains(
+              '_incomeBalance + _pettyCashBalance + _setoranKeRekening')));
+      expect(
+          layar,
+          isNot(contains(
+              '_incomeBalance + _pettyCashBalance + _depositedTotal')));
     });
 
     // Kedua kartu harus berjumlah sama dengan Penghasilan; kalau tidak,
     // ada uang yang tidak muncul di mana pun.
     test('Penghasilan tetap jumlah keduanya', () {
-      expect(layar,
-          contains('int get _incomeBalance => _cashBalance + _nonCashBalance;'));
+      expect(
+          layar,
+          contains(
+              'int get _incomeBalance => _cashBalance + _nonCashBalance;'));
     });
   });
 

@@ -15,8 +15,7 @@ void main() {
   /// persis, dan menyalinnya berarti dua formulir yang akan berbeda
   /// suatu saat. Jadi yang diperiksa di sini rumah barunya — bukan
   /// menuntutnya kembali ke tempat yang membuatnya harus disalin.
-  final dialog =
-      File('lib/widgets/dialog_pengeluaran.dart').readAsStringSync();
+  final dialog = File('lib/widgets/dialog_pengeluaran.dart').readAsStringSync();
 
   group('satu angka, satu sumber', () {
     // Perhitungan kedua yang berdiri sendiri di layar akan berpisah dari
@@ -37,8 +36,10 @@ void main() {
     // Aturan yang sama dengan seluruh aplikasi, dan dengan layar Jurnal
     // GL: kredit menaikkan, debit menurunkan.
     test('kredit menaikkan, debit menurunkan', () {
-      expect(sql,
-          contains("case when b.entry_type = 'credit' then b.amount else -b.amount end"));
+      expect(
+          sql,
+          contains(
+              "case when b.entry_type = 'credit' then b.amount else -b.amount end"));
     });
 
     test('baris pembatalan tidak ikut dihitung', () {
@@ -54,8 +55,7 @@ void main() {
     // membayar; ia ditahan penyedia dan cair belakangan. Mencatatnya
     // seketika membuat Saldo Bank menyebut uang yang belum bisa dipakai.
     test('penjualan non-tunai masuk rekening lewat tugas jam 5 pagi', () {
-      expect(terjadwal,
-          contains("in ('qris', 'qris_static', 'transfer')"));
+      expect(terjadwal, contains("in ('qris', 'qris_static', 'transfer')"));
       expect(terjadwal, contains('function jurnal_pendapatan_bank'));
       // 22:00 UTC = 05:00 WIB. pg_cron berjalan dalam UTC.
       expect(terjadwal, contains("'0 22 * * *'"));
@@ -63,8 +63,10 @@ void main() {
 
     test('pesanan lunas tidak lagi langsung menyentuh Saldo Bank', () {
       final blok = terjadwal.substring(
-          terjadwal.indexOf('create or replace function log_order_paid_journal'),
-          terjadwal.indexOf('create or replace function jurnal_pendapatan_bank'));
+          terjadwal
+              .indexOf('create or replace function log_order_paid_journal'),
+          terjadwal
+              .indexOf('create or replace function jurnal_pendapatan_bank'));
       expect(blok, isNot(contains('company_bank')));
     });
 
@@ -88,12 +90,16 @@ void main() {
       // segalanya — benar selama Saldo Perusahaan belum ada.
       final setoran =
           File('supabase/setoran_ke_saldo_bank.sql').readAsStringSync();
-      expect(setoran,
-          contains("case when v_pickup then 'company_cash' else 'company_bank' end"));
+      expect(
+          setoran,
+          contains(
+              "case when v_pickup then 'company_cash' else 'company_bank' end"));
       expect(setoran, isNot(contains("'total_balance'")));
       // Titipannya tetap lewat GL Suspense lebih dulu.
-      expect(setoran,
-          contains("case when v_pickup then 'cash_pickup' else 'suspense' end"));
+      expect(
+          setoran,
+          contains(
+              "case when v_pickup then 'cash_pickup' else 'suspense' end"));
     });
 
     test('setoran lama yang sudah disetujui ikut dilengkapi', () {
@@ -108,7 +114,8 @@ void main() {
       // mengubahnya jadi sesuatu yang lain.
       final pickup =
           File('supabase/jurnal_cash_pickup_benar.sql').readAsStringSync();
-      expect(pickup, contains("_gl_account_for(v_row.resto_id, 'company_cash')"));
+      expect(
+          pickup, contains("_gl_account_for(v_row.resto_id, 'company_cash')"));
     });
   });
 
@@ -119,8 +126,10 @@ void main() {
     test('tabelnya sendiri, bukan cash_deposits', () {
       expect(sql, contains('create table if not exists company_deposits'));
       expect(sql, contains('company_cash'));
-      expect(sql, contains("'company_deposit', new.id::text, new.amount, 'debit'"));
-      expect(sql, contains("'company_deposit', new.id::text, new.amount, 'credit'"));
+      expect(sql,
+          contains("'company_deposit', new.id::text, new.amount, 'debit'"));
+      expect(sql,
+          contains("'company_deposit', new.id::text, new.amount, 'credit'"));
     });
 
     test('hanya Owner dan Finance', () {
@@ -178,14 +187,16 @@ void main() {
       // Menafsirkan ulang pengeluaran lama sebagai potongan rekening
       // membuat saldo bank berbunyi minus untuk uang yang tidak pernah
       // keluar dari sana.
-      expect(Expense(
-        id: 'x',
-        restoId: 'r1',
-        amount: 1000,
-        description: 'apa saja',
-        createdBy: 'a@b.c',
-        createdAt: DateTime(2026, 9, 12),
-      ).fundSource, 'petty');
+      expect(
+          Expense(
+            id: 'x',
+            restoId: 'r1',
+            amount: 1000,
+            description: 'apa saja',
+            createdBy: 'a@b.c',
+            createdAt: DateTime(2026, 9, 12),
+          ).fundSource,
+          'petty');
       expect(sql, contains("default 'petty'"));
       expect(sql, contains("check (fund_source in ('petty', 'cash', 'bank'))"));
     });
@@ -242,15 +253,15 @@ void main() {
         File('supabase/jurnal_bank_terjadwal.sql').readAsStringSync();
 
     test('merchant memilih cash atau bank', () {
-      expect(terjadwal,
-          contains("check (destination in ('cash', 'bank'))"));
+      expect(terjadwal, contains("check (destination in ('cash', 'bank'))"));
       expect(terjadwal, contains("then 'company_cash'"));
     });
 
     // Pembukuan KaataGo tidak punya laci kasir maupun rekening merchant,
     // jadi tidak ada kantong lain untuk menampungnya.
     test('KaataGo sendiri tetap memakai GL Setoran Modal', () {
-      expect(terjadwal, contains("when new.resto_id = 'kaatago' then 'capital'"));
+      expect(
+          terjadwal, contains("when new.resto_id = 'kaatago' then 'capital'"));
     });
 
     // Barisnya di jurnal tidak disentuh: setoran modal yang sudah

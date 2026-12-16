@@ -43,7 +43,8 @@ void main() {
       expect(pemetaan, contains("title: 'GL Modal'"));
       final blok = pemetaan.substring(
           pemetaan.indexOf('const _platformOnlyMethods'),
-          pemetaan.indexOf('};', pemetaan.indexOf('const _platformOnlyMethods')));
+          pemetaan.indexOf(
+              '};', pemetaan.indexOf('const _platformOnlyMethods')));
       expect(blok, contains('_capitalMethod'));
     });
   });
@@ -60,8 +61,7 @@ void main() {
     test('tidak lagi menyentuh saldo harian merchant', () {
       expect(harian, isNot(contains('_topupTotal')));
       expect(harian, isNot(contains('class _FormModal')));
-      final rumus = harian.substring(
-          harian.indexOf('int get _nonCashBalance'),
+      final rumus = harian.substring(harian.indexOf('int get _nonCashBalance'),
           harian.indexOf('int get _pettyCashToppedUp'));
       expect(rumus, isNot(contains('_topup')));
     });

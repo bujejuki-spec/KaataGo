@@ -60,7 +60,8 @@ void main() {
     test('saldo digolongkan dari kodenya, bukan dari teks labelnya', () {
       // Menggolongkan uang berdasarkan string yang ditampilkan berarti
       // mengubah tulisan di layar bisa memindahkan uang antar kantong.
-      expect(saldo, contains('MetodeBayar.dariKode(p.kunci) == MetodeBayar.tunai'));
+      expect(saldo,
+          contains('MetodeBayar.dariKode(p.kunci) == MetodeBayar.tunai'));
       expect(saldo, isNot(contains("label == 'Tunai'")));
     });
 

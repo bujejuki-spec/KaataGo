@@ -28,7 +28,9 @@ void main() {
 
   test('promo yang tidak menyentuh menunya tidak dijelaskan', () {
     final hasil = deskripsiDiskon(
-      diskon: [buat(items: [const DiscountItem(productId: 'lain')])],
+      diskon: [
+        buat(items: [const DiscountItem(productId: 'lain')])
+      ],
       productId: 'p1',
     );
     expect(hasil, isEmpty);
@@ -51,7 +53,9 @@ void main() {
 
   test('persen dan rupiah ditulis berbeda', () {
     final persen = deskripsiDiskon(
-      diskon: [buat(items: [const DiscountItem(productId: 'p1')])],
+      diskon: [
+        buat(items: [const DiscountItem(productId: 'p1')])
+      ],
       productId: 'p1',
     ).single;
     expect(persen.potongan, 'Potongan 10%');
@@ -145,14 +149,15 @@ void main() {
     // Menyembunyikan pasangan yang namanya tidak dikenal membuat paket
     // bersyarat terbaca seperti promo satu menu.
     test('nama yang tidak dikenal tetap disebut jumlahnya', () {
-      final hasil =
-          deskripsiDiskon(diskon: [bundling], productId: 'p1').single;
+      final hasil = deskripsiDiskon(diskon: [bundling], productId: 'p1').single;
       expect(hasil.paket.single, contains('minimal 2 pcs'));
     });
 
     test('promo satu menu tidak punya daftar paket', () {
       final hasil = deskripsiDiskon(
-        diskon: [buat(items: [const DiscountItem(productId: 'p1')])],
+        diskon: [
+          buat(items: [const DiscountItem(productId: 'p1')])
+        ],
         productId: 'p1',
       ).single;
       expect(hasil.paket, isEmpty);
@@ -162,7 +167,9 @@ void main() {
   group('masa berlakunya', () {
     test('tanpa tanggal akhir tidak menyebut apa pun', () {
       final hasil = deskripsiDiskon(
-        diskon: [buat(items: [const DiscountItem(productId: 'p1')])],
+        diskon: [
+          buat(items: [const DiscountItem(productId: 'p1')])
+        ],
         productId: 'p1',
       ).single;
       expect(hasil.sampai, isNull);

@@ -9,15 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// apa-apa — bentuk kegagalan yang paling mahal, karena yang membacanya
 /// berhenti memeriksa.
 void main() {
-  final layar =
-      File('lib/screens/product_list_screen.dart').readAsStringSync();
+  final layar = File('lib/screens/product_list_screen.dart').readAsStringSync();
   final provider =
       File('lib/providers/product_provider.dart').readAsStringSync();
 
   /// Badan fungsinya saja — bukan sejak tombol yang memanggilnya, yang
   /// namanya kebetulan sama dan letaknya jauh di atas.
-  final blok = layar.substring(
-      layar.indexOf('Future<void> _pindahkanFoto('),
+  final blok = layar.substring(layar.indexOf('Future<void> _pindahkanFoto('),
       layar.indexOf('\n  }\n}', layar.indexOf('Future<void> _pindahkanFoto(')));
 
   test('yang perlu dipindah ditentukan server, bukan salinan lokal', () {

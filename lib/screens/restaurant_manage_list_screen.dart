@@ -130,7 +130,8 @@ class _RestaurantManageListScreenState
       _load();
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal mengembalikan: ${pesanGalat(e)}', isError: true);
+      showAppToast(context, 'Gagal mengembalikan: ${pesanGalat(e)}',
+          isError: true);
     }
   }
 
@@ -299,12 +300,10 @@ class _RestaurantManageListScreenState
                                             const PopupMenuItem(
                                               value: 'impor',
                                               child: ListTile(
-                                                contentPadding:
-                                                    EdgeInsets.zero,
+                                                contentPadding: EdgeInsets.zero,
                                                 dense: true,
                                                 leading: Icon(
-                                                    Icons
-                                                        .upload_file_outlined,
+                                                    Icons.upload_file_outlined,
                                                     color: Color(0xFF14B8A6)),
                                                 title: Text('Impor Menu'),
                                               ),

@@ -157,8 +157,7 @@ class _DialogPilihMerchantState extends State<_DialogPilihMerchant> {
                         child: Text(
                           'Tidak ada merchant bernama "${_cari.text.trim()}".',
                           textAlign: TextAlign.center,
-                          style:
-                              TextStyle(color: KaataTheme.mutedOf(context)),
+                          style: TextStyle(color: KaataTheme.mutedOf(context)),
                         ),
                       ),
                     )

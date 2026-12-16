@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// ── Kenapa tes ini ada ───────────────────────────────────────────────
 ///
-/// Peran HR ditambahkan ke enum, ke katalog UAM, ke RLS, dan ke
+/// Peran ditambahkan ke enum, ke katalog UAM, ke RLS, dan ke
 /// berandanya sendiri — lalu tetap tidak muncul di dropdown Kelola
 /// Karyawan, karena layar itu menyimpan daftar perannya SENDIRI.
 ///
@@ -34,10 +34,14 @@ void main() {
   }
 
   test('enum dan nilai basis datanya tidak berselisih jumlah', () {
-    final enumBlok = auth.substring(
-        auth.indexOf('enum EmployeeRole'), auth.indexOf('}', auth.indexOf('enum EmployeeRole')));
-    final jumlahEnum =
-        enumBlok.split('{').last.split(',').where((e) => e.trim().isNotEmpty).length;
+    final enumBlok = auth.substring(auth.indexOf('enum EmployeeRole'),
+        auth.indexOf('}', auth.indexOf('enum EmployeeRole')));
+    final jumlahEnum = enumBlok
+        .split('{')
+        .last
+        .split(',')
+        .where((e) => e.trim().isNotEmpty)
+        .length;
     expect(peranDb().length, jumlahEnum);
   });
 
@@ -68,16 +72,5 @@ void main() {
       expect(katalog, contains("'$peran': ["),
           reason: 'Peran "$peran" tidak punya katalog menu UAM.');
     }
-  });
-
-  test('HR tetap tidak memegang payroll', () {
-    // Batas yang paling mudah hilang saat seseorang menambah menu ke
-    // katalog HR tanpa membaca alasannya.
-    final mulai = katalog.indexOf("'hr': [");
-    final blok = katalog.substring(mulai, katalog.indexOf('],', mulai));
-    expect(blok, isNot(contains('Payroll')),
-        reason: 'Yang mencatat kehadiran tidak boleh jadi orang yang sama '
-            'dengan yang menentukan bayarannya — lihat catatan di '
-            'lib/screens/hr_home_screen.dart.');
   });
 }

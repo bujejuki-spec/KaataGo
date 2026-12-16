@@ -49,5 +49,4 @@ class SupabaseConfig {
     defaultValue:
         '1015088896093-5k1bi18rhsifjd67bduvu58hhd9s7sv3.apps.googleusercontent.com',
   );
-
 }

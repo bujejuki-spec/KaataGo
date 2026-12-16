@@ -42,16 +42,19 @@ void main() {
     // 15/20/23: Pemasukan, Total Saldo, dan Pengeluaran ditambahkan ke
     // Kasir, Admin, dan Keuangan (Keuangan sudah punya Pemasukan, jadi
     // dua). Sebelumnya ketiganya cuma ada di hub Owner.
-    'kasir': 15,
+    // Absensi dibuang bersama rumpun absensi/payroll.
+    'kasir': 14,
     // 18, bukan 19: "Pesanan Masuk" dan "Riwayat Kasir" jadi satu
     // menu "Riwayat Pesanan".
     // Admin dan owner tidak berubah oleh "Printer": menunya dipasang
     // di hub Pengaturan, bukan sebagai kartu di beranda — sejajar
     // dengan QR Meja dan Info Pembayaran yang juga disetel sekali lalu
     // ditinggalkan.
-    'admin': 20,
+    // Absensi, Absensi Karyawan dibuang bersama rumpun absensi/payroll.
+    'admin': 18,
     // Finance tetap bentuk lama, jadi kartu Keluar-nya masih di sana.
-    'finance': 23,
+    // Absensi, Absensi Karyawan, Payroll dibuang bersama rumpun absensi/payroll.
+    'finance': 20,
     // 14: pernah 15 — tambah 'Akses Menu per Paket', lalu "Printer"
     // (KaataGo Admin ikut memegangnya supaya bisa menuntun merchant
     // yang printernya tidak menyahut tanpa harus menebak isi
@@ -75,7 +78,8 @@ void main() {
     // yang mati begitu satu menu dibuka, dan membuat tombol keluarnya
     // diam saja. Lalu "Pesanan Masuk" + "Riwayat Kasir" jadi satu
     // "Riwayat Pesanan", dan "Pengeluaran" masuk sebagai menu baru.
-    'owner': 34,
+    // Absensi, Absensi Karyawan, Payroll dibuang bersama rumpun absensi/payroll.
+    'owner': 31,
   };
 
   String isi(String peran) =>

@@ -24,10 +24,8 @@ void main() {
   /// terjadi — termasuk menyebut `_channels[0]` yang dulu dipakai. Tanpa
   /// penyaringan ini, catatan sejarahnya sendiri yang memerahkan tes,
   /// dan jalan termudah membuatnya hijau adalah menghapus penjelasannya.
-  final kodeSaja = kode
-      .split('\n')
-      .where((b) => !b.trimLeft().startsWith('//'))
-      .join('\n');
+  final kodeSaja =
+      kode.split('\n').where((b) => !b.trimLeft().startsWith('//')).join('\n');
 
   group('id channel berversi', () {
     // Android mengunci suara dan tingkat kepentingan sebuah channel pada

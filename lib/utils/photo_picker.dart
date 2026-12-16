@@ -127,7 +127,8 @@ Future<Uint8List?> pickProofPhoto(BuildContext context) async {
     return picked == null ? null : await picked.readAsBytes();
   } catch (e) {
     if (!context.mounted) return null;
-    showAppToast(context, 'Gagal mengambil gambar: ${pesanGalat(e)}', isError: true);
+    showAppToast(context, 'Gagal mengambil gambar: ${pesanGalat(e)}',
+        isError: true);
     return null;
   }
 }

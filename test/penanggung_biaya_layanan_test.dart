@@ -148,7 +148,8 @@ void main() {
   });
 
   group('yang dijaga server', () {
-    final sql = File('supabase/penanggung_biaya_layanan.sql').readAsStringSync();
+    final sql =
+        File('supabase/penanggung_biaya_layanan.sql').readAsStringSync();
 
     test('dua kolom, dua arti', () {
       expect(sql, contains('add column if not exists app_fee_accrued'));
@@ -167,8 +168,7 @@ void main() {
       expect(sql, contains('set app_fee_accrued = app_fee_amount'));
     });
 
-    test('tagihan menjumlahkan yang diakru, bukan yang dibayar pelanggan',
-        () {
+    test('tagihan menjumlahkan yang diakru, bukan yang dibayar pelanggan', () {
       expect(sql, contains('sum(o.app_fee_accrued)'));
       final blok = sql.substring(sql.indexOf('function app_fee_terkumpul'));
       expect(blok.substring(0, blok.indexOf(r'$$;', 200)),
@@ -188,13 +188,16 @@ void main() {
       expect(sql, contains('new.app_fee_amount := v_beban;'));
     });
 
-    test('tarif yang dibaca aplikasi dijawab off untuk yang ditanggung '
+    test(
+        'tarif yang dibaca aplikasi dijawab off untuk yang ditanggung '
         'merchant', () {
       // APK versi lama tidak tahu kolom penanggung ada. Diberi tarif apa
       // adanya, ia memungut biaya yang sudah dipindahkan ke merchant —
       // dan pelanggan membayarnya dua kali.
-      expect(sql, contains(
-          "when coalesce(b.app_fee_bearer, 'customer') = 'merchant' then 'off'"));
+      expect(
+          sql,
+          contains(
+              "when coalesce(b.app_fee_bearer, 'customer') = 'merchant' then 'off'"));
     });
 
     test('layar billing merchant TIDAK dijawab off', () {
@@ -224,7 +227,8 @@ void main() {
 
   group('batas periode tagihan', () {
     final lama = File('supabase/biaya_layanan_aplikasi.sql').readAsStringSync();
-    final sql = File('supabase/penanggung_biaya_layanan.sql').readAsStringSync();
+    final sql =
+        File('supabase/penanggung_biaya_layanan.sql').readAsStringSync();
 
     // Contoh yang dipakai memeriksanya: tanggal tagih 25.
     //
@@ -238,7 +242,8 @@ void main() {
       final blok =
           lama.substring(lama.indexOf('function generate_billing_invoices'));
       expect(blok, contains("v_akhir := current_date - interval '1 day';"));
-      expect(blok, contains("v_mulai := (current_date - interval '1 month')::date;"));
+      expect(blok,
+          contains("v_mulai := (current_date - interval '1 month')::date;"));
     });
 
     test('periode berjalan mulai PADA tanggal terbitnya', () {

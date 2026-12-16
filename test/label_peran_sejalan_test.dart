@@ -86,8 +86,7 @@ void main() {
 
       // Ejaan yang lebih lengkap boleh: 'HR' dan 'HR (Human Resource)'
       // menyebut hal yang sama. Yang satu harus awalan yang lain.
-      final terpendek =
-          nilai.reduce((a, b) => a.length <= b.length ? a : b);
+      final terpendek = nilai.reduce((a, b) => a.length <= b.length ? a : b);
       if (nilai.every((v) => v.startsWith(terpendek))) return;
 
       final sebutan =

@@ -33,7 +33,8 @@ void main() {
     // menunggak yang membuka konsol web tidak boleh menemukan pintu
     // belakang yang tidak ada di ponselnya.
     test('gerbang langganan tetap dipasang, kecuali untuk KaataGo Admin', () {
-      expect(root, contains('auth.isSuperAdmin ? shell : BillingGate(child: shell)'));
+      expect(root,
+          contains('auth.isSuperAdmin ? shell : BillingGate(child: shell)'));
     });
   });
 
@@ -66,7 +67,8 @@ void main() {
     });
 
     test('berpindah merchant membangun ulang layarnya', () {
-      expect(shell, contains(r"ValueKey('${menu[terpilih].judul}|${auth.restoId}')"));
+      expect(shell,
+          contains(r"ValueKey('${menu[terpilih].judul}|${auth.restoId}')"));
     });
   });
 
@@ -76,7 +78,8 @@ void main() {
     // Di web google_sign_in hanya mengembalikan access token; ID token
     // yang dibutuhkan signInWithIdToken tidak pernah ada.
     test('memakai pengalihan Supabase, bukan signInWithIdToken', () {
-      expect(auth, contains('if (kIsWeb) {\n        await _mulaiLoginWeb(intent);'));
+      expect(auth,
+          contains('if (kIsWeb) {\n        await _mulaiLoginWeb(intent);'));
       expect(auth, contains('_supabase.auth.signInWithOAuth('));
       expect(auth, contains('redirectTo: _alamatKembali()'));
     });
@@ -107,7 +110,8 @@ void main() {
     // Halamannya benar-benar ditinggalkan, jadi pemeriksaan pintu masuk
     // tidak bisa menunggu di fungsi yang memanggilnya.
     test('pintu masuknya dititipkan melewati pengalihan', () {
-      expect(auth, contains('prefs.setString(_kunciNiatTertunda, intent.name)'));
+      expect(
+          auth, contains('prefs.setString(_kunciNiatTertunda, intent.name)'));
       expect(auth, contains('if (current != null && niat != null)'));
       expect(auth, contains('await _terimaSesi(current, niat)'));
     });
@@ -123,12 +127,16 @@ void main() {
     test('ponsel dan web memakai pemeriksaan yang sama', () {
       expect('_terimaSesi('.allMatches(auth).length, greaterThanOrEqualTo(3));
       expect(auth, contains('belum terdaftar sebagai karyawan merchant'));
-      expect('belum terdaftar sebagai karyawan merchant'.allMatches(auth).length, 1);
+      expect(
+          'belum terdaftar sebagai karyawan merchant'.allMatches(auth).length,
+          1);
     });
 
     test('signOut plugin Google tidak dipanggil di web', () {
       expect(auth, isNot(contains('    await _googleSignIn.signOut();')));
-      expect('if (!kIsWeb) await _googleSignIn.signOut();'.allMatches(auth).length, 2);
+      expect(
+          'if (!kIsWeb) await _googleSignIn.signOut();'.allMatches(auth).length,
+          2);
     });
   });
 
@@ -175,8 +183,10 @@ void main() {
   // Web ini konsol backoffice yang dibuka dari PC, bukan aplikasi
   // sehalaman penuh di genggaman.
   group('tampilannya disesuaikan layar lebar', () {
-    final login = File('lib/screens/role_choice_screen.dart').readAsStringSync();
-    final tema = File('lib/widgets/language_theme_toggle.dart').readAsStringSync();
+    final login =
+        File('lib/screens/role_choice_screen.dart').readAsStringSync();
+    final tema =
+        File('lib/widgets/language_theme_toggle.dart').readAsStringSync();
     final utama = File('lib/main.dart').readAsStringSync();
 
     test('halaman masuk hanya menawarkan Merchant', () {
@@ -185,7 +195,8 @@ void main() {
     });
 
     test('nomor versi tidak ditampilkan, dan tidak pula dibaca', () {
-      expect(login, contains('if (!_hanyaMerchant && _versionLabel.isNotEmpty)'));
+      expect(
+          login, contains('if (!_hanyaMerchant && _versionLabel.isNotEmpty)'));
       // Dibaca lewat PackageInfo — memanggilnya di web sia-sia.
       expect(login, contains('if (_hanyaMerchant) return;'));
     });
@@ -228,8 +239,8 @@ void main() {
     // labelnya tidak muat, dan urutannya mengikuti daftar — Batal jadi
     // berdiri di atas hal yang justru didatangi orangnya.
     test('tombol batal di bawah, bukan di atas', () {
-      final billing =
-          File('lib/screens/super_admin_billing_screen.dart').readAsStringSync();
+      final billing = File('lib/screens/super_admin_billing_screen.dart')
+          .readAsStringSync();
       expect(billing, contains('DialogActions('));
       expect(billing, isNot(contains("child: const Text('Batal')")));
     });
@@ -255,13 +266,15 @@ void main() {
     // Kotaknya setinggi 160 piksel dan selebar isi; tanpa batas lebar
     // gambarnya terpotong jadi segaris tipis oleh BoxFit.cover.
     test('formulir produk tidak membuat fotonya gepeng', () {
-      final form = File('lib/screens/product_form_screen.dart').readAsStringSync();
+      final form =
+          File('lib/screens/product_form_screen.dart').readAsStringSync();
       expect(form, contains('body: IsiWebTerpusat('));
     });
   });
 
   group('kelola katalog di web', () {
-    final daftar = File('lib/screens/product_list_screen.dart').readAsStringSync();
+    final daftar =
+        File('lib/screens/product_list_screen.dart').readAsStringSync();
 
     // Satu hal yang sama lewat dua jalan berbeda, dan yang satu
     // bersarang di menu yang namanya tidak menyebutnya.
@@ -480,7 +493,8 @@ void main() {
       expect(fab, contains('alignment: Alignment.bottomRight'));
       // Satu badan menu, dipakai dua bentuk — bukan dua salinan yang
       // bisa berpisah pada perubahan berikutnya.
-      expect("title: const Text('Chat KaataGo Admin')".allMatches(fab).length, 1);
+      expect(
+          "title: const Text('Chat KaataGo Admin')".allMatches(fab).length, 1);
     });
   });
 
@@ -492,7 +506,8 @@ void main() {
     // kerangkanya, pegawai merchant yang bekerja dari konsol tidak
     // punya satu pun jalan untuk mengadu atau bertanya.
     test('KaataGo Support ada di kedua bentuk kerangka', () {
-      expect('floatingActionButton: _support(auth),'.allMatches(shell).length, 2);
+      expect(
+          'floatingActionButton: _support(auth),'.allMatches(shell).length, 2);
       expect(shell, contains('child: SupportFab(),'));
     });
 
@@ -528,7 +543,8 @@ void main() {
       final blokFinance = menu.substring(menu.indexOf('const _finance'));
       final finance = blokFinance.substring(0, blokFinance.indexOf('\n];'));
       for (final m in ['Tagihan Langganan', 'Pengaturan Pembayaran']) {
-        expect(finance, contains("judul: '$m'"), reason: 'Finance kehilangan $m');
+        expect(finance, contains("judul: '$m'"),
+            reason: 'Finance kehilangan $m');
       }
 
       final blokAdmin = menu.substring(menu.indexOf('const _admin'));
@@ -565,7 +581,8 @@ void main() {
     final push = File('lib/services/push_service.dart').readAsStringSync();
 
     test('memakai konfigurasi web dan kunci VAPID', () {
-      expect(push, contains('Firebase.initializeApp(options: firebaseWebOptions)'));
+      expect(push,
+          contains('Firebase.initializeApp(options: firebaseWebOptions)'));
       // Tanpa kunci VAPID, getToken di web selalu gagal — dan tidak ada
       // padanannya sama sekali di Android.
       expect(push, contains('getToken(vapidKey: kVapidKey)'));
@@ -602,10 +619,12 @@ void main() {
     test('notifikasi depan layar memakai API peramban', () {
       expect(push, contains('tampilkanNotifWeb('));
       final pintu = File('lib/services/notifikasi_web.dart').readAsStringSync();
-      expect(pintu, contains("if (dart.library.html) 'notifikasi_web_html.dart'"));
+      expect(
+          pintu, contains("if (dart.library.html) 'notifikasi_web_html.dart'"));
       // Sisi bukan-web harus tetap ada, kalau tidak Android gagal
       // dibangun begitu berkas ini dipanggil.
-      expect(File('lib/services/notifikasi_web_kosong.dart').existsSync(), isTrue);
+      expect(
+          File('lib/services/notifikasi_web_kosong.dart').existsSync(), isTrue);
     });
 
     test('izin yang ditolak tidak dianggap kerusakan', () {
@@ -625,7 +644,8 @@ void main() {
     // disimpan terlihat sama saja dari luar: notifikasi yang tidak
     // datang.
     test('ada alat untuk memastikan pendaftarannya di web', () {
-      final shell = File('lib/screens/web_shell_screen.dart').readAsStringSync();
+      final shell =
+          File('lib/screens/web_shell_screen.dart').readAsStringSync();
       expect(shell, contains('showNotificationTest(context)'));
     });
   });
@@ -633,7 +653,8 @@ void main() {
   group('Jurnal GL Semua Merchant', () {
     final isi =
         File('lib/screens/super_admin_finance_screen.dart').readAsStringSync();
-    final layar = isi.substring(isi.indexOf('class _AllRestoJournalScreenState'));
+    final layar =
+        isi.substring(isi.indexOf('class _AllRestoJournalScreenState'));
 
     // Sama seperti Jurnal GL KaataGo di sebelahnya: daftarnya bukan
     // bacaan mengalir yang barisnya perlu dipendekkan — tiap barisnya
@@ -693,7 +714,8 @@ void main() {
     // piksel ia menyisakan dua pita kosong selebar telapak tangan.
     test('batas lebar isi lebih lapang di web', () {
       expect(resp, contains('_bawaanWeb = 1280.0'));
-      expect(resp, contains('maxWidth ?? (kIsWeb ? _bawaanWeb : _bawaanPonsel)'));
+      expect(
+          resp, contains('maxWidth ?? (kIsWeb ? _bawaanWeb : _bawaanPonsel)'));
     });
 
     // Yang menyetel angkanya sendiri tidak ikut melebar: formulir yang

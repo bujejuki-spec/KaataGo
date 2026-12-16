@@ -87,10 +87,8 @@ class _SuperAdminPendapatanScreenState
   Widget build(BuildContext context) {
     final baris = _baris;
     final tersaring = _tersaring;
-    final totalBiaya =
-        tersaring.fold<int>(0, (s, b) => s + b.biaya);
-    final totalPesanan =
-        tersaring.fold<int>(0, (s, b) => s + b.pesanan);
+    final totalBiaya = tersaring.fold<int>(0, (s, b) => s + b.biaya);
+    final totalPesanan = tersaring.fold<int>(0, (s, b) => s + b.pesanan);
 
     return Scaffold(
       appBar: AppBar(
@@ -210,8 +208,8 @@ class _Ringkasan extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: muted)),
           const SizedBox(height: 2),
           Text(_rupiah.format(biaya),
-              style: const TextStyle(
-                  fontSize: 26, fontWeight: FontWeight.bold)),
+              style:
+                  const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
           Text(
             '$pesanan pesanan · $merchant merchant menghasilkan',

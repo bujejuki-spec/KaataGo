@@ -25,7 +25,8 @@ void main() {
     levelGroups: const ['Level Pedas'],
   );
 
-  CartItem baris({List<String> topping = const [], String? catatan}) => CartItem(
+  CartItem baris({List<String> topping = const [], String? catatan}) =>
+      CartItem(
         lineId: 'l1',
         product: produk,
         selectedLevels: {'Level Pedas': 'Pedas'},

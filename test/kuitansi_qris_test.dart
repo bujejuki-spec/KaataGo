@@ -67,8 +67,7 @@ void main() {
     test('status milik kita tidak ikut berubah sebelum uangnya diterima', () {
       // Pelanggan yang QR-nya kedaluwarsa masih boleh membayar tunai di
       // kasir, dan pesanannya tidak boleh ikut ditutup.
-      final blok = fn.substring(
-          fn.indexOf('status !== "SUCCEEDED"'),
+      final blok = fn.substring(fn.indexOf('status !== "SUCCEEDED"'),
           fn.indexOf('settle_gateway_payment'));
       expect(blok, isNot(contains("status: 'paid'")));
       expect(blok, isNot(contains('status:')));

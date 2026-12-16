@@ -73,12 +73,10 @@ class _PosHomeScreenState extends State<PosHomeScreen> {
     try {
       final resto = await RestaurantRepository().getOnce(restoId);
       if (!mounted || resto == null) return;
-      context
-          .read<CartProvider>()
-          .setRates(
-              ppn: resto.ppnPercent,
-              service: resto.servicePercent,
-              pembulatan: resto.roundingStep);
+      context.read<CartProvider>().setRates(
+          ppn: resto.ppnPercent,
+          service: resto.servicePercent,
+          pembulatan: resto.roundingStep);
     } catch (_) {
       // Offline — prices fall back to the stored originals.
     }

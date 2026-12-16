@@ -54,8 +54,7 @@ void main() {
         final anak = isi.indexOf('child:', m.end);
         if (anak < 0) continue;
 
-        final sesudah = isi.substring(
-            anak, (anak + 40).clamp(0, isi.length));
+        final sesudah = isi.substring(anak, (anak + 40).clamp(0, isi.length));
 
         if (RegExp(r'child:\s*ListView[(.]').hasMatch(sesudah)) {
           pelanggar.add('${f.path}:'

@@ -41,8 +41,8 @@ void main() {
     // tombol VA yang muncul di aplikasi lalu ditolak servernya — atau
     // lebih buruk, tombol yang disembunyikan untuk tagihan yang
     // sebenarnya boleh.
-    final fungsi =
-        File('supabase/functions/create-billing-va/index.ts').readAsStringSync();
+    final fungsi = File('supabase/functions/create-billing-va/index.ts')
+        .readAsStringSync();
     expect(fungsi, contains('const MINIMAL_VA = ${BillingInvoice.minimalVa};'));
   });
 

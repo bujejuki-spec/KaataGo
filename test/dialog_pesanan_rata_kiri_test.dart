@@ -144,7 +144,8 @@ void main() {
       for (final k in ['Ukuran', 'Level Es', 'Level Gula'])
         _chipPertama(tester, k).left,
     ];
-    expect(kiri.reduce((a, b) => a > b ? a : b) -
+    expect(
+        kiri.reduce((a, b) => a > b ? a : b) -
             kiri.reduce((a, b) => a < b ? a : b),
         lessThan(1),
         reason: 'tepi kiri pilihannya bergerigi antar kelompok');

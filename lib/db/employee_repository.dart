@@ -211,8 +211,8 @@ class EmployeeRepository {
     try {
       await _client
           .from('employees')
-          .update({'last_login': DateTime.now().toUtc().toIso8601String()})
-          .eq('email', email.toLowerCase());
+          .update({'last_login': DateTime.now().toUtc().toIso8601String()}).eq(
+              'email', email.toLowerCase());
     } catch (_) {}
   }
 }

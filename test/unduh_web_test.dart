@@ -15,8 +15,8 @@ void main() {
     // "gagal memeriksa izin galeri" pada perangkat yang memang tidak
     // punya galeri sama sekali.
     test('tidak menanyakan izin galeri', () {
-      final blok = penyimpan.substring(
-          penyimpan.indexOf('Future<bool> ensureGalleryAccess'));
+      final blok = penyimpan
+          .substring(penyimpan.indexOf('Future<bool> ensureGalleryAccess'));
       final sampaiTry = blok.substring(0, blok.indexOf('try {'));
       expect(sampaiTry, contains('if (kIsWeb) return true;'));
     });
@@ -74,7 +74,8 @@ void main() {
   // "Menyimpan 1/10..." selamanya.
   test('QR meja massal dirender sekali, bukan sekali per kartu', () {
     final qr = File('lib/utils/table_qr_image.dart').readAsStringSync();
-    final blok = qr.substring(qr.indexOf('Future<int> saveTableQrBatchToGallery'));
+    final blok =
+        qr.substring(qr.indexOf('Future<int> saveTableQrBatchToGallery'));
     // Penutup fungsinya '\n}\n' — bukan '\n}', yang lebih dulu cocok
     // dengan '})' penutup daftar parameternya.
     final badan = blok.substring(0, blok.indexOf('\n}\n'));

@@ -159,7 +159,8 @@ class UkuranKartu {
   /// Ukuran yang dipakai sebelum isian ini ada, dinyatakan ulang dalam
   /// sentimeter supaya [skala]-nya tepat 1 dan kartu yang sudah pernah
   /// dicetak tetap keluar sama persis.
-  static const bawaan = UkuranKartu(_cardWidth / _cmKePt, _cardHeight / _cmKePt);
+  static const bawaan =
+      UkuranKartu(_cardWidth / _cmKePt, _cardHeight / _cmKePt);
 
   /// Batas yang masih masuk akal untuk kartu meja.
   ///
@@ -184,8 +185,7 @@ class UkuranKartu {
   /// Sisi yang paling sempit yang menentukan, supaya isinya tidak pernah
   /// melewati tepi kertas. Sisa ruang di sisi yang lain diserap kartu
   /// putih di tengah — bukan jadi pinggiran kosong di bawah.
-  double get skala =>
-      math.min(lebarPt / _cardWidth, tinggiPt / _cardHeight);
+  double get skala => math.min(lebarPt / _cardWidth, tinggiPt / _cardHeight);
 
   /// Ruang vertikal yang tidak terpakai rancangan dasarnya.
   ///
@@ -445,7 +445,8 @@ Future<void> shareTableQrs(
     );
   } catch (e) {
     if (!context.mounted) return;
-    showAppToast(context, 'Gagal membagikan QR: ${pesanGalat(e)}', isError: true);
+    showAppToast(context, 'Gagal membagikan QR: ${pesanGalat(e)}',
+        isError: true);
   }
 }
 
@@ -688,7 +689,8 @@ pw.Widget _langkahBaris(List<String> langkah, double k) {
   return pw.Container(
     height: _langkahTinggi * k,
     alignment: pw.Alignment.center,
-    child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.center, children: anak),
+    child:
+        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.center, children: anak),
   );
 }
 
@@ -742,8 +744,7 @@ pw.Widget _innerCard(TableQrCard card, _Tata t) {
         ),
         pw.SizedBox(height: 14 * k),
         pw.Container(
-          padding:
-              pw.EdgeInsets.symmetric(horizontal: 22 * k, vertical: 7 * k),
+          padding: pw.EdgeInsets.symmetric(horizontal: 22 * k, vertical: 7 * k),
           decoration: pw.BoxDecoration(
             color: _accent,
             borderRadius: pw.BorderRadius.circular(22 * k),

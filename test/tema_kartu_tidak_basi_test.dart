@@ -12,7 +12,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     final produk = [
-      Product(id: 'p0', name: 'Menu 0', category: 'Kopi', price: 25000, stock: 5),
+      Product(
+          id: 'p0', name: 'Menu 0', category: 'Kopi', price: 25000, stock: 5),
     ];
 
     Widget app(ThemeData t) => MaterialApp(
@@ -48,7 +49,5 @@ void main() {
     await tester.pumpAndSettle();
     final gelap = warnaKartu();
     expect(gelap, isNot(terang), reason: 'terang=$terang gelap=$gelap');
-
-
   });
 }

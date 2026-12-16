@@ -97,7 +97,8 @@ void main() {
 
     test('tanpa topping berbeda dari yang pakai topping', () {
       final p = _p(toppings: const [_keju]);
-      expect(_line(p).variantKey, isNot(_line(p, topping: ['Keju']).variantKey));
+      expect(
+          _line(p).variantKey, isNot(_line(p, topping: ['Keju']).variantKey));
     });
 
     test('toppingnya tertulis di tiket dapur', () {
@@ -237,15 +238,14 @@ void main() {
     test('sasarannya punya nama untuk ditampilkan', () {
       expect(
         const DiscountItem(
-                productId: 'p1',
-                targets: [DiscountTarget.level('Ukuran', 'Besar')])
-            .targetLabel,
+            productId: 'p1',
+            targets: [DiscountTarget.level('Ukuran', 'Besar')]).targetLabel,
         'Ukuran: Besar',
       );
       expect(
         const DiscountItem(
-                productId: 'p1', targets: [DiscountTarget.topping('Keju')])
-            .targetLabel,
+            productId: 'p1',
+            targets: [DiscountTarget.topping('Keju')]).targetLabel,
         'Topping: Keju',
       );
       expect(const DiscountItem(productId: 'p1').targetLabel, isNull);
@@ -263,7 +263,8 @@ void main() {
       const item = DiscountItem(
           productId: 'p1', targets: [DiscountTarget.level('Ukuran', 'Besar')]);
       final lagi = DiscountItem.fromMap(item.toMap());
-      expect(lagi.targets.single, const DiscountTarget.level('Ukuran', 'Besar'));
+      expect(
+          lagi.targets.single, const DiscountTarget.level('Ukuran', 'Besar'));
     });
 
     test('beberapa sasaran bolak-balik utuh', () {
@@ -316,8 +317,8 @@ void main() {
       });
 
       test('cocok dengan baris apa pun, tanpa memandang pilihannya', () {
-        expect(const DiscountTarget.menuUtama().cocok(const {}, const []),
-            isTrue);
+        expect(
+            const DiscountTarget.menuUtama().cocok(const {}, const []), isTrue);
       });
     });
 
@@ -337,5 +338,4 @@ void main() {
       });
     });
   });
-
 }

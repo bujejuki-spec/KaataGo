@@ -99,7 +99,10 @@ void main() {
       ]) {
         final isi = File(f).readAsStringSync();
         expect(isi, contains('for (final item in cart.items)'), reason: f);
-        expect(isi, isNot(contains('Expanded(\n                child: ListView.builder(')),
+        expect(
+            isi,
+            isNot(contains(
+                'Expanded(\n                child: ListView.builder(')),
             reason: f);
       }
     });

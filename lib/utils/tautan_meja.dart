@@ -119,9 +119,9 @@ class PetaRestoLama {
   static final Map<String, String?> _ingatan = {};
 
   /// Bentuk uuid: 8-4-4-4-12 heksadesimal.
-  static final _polaUuid = RegExp(
-      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-'
-      r'[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+  static final _polaUuid =
+      RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-'
+          r'[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
   static bool sudahUuid(String id) => _polaUuid.hasMatch(id);
 

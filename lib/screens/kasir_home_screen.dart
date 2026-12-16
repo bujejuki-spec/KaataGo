@@ -16,7 +16,6 @@ import '../widgets/hub_menu_tile.dart';
 import 'discount_screen.dart';
 import 'printer_screen.dart';
 import '../widgets/inbox_tile.dart';
-import 'absensi_screen.dart';
 import 'cash_deposit_screen.dart';
 import 'cashier_shift_screen.dart';
 import 'finance_balance_screen.dart';
@@ -116,16 +115,6 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
       // terjadi SEBELUM shift dibuka. Menaruhnya di dalam
       // gerbang berarti menyuruh orang membuka shift dulu
       // untuk bisa menyatakan dirinya sudah datang.
-      HubMenuTile(
-        icon: Icons.fingerprint,
-        title: 'Absensi',
-        subtitle: 'Absen masuk dan pulang, ajukan izin, slip gaji',
-        color: const Color(0xFF8B5CF6),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const AbsensiScreen()),
-        ),
-        destination: () => const AbsensiScreen(),
-      ),
       // Keterangannya tidak lagi di sini melainkan di pil
       // mengambang: keterangan yang ikut tergulir hilang
       // bersama daftarnya, padahal ia yang menjelaskan kenapa

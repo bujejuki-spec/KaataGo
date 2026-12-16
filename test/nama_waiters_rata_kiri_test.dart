@@ -38,8 +38,8 @@ void main() {
         builder: (c) => sebagaiRuteKedua
             ? Scaffold(
                 body: TextButton(
-                  onPressed: () => Navigator.of(c).push(
-                      MaterialPageRoute(builder: (c2) => layar(c2))),
+                  onPressed: () => Navigator.of(c)
+                      .push(MaterialPageRoute(builder: (c2) => layar(c2))),
                   child: const Text('buka'),
                 ),
               )
@@ -76,8 +76,7 @@ void main() {
     // Tanpa ini, mengembalikan `const TombolMenuCangkang()` ke layar
     // itu akan lolos kedua tes di atas — keduanya menguji AppBar buatan
     // tes, bukan layar sungguhannya.
-    final chef =
-        File('lib/screens/chef_home_screen.dart').readAsStringSync();
+    final chef = File('lib/screens/chef_home_screen.dart').readAsStringSync();
     expect(chef, contains('leading: TombolMenuCangkang.atau(context),'));
     expect(chef, isNot(contains('leading: const TombolMenuCangkang(),')));
   });

@@ -28,7 +28,8 @@ void main() {
   group('format diperiksa dari isinya', () {
     test('JPEG dan PNG dikenali', () {
       expect(GambarUnggah.format(jpeg(8, 8)), 'JPEG');
-      final png = Uint8List.fromList(img.encodePng(img.Image(width: 4, height: 4)));
+      final png =
+          Uint8List.fromList(img.encodePng(img.Image(width: 4, height: 4)));
       expect(GambarUnggah.format(png), 'PNG');
     });
 
@@ -43,8 +44,8 @@ void main() {
     });
 
     test('GIF ditolak walau ia gambar', () {
-      final gif = Uint8List.fromList(
-          img.encodeGif(img.Image(width: 4, height: 4)));
+      final gif =
+          Uint8List.fromList(img.encodeGif(img.Image(width: 4, height: 4)));
       expect(GambarUnggah.format(gif), isNull);
     });
   });
@@ -119,7 +120,8 @@ void main() {
     });
 
     test('pengajuan langganan dan izin ikut dibatasi', () {
-      expect(sql, contains("raise exception 'Bukti transfernya terlalu besar.'"));
+      expect(
+          sql, contains("raise exception 'Bukti transfernya terlalu besar.'"));
       expect(sql, contains("raise exception 'Bukti suratnya terlalu besar.'"));
     });
   });

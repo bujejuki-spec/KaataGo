@@ -18,7 +18,8 @@ void main() {
 
   Widget bungkus(Widget anak) => MaterialApp(
         theme: KaataTheme.light(),
-        home: Scaffold(body: Padding(padding: const EdgeInsets.all(16), child: anak)),
+        home: Scaffold(
+            body: Padding(padding: const EdgeInsets.all(16), child: anak)),
       );
 
   testWidgets('mengetik nama mempersempit daftarnya', (tester) async {

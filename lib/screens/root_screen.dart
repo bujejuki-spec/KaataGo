@@ -14,7 +14,6 @@ import 'admin_home_screen.dart';
 import 'chef_home_screen.dart';
 import 'customer_home_screen.dart';
 import 'finance_home_screen.dart';
-import 'hr_home_screen.dart';
 import 'kasir_home_screen.dart';
 import 'owner_home_screen.dart';
 import '../widgets/billing_gate.dart';
@@ -230,7 +229,6 @@ class _RootScreenState extends State<RootScreen> {
       // tengah pekerjaan — cangkang menambah satu lapisan untuk
       // perpindahan yang memang tidak terjadi.
       _ when auth.isFinance => const FinanceHomeScreen(),
-      _ when auth.isHr => const HrHomeScreen(),
       _ => null,
     };
     return home == null ? null : BillingGate(child: home);

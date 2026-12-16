@@ -87,8 +87,14 @@ class HasilImpor {
     this.fotoTakTerpakai = const [],
   });
 
-  List<BarisImpor> get sah => [for (final b in baris) if (b.sah) b];
-  List<BarisImpor> get bermasalah => [for (final b in baris) if (!b.sah) b];
+  List<BarisImpor> get sah => [
+        for (final b in baris)
+          if (b.sah) b
+      ];
+  List<BarisImpor> get bermasalah => [
+        for (final b in baris)
+          if (!b.sah) b
+      ];
   bool get adaIsinya => baris.isNotEmpty;
 }
 
@@ -211,8 +217,7 @@ class ImporMenu {
     }
 
     final petaKolom = _petakan(tabel.first);
-    if (!petaKolom.containsKey('nama') ||
-        !petaKolom.containsKey('harga')) {
+    if (!petaKolom.containsKey('nama') || !petaKolom.containsKey('harga')) {
       return const HasilImpor(
           gagalTotal: 'Baris judulnya tidak punya kolom "nama" dan "harga". '
               'Jangan mengganti nama kolom di baris pertama templat — '
@@ -591,8 +596,7 @@ class ImporMenu {
     // kolom di sebelah kanannya bergeser. Harga ikut bergeser, dan
     // merchant berjualan dengan harga yang salah.
     final judul = teks.split('\n').first;
-    final pemisah =
-        judul.contains(';') && !judul.contains(',') ? ';' : ',';
+    final pemisah = judul.contains(';') && !judul.contains(',') ? ';' : ',';
 
     final hasil = <List<String>>[];
     var baris = <String>[];

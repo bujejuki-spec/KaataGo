@@ -96,9 +96,8 @@ void main() {
     final layar = baca('lib/screens/chef_home_screen.dart');
 
     test('Diproses dan Selesai saja', () {
-      final blok = layar.substring(
-          layar.indexOf('static const _tabs'), layar.indexOf('];',
-              layar.indexOf('static const _tabs')));
+      final blok = layar.substring(layar.indexOf('static const _tabs'),
+          layar.indexOf('];', layar.indexOf('static const _tabs')));
       expect(blok, contains("'Diproses'"));
       expect(blok, contains("'Selesai'"));
       expect(blok, isNot(contains("'Menunggu Bayar'")));
@@ -114,7 +113,8 @@ void main() {
       // berhenti menjaga apa pun, diam-diam.
       final i = layar.indexOf('TabBar(');
       expect(i, greaterThan(-1), reason: 'TabBar tidak ditemukan');
-      expect(layar.substring(i, i + 200), isNot(contains('isScrollable: true')));
+      expect(
+          layar.substring(i, i + 200), isNot(contains('isScrollable: true')));
     });
   });
 
@@ -139,7 +139,8 @@ void main() {
       expect(sql, contains('before insert or update of payment_status'));
     });
 
-    test('hanya dari waiting, supaya yang selesai tidak kembali ke antrean', () {
+    test('hanya dari waiting, supaya yang selesai tidak kembali ke antrean',
+        () {
       // Pesanan yang sudah ditandai selesai lalu cara bayarnya
       // diperbaiki kasir tidak boleh muncul lagi di Diproses.
       expect(sql, contains("= 'waiting' then"));
@@ -161,7 +162,8 @@ void main() {
       // lunas-tapi-menunggu sejak hari pertama berarti membangkitkan
       // pesanan berbulan lalu ke antrean waiter hari ini.
       final blok = sql.substring(sql.indexOf('update orders'));
-      expect(blok, contains("date_trunc('day', now() at time zone 'Asia/Jakarta')"));
+      expect(blok,
+          contains("date_trunc('day', now() at time zone 'Asia/Jakarta')"));
     });
 
     test('tidak ada lagi tombol Mulai Disiapkan di mana pun', () {
@@ -249,8 +251,8 @@ void main() {
     test('labelnya Waiters', () {
       expect(baca('lib/providers/auth_provider.dart'),
           contains("EmployeeRole.chef: 'Waiters'"));
-      expect(baca('lib/utils/katalog_menu.dart'),
-          contains("'chef': 'Waiters'"));
+      expect(
+          baca('lib/utils/katalog_menu.dart'), contains("'chef': 'Waiters'"));
     });
 
     test("nilainya di basis data tetap 'chef'", () {
@@ -295,8 +297,8 @@ void main() {
           orderType: tipe,
         );
 
-    Future<void> pasang(WidgetTester t, Widget k) => t.pumpWidget(
-        MaterialApp(home: Scaffold(body: ListView(children: [k]))));
+    Future<void> pasang(WidgetTester t, Widget k) => t
+        .pumpWidget(MaterialApp(home: Scaffold(body: ListView(children: [k]))));
 
     testWidgets('namanya tampil berikut tempatnya', (tester) async {
       await pasang(tester,
@@ -315,8 +317,8 @@ void main() {
     testWidgets('email pemesan tidak pernah tampil', (tester) async {
       // `customerLabel` berisi email atau kata "Tamu". Layar ini dibaca
       // sambil lalu oleh siapa pun yang lewat.
-      await pasang(tester,
-          OrderCard(order: milik(meja: '4'), nomorBesar: true));
+      await pasang(
+          tester, OrderCard(order: milik(meja: '4'), nomorBesar: true));
       expect(find.textContaining('@'), findsNothing);
     });
 
@@ -364,7 +366,8 @@ void main() {
 
     test('dipakai tab Diproses, bukan tab lain', () {
       final layar = baca('lib/screens/chef_home_screen.dart');
-      expect(layar, contains('terlamaDulu: tab.\$1 == KitchenStatus.onProgress'));
+      expect(
+          layar, contains('terlamaDulu: tab.\$1 == KitchenStatus.onProgress'));
     });
   });
 

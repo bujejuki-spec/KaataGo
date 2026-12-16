@@ -208,8 +208,7 @@ void main() {
       expect(layar, contains("label: const Text('Struk')"));
       expect(layar, contains("label: const Text('Dapur')"));
       expect(layar, contains('onPressed: _printing ? null : _print'));
-      expect(layar,
-          contains('onPressed: _printingDapur ? null : _printDapur'));
+      expect(layar, contains('onPressed: _printingDapur ? null : _printDapur'));
     });
 
     test('tiket dapurnya dibangun dari transaksi, bukan dari ReceiptData', () {

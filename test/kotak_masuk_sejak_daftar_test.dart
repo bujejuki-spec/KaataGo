@@ -9,8 +9,7 @@ import 'package:pos_app/db/announcement_repository.dart';
 /// sudah lama terpasang, promo yang sudah lewat, gangguan yang sudah
 /// selesai sebelum dia mengenal aplikasi ini — adalah kotak masuk yang
 /// tidak pernah dibuka lagi.
-Map<String, dynamic> umum(String iso) =>
-    {'id': iso, 'created_at': iso};
+Map<String, dynamic> umum(String iso) => {'id': iso, 'created_at': iso};
 
 void main() {
   final daftar = DateTime.utc(2026, 11, 30, 10);

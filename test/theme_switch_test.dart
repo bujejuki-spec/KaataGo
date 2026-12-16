@@ -24,8 +24,8 @@ void main() {
   testWidgets('kartu biasa ikut berganti warna', (tester) async {
     await tester.pumpWidget(aplikasi(ThemeMode.dark,
         body: const Card(child: SizedBox(height: 20))));
-    final gelap = tester.widget<Material>(
-        find.descendant(of: find.byType(Card), matching: find.byType(Material)));
+    final gelap = tester.widget<Material>(find.descendant(
+        of: find.byType(Card), matching: find.byType(Material)));
 
     await tester.pumpWidget(aplikasi(ThemeMode.light,
         body: const Card(child: SizedBox(height: 20))));
@@ -34,8 +34,8 @@ void main() {
     // membaca warna lama — dan menyimpulkan ada yang rusak padahal
     // cuma belum sampai.
     await tester.pumpAndSettle();
-    final terang = tester.widget<Material>(
-        find.descendant(of: find.byType(Card), matching: find.byType(Material)));
+    final terang = tester.widget<Material>(find.descendant(
+        of: find.byType(Card), matching: find.byType(Material)));
 
     expect(gelap.color, isNot(terang.color));
   });
@@ -50,7 +50,8 @@ void main() {
           home: DefaultTabController(
             length: 2,
             child: Scaffold(
-              appBar: AppBar(bottom: const TabBar(tabs: [Tab(text: 'a'), Tab(text: 'b')])),
+              appBar: AppBar(
+                  bottom: const TabBar(tabs: [Tab(text: 'a'), Tab(text: 'b')])),
               body: const TabBarView(
                 children: [
                   Card(child: SizedBox(height: 20)),
@@ -62,13 +63,13 @@ void main() {
         );
 
     await tester.pumpWidget(denganTab(ThemeMode.dark));
-    final gelap = tester.widget<Material>(
-        find.descendant(of: find.byType(Card), matching: find.byType(Material)));
+    final gelap = tester.widget<Material>(find.descendant(
+        of: find.byType(Card), matching: find.byType(Material)));
 
     await tester.pumpWidget(denganTab(ThemeMode.light));
     await tester.pumpAndSettle();
-    final terang = tester.widget<Material>(
-        find.descendant(of: find.byType(Card), matching: find.byType(Material)));
+    final terang = tester.widget<Material>(find.descendant(
+        of: find.byType(Card), matching: find.byType(Material)));
 
     expect(gelap.color, isNot(terang.color));
   });

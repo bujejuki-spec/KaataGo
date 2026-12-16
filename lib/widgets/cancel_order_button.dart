@@ -89,7 +89,8 @@ class _CancelOrderButtonState extends State<CancelOrderButton> {
       }
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal membatalkan: ${pesanGalat(e)}', isError: true);
+      showAppToast(context, 'Gagal membatalkan: ${pesanGalat(e)}',
+          isError: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

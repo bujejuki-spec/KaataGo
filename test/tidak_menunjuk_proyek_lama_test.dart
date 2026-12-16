@@ -84,10 +84,8 @@ void main() {
     // tapi lampunya hijau.
     var jumlah = 0;
     for (final dir in ['lib', 'scripts', 'supabase', 'test']) {
-      jumlah += Directory(dir)
-          .listSync(recursive: true)
-          .whereType<File>()
-          .length;
+      jumlah +=
+          Directory(dir).listSync(recursive: true).whereType<File>().length;
     }
     expect(jumlah, greaterThan(200),
         reason: 'Cuma $jumlah berkas yang terbaca — jalur foldernya salah?');

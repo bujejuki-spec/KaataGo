@@ -143,7 +143,8 @@ void main() {
       // memakai aturan pertama yang cocok.
       expect(semua.last['source'], contains('(?!landing-page)'));
       expect(semua.last['destination'], '/index.html');
-      expect(semua.where((r) => r['source'].toString().contains('landing-page')),
+      expect(
+          semua.where((r) => r['source'].toString().contains('landing-page')),
           hasLength(1),
           reason: 'lebih dari satu aturan menyebut landing-page: yang '
               'kedua tidak akan pernah terbaca');
@@ -155,8 +156,8 @@ void main() {
   /// peran. Ia hanya alamat yang dibagikan ke merchant — berguna untuk
   /// "jangan dipajang", bukan untuk "tidak bisa dimasuki".
   group('/bo-merchant: alias konsol, bukan pemindahan', () {
-    final c =
-        jsonDecode(File('vercel.json').readAsStringSync()) as Map<String, dynamic>;
+    final c = jsonDecode(File('vercel.json').readAsStringSync())
+        as Map<String, dynamic>;
     final tulis = (c['rewrites'] as List).cast<Map<String, dynamic>>();
 
     test('ada aturannya sendiri, bukan kebetulan', () {
@@ -208,9 +209,8 @@ void main() {
       expect(sw, contains("akar + 'bo-merchant'"),
           reason: 'ketukan notifikasi akan membuka halaman penjualan');
 
-      final manifest =
-          jsonDecode(File('web/manifest.json').readAsStringSync())
-              as Map<String, dynamic>;
+      final manifest = jsonDecode(File('web/manifest.json').readAsStringSync())
+          as Map<String, dynamic>;
       expect(manifest['start_url'], '/bo-merchant',
           reason: 'PWA yang dipasang akan membuka halaman penjualan');
     });

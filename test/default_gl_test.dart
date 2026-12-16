@@ -44,7 +44,8 @@ void main() {
         'gateway_fee',
         'discount',
       ]) {
-        expect(sql, contains("('$method',"), reason: 'belum ada bawaan: $method');
+        expect(sql, contains("('$method',"),
+            reason: 'belum ada bawaan: $method');
       }
     });
 

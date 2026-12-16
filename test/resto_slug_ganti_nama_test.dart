@@ -16,8 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 ///    Dan kalau kebijakannya sampai hilang, setiap pemindaian QR oleh
 ///    tamu berhenti bekerja — tamu adalah hampir seluruh pemakainya.
 void main() {
-  final sql =
-      File('supabase/resto_slug_ganti_nama_dan_bersihkan.sql').readAsStringSync();
+  final sql = File('supabase/resto_slug_ganti_nama_dan_bersihkan.sql')
+      .readAsStringSync();
   final kode =
       sql.split('\n').where((b) => !b.trimLeft().startsWith('--')).join('\n');
 

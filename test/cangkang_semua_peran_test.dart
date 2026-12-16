@@ -16,25 +16,29 @@ void main() {
   test('owner, admin, dan kasir dibungkus cangkang', () {
     expect(rapat(akar), contains('_ when auth.isOwner => CangkangMenu('));
     for (final peran in ['isAdmin', 'isKasir']) {
-      expect(rapat(akar), contains('_ when auth.$peran => _cangkang('), reason: peran);
+      expect(rapat(akar), contains('_ when auth.$peran => _cangkang('),
+          reason: peran);
     }
   });
 
-  test('finance, HR, dan dapur tetap bentuk lama', () {
+  test('finance dan dapur tetap bentuk lama', () {
     // Ketiganya membuka sedikit menu dan jarang berpindah di tengah
     // pekerjaan — cangkang menambah satu lapisan untuk perpindahan yang
     // memang tidak terjadi.
-    expect(rapat(akar), contains('_ when auth.isFinance => const FinanceHomeScreen()'));
-    expect(rapat(akar), contains('_ when auth.isHr => const HrHomeScreen()'));
-    expect(rapat(akar), contains('_ when auth.isChef => const ChefHomeScreen()'));
+    expect(rapat(akar),
+        contains('_ when auth.isFinance => const FinanceHomeScreen()'));
+    expect(
+        rapat(akar), contains('_ when auth.isChef => const ChefHomeScreen()'));
   });
 
   test('pelanggan dan dapur sengaja di luar', () {
     // Pelanggan: tampilannya memang dibiarkan seperti semula.
     // Dapur: layarnya satu antrean penuh yang dibaca dari seberang
     // ruangan, dan tidak ada menu kedua untuk dituju.
-    expect(rapat(akar), contains('_ when auth.isChef => const ChefHomeScreen()'));
-    expect(rapat(akar), contains('if (auth.isLoggedIn) return const CustomerHomeScreen()'));
+    expect(
+        rapat(akar), contains('_ when auth.isChef => const ChefHomeScreen()'));
+    expect(rapat(akar),
+        contains('if (auth.isLoggedIn) return const CustomerHomeScreen()'));
   });
 
   test('tiap hub mendaftarkan kartunya ke cangkang', () {

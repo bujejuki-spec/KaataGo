@@ -149,13 +149,13 @@ class _ImporMenuScreenState extends State<ImporMenuScreen> {
 
     try {
       final r = await context.read<ProductProvider>().simpanBorongan(
-            produk.cast(),
-            foto: foto,
-            untukResto: widget.restoId,
-            kabar: (s, t) {
-              if (mounted) setState(() => _selesai = s);
-            },
-          );
+        produk.cast(),
+        foto: foto,
+        untukResto: widget.restoId,
+        kabar: (s, t) {
+          if (mounted) setState(() => _selesai = s);
+        },
+      );
       if (!mounted) return;
       setState(() {
         _sibuk = false;
@@ -173,8 +173,7 @@ class _ImporMenuScreenState extends State<ImporMenuScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _sibuk = false);
-      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}',
-          isError: true);
+      showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
     }
   }
 
@@ -237,8 +236,7 @@ class _ImporMenuScreenState extends State<ImporMenuScreen> {
               _Langkah(
                 nomor: 2,
                 judul: 'Zip bersama fotonya',
-                keterangan:
-                    'Taruh foto menunya di folder foto/, tulis nama '
+                keterangan: 'Taruh foto menunya di folder foto/, tulis nama '
                     'berkasnya di kolom "foto", lalu zip folder itu '
                     'bersama berkas Excel-nya. Paling besar 2 MB per '
                     'foto.\n\nFotonya tidak bisa ditempel di dalam sel '
@@ -257,9 +255,8 @@ class _ImporMenuScreenState extends State<ImporMenuScreen> {
                 const SizedBox(height: 14),
                 if (_sibuk) ...[
                   LinearProgressIndicator(
-                      value: _totalSimpan == 0
-                          ? null
-                          : _selesai / _totalSimpan),
+                      value:
+                          _totalSimpan == 0 ? null : _selesai / _totalSimpan),
                   const SizedBox(height: 8),
                   Text('Menyimpan $_selesai dari $_totalSimpan…',
                       textAlign: TextAlign.center,
@@ -373,7 +370,10 @@ class _Laporan extends StatelessWidget {
 
     final sah = hasil.sah;
     final rusak = hasil.bermasalah;
-    final tanpaFoto = [for (final b in sah) if (b.fotonyaTidakKetemu) b];
+    final tanpaFoto = [
+      for (final b in sah)
+        if (b.fotonyaTidakKetemu) b
+    ];
     final berfoto = sah.where((b) => b.fotoBita != null).length;
 
     return Column(

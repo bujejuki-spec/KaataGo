@@ -19,7 +19,8 @@ void main() {
 
   group('aliran langsung dibatasi', () {
     test('watchAktif memakai limit', () {
-      final blok = repo.substring(repo.indexOf('Stream<List<CustomerOrder>> watchAktif'));
+      final blok = repo
+          .substring(repo.indexOf('Stream<List<CustomerOrder>> watchAktif'));
       expect(blok.substring(0, blok.indexOf('}')), contains('.limit('));
     });
 

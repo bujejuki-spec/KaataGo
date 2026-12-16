@@ -54,8 +54,8 @@ void main() {
       // copyWith yang menjatuhkan nama restonya membuat promo berubah
       // jadi kabar tanpa pengirim tepat setelah dibuka — persis saat
       // orangnya ingin tahu harus datang ke mana.
-      final dibaca = _a(restoId: 'warung-a', restoName: 'Warung A')
-          .copyWith(read: true);
+      final dibaca =
+          _a(restoId: 'warung-a', restoName: 'Warung A').copyWith(read: true);
 
       expect(dibaca.restoName, 'Warung A');
       expect(dibaca.read, isTrue);

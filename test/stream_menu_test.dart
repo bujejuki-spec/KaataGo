@@ -33,8 +33,7 @@ void main() {
         reason: 'inilah lingkaran memuat yang tidak pernah berhenti');
   });
 
-  test('langganan yang dipegang sendiri tetap hidup lintas rebuild',
-      () async {
+  test('langganan yang dipegang sendiri tetap hidup lintas rebuild', () async {
     // Yang dipakai sekarang: satu langganan seumur layar, datanya
     // disimpan, dan dibatalkan di dispose.
     final sumber = StreamController<int>.broadcast();

@@ -112,7 +112,8 @@ class _MerchantReviewFormState extends State<MerchantReviewForm> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _menyimpan = false);
-      AppToast.show(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
+      AppToast.show(context, 'Gagal menyimpan: ${pesanGalat(e)}',
+          isError: true);
     }
   }
 

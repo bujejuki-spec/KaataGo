@@ -15,8 +15,7 @@ String _kode(String sumber, String awalan) => sumber
 
 void main() {
   group('nomor tagihan', () {
-    final sql =
-        File('supabase/nomor_tagihan_merchant.sql').readAsStringSync();
+    final sql = File('supabase/nomor_tagihan_merchant.sql').readAsStringSync();
     final kode = _kode(sql, '--');
 
     test('nomornya tidak memuat nama merchant', () {
@@ -44,8 +43,18 @@ void main() {
       // 'INV-Periode-' 12 + 'September' 9 + '-2026' 5 + '-' + 4 = 31,
       // selalu. Plus '.2' untuk permintaan VA kedua = 33 dari batas 50.
       const bulan = [
-        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+        'Januari',
+        'Februari',
+        'Maret',
+        'April',
+        'Mei',
+        'Juni',
+        'Juli',
+        'Agustus',
+        'September',
+        'Oktober',
+        'November',
+        'Desember',
       ];
       for (final b in bulan) {
         final nomor = 'INV-Periode-$b-2026-c81b';
@@ -94,8 +103,10 @@ void main() {
       // Menyalin seluruh fungsinya ke berkas ini membuat dua versi
       // bersaing, dan yang dijalankan terakhir menang.
       expect(kode, contains('pg_get_functiondef'));
-      expect(kode, isNot(contains('create or replace function '
-          'generate_billing_invoices')));
+      expect(
+          kode,
+          isNot(contains('create or replace function '
+              'generate_billing_invoices')));
     });
   });
 
@@ -104,7 +115,8 @@ void main() {
     final kode = _kode(sh, '#');
 
     test('judulnya satu bentuk, versinya ikut rilisnya', () {
-      expect(kode, contains(r'JUDUL="Pembaruan KaataGo ${VERSI} sudah tersedia"'));
+      expect(
+          kode, contains(r'JUDUL="Pembaruan KaataGo ${VERSI} sudah tersedia"'));
     });
 
     test('baris pertama naskah tidak lagi jadi judul', () {

@@ -71,7 +71,8 @@ void main() {
     });
 
     test('yang sudah dibayar tidak ikut', () {
-      expect(_order(status: OrderPaymentStatus.paid).isAwaitingPayment, isFalse);
+      expect(
+          _order(status: OrderPaymentStatus.paid).isAwaitingPayment, isFalse);
     });
 
     test('pesanan kasir tidak pernah menunggu pembayaran', () {
@@ -108,7 +109,8 @@ void main() {
       expect(label(OrderPaymentStatus.expired), isNot('Menunggu Pembayaran'));
     });
 
-    test('yang batal maupun hangus tidak ikut ditampilkan di Pesanan Masuk', () {
+    test('yang batal maupun hangus tidak ikut ditampilkan di Pesanan Masuk',
+        () {
       final tampil = [
         for (final s in OrderPaymentStatus.values)
           if (!_order(source: OrderSource.customer, status: s).isVoid) s,

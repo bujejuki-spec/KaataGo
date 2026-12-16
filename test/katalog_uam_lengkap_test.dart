@@ -97,8 +97,8 @@ void main() {
   test('layar UAM paket memakai gabungan katalog yang sama', () {
     // Dua daftar menu yang ditulis terpisah akan berbeda suatu saat,
     // dan yang membedakannya tidak berbunyi.
-    final layar =
-        File('lib/screens/super_admin_uam_paket_screen.dart').readAsStringSync();
+    final layar = File('lib/screens/super_admin_uam_paket_screen.dart')
+        .readAsStringSync();
     expect(layar, contains('for (final daftar in katalogMenu.values)'));
   });
 }

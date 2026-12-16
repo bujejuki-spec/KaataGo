@@ -33,8 +33,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(body: TeksPengumuman('Diskon **50% untuk bulan ini')),
     ));
-    final span =
-        tester.widget<Text>(find.byType(Text)).textSpan! as TextSpan;
+    final span = tester.widget<Text>(find.byType(Text)).textSpan! as TextSpan;
     expect(span.toPlainText(), 'Diskon **50% untuk bulan ini');
   });
 }

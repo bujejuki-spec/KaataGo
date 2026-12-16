@@ -40,8 +40,8 @@ void main() {
   });
 
   group('penghasilnya memakai slug kalau ada', () {
-    final layar = File('lib/screens/table_qr_generator_screen.dart')
-        .readAsStringSync();
+    final layar =
+        File('lib/screens/table_qr_generator_screen.dart').readAsStringSync();
 
     test('slug dipakai, uuid jadi cadangan', () {
       // Cadangannya wajib: resto yang slugnya belum terisi harus tetap
@@ -68,8 +68,7 @@ void main() {
       // yang QR-nya membuka merchant lain.
       final peta = File('lib/utils/tautan_meja.dart').readAsStringSync();
       expect(peta, contains("from('resto_slug')"));
-      final sql =
-          File('supabase/slug_resto_untuk_qr.sql').readAsStringSync();
+      final sql = File('supabase/slug_resto_untuk_qr.sql').readAsStringSync();
       expect(sql, contains('insert into resto_id_lama'));
       expect(sql, isNot(contains('create table if not exists resto_slug')));
     });
@@ -77,16 +76,14 @@ void main() {
     test('slug yang sudah ada tidak pernah diubah', () {
       // Mengubahnya berarti stiker yang sudah tertempel menunjuk resto
       // yang tidak ada.
-      final sql =
-          File('supabase/slug_resto_untuk_qr.sql').readAsStringSync();
+      final sql = File('supabase/slug_resto_untuk_qr.sql').readAsStringSync();
       expect(sql, contains('on conflict (slug) do nothing'));
     });
 
     test('nama yang bentrok tidak menghasilkan slug yang sama', () {
       // Dua "Kopi Maman" di dua kota bukan hal aneh, dan slug bentrok
       // berarti QR satu cabang membuka menu cabang lain.
-      final sql =
-          File('supabase/slug_resto_untuk_qr.sql').readAsStringSync();
+      final sql = File('supabase/slug_resto_untuk_qr.sql').readAsStringSync();
       expect(sql, contains('row_number() over (partition by dasar.slug'));
     });
   });
@@ -94,7 +91,8 @@ void main() {
   group('gagal bertanya tidak menggagalkan cetak', () {
     test('slugUntuk mengembalikan uuid-nya saat gagal', () {
       final peta = File('lib/utils/tautan_meja.dart').readAsStringSync();
-      final potong = peta.substring(peta.indexOf('static Future<String> slugUntuk'));
+      final potong =
+          peta.substring(peta.indexOf('static Future<String> slugUntuk'));
       expect(potong.substring(0, 900), contains('return uuid;'));
     });
   });

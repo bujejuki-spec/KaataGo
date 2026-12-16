@@ -57,7 +57,8 @@ void main() {
       test(m, () {
         final a = nilai(dart, m);
         final b = nilai(sw, m);
-        expect(a, isNotNull, reason: '$m hilang dari firebase_web_options.dart');
+        expect(a, isNotNull,
+            reason: '$m hilang dari firebase_web_options.dart');
         expect(b, isNotNull, reason: '$m hilang dari firebase-messaging-sw.js');
         expect(b, a,
             reason: '$m berbeda: aplikasinya "$a", service worker "$b". '

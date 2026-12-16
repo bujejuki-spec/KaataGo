@@ -222,8 +222,8 @@ class PosTransaction {
       // Dua sumber, dua nama kolom — sama seperti `orderNo` di atas.
       discountAmount: (map['discountAmount'] as num?)?.toInt() ??
           (map['discount_amount'] as num?)?.toInt(),
-      discountName: map['discountName'] as String? ??
-          map['discount_name'] as String?,
+      discountName:
+          map['discountName'] as String? ?? map['discount_name'] as String?,
     );
   }
 }

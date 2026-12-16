@@ -86,9 +86,8 @@ void main() {
     // dibuang". Sebuah id bisa lolos yang pertama kalau daftar
     // pembuatannya ikut salah — dan kalau begitu, daftar hapusnya yang
     // masih benar.
-    final usang = dart.substring(
-        dart.indexOf('static const _idUsang'), dart.indexOf('];',
-            dart.indexOf('static const _idUsang')));
+    final usang = dart.substring(dart.indexOf('static const _idUsang'),
+        dart.indexOf('];', dart.indexOf('static const _idUsang')));
     final dibuang = RegExp(r"'(kaata_[a-z_0-9]+)'")
         .allMatches(usang)
         .map((m) => m.group(1)!)
@@ -136,7 +135,8 @@ void main() {
       // yang memegang warungnya sendiri justru yang paling sering
       // memegang Pending Payment.
       final binder = baca('lib/widgets/order_notification_binder.dart');
-      final blok = binder.substring(binder.indexOf('OrderNotifier? _buildNotifier'));
+      final blok =
+          binder.substring(binder.indexOf('OrderNotifier? _buildNotifier'));
       expect(blok, contains('auth.isOwner'));
     });
 

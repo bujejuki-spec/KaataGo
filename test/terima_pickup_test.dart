@@ -37,10 +37,14 @@ void main() {
     // menemukan apa pun. Yang dihitung penerima boleh berbeda, dan
     // bedanya justru temuannya.
     test('beda hitungan terbaca sebagai selisih', () {
-      expect(buat(diterima: DateTime(2026, 9, 13), jumlahTerima: 480000)
-          .selisihTerima, -20000);
-      expect(buat(diterima: DateTime(2026, 9, 13), jumlahTerima: 510000)
-          .selisihTerima, 10000);
+      expect(
+          buat(diterima: DateTime(2026, 9, 13), jumlahTerima: 480000)
+              .selisihTerima,
+          -20000);
+      expect(
+          buat(diterima: DateTime(2026, 9, 13), jumlahTerima: 510000)
+              .selisihTerima,
+          10000);
     });
   });
 
@@ -49,12 +53,17 @@ void main() {
     // pertanyaan "mana uang yang dijemput Selasa lalu" tidak bisa
     // ditanyakan — jadi jawabannya tidak pernah dicari.
     test('pickup masuk GL Cash Pickup, setoran ke Total Saldo', () {
-      expect(sqlPickup, contains("case when v_pickup then 'cash_pickup' else 'total_balance' end"));
+      expect(
+          sqlPickup,
+          contains(
+              "case when v_pickup then 'cash_pickup' else 'total_balance' end"));
     });
 
     test('serah terima memindahkannya ke Saldo Cash Perusahaan', () {
-      expect(sqlPickup, contains("_gl_account_for(v_row.resto_id, 'cash_pickup')"));
-      expect(sqlPickup, contains("_gl_account_for(v_row.resto_id, 'company_cash')"));
+      expect(sqlPickup,
+          contains("_gl_account_for(v_row.resto_id, 'cash_pickup')"));
+      expect(sqlPickup,
+          contains("_gl_account_for(v_row.resto_id, 'company_cash')"));
     });
 
     test('kedua akunnya punya nomor GL sendiri', () {
@@ -110,7 +119,8 @@ void main() {
     // aplikasi yang rusak.
     test('ada tidaknya shift terbuka dijawab tanpa menyebut siapa', () {
       expect(sqlShift, contains('function shift_terbuka_ringkas'));
-      expect(sqlShift, contains('returns table (ada boolean, milik_saya boolean)'));
+      expect(sqlShift,
+          contains('returns table (ada boolean, milik_saya boolean)'));
       expect(sqlShift, isNot(contains('employee_name')));
     });
 
@@ -224,8 +234,10 @@ void main() {
   group('tutup buku', () {
     test('Admin ikut boleh menutup dan membuka hari', () {
       expect(sqlBuku, contains("array['owner', 'finance', 'admin'])) then"));
-      expect(sqlBuku,
-          contains("is_resto_employee(resto_id, array['owner', 'finance', 'admin'])"));
+      expect(
+          sqlBuku,
+          contains(
+              "is_resto_employee(resto_id, array['owner', 'finance', 'admin'])"));
     });
   });
 }

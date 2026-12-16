@@ -236,7 +236,8 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
       await _bukaStruk(order.id);
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal menyimpan pembayaran: ${pesanGalat(e)}', isError: true);
+      showAppToast(context, 'Gagal menyimpan pembayaran: ${pesanGalat(e)}',
+          isError: true);
     } finally {
       if (mounted) setState(() => _settling = null);
     }
@@ -802,13 +803,11 @@ class _OrderDetailDialog extends StatelessWidget {
             // Harga barang, service, dan PPN masing-masing barisnya
             // sendiri — persis seperti di struk dan di layar checkout.
             if ((order.serviceAmount ?? 0) > 0 || (order.ppnAmount ?? 0) > 0)
-              _row(context, 'Subtotal', currency.format(_dasar),
-                  soft: true),
+              _row(context, 'Subtotal', currency.format(_dasar), soft: true),
             if ((order.serviceAmount ?? 0) > 0)
               _row(
                   context,
-                  labelPungutan(
-                      'Biaya Service', order.serviceAmount, _dasar),
+                  labelPungutan('Biaya Service', order.serviceAmount, _dasar),
                   currency.format(order.serviceAmount!),
                   soft: true),
             if ((order.ppnAmount ?? 0) > 0)
@@ -941,8 +940,7 @@ class _DialogBuktiQris extends StatelessWidget {
                         : BuktiBayarRepository().gambar(order.id),
                     builder: (context, snap) {
                       if (snap.connectionState == ConnectionState.waiting) {
-                        return const Center(
-                            child: CircularProgressIndicator());
+                        return const Center(child: CircularProgressIndicator());
                       }
                       return GambarTersimpan(
                         base64: snap.data,

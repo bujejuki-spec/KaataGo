@@ -89,7 +89,8 @@ void main() {
 
   group('daftar merchant', () {
     test('menyaring yang terhapus secara bawaan', () {
-      expect(repo, contains("if (!includeDeleted) q = q.eq('is_deleted', false)"));
+      expect(
+          repo, contains("if (!includeDeleted) q = q.eq('is_deleted', false)"));
     });
 
     test('daftar pelanggan tidak pernah memuat yang terhapus', () {

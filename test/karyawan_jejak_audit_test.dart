@@ -11,7 +11,8 @@ String _kode(String path) {
   // kalimat yang dicarinya kebetulan ditulis di komentar.
   final tanpa = isi
       .split('\n')
-      .where((l) => !l.trimLeft().startsWith('//') && !l.trimLeft().startsWith('--'))
+      .where((l) =>
+          !l.trimLeft().startsWith('//') && !l.trimLeft().startsWith('--'))
       .join('\n');
   return _rapat(tanpa);
 }
@@ -42,7 +43,7 @@ void main() {
       final d = Employee.fromMap({
         'email': 'a@b.c',
         'role': 'kasir',
-          'is_delete': 1,
+        'is_delete': 1,
       });
       expect(d.isDeleted, isTrue);
     });
@@ -73,12 +74,12 @@ void main() {
       lastLogin: DateTime(2020),
     ).toMap();
 
-    test('created_date tidak dikirim', () =>
-        expect(map.containsKey('created_date'), isFalse));
-    test('updated_date tidak dikirim', () =>
-        expect(map.containsKey('updated_date'), isFalse));
-    test('last_login tidak dikirim', () =>
-        expect(map.containsKey('last_login'), isFalse));
+    test('created_date tidak dikirim',
+        () => expect(map.containsKey('created_date'), isFalse));
+    test('updated_date tidak dikirim',
+        () => expect(map.containsKey('updated_date'), isFalse));
+    test('last_login tidak dikirim',
+        () => expect(map.containsKey('last_login'), isFalse));
     test('is_delete dikirim sebagai angka 0/1, bukan boolean', () {
       expect(map['is_delete'], 0);
       expect(
@@ -109,8 +110,8 @@ void main() {
     test('daftar yang hidup menyaring penandanya', () {
       // Dua daftar: semua karyawan, dan per merchant. Yang terlewat
       // akan menampilkan orang yang sudah dihapus seolah masih bekerja.
-      expect(repo.split("eq('is_delete', 0)").length - 1,
-          greaterThanOrEqualTo(2));
+      expect(
+          repo.split("eq('is_delete', 0)").length - 1, greaterThanOrEqualTo(2));
     });
   });
 

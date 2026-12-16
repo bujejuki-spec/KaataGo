@@ -27,12 +27,10 @@ SupportTicket tiket({
       'admin_read_at': dibacaAdmin?.toIso8601String(),
       // Kalau tidak disebut sendiri, ikut arah pesan terakhirnya —
       // supaya kasus-kasus lama tetap terbaca apa adanya.
-      'last_reporter_at': (pelaporBicara ??
-              (dariAdmin ? null : pesanTerakhir))
+      'last_reporter_at': (pelaporBicara ?? (dariAdmin ? null : pesanTerakhir))
           ?.toIso8601String(),
-      'last_admin_at':
-          (adminBicara ?? (dariAdmin ? pesanTerakhir : null))
-              ?.toIso8601String(),
+      'last_admin_at': (adminBicara ?? (dariAdmin ? pesanTerakhir : null))
+          ?.toIso8601String(),
     });
 
 /// Teks kode tanpa pengaruh perapian baris.
@@ -78,14 +76,14 @@ void main() {
     });
 
     test('yang sudah dibuka sesudah pesannya tidak lagi bertanda', () {
-      final t = tiket(
-          pesanTerakhir: jam9, dariAdmin: true, dibacaPelapor: jam10);
+      final t =
+          tiket(pesanTerakhir: jam9, dariAdmin: true, dibacaPelapor: jam10);
       expect(t.belumDibaca(sebagaiAdmin: false), isFalse);
     });
 
     test('dibuka sebelum pesannya datang tetap bertanda', () {
-      final t = tiket(
-          pesanTerakhir: jam10, dariAdmin: true, dibacaPelapor: jam9);
+      final t =
+          tiket(pesanTerakhir: jam10, dariAdmin: true, dibacaPelapor: jam9);
       expect(t.belumDibaca(sebagaiAdmin: false), isTrue);
     });
 
@@ -251,8 +249,7 @@ void main() {
     // Judulnya harus sama persis dengan yang dipakai aplikasi. Kalau
     // berpisah, chat bebas akan disapa sebagai "pengaduan".
     test('judul chat bebasnya sama dengan yang dikenal aplikasi', () {
-      final model =
-          File('lib/models/support_ticket.dart').readAsStringSync();
+      final model = File('lib/models/support_ticket.dart').readAsStringSync();
       final kode = RegExp(r"kSubjekChatUmum = '([^']+)'").firstMatch(model);
       expect(kode, isNotNull);
       expect(sql, contains("= '${kode!.group(1)}'"));
@@ -306,7 +303,8 @@ void main() {
     // Menutup obrolan yang memang sudah selesai dengan sendirinya cuma
     // memaksa orangnya membuka percakapan baru untuk bertanya lagi.
     test('tidak pernah ditutup sendiri', () {
-      final fn = sql.substring(sql.indexOf('function close_idle_support_tickets'));
+      final fn =
+          sql.substring(sql.indexOf('function close_idle_support_tickets'));
       expect(fn, contains("subject <> 'Chat dengan KaataGo Admin'"));
     });
 
@@ -329,7 +327,8 @@ void main() {
     test('tidak masuk daftar Pengaduan Saya', () {
       final fab = File('lib/widgets/support_fab.dart').readAsStringSync();
       expect(rapat(fab), contains('for (final x in t) if (!x.chatBebas) x'));
-      expect(rapat(fab), contains('for (final t in _tiket) if (!t.chatBebas) t'));
+      expect(
+          rapat(fab), contains('for (final t in _tiket) if (!t.chatBebas) t'));
     });
   });
 
@@ -367,8 +366,10 @@ void main() {
     // di fungsi. Basis data yang menolak barisnya, dan penolakan itu
     // berlaku untuk semua jalan masuk sekaligus.
     test('ditolak indeks unik, bukan cuma diperiksa fungsi', () {
-      expect(sql, contains('create unique index if not exists '
-          'support_messages_tanpa_kembar'));
+      expect(
+          sql,
+          contains('create unique index if not exists '
+              'support_messages_tanpa_kembar'));
       expect(sql, contains('md5(body)'));
     });
 
@@ -408,8 +409,8 @@ void main() {
     // Membunyikannya lagi cuma mengagetkan orang yang sedang membacanya.
     test('kecuali untuk percakapan yang sedang dibuka', () {
       expect(push, contains('tiketSupportTerbuka'));
-      expect(push,
-          contains("message.data['ticket_id'] == tiketSupportTerbuka"));
+      expect(
+          push, contains("message.data['ticket_id'] == tiketSupportTerbuka"));
     });
 
     test('penandanya dilepas saat layarnya ditutup', () {
@@ -438,7 +439,8 @@ void main() {
     });
 
     test('daftar tiket disaring dengan alasan yang sama', () {
-      final fn = repo.substring(repo.indexOf('Stream<List<SupportTicket>> semua()'));
+      final fn =
+          repo.substring(repo.indexOf('Stream<List<SupportTicket>> semua()'));
       expect(fn.substring(0, fn.indexOf('Stream<List<SupportMessage>>')),
           contains('unik[t.id] = t;'));
     });
@@ -461,7 +463,8 @@ void main() {
     test('chat dan pengaduan punya penandanya masing-masing', () {
       expect(rapat(fab), contains('belumDibacaChat'));
       expect(rapat(fab), contains('belumDibacaPengaduan'));
-      expect('_Penanda(jumlah:'.allMatches(fab).length, greaterThanOrEqualTo(2));
+      expect(
+          '_Penanda(jumlah:'.allMatches(fab).length, greaterThanOrEqualTo(2));
     });
 
     test('penanda kosong tidak digambar', () {
@@ -512,7 +515,10 @@ void main() {
     // Keluhan sering berisi hal yang tidak ingin dibaca seruangan —
     // termasuk keluhan tentang orang di ruangan itu.
     test('pelapor melihat tiketnya sendiri, bukan tiket rekannya', () {
-      expect(sql, contains("is_super_admin() or reporter_email = auth.jwt() ->> 'email'"));
+      expect(
+          sql,
+          contains(
+              "is_super_admin() or reporter_email = auth.jwt() ->> 'email'"));
       expect(sql, isNot(contains('is_resto_employee')));
     });
 
@@ -564,7 +570,10 @@ void main() {
     // menunggu — lalu ditutup penjadwal tepat setelah orangnya membalas.
     test('balasan pelapor membangunkan tiket yang sedang menunggu', () {
       final trg = sql.substring(sql.indexOf('function touch_support_ticket'));
-      expect(trg, contains("when status = 'confirm_customer' and new.from_admin = false"));
+      expect(
+          trg,
+          contains(
+              "when status = 'confirm_customer' and new.from_admin = false"));
       expect(trg, contains("then 'on_progress'"));
     });
 
@@ -587,8 +596,8 @@ void main() {
     });
 
     test('balasan admin dikabarkan ke pelapornya saja', () {
-      final cabang = sql.substring(sql.indexOf('if new.from_admin then'),
-          sql.indexOf('  else'));
+      final cabang = sql.substring(
+          sql.indexOf('if new.from_admin then'), sql.indexOf('  else'));
       expect(cabang, contains("'audience', 'email'"));
       expect(cabang, contains('t.reporter_email'));
     });
@@ -608,8 +617,10 @@ void main() {
     // resto_id akan membuat kabarnya tersaring habis.
     test('kabarnya tidak dibatasi merchant', () {
       final cabang = sql.substring(sql.indexOf('  else'));
-      expect(cabang,
-          contains('insert into push_outbox (resto_id, event, payload) values (\n        null,'));
+      expect(
+          cabang,
+          contains(
+              'insert into push_outbox (resto_id, event, payload) values (\n        null,'));
     });
 
     test('yang sudah tidak aktif tidak ikut dikabari', () {
@@ -662,7 +673,8 @@ void main() {
       // menutupi menu yang hendak diketuk. Ia kini satu baris di dalam
       // panel menu, tempat orang mencarinya.
       final akar = File('lib/screens/root_screen.dart').readAsStringSync();
-      expect(rapat(akar), contains('menuSupport: const SupportFab(sebagaiBaris: true)'));
+      expect(rapat(akar),
+          contains('menuSupport: const SupportFab(sebagaiBaris: true)'));
       final cangkang =
           File('lib/widgets/cangkang_menu.dart').readAsStringSync();
       expect(rapat(cangkang), contains('widget.menuSupport!'));
@@ -691,7 +703,8 @@ void main() {
     // tertutup justru menu yang paling jarang digulir sampai ke sana.
     test('daftar menunya menyisakan ruang untuk tombolnya', () {
       final layout = File('lib/widgets/responsive.dart').readAsStringSync();
-      expect(layout, contains('EdgeInsets.fromLTRB(20, 20, 20, kFabSafeBottom)'));
+      expect(
+          layout, contains('EdgeInsets.fromLTRB(20, 20, 20, kFabSafeBottom)'));
       // Di cangkang, KaataGo Support tidak lagi mengambang di atas isi
       // sama sekali — ia satu baris di dalam sidebar, jadi tidak ada
       // ruang bawah yang perlu disisakan untuknya. Yang masih perlu
@@ -708,8 +721,7 @@ void main() {
       final isi = File('lib/widgets/support_fab.dart').readAsStringSync();
       expect(rapat(isi), contains("if (pilihan == 'chat')"));
       expect(rapat(isi), contains('chatUmumTerbuka()'));
-      final model =
-          File('lib/models/support_ticket.dart').readAsStringSync();
+      final model = File('lib/models/support_ticket.dart').readAsStringSync();
       expect(model,
           contains("const kSubjekChatUmum = 'Chat dengan KaataGo Admin';"));
       final repo = File('lib/db/support_repository.dart').readAsStringSync();
@@ -722,7 +734,8 @@ void main() {
       final isi =
           File('lib/screens/support_new_ticket_screen.dart').readAsStringSync();
       expect(rapat(isi), contains('if (widget.subjekTetap == null)'));
-      expect(rapat(isi), contains('subject: widget.subjekTetap ?? _judul.text'));
+      expect(
+          rapat(isi), contains('subject: widget.subjekTetap ?? _judul.text'));
     });
 
     // Pengaduan tanpa akun tidak punya tempat untuk dibalas, dan
@@ -730,7 +743,8 @@ void main() {
     // KaataGo mendiamkannya.
     test('tidak ditawarkan kepada yang belum masuk', () {
       final isi = File('lib/widgets/support_fab.dart').readAsStringSync();
-      expect(rapat(isi), contains('if (!context.watch<AuthProvider>().isLoggedIn)'));
+      expect(rapat(isi),
+          contains('if (!context.watch<AuthProvider>().isLoggedIn)'));
     });
   });
 }

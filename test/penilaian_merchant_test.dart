@@ -44,8 +44,11 @@ void main() {
 
     test('isi rusak tidak menjatuhkan barisnya', () {
       expect(OpeningHours.fromRaw('bukan json').adaIsinya, isFalse);
-      expect(OpeningHours.fromRaw({'9': {'buka': '08:00', 'tutup': '10:00'}})
-          .adaIsinya, isFalse);
+      expect(
+          OpeningHours.fromRaw({
+            '9': {'buka': '08:00', 'tutup': '10:00'}
+          }).adaIsinya,
+          isFalse);
     });
   });
 
@@ -222,7 +225,8 @@ void main() {
     });
 
     test('tamu tidak diajak — tidak ada perangkat yang dituju', () {
-      expect(sql, contains('from customers c where c.email = ord.customer_label'));
+      expect(
+          sql, contains('from customers c where c.email = ord.customer_label'));
     });
 
     test('menyasar emailnya', () {
@@ -262,12 +266,12 @@ void main() {
     test('spanduk unduhan hanya untuk tamu', () {
       final beranda =
           File('lib/screens/customer_home_screen.dart').readAsStringSync();
-      expect(beranda, contains('if (!loggedInAsCustomer)\n                const Padding'));
+      expect(beranda,
+          contains('if (!loggedInAsCustomer)\n                const Padding'));
     });
 
     test('tombol tes notifikasi sudah hilang dari layar dapur', () {
-      final chef =
-          File('lib/screens/chef_home_screen.dart').readAsStringSync();
+      final chef = File('lib/screens/chef_home_screen.dart').readAsStringSync();
       expect(chef, isNot(contains('showNotificationTest')));
     });
   });

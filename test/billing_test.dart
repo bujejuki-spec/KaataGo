@@ -10,10 +10,8 @@ import 'package:pos_app/models/billing.dart';
 /// sebuah penjaga "jangan panggil settle_billing_va di sini" tersandung
 /// kalimat yang justru menerangkan kenapa ia tidak dipanggil -- dan
 /// jalan keluar yang paling menggoda adalah menghapus kalimatnya.
-String _tanpaKomentar(String sumber) => sumber
-    .split('\n')
-    .where((b) => !b.trimLeft().startsWith('//'))
-    .join('\n');
+String _tanpaKomentar(String sumber) =>
+    sumber.split('\n').where((b) => !b.trimLeft().startsWith('//')).join('\n');
 
 BillingState _state({
   bool locked = false,
@@ -154,7 +152,10 @@ void main() {
             status: s,
           );
       expect(
-        [for (final s in InvoiceStatus.values) if (inv(s).open) s],
+        [
+          for (final s in InvoiceStatus.values)
+            if (inv(s).open) s
+        ],
         [InvoiceStatus.unpaid, InvoiceStatus.review],
       );
     });
@@ -216,14 +217,16 @@ void main() {
 
     test('merchant tidak bisa menyatakan dirinya lunas', () {
       // submit_billing_payment hanya boleh menaikkan ke 'review'.
-      final fungsi = sql.substring(sql.indexOf('function submit_billing_payment'),
+      final fungsi = sql.substring(
+          sql.indexOf('function submit_billing_payment'),
           sql.indexOf('function review_billing_payment'));
       expect(fungsi, contains("status = 'review'"));
       expect(fungsi, isNot(contains("status = 'paid'")));
     });
 
     test('hanya Super Admin yang memutuskan lunas', () {
-      final fungsi = sql.substring(sql.indexOf('function review_billing_payment'));
+      final fungsi =
+          sql.substring(sql.indexOf('function review_billing_payment'));
       expect(fungsi, contains('if not is_super_admin() then'));
     });
 
@@ -399,14 +402,18 @@ void main() {
       // Tanpa ini pelunasan Midtrans pertama ditolak CHECK-nya, webhook
       // menjawab 500, Midtrans mengulanginya terus, dan tagihan yang
       // uangnya SUDAH diterima tetap tercatat belum lunas.
-      expect(pindah, contains("paid_via in ('midtrans_va', 'xendit_va', 'manual', 'waived')"));
+      expect(
+          pindah,
+          contains(
+              "paid_via in ('midtrans_va', 'xendit_va', 'manual', 'waived')"));
       // Yang lama tidak dibuang: baris yang sudah lunas lewat Xendit
       // masih memakainya.
       expect(pindah, contains("'xendit_va'"));
     });
 
     test('kolomnya tidak lagi menyebut satu penyedia', () {
-      expect(pindah, contains('rename column xendit_payment_id to gateway_payment_id'));
+      expect(pindah,
+          contains('rename column xendit_payment_id to gateway_payment_id'));
       expect(pindah, contains('p_via text default'));
     });
 
@@ -415,7 +422,8 @@ void main() {
       // melihat penolakannya adalah resto yang sedang mencoba membayar.
       for (final b in kBankVA) {
         expect(sql, contains("'$b'"), reason: 'bank $b tidak ada di SQL');
-        expect(fn, contains('"$b"'), reason: 'bank $b tidak ada di fungsi edge');
+        expect(fn, contains('"$b"'),
+            reason: 'bank $b tidak ada di fungsi edge');
       }
     });
 
@@ -459,8 +467,7 @@ void main() {
       expect(fn, contains('testMode ? "SB:" : ""'));
       final model = File('lib/models/billing.dart').readAsStringSync();
       expect(model, contains("vaId?.startsWith('SB:')"));
-      final layar =
-          File('lib/screens/billing_screen.dart').readAsStringSync();
+      final layar = File('lib/screens/billing_screen.dart').readAsStringSync();
       expect(layar, contains('_modeUji || t.vaSandbox'));
       expect(layar, contains('MODE UJI'));
     });
@@ -473,8 +480,7 @@ void main() {
     });
 
     test('tombol Virtual Account sudah menyala', () {
-      final layar =
-          File('lib/screens/billing_screen.dart').readAsStringSync();
+      final layar = File('lib/screens/billing_screen.dart').readAsStringSync();
       expect(layar, contains('bool get _vaSiap => true;'));
     });
 
@@ -517,8 +523,7 @@ void main() {
       expect(blok, contains('SB-Mid-server-'));
     });
 
-    test('periksa status melunasi dengan syarat yang sama dengan webhook',
-        () {
+    test('periksa status melunasi dengan syarat yang sama dengan webhook', () {
       // Dua jalan menuju lunas berarti dua daftar syarat, dan yang
       // berpisah diam-diam adalah yang lebih longgar. 'pending' di
       // Midtrans berarti MENUNGGU dibayar: memperlakukannya sebagai
@@ -530,8 +535,7 @@ void main() {
       );
       expect(
         blok,
-        contains(
-            'status === "settlement" || status === "capture"'),
+        contains('status === "settlement" || status === "capture"'),
       );
       expect(blok, contains('fraud !== "deny"'));
       expect(blok, contains('fraud !== "challenge"'));
@@ -612,8 +616,7 @@ void main() {
     });
 
     test('mode uji dijawab server, bukan ditebak aplikasi', () {
-      final layar =
-          File('lib/screens/billing_screen.dart').readAsStringSync();
+      final layar = File('lib/screens/billing_screen.dart').readAsStringSync();
       expect(fn, contains('test_mode: testMode'));
       expect(layar, contains("hasil['test_mode'] == true"));
     });
@@ -654,5 +657,4 @@ void main() {
       expect(inv.vaHidup, isTrue);
     });
   });
-
 }

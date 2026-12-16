@@ -35,7 +35,8 @@ class EmployeeOrdersScreen extends StatelessWidget {
               }
               if (snapshot.hasError) {
                 return Center(
-                  child: Text('Gagal memuat pesanan.\n${pesanGalat(snapshot.error)}',
+                  child: Text(
+                      'Gagal memuat pesanan.\n${pesanGalat(snapshot.error)}',
                       textAlign: TextAlign.center),
                 );
               }

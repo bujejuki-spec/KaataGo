@@ -127,8 +127,8 @@ class StrukDapur {
         for (final bagian in catatan.split('·')) {
           final isi = bagian.trim();
           if (isi.isEmpty) continue;
-          for (final b in StrukTeks.bungkus(
-              '> ${StrukTeks.ascii(isi)}', k - 2)) {
+          for (final b
+              in StrukTeks.bungkus('> ${StrukTeks.ascii(isi)}', k - 2)) {
             _tambah(out, '  $b');
           }
         }

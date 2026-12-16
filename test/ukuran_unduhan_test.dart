@@ -46,8 +46,8 @@ void main() {
           .readAsLinesSync()
           // Komentar boleh menyebut angka sebagai contoh; yang tidak
           // boleh cuma yang benar-benar tampil di layar.
-          .where((b) => !b.trimLeft().startsWith('//') &&
-              !b.trimLeft().startsWith('///'))
+          .where((b) =>
+              !b.trimLeft().startsWith('//') && !b.trimLeft().startsWith('///'))
           .join('\n');
       expect(angka.hasMatch(teks), isFalse,
           reason: '$jalur menulis ukuran berkas sebagai teks tetap — '

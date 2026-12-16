@@ -13,7 +13,12 @@ void main() {
   final layar = File('lib/screens/pengeluaran_screen.dart').readAsStringSync();
 
   test('tidak ada alur persetujuan di layarnya', () {
-    for (final kata in ['approve', 'setujui', 'menunggu persetujuan', 'pending']) {
+    for (final kata in [
+      'approve',
+      'setujui',
+      'menunggu persetujuan',
+      'pending'
+    ]) {
       expect(layar.toLowerCase(), isNot(contains(kata.toLowerCase())),
           reason: 'Layar ini sengaja tanpa persetujuan, tapi menyebut "$kata"');
     }

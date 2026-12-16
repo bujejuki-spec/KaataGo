@@ -50,7 +50,8 @@ void main() {
     // tidak akan melihat apa pun rusak sampai layarnya dibuka di rilis.
     final layar =
         File('lib/screens/my_vouchers_screen.dart').readAsStringSync();
-    expect(layar, contains('width: 104,\n                          height: 46,'));
+    expect(
+        layar, contains('width: 104,\n                          height: 46,'));
     expect(layar, contains('minimumSize: const Size(104, 46),'));
   });
 }

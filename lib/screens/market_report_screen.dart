@@ -80,7 +80,8 @@ class _MarketReportScreenState extends State<MarketReportScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _memuat = false);
-      AppToast.show(context, 'Gagal memuat laporan: ${pesanGalat(e)}', isError: true);
+      AppToast.show(context, 'Gagal memuat laporan: ${pesanGalat(e)}',
+          isError: true);
     }
   }
 

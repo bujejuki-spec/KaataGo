@@ -61,7 +61,8 @@ void main() {
       // baca orders tidak selalu memperlihatkan SELURUH pesanan
       // kepadanya. Pemeriksaan yang cuma melihat sebagian akan
       // meloloskan penghapusan yang seharusnya ditahan.
-      expect('security definer'.allMatches(sql).length, greaterThanOrEqualTo(2));
+      expect(
+          'security definer'.allMatches(sql).length, greaterThanOrEqualTo(2));
       expect("set search_path to public".allMatches(sql).length,
           greaterThanOrEqualTo(2));
     });

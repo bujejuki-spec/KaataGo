@@ -22,9 +22,7 @@ void main() {
     test('tanpa selisih, angkanya tidak berubah', () {
       expect(
         cashOnHand(
-            cashIncome: 1000000,
-            deposits: kosongSetor,
-            pettyCash: kosongPetty),
+            cashIncome: 1000000, deposits: kosongSetor, pettyCash: kosongPetty),
         1000000,
       );
     });

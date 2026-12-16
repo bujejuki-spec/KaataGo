@@ -20,8 +20,8 @@ void main() {
 
   group('lingkupnya sebatas resto sendiri', () {
     test('daftarnya disaring menurut resto yang dipetakan', () {
-      final blok = layar.substring(
-          layar.indexOf('Future<void> _load()'), layar.indexOf('String _restoName'));
+      final blok = layar.substring(layar.indexOf('Future<void> _load()'),
+          layar.indexOf('String _restoName'));
       expect(blok, contains('auth.isSuperAdmin'));
       // Daftar restonya masih seluruh resto miliknya — itu yang
       // dipakai formulir untuk memilih penempatan.
@@ -39,15 +39,16 @@ void main() {
     });
 
     test('KaataGo Admin tidak tampil di sisi merchant', () {
-      final blok = layar.substring(
-          layar.indexOf('Future<void> _load()'), layar.indexOf('String _restoName'));
+      final blok = layar.substring(layar.indexOf('Future<void> _load()'),
+          layar.indexOf('String _restoName'));
       // KaataGo Admin tidak punya penempatan sama sekali, jadi ia
       // tidak pernah lolos saringan merchantnya.
       expect(blok, contains('aktif != null && e.restoIds.contains(aktif)'));
     });
 
     test('hanya KaataGo Admin yang bisa mengangkat KaataGo Admin', () {
-      expect(layar, contains("widget.bolehSuperAdmin || e.key != 'super_admin'"));
+      expect(
+          layar, contains("widget.bolehSuperAdmin || e.key != 'super_admin'"));
       expect(layar, contains('bolehSuperAdmin: _semuaMerchant'));
     });
   });

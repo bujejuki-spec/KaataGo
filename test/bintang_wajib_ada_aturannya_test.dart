@@ -77,8 +77,7 @@ void main() {
     'TextField(',
   ];
 
-  test('tiap requiredLabel punya validator, atau pengecualian tertulis',
-      () {
+  test('tiap requiredLabel punya validator, atau pengecualian tertulis', () {
     final bolong = <String>[];
 
     for (final f in Directory('lib')

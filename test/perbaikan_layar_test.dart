@@ -57,18 +57,23 @@ void main() {
   });
 
   group('kolom topping', () {
-    final form = File('lib/screens/product_form_screen.dart').readAsStringSync();
+    final form =
+        File('lib/screens/product_form_screen.dart').readAsStringSync();
 
     test('harganya berlabel dan Rp-nya selalu terlihat', () {
       // prefixText hanya muncul saat kolomnya disentuh — kotak kosong
       // tanpa label membuat yang mengisinya menebak mana yang mana.
       expect(rapat(form), contains("labelText: 'Harga',"));
       expect(rapat(form), contains("child: Text( 'Rp',"));
-      expect(rapat(form), isNot(contains("prefixText: 'Rp ',\n                            border")));
+      expect(
+          rapat(form),
+          isNot(contains(
+              "prefixText: 'Rp ',\n                            border")));
     });
 
     test('label namanya tidak menghilang saat diisi', () {
-      expect(rapat(form), contains('floatingLabelBehavior: FloatingLabelBehavior.always'));
+      expect(rapat(form),
+          contains('floatingLabelBehavior: FloatingLabelBehavior.always'));
     });
   });
 
@@ -108,8 +113,10 @@ void main() {
     });
 
     test('dibuka lewat bulir kemajuannya', () {
-      expect(rapat(bulir),
-          contains('onTap: notice != null ? null : () => showUpdateDownloadDialog(context)'));
+      expect(
+          rapat(bulir),
+          contains(
+              'onTap: notice != null ? null : () => showUpdateDownloadDialog(context)'));
     });
   });
 
@@ -135,7 +142,8 @@ void main() {
       // tes yang memakukan angkanya cuma gagal karena fitur yang tidak
       // ada hubungannya.
       expect(db, contains('if (oldVersion < 14)'));
-      expect(db, contains('ALTER TABLE transactions ADD COLUMN orderNo INTEGER'));
+      expect(
+          db, contains('ALTER TABLE transactions ADD COLUMN orderNo INTEGER'));
     });
 
     test('dibaca dari kedua nama kolom', () {

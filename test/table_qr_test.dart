@@ -77,7 +77,8 @@ void main() {
     test('karakter yang tidak aman untuk nama berkas diganti', () {
       // Nomor meja bebas diketik, jadi "VIP/2" bisa saja masuk — dan
       // garis miring di situ akan dibaca sebagai pemisah folder.
-      const card = TableQrCard(restoName: 'Merchant', table: 'VIP/2', payload: 'x');
+      const card =
+          TableQrCard(restoName: 'Merchant', table: 'VIP/2', payload: 'x');
       expect(card.fileName, 'qr-meja-VIP-2.png');
     });
   });

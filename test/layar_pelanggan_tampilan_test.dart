@@ -58,8 +58,7 @@ void main() {
   group('foto ulasan', () {
     final info =
         File('lib/screens/merchant_info_screen.dart').readAsStringSync();
-    final penampil =
-        File('lib/widgets/penampil_foto.dart').readAsStringSync();
+    final penampil = File('lib/widgets/penampil_foto.dart').readAsStringSync();
 
     test('bisa diketuk untuk dilihat besar', () {
       // Petak 82 piksel cukup untuk tahu ada fotonya, tidak cukup untuk

@@ -150,8 +150,7 @@ class _RestoSwitcherState extends State<RestoSwitcher> {
     }
 
     final diGradien = widget.diAtasGradien;
-    final warnaIsi =
-        diGradien ? Colors.white : KaataTheme.brandOf(context);
+    final warnaIsi = diGradien ? Colors.white : KaataTheme.brandOf(context);
 
     return Padding(
       padding: EdgeInsets.only(top: diGradien ? 12 : 0),

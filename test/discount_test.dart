@@ -101,7 +101,10 @@ void main() {
       final bundling = _d(
         kind: DiscountKind.amount,
         value: 10000,
-        items: const [DiscountItem(productId: 'p1'), DiscountItem(productId: 'p2')],
+        items: const [
+          DiscountItem(productId: 'p1'),
+          DiscountItem(productId: 'p2')
+        ],
       );
 
       final hasil = bestDiscountFor(
@@ -155,7 +158,9 @@ void main() {
 
     test('tidak ada yang cocok berarti tidak ada potongan', () {
       final hasil = bestDiscountFor(
-        discounts: [_d(items: const [DiscountItem(productId: 'p9')])],
+        discounts: [
+          _d(items: const [DiscountItem(productId: 'p9')])
+        ],
         total: 80000,
         subtotalOf: (i) => subtotal(i.productId),
         qtyOf: (_) => 1,
@@ -331,8 +336,8 @@ void main() {
     });
 
     group('tersimpan dan terbaca kembali', () {
-      Discount baca(Map<String, dynamic> map) => Discount.fromMap(
-          {...map, 'created_at': _hariIni.toIso8601String()});
+      Discount baca(Map<String, dynamic> map) =>
+          Discount.fromMap({...map, 'created_at': _hariIni.toIso8601String()});
 
       test('aturan tiap menu ikut tersimpan', () {
         final map = promo(const [
@@ -388,5 +393,4 @@ void main() {
       });
     });
   });
-
 }

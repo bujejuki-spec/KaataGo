@@ -38,8 +38,7 @@ Future<void> cetakTiketDapur(
     );
     if (galat == null) return;
     if (!context.mounted) return;
-    showAppToast(context, '$galat Memakai dialog cetak bawaan.',
-        isError: true);
+    showAppToast(context, '$galat Memakai dialog cetak bawaan.', isError: true);
   }
 
   try {
@@ -104,8 +103,7 @@ Future<pw.Document> _dokumen({
       children: [
         for (final b in garis)
           pw.Container(
-            alignment:
-                b.tengah ? pw.Alignment.center : pw.Alignment.centerLeft,
+            alignment: b.tengah ? pw.Alignment.center : pw.Alignment.centerLeft,
             child: pw.Text(
               b.teks,
               style: pw.TextStyle(

@@ -97,7 +97,8 @@ void main() {
   test('barisnya diambil dari TaxBreakdown, bukan dari selisih total', () {
     // Diturunkan dari selisih, barisnya ikut menyerap diskon dan
     // tercetak sebagai service negatif.
-    final kode = _rapat(File('lib/widgets/charge_summary.dart').readAsStringSync());
+    final kode =
+        _rapat(File('lib/widgets/charge_summary.dart').readAsStringSync());
     expect(kode, contains('currency.format(charges.base)'));
     expect(kode, contains('currency.format(charges.ppn)'));
     expect(kode, isNot(contains('charges.total - menuSubtotal')));
@@ -133,8 +134,8 @@ void main() {
     });
 
     test('detail pembayaran tertunda ikut memakainya', () {
-      final kode =
-          _rapat(File('lib/screens/pending_payment_screen.dart').readAsStringSync());
+      final kode = _rapat(
+          File('lib/screens/pending_payment_screen.dart').readAsStringSync());
       expect(kode, contains("labelPungutan( 'Biaya Service'"));
       expect(kode, contains("labelPungutan('PPN'"));
       expect(kode, isNot(contains("_row(context, 'PPN',")));

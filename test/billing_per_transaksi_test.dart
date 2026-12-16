@@ -25,8 +25,7 @@ import 'package:pos_app/utils/tax_calculator.dart';
 /// yang menjaganya.
 void main() {
   group('syarat harga bulanan tidak tertinggal di mana pun', () {
-    final sql =
-        File('supabase/biaya_layanan_aplikasi.sql').readAsStringSync();
+    final sql = File('supabase/biaya_layanan_aplikasi.sql').readAsStringSync();
     final model = File('lib/models/billing.dart').readAsStringSync();
 
     test('penguncian tidak lagi mensyaratkan harga bulanan', () {
@@ -51,8 +50,8 @@ void main() {
 
       const ditagih = RestoBilling(
         restoId: 'r1',
-        tarifLayanan: TarifLayananAplikasi(
-            mode: ModeBiayaLayanan.tetap, tetap: 1000),
+        tarifLayanan:
+            TarifLayananAplikasi(mode: ModeBiayaLayanan.tetap, tetap: 1000),
       );
       expect(ditagih.gratis, isFalse,
           reason: 'Merchant yang tarifnya berjalan terbaca gratis — '
@@ -62,11 +61,9 @@ void main() {
   });
 
   group('tanggal tagihan berubah arti', () {
-    final sql =
-        File('supabase/biaya_layanan_aplikasi.sql').readAsStringSync();
+    final sql = File('supabase/biaya_layanan_aplikasi.sql').readAsStringSync();
 
-    test('billing_day jadi tanggal terbit, dengan term_days sebagai tempo',
-        () {
+    test('billing_day jadi tanggal terbit, dengan term_days sebagai tempo', () {
       expect(sql, contains('v_due   := current_date + b.term_days'));
       expect(sql, contains('continue when b.billing_day <> v_hari'),
           reason: 'Tagihan harus terbit pada tanggal terbitnya sendiri.');
@@ -82,8 +79,7 @@ void main() {
       // setelan restonya disentuh — termasuk tagihan atas sebulan
       // pemakaian yang benar-benar terjadi. Tidak ada galat; tagihannya
       // cuma lenyap.
-      final blok =
-          sql.substring(sql.indexOf('_bersihkan_tagihan_tak_berlaku'));
+      final blok = sql.substring(sql.indexOf('_bersihkan_tagihan_tak_berlaku'));
       expect(blok, isNot(contains('due_date <> v_due')));
     });
 
@@ -95,16 +91,17 @@ void main() {
   });
 
   group('tarifnya bisa dibaca yang perlu menampilkannya', () {
-    final sql =
-        File('supabase/biaya_layanan_aplikasi.sql').readAsStringSync();
+    final sql = File('supabase/biaya_layanan_aplikasi.sql').readAsStringSync();
 
     test('pelanggan QR yang tidak masuk akun pun bisa', () {
       // `resto_billing` cuma boleh dibaca owner/admin/finance, dan itu
       // benar. Tapi yang perlu MENAMPILKAN biayanya adalah kasir dan
       // pelanggan di meja. Tanpa pintu ini, biayanya masuk ke total
       // tanpa satu pun baris yang menjelaskannya.
-      expect(sql, contains('grant execute on function '
-          'tarif_layanan_aplikasi(uuid) to anon, authenticated'));
+      expect(
+          sql,
+          contains('grant execute on function '
+              'tarif_layanan_aplikasi(uuid) to anon, authenticated'));
     });
 
     test('yang dibuka cuma tarifnya, bukan seluruh barisnya', () {

@@ -17,8 +17,8 @@ void main() {
     // camera_android_camerax membawa WRITE_EXTERNAL_STORAGE dengan
     // maxSdkVersion 28. Tanpa tools:replace, Gradle menolak menggabungkan
     // dua nilai yang berbeda dan build-nya gagal.
-    final awal = manifest.indexOf(
-        'android:name="android.permission.WRITE_EXTERNAL_STORAGE"');
+    final awal = manifest
+        .indexOf('android:name="android.permission.WRITE_EXTERNAL_STORAGE"');
     expect(awal, greaterThan(-1));
     final elemen = manifest.substring(awal, manifest.indexOf('/>', awal));
 
@@ -34,7 +34,7 @@ void main() {
   test('awalan tools dideklarasikan', () {
     // tools:replace tanpa xmlns:tools adalah galat XML — build tetap
     // gagal, cuma dengan pesan yang berbeda.
-    expect(manifest,
-        contains('xmlns:tools="http://schemas.android.com/tools"'));
+    expect(
+        manifest, contains('xmlns:tools="http://schemas.android.com/tools"'));
   });
 }

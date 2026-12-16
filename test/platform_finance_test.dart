@@ -111,8 +111,7 @@ void main() {
     });
 
     test('daftar merchant menyaring penyewa platform', () {
-      final repo =
-          File('lib/db/restaurant_repository.dart').readAsStringSync();
+      final repo = File('lib/db/restaurant_repository.dart').readAsStringSync();
       expect(repo, contains(".eq('is_platform', false)"));
     });
 
@@ -158,7 +157,8 @@ void main() {
       // Tangan yang bisa menulis langsung ke jurnal adalah tangan yang
       // bisa membuat pembukuan berbeda dari yang benar-benar terjadi —
       // dan itu berlaku untuk Super Admin persis seperti untuk yang lain.
-      final blok = sql.substring(sql.indexOf('gl_journal_entries: super admin read'));
+      final blok =
+          sql.substring(sql.indexOf('gl_journal_entries: super admin read'));
       expect(blok, contains('for select using (is_super_admin())'));
       expect(blok, isNot(contains('gl_journal_entries" for all')));
     });
@@ -180,8 +180,8 @@ void main() {
     test('tidak ada setor tunai di sisi platform', () {
       // KaataGo tidak punya laci kasir; menyetor tunai ke rekening
       // sendiri adalah pekerjaan resto yang uangnya menumpuk di sana.
-      final layar =
-          File('lib/screens/super_admin_finance_screen.dart').readAsStringSync();
+      final layar = File('lib/screens/super_admin_finance_screen.dart')
+          .readAsStringSync();
       expect(rapat(layar), isNot(contains('CashDepositScreen')));
       expect(rapat(layar), contains('KaataGo tidak punya laci'));
     });
@@ -208,7 +208,8 @@ void main() {
       // VA tertutup di nominal lama akan MENOLAK transfer sebesar
       // nominal baru: resto membayar jumlah yang benar dan tetap
       // dianggap belum bayar.
-      final blokUpdate = sql.substring(sql.indexOf('update billing_invoices i'));
+      final blokUpdate =
+          sql.substring(sql.indexOf('update billing_invoices i'));
       expect(blokUpdate, contains('va_number = null'));
       expect(blokUpdate, contains('va_expires_at = null'));
     });
@@ -228,13 +229,11 @@ void main() {
     });
 
     test('layar tagihan menampilkan rinciannya', () {
-      final layar =
-          File('lib/screens/billing_screen.dart').readAsStringSync();
+      final layar = File('lib/screens/billing_screen.dart').readAsStringSync();
       expect(rapat(layar), contains('Harga langganan'));
       expect(rapat(layar), contains('invoice.discountAmount > 0'));
     });
   });
-
 
   group('pendapatan dicatat sebesar harga penuh', () {
     final sql = File('supabase/billing_journal_gross.sql').readAsStringSync();
@@ -244,7 +243,8 @@ void main() {
       // menghitung potongan itu dua kali: tagihan 230.000 berdiskon 50%
       // menghasilkan pendapatan bersih nol, padahal 115.000 benar-benar
       // masuk.
-      expect(sql, contains('v_gross := coalesce(new.gross_amount, new.amount)'));
+      expect(
+          sql, contains('v_gross := coalesce(new.gross_amount, new.amount)'));
       expect(sql, contains("v_gross, 'credit'"));
     });
 
@@ -271,7 +271,6 @@ void main() {
       expect(sql, contains('i.gross_amount > i.amount'));
     });
   });
-
 
   group('GL diskon di layar pemetaan', () {
     final layar =
@@ -311,13 +310,12 @@ void main() {
       // Yang dibedakan adalah bagaimana tagihannya dinyatakan lunas,
       // bukan cara transfernya. "manual" sendirian membuat yang
       // membacanya menebak — dan menebak soal uang selalu mahal.
-      final layar =
-          File('lib/screens/super_admin_finance_screen.dart').readAsStringSync();
+      final layar = File('lib/screens/super_admin_finance_screen.dart')
+          .readAsStringSync();
       expect(rapat(layar), contains("'Lunas via VA'"));
       expect(rapat(layar), contains("'Dikonfirmasi manual'"));
     });
   });
-
 
   group('GL Diskon punya nilai bawaan di tiap merchant', () {
     final sql = File('supabase/gl_discount_backfill.sql').readAsStringSync();
@@ -351,8 +349,8 @@ void main() {
   group('nama diskon di jurnal', () {
     test('jurnal diskon pesanan menyebut nama promonya', () {
       final sql = File('supabase/discounts.sql').readAsStringSync();
-      expect(sql,
-          contains("coalesce(nullif(new.discount_name, ''), 'Diskon')"));
+      expect(
+          sql, contains("coalesce(nullif(new.discount_name, ''), 'Diskon')"));
     });
 
     test('nama promonya benar-benar tersimpan di pesanannya', () {
@@ -372,11 +370,12 @@ void main() {
 
     test('jurnal diskon langganan menyebut nama diskonnya', () {
       final sql = File('supabase/billing_journal_gross.sql').readAsStringSync();
-      expect(sql,
-          contains("coalesce(nullif(new.discount_name, ''), 'Diskon langganan')"));
+      expect(
+          sql,
+          contains(
+              "coalesce(nullif(new.discount_name, ''), 'Diskon langganan')"));
     });
   });
-
 
   group('Jurnal GL Semua Merchant', () {
     final layar =
@@ -384,7 +383,8 @@ void main() {
     final perResto =
         File('lib/screens/finance_journal_screen.dart').readAsStringSync();
 
-    test('pembatalan tidak ikut dihitung, sama seperti jurnal per merchant', () {
+    test('pembatalan tidak ikut dihitung, sama seperti jurnal per merchant',
+        () {
       // Menjumlahkan semuanya membuat pembatalan justru MENAIKKAN kedua
       // totalnya — baris aslinya tetap masuk, lalu kebalikannya menambah
       // cerminnya di atas itu. Dua layar yang membaca data sama harus
@@ -441,7 +441,6 @@ void main() {
     });
   });
 
-
   group('saldo pembukuan KaataGo', () {
     final layar =
         File('lib/screens/finance_journal_screen.dart').readAsStringSync();
@@ -458,7 +457,8 @@ void main() {
       // dikurangi. Menguranginya lagi menghitung potongan yang sama dua
       // kali, dan tiap resto berdiskon terlihat lebih miskin daripada
       // isi lacinya.
-      expect(rapat(layar), contains("sumberPengurang = {'expense', 'billing_discount'}"));
+      expect(rapat(layar),
+          contains("sumberPengurang = {'expense', 'billing_discount'}"));
       expect(rapat(layar), isNot(contains("'order_discount'}")));
     });
 
@@ -509,7 +509,8 @@ void main() {
     });
 
     test('nominal dan arah jurnalnya tidak disentuh', () {
-      final blokUpdate = sql.substring(sql.indexOf('update gl_journal_entries j'));
+      final blokUpdate =
+          sql.substring(sql.indexOf('update gl_journal_entries j'));
       expect(blokUpdate.substring(0, blokUpdate.indexOf(';')),
           isNot(contains('amount')));
       expect(blokUpdate.substring(0, blokUpdate.indexOf(';')),
@@ -517,10 +518,8 @@ void main() {
     });
   });
 
-
   group('Jurnal Semua Merchant tidak mencampur pembukuan KaataGo', () {
-    final repo =
-        File('lib/db/gl_journal_repository.dart').readAsStringSync();
+    final repo = File('lib/db/gl_journal_repository.dart').readAsStringSync();
     final layar =
         File('lib/screens/super_admin_finance_screen.dart').readAsStringSync();
 
@@ -539,5 +538,4 @@ void main() {
       expect(rapat(layar), contains("title: 'Jurnal GL KaataGo'"));
     });
   });
-
 }

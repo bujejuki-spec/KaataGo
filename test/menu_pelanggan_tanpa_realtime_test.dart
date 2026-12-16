@@ -77,8 +77,8 @@ void main() {
       // Aliran realtime bawaannya menurun; sekali-ambil bawaannya
       // tidak berurut sama sekali. Menu yang acak terlihat seperti
       // kerusakan.
-      final repo = File('lib/db/firestore_product_repository.dart')
-          .readAsStringSync();
+      final repo =
+          File('lib/db/firestore_product_repository.dart').readAsStringSync();
       final potong = repo.substring(repo.indexOf('getAllOnce'));
       expect(potong.substring(0, 400), contains("order('name'"));
     });
@@ -128,8 +128,7 @@ void main() {
     });
 
     test('web memang punya penyimpanannya', () {
-      final helper =
-          File('lib/db/database_helper.dart').readAsStringSync();
+      final helper = File('lib/db/database_helper.dart').readAsStringSync();
       expect(helper, contains('databaseFactory = databaseFactoryFfiWeb'));
       expect(File('web/sqflite_sw.js').existsSync(), isTrue);
       expect(File('web/sqlite3.wasm').existsSync(), isTrue);

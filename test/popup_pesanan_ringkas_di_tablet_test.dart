@@ -70,9 +70,8 @@ void main() {
           );
 
       // Opsi kedua kelompok 'Ukuran' — apa pun namanya di katalog.
-      final chips = tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .toList();
+      final chips =
+          tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)).toList();
       expect(chips.length, greaterThan(1),
           reason: 'Kelompok level tanpa pilihan berarti tidak ada yang '
               'bisa diuji — penjaganya sudah tidak menjaga apa pun.');

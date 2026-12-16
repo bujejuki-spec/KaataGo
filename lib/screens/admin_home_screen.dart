@@ -1,7 +1,5 @@
 import 'customer_display_screen.dart';
 import '../widgets/cangkang_menu.dart';
-import 'absensi_screen.dart';
-import 'absensi_report_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -270,26 +268,6 @@ class AdminHomeScreen extends StatelessWidget {
             destination: () => const PublishAnnouncementScreen(),
           ),
         ],
-      ),
-      HubMenuTile(
-        icon: Icons.fingerprint,
-        title: 'Absensi',
-        subtitle: 'Absen masuk dan pulang, ajukan izin, slip gaji',
-        color: const Color(0xFF8B5CF6),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const AbsensiScreen()),
-        ),
-        destination: () => const AbsensiScreen(),
-      ),
-      HubMenuTile(
-        icon: Icons.badge_outlined,
-        title: 'Absensi Karyawan',
-        subtitle: 'Rekap kehadiran per periode gaji, cetak PDF & XLSX',
-        color: const Color(0xFF0EA5E9),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const AbsensiReportScreen()),
-        ),
-        destination: () => const AbsensiReportScreen(),
       ),
       const InboxTile(),
       HubMenuTile(

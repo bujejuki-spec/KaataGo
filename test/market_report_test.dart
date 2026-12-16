@@ -10,14 +10,14 @@ import 'package:flutter_test/flutter_test.dart';
 /// dan tidak ada satu pun tanda bahwa peringkatnya salah.
 void main() {
   final sql = File('supabase/market_report.sql').readAsStringSync();
-  final repo =
-      File('lib/db/market_report_repository.dart').readAsStringSync();
+  final repo = File('lib/db/market_report_repository.dart').readAsStringSync();
 
   group('siapa yang boleh membacanya', () {
     test('keempatnya menuntut Super Admin', () {
       // SECURITY DEFINER tanpa penjaga ini membocorkan seluruh pasar
       // KaataGo ke siapa pun yang bisa memanggil RPC.
-      expect('is_super_admin()'.allMatches(sql).length, greaterThanOrEqualTo(4));
+      expect(
+          'is_super_admin()'.allMatches(sql).length, greaterThanOrEqualTo(4));
     });
 
     test('penolakannya berupa daftar kosong, bukan pesan', () {
@@ -33,7 +33,8 @@ void main() {
         'report_top_restos',
         'report_idle_restos',
       ]) {
-        expect(sql, contains('revoke all on function $fn(integer) from public, anon;'),
+        expect(sql,
+            contains('revoke all on function $fn(integer) from public, anon;'),
             reason: fn);
       }
     });
@@ -48,7 +49,8 @@ void main() {
     });
 
     test('merchant platform dan yang terhapus tidak ikut', () {
-      expect('coalesce(r.is_platform, false) = false'.allMatches(sql).length, 3);
+      expect(
+          'coalesce(r.is_platform, false) = false'.allMatches(sql).length, 3);
       expect('coalesce(r.is_deleted, false) = false'.allMatches(sql).length, 3);
     });
 

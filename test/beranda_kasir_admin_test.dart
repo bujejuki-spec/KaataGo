@@ -27,9 +27,9 @@ void main() {
     // dipindahkan, admin dua cabang kehilangan satu-satunya cara
     // berpindah merchant — dan tidak ada tempat lain mengganti tema.
     final akar = File('lib/screens/root_screen.dart').readAsStringSync();
-    final cangkang =
-        akar.substring(akar.indexOf('CangkangMenu _cangkang('));
-    final badan = cangkang.substring(0, cangkang.indexOf('Widget? _homeForRole'));
+    final cangkang = akar.substring(akar.indexOf('CangkangMenu _cangkang('));
+    final badan =
+        cangkang.substring(0, cangkang.indexOf('Widget? _homeForRole'));
     expect(badan, contains('RestoSwitcher(diAtasGradien: false)'));
     expect(badan, contains('ThemeToggle()'));
     // Lencana paket dulu ikut di sini. Ia dicabut: penagihannya per

@@ -27,7 +27,9 @@ void main() {
         // dengan benar dilaporkan sebagai pelanggarnya.
         if (baris.trimLeft().startsWith('--')) continue;
         // Yang dibungkus DO ditulis menjorok; yang telanjang rata kiri.
-        if (!baris.startsWith('  ')) telanjang.add('${f.path}: ${baris.trim()}');
+        if (!baris.startsWith('  ')) {
+          telanjang.add('${f.path}: ${baris.trim()}');
+        }
       }
     }
 

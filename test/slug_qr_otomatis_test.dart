@@ -18,10 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 ///    cuma menu yang tidak muncul.
 void main() {
   final sql = File('supabase/slug_qr_dari_nama.sql').readAsStringSync();
-  final kode = sql
-      .split('\n')
-      .where((b) => !b.trimLeft().startsWith('--'))
-      .join('\n');
+  final kode =
+      sql.split('\n').where((b) => !b.trimLeft().startsWith('--')).join('\n');
 
   group('database yang mengisinya, bukan aplikasi', () {
     test('trigger saat merchant dibuat', () {
@@ -87,4 +85,3 @@ void main() {
     expect(dart, contains("order('untuk_qr', ascending: false)"));
   });
 }
-

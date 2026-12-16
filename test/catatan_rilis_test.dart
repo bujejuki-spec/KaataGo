@@ -56,8 +56,7 @@ void main() {
       for (var i = 0; i < bagian.length; i++) {
         final versi = bagian[i].group(1)!;
         if (!berlaku(versi)) continue;
-        final akhir =
-            i + 1 < bagian.length ? bagian[i + 1].start : isi.length;
+        final akhir = i + 1 < bagian.length ? bagian[i + 1].start : isi.length;
         for (final baris in isi.substring(bagian[i].end, akhir).split('\n')) {
           final b = baris.trim();
           if (!b.startsWith('- ')) continue;

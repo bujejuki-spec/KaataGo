@@ -120,7 +120,8 @@ void main() {
     late Color terang, gelap;
     await _diTema(
         tester, KaataTheme.light(), (c) => terang = KaataTheme.surfaceOf(c));
-    await _diTema(tester, KaataTheme.dark(), (c) => gelap = KaataTheme.surfaceOf(c));
+    await _diTema(
+        tester, KaataTheme.dark(), (c) => gelap = KaataTheme.surfaceOf(c));
 
     expect(terang, Colors.white);
     expect(gelap, isNot(Colors.white));
@@ -129,7 +130,8 @@ void main() {
   testWidgets('teks utama tidak pernah hitam di tema gelap', (tester) async {
     // Hitam di atas latar gelap bukan sekadar sulit dibaca — ia hilang.
     late Color gelap;
-    await _diTema(tester, KaataTheme.dark(), (c) => gelap = KaataTheme.textOf(c));
+    await _diTema(
+        tester, KaataTheme.dark(), (c) => gelap = KaataTheme.textOf(c));
 
     expect(gelap.computeLuminance(), greaterThan(0.5));
   });
@@ -138,8 +140,10 @@ void main() {
     // Teks penjelas yang menyatu dengan latarnya sama saja dengan tidak
     // ditulis.
     late Color terang, gelap;
-    await _diTema(tester, KaataTheme.light(), (c) => terang = KaataTheme.mutedOf(c));
-    await _diTema(tester, KaataTheme.dark(), (c) => gelap = KaataTheme.mutedOf(c));
+    await _diTema(
+        tester, KaataTheme.light(), (c) => terang = KaataTheme.mutedOf(c));
+    await _diTema(
+        tester, KaataTheme.dark(), (c) => gelap = KaataTheme.mutedOf(c));
 
     expect(terang.computeLuminance(), lessThan(0.5));
     expect(gelap.computeLuminance(), greaterThan(0.2));

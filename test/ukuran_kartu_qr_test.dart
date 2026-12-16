@@ -122,11 +122,11 @@ void main() {
       // Ukuran tidak sah tidak boleh lolos sampai ke PdfPageFormat:
       // halaman 0x0 titik gagal dirasterkan, dan galatnya muncul
       // sebagai "gagal menyimpan" tanpa menyebut sebabnya.
-      expect(src, contains('card.ukuran.sah ? card.ukuran : UkuranKartu.bawaan'));
+      expect(
+          src, contains('card.ukuran.sah ? card.ukuran : UkuranKartu.bawaan'));
     });
 
-    test('gambarnya disimpan pada kerapatan cetak, bukan kerapatan layar',
-        () {
+    test('gambarnya disimpan pada kerapatan cetak, bukan kerapatan layar', () {
       final src = File('lib/utils/table_qr_image.dart').readAsStringSync();
       final angka = RegExp(r'const _dpiCetak = (\d+)').firstMatch(src);
       expect(angka, isNotNull, reason: 'kerapatannya tidak lagi satu angka');
@@ -144,7 +144,8 @@ void main() {
     test('layarnya mematikan tombol saat ukurannya belum sah', () {
       final src =
           File('lib/screens/table_qr_generator_screen.dart').readAsStringSync();
-      expect(src, contains("_ukuranProblem == null ? _tables : const <String>[]"));
+      expect(
+          src, contains("_ukuranProblem == null ? _tables : const <String>[]"));
       // Koma harus diterima: papan ketik angka memberi koma.
       expect(src, contains("replaceAll(',', '.')"));
     });

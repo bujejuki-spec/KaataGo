@@ -31,7 +31,8 @@ void main() {
       kartu('Jurnal GL'),
       kartu('Mapping GL Account'),
     ]);
-    expect(judul(hasil), ['Jurnal GL', 'Mapping GL Account', 'Saldo Perusahaan']);
+    expect(
+        judul(hasil), ['Jurnal GL', 'Mapping GL Account', 'Saldo Perusahaan']);
   });
 
   test('huruf besar-kecil tidak memisahkan', () {
@@ -58,8 +59,7 @@ void main() {
     // lain.
     final grup = File('lib/widgets/hub_group_tile.dart').readAsStringSync();
     expect(grup, contains('urutNamaMenu(tiles)'));
-    final cangkang =
-        File('lib/widgets/cangkang_menu.dart').readAsStringSync();
+    final cangkang = File('lib/widgets/cangkang_menu.dart').readAsStringSync();
     expect(cangkang, contains('urutNamaMenu(tileTampak(context, w.tiles()))'));
   });
 
@@ -67,7 +67,8 @@ void main() {
     // tileBerjarak dan tileTampak dipakai halaman awal; keduanya harus
     // mengembalikan urutan apa adanya.
     final tampak = File('lib/widgets/tampak_menu.dart').readAsStringSync();
-    final berjarak = tampak.substring(tampak.indexOf('List<Widget> tileBerjarak'));
+    final berjarak =
+        tampak.substring(tampak.indexOf('List<Widget> tileBerjarak'));
     expect(berjarak.substring(0, berjarak.indexOf('\n}')),
         isNot(contains('urutNamaMenu')));
   });

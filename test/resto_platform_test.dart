@@ -47,8 +47,7 @@ void main() {
     // Bentuk uuid apa pun. Di aplikasi ini id selalu datang dari
     // server; satu pun yang tertulis di kode adalah nilai yang akan
     // basi tanpa memberi tahu siapa-siapa.
-    final uuid = RegExp(
-        r"'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+    final uuid = RegExp(r"'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
         r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'");
     for (final f in lib) {
       final cocok = uuid.allMatches(kode(f)).map((m) => m.group(0)).toList();

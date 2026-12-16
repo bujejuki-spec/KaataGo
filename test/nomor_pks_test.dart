@@ -160,10 +160,12 @@ void main() {
     });
 
     test('anon tidak bisa memanggil fungsinya', () {
-      expect(sql,
+      expect(
+          sql,
           contains('revoke all on function terbitkan_nomor_pks(uuid, text) '
               'from public, anon'));
-      expect(sql,
+      expect(
+          sql,
           contains('revoke all on function batalkan_nomor_pks(uuid, text) '
               'from public, anon'));
     });
@@ -194,8 +196,7 @@ void main() {
 
     test('merchant yang tidak ada ditolak dengan nama, bukan galat kunci', () {
       final i = sql.indexOf('function terbitkan_nomor_pks');
-      expect(sql.substring(i, i + 900),
-          contains('Merchant tidak ditemukan'));
+      expect(sql.substring(i, i + 900), contains('Merchant tidak ditemukan'));
     });
 
     test('nomornya tersimpan utuh sebagai teks', () {

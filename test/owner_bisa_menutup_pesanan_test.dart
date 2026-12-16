@@ -73,13 +73,14 @@ void main() {
       // Menutup pesanan dan menghapusnya adalah dua hal berbeda, dan
       // tidak ada yang melaporkan owner butuh yang kedua. Pelonggaran
       // yang tidak diminta bukan perbaikan.
-      expect(hardening,
-          contains('''create policy "orders: admin delete" on orders
+      expect(
+          hardening, contains('''create policy "orders: admin delete" on orders
   for delete using (is_resto_employee(resto_id, array['admin']));'''));
       // Disebut di komentar tambalannya — sebagai hal yang sengaja
       // dibiarkan — tapi tidak boleh disentuh perintahnya.
       expect(tambalan, isNot(contains('create policy "orders: admin delete"')));
-      expect(tambalan, isNot(contains('drop policy if exists "orders: admin delete"')));
+      expect(tambalan,
+          isNot(contains('drop policy if exists "orders: admin delete"')));
     });
 
     test('pesanan menggantung tidak ditutup oleh skripnya', () {

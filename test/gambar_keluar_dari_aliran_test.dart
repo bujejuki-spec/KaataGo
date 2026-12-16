@@ -31,7 +31,8 @@ void main() {
       expect(sql, contains('enable row level security'));
       // Ditulis hanya oleh resto yang bersangkutan: QRIS yang tertukar
       // berarti uang pelanggan masuk ke rekening orang lain.
-      expect(sql, contains("is_resto_employee(resto_id, array['owner', 'admin'])"));
+      expect(sql,
+          contains("is_resto_employee(resto_id, array['owner', 'admin'])"));
       // Dibaca siapa pun: pelanggan yang memindai QR meja tidak login.
       expect(sql, contains('for select using (true)'));
     });
@@ -143,8 +144,10 @@ void main() {
       expect(sql, isNot(contains('for all using')));
       expect(sql, isNot(contains('for insert')));
       expect(sql, contains('grant select on bukti_bayar_pesanan'));
-      expect(sql, isNot(contains('grant insert, update, delete on '
-          'bukti_bayar_pesanan')));
+      expect(
+          sql,
+          isNot(contains('grant insert, update, delete on '
+              'bukti_bayar_pesanan')));
     });
 
     test('syaratnya tetap diperiksa di satu tempat', () {
@@ -179,9 +182,8 @@ void main() {
   });
 
   group('bukti setoran sudah keluar dari cash_deposits', () {
-    final sql =
-        File('supabase/bukti_setoran_keluar_dari_cash_deposits.sql')
-            .readAsStringSync();
+    final sql = File('supabase/bukti_setoran_keluar_dari_cash_deposits.sql')
+        .readAsStringSync();
 
     test('ada tabelnya sendiri, dengan RLS', () {
       expect(sql, contains('create table if not exists bukti_setoran'));

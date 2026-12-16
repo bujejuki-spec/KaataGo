@@ -19,7 +19,8 @@ void main() {
     test('punya dua tab', () {
       expect(voucher, contains('TabController(length: 2'));
       expect(voucher, contains("Tab(text: 'Berjalan (\${_aktif.length})')"));
-      expect(voucher, contains("Tab(text: 'Kedaluwarsa (\${_lampau.length})')"));
+      expect(
+          voucher, contains("Tab(text: 'Kedaluwarsa (\${_lampau.length})')"));
     });
 
     test('yang ditutup manual tetap di tab berjalan', () {

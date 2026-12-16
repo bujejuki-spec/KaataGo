@@ -18,10 +18,8 @@ void main() {
   /// Versi pertama penjaga ini gagal pada KOMENTAR yang menjelaskan
   /// dirinya sendiri — ia melarang sebuah panggilan lalu menemukan
   /// namanya di kalimat yang menerangkan kenapa panggilan itu dilarang.
-  String kodeSaja(String s) => s
-      .split('\n')
-      .where((b) => !b.trimLeft().startsWith('//'))
-      .join('\n');
+  String kodeSaja(String s) =>
+      s.split('\n').where((b) => !b.trimLeft().startsWith('//')).join('\n');
 
   test('pilnya mensyaratkan akses Shift Kasir', () {
     expect(banner, contains("auth.aksesMenu['Shift Kasir']"));

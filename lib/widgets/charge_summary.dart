@@ -61,8 +61,7 @@ class ChargeSummary extends StatelessWidget {
     return Column(
       children: [
         if (showService || showPpn || showAppFee || pembulatan != 0) ...[
-          _row(context, 'Subtotal', currency.format(charges.base),
-              muted: true),
+          _row(context, 'Subtotal', currency.format(charges.base), muted: true),
           if (showService) ...[
             const SizedBox(height: 4),
             _row(

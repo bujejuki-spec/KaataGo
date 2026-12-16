@@ -20,8 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// Fiturnya sendiri tetap ada. Yang dibuang gerbangnya.
 void main() {
-  final layar =
-      File('lib/screens/kasir_home_screen.dart').readAsStringSync();
+  final layar = File('lib/screens/kasir_home_screen.dart').readAsStringSync();
 
   test('tidak ada lagi gerbang shift di daftar menunya', () {
     expect(layar, isNot(contains('_shiftSaya')),

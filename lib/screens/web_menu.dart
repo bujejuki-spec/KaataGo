@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'absensi_report_screen.dart';
-import 'payroll_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../db/announcement_repository.dart';
@@ -297,7 +295,6 @@ List<MenuWeb> menuWebUntuk(AuthProvider auth) {
   if (auth.isOwner) return merchant(_owner);
   if (auth.isAdmin) return merchant(_admin);
   if (auth.isFinance) return merchant(_finance);
-  if (auth.isHr) return merchant(_hr);
   return const [];
 }
 
@@ -527,11 +524,6 @@ const _owner = <MenuWeb>[
     layar: FinanceIncomeScreen.new,
   ),
   MenuWeb(
-    ikon: Icons.payments_outlined,
-    judul: 'Payroll',
-    layar: PayrollScreen.new,
-  ),
-  MenuWeb(
     ikon: Icons.account_balance_wallet_outlined,
     judul: 'Saldo & Pengeluaran',
     layar: FinanceBalanceScreen.new,
@@ -591,11 +583,6 @@ const _owner = <MenuWeb>[
     ikon: Icons.inventory_2_outlined,
     judul: 'Kelola Produk',
     layar: ProductListScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.badge_outlined,
-    judul: 'Absensi Karyawan',
-    layar: AbsensiReportScreen.new,
   ),
   MenuWeb(
     ikon: Icons.category_outlined,
@@ -753,11 +740,6 @@ const _admin = <MenuWeb>[
     layar: ProductListScreen.new,
   ),
   MenuWeb(
-    ikon: Icons.badge_outlined,
-    judul: 'Absensi Karyawan',
-    layar: AbsensiReportScreen.new,
-  ),
-  MenuWeb(
     ikon: Icons.category_outlined,
     judul: 'Kategori',
     layar: _kategori,
@@ -819,26 +801,6 @@ const _admin = <MenuWeb>[
   ),
 ];
 
-/// HR (Human Resource): orang dan kehadirannya, di layar lebar.
-///
-/// Absensi miliknya sendiri sengaja tidak ada. Absen butuh kamera depan
-/// dan titik GPS orang yang berdiri di tempatnya — komputer kantor
-/// punya keduanya di tempat yang salah. Gaji juga tidak ada, sama
-/// seperti di ponselnya.
-const _hr = <MenuWeb>[
-  MenuWeb(
-    kelompok: 'Karyawan',
-    ikon: Icons.badge_outlined,
-    judul: 'Absensi Karyawan',
-    layar: AbsensiReportScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.badge_outlined,
-    judul: 'Kelola Karyawan',
-    layar: EmployeeManagementScreen.new,
-  ),
-];
-
 const _finance = <MenuWeb>[
   MenuWeb(
     kelompok: 'Pemasukan & Saldo',
@@ -876,16 +838,6 @@ const _finance = <MenuWeb>[
     ikon: Icons.numbers,
     judul: 'Mapping GL Account',
     layar: FinanceGlMappingScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.badge_outlined,
-    judul: 'Absensi Karyawan',
-    layar: AbsensiReportScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.payments_outlined,
-    judul: 'Payroll',
-    layar: PayrollScreen.new,
   ),
   MenuWeb(
     ikon: Icons.menu_book_outlined,

@@ -103,8 +103,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      final negara =
-          tester.state<CangkangMenuState>(find.byType(CangkangMenu));
+      final negara = tester.state<CangkangMenuState>(find.byType(CangkangMenu));
       negara.buka();
       await tester.pumpAndSettle();
 
@@ -183,8 +182,7 @@ void main() {
   });
 
   group('penanda merah', () {
-    testWidgets('angkanya tampil di baris menunya',
-        (tester) async {
+    testWidgets('angkanya tampil di baris menunya', (tester) async {
       await tester.pumpWidget(bungkus(
         cangkang([kartu('Pending Payment', lencana: 3)]),
         ukuran: lebar,
@@ -195,8 +193,7 @@ void main() {
       expect(find.text('3'), findsOneWidget);
     });
 
-    testWidgets('nol berarti tidak ada bulatan sama sekali',
-        (tester) async {
+    testWidgets('nol berarti tidak ada bulatan sama sekali', (tester) async {
       await tester.pumpWidget(bungkus(
         cangkang([kartu('Riwayat Kasir')]),
         ukuran: lebar,
@@ -234,7 +231,8 @@ void main() {
   });
 
   group('navigator bersarang', () {
-    Widget cangkangBeranda({required VoidCallback? Function(BuildContext) aksi}) =>
+    Widget cangkangBeranda(
+            {required VoidCallback? Function(BuildContext) aksi}) =>
         CangkangMenu(
           namaOrang: 'Maman',
           labelPeran: 'Owner',
@@ -344,8 +342,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      final negara =
-          tester.state<CangkangMenuState>(find.byType(CangkangMenu));
+      final negara = tester.state<CangkangMenuState>(find.byType(CangkangMenu));
       negara.buka();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pesanan Masuk'));
@@ -415,8 +412,7 @@ void main() {
       expect(bertanda(tester, 'Pesanan Masuk'), isTrue);
     });
 
-    testWidgets('penandanya padam begitu kembali ke beranda',
-        (tester) async {
+    testWidgets('penandanya padam begitu kembali ke beranda', (tester) async {
       // Penanda yang tertinggal menyala di layar beranda membuat orang
       // mengira ada menu yang masih terbuka.
       await tester.pumpWidget(bungkus(cangkangDorong(), ukuran: lebar));
@@ -433,8 +429,7 @@ void main() {
       expect(bertanda(tester, 'Pesanan Masuk'), isFalse);
     });
 
-    testWidgets('di beranda tidak ada satu pun yang bertanda',
-        (tester) async {
+    testWidgets('di beranda tidak ada satu pun yang bertanda', (tester) async {
       await tester.pumpWidget(bungkus(
         cangkang([kartu('Kasir / Input Pesanan'), kartu('Riwayat Kasir')]),
         ukuran: lebar,
@@ -666,8 +661,7 @@ void main() {
       expect(find.text('Keluar'), findsOneWidget);
     });
 
-    testWidgets('tombolnya menggeser judul, bukan menutupinya',
-        (tester) async {
+    testWidgets('tombolnya menggeser judul, bukan menutupinya', (tester) async {
       // Inilah alasan ia duduk DI DALAM AppBar, bukan ditumpuk di
       // atasnya: slot `leading` menggeser judulnya ke kanan, persis
       // seperti panah kembali yang dulu ada di sana. Tombol yang
@@ -722,8 +716,7 @@ void main() {
     expect(find.byKey(const Key('support')), findsOneWidget);
   });
 
-  testWidgets('Keluar tetap bekerja sesudah satu menu dibuka',
-      (tester) async {
+  testWidgets('Keluar tetap bekerja sesudah satu menu dibuka', (tester) async {
     // Inti bugnya: `pushAndRemoveUntil` membuang rute beranda, jadi
     // context yang ditangkap kartu beranda MATI. Kartu Keluar lalu
     // berhenti di `context.mounted` — tanpa galat, tanpa dialog. Yang
@@ -769,7 +762,8 @@ void main() {
             'yang membuatnya memakai context beranda yang sudah mati.');
   });
 
-  testWidgets('tombol kembali di beranda menutup aplikasi, bukan menghitamkan layar',
+  testWidgets(
+      'tombol kembali di beranda menutup aplikasi, bukan menghitamkan layar',
       (tester) async {
     // `Navigator.pop` di beranda mencabut satu-satunya rute navigator
     // akar, dan yang tersisa Navigator kosong — digambar HITAM. Yang

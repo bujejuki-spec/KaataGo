@@ -21,8 +21,7 @@ void main() {
   final skrip = File('tool/rilis.sh');
   final isi = skrip.readAsStringSync();
   final pubspec = File('pubspec.yaml').readAsStringSync();
-  final versi = RegExp(r'^version:\s*([0-9.]+)\+',
-          multiLine: true)
+  final versi = RegExp(r'^version:\s*([0-9.]+)\+', multiLine: true)
       .firstMatch(pubspec)!
       .group(1)!;
 
@@ -145,9 +144,8 @@ void main() {
         return p[0] * 1000000 + p[1] * 1000 + p[2];
       }
 
-      final tautan = RegExp(r'/v([0-9]+\.[0-9]+\.[0-9]+)/')
-          .firstMatch(url)!
-          .group(1)!;
+      final tautan =
+          RegExp(r'/v([0-9]+\.[0-9]+\.[0-9]+)/').firstMatch(url)!.group(1)!;
       expect(angka(tautan), lessThanOrEqualTo(angka(versi)),
           reason: 'tautan $tautan mendahului pubspec $versi');
     });

@@ -81,8 +81,7 @@ void main() {
       // bertanya sampai pagi.
       final i = kode(menu).indexOf('_penandaBerkala');
       final blok = kode(menu).substring(i);
-      expect(blok.substring(0, 400),
-          isNot(contains('Future<void>.delayed')));
+      expect(blok.substring(0, 400), isNot(contains('Future<void>.delayed')));
     });
 
     test('tombol bantuan ikut berhenti, dan tidak lagi tiap menit', () {

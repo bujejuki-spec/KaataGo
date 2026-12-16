@@ -74,8 +74,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final judul = tester.getRect(find.text('#ABCDEF12'));
-    final subjudul = tester.getRect(
-        find.textContaining('rujakboy134@gmail.com'));
+    final subjudul =
+        tester.getRect(find.textContaining('rujakboy134@gmail.com'));
 
     // Judulnya tetap di atas subjudulnya, tidak bergeser ke tengah.
     expect(judul.bottom, lessThanOrEqualTo(subjudul.top + 1));

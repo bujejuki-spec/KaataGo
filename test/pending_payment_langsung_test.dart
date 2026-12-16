@@ -22,7 +22,8 @@ void main() {
 
   test('alirannya dipegang, bukan dibuat ulang tiap build', () {
     expect(layar, contains('Stream<List<CustomerOrder>>? _aliran;'));
-    expect(layar, contains('stream: _aliran ??= _repo.watchPendingCashPayments('));
+    expect(
+        layar, contains('stream: _aliran ??= _repo.watchPendingCashPayments('));
     // Bentuk lamanya tidak boleh kembali: ia tidak menimbulkan galat
     // apa pun, cuma daftar yang diam.
     expect(layar,

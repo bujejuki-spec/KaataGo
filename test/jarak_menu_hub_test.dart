@@ -45,10 +45,9 @@ void main() {
         .whereType<File>()
         .where((f) => f.path.endsWith('_home_screen.dart'))
         .where((f) {
-          final s = f.readAsStringSync();
-          return s.contains('tileBerjarak(') || s.contains('pakaiKartu(');
-        })
-        .toList();
+      final s = f.readAsStringSync();
+      return s.contains('tileBerjarak(') || s.contains('pakaiKartu(');
+    }).toList();
 
     expect(sendiri, isNotEmpty, reason: 'tidak ada beranda yang diperiksa');
 

@@ -8,8 +8,7 @@ void main() {
   final sql = File('supabase/tutup_shift_sendiri.sql').readAsStringSync();
   final layar =
       File('lib/screens/cashier_shift_screen.dart').readAsStringSync();
-  final repo =
-      File('lib/db/cashier_shift_repository.dart').readAsStringSync();
+  final repo = File('lib/db/cashier_shift_repository.dart').readAsStringSync();
 
   group('yang membuka, itu yang menutup', () {
     // Menutup shift berarti menghitung uang laci dan menandatangani
@@ -18,8 +17,12 @@ void main() {
     // orang lain membuat tagihan atas nama orang yang tidak ada di sana
     // saat uangnya dihitung.
     test('atasan pun tidak bisa menutup shift orang lain', () {
-      expect(sql, contains("lower(v_email) <> lower(coalesce(v_shift.employee_email, ''))"));
-      final blok = sql.substring(sql.indexOf('create or replace function close_shift'));
+      expect(
+          sql,
+          contains(
+              "lower(v_email) <> lower(coalesce(v_shift.employee_email, ''))"));
+      final blok =
+          sql.substring(sql.indexOf('create or replace function close_shift'));
       expect(blok, isNot(contains("array['owner', 'finance', 'admin']")));
     });
 
@@ -29,8 +32,7 @@ void main() {
 
     test('tombol tutupnya hilang untuk shift orang lain', () {
       expect(layar, contains('_shiftMilikSaya'));
-      expect(layar,
-          contains('(s != null && !_shiftMilikSaya)'));
+      expect(layar, contains('(s != null && !_shiftMilikSaya)'));
     });
 
     // Tanpa kalimat ini, Owner yang membuka layar ini mengira tombolnya

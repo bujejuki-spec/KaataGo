@@ -48,7 +48,10 @@ void main() {
     // Hanya muncul untuk yang memang punya pilihan — bagi pemegang satu
     // merchant, tombol yang tidak menuju ke mana pun cuma menambah
     // harapan.
-    expect(rapat, contains('if (!auth.hasMultipleRestos) return const SizedBox.shrink();'));
+    expect(
+        rapat,
+        contains(
+            'if (!auth.hasMultipleRestos) return const SizedBox.shrink();'));
   });
 
   test('gerbangnya memeriksa lagi saat merchantnya berganti', () {

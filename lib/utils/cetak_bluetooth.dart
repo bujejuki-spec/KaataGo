@@ -163,8 +163,7 @@ class CetakBluetooth {
     }
 
     try {
-      final kertas =
-          printer.lebarMm >= 80 ? PaperSize.mm80 : PaperSize.mm58;
+      final kertas = printer.lebarMm >= 80 ? PaperSize.mm80 : PaperSize.mm58;
       final g = Generator(kertas, await CapabilityProfile.load());
       final lebarKolom = kertas == PaperSize.mm80 ? 48 : 32;
 
@@ -174,8 +173,7 @@ class CetakBluetooth {
                 align: PosAlign.center,
                 height: PosTextSize.size2,
                 width: PosTextSize.size2)),
-        ...g.text('Struk Uji',
-            styles: const PosStyles(align: PosAlign.center)),
+        ...g.text('Struk Uji', styles: const PosStyles(align: PosAlign.center)),
         ...g.text('-' * lebarKolom),
         ...g.text(printer.nama),
         ...g.text('Kertas ${printer.lebarMm} mm'),
@@ -189,5 +187,4 @@ class CetakBluetooth {
       return 'Gagal mengirim ke printer: ${pesanGalat(e)}';
     }
   }
-
 }

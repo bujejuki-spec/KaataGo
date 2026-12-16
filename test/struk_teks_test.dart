@@ -135,7 +135,8 @@ void main() {
       // memotongnya di tengah.
       final sumber = File('lib/utils/struk_teks.dart').readAsStringSync();
       expect(sumber, contains('width: PosTextSize.size1,'));
-      expect(sumber,
+      expect(
+          sumber,
           contains('height: baris.besar ? PosTextSize.size2 : '
               'PosTextSize.size1,'));
       expect(sumber, isNot(contains('width: baris.besar ?')));
@@ -272,9 +273,8 @@ void main() {
     test('yang tercetak di PDF juga tercetak di sini', () {
       // Ini tata letak KEDUA. Bidang baru di modelnya akan terlihat
       // kosong di sini, bukan salah — penjaga ini yang menagihnya.
-      final teks = StrukTeks.baris(
-              contoh().copyUji(), 80)
-          .map((b) => b.teks).join('\n');
+      final teks =
+          StrukTeks.baris(contoh().copyUji(), 80).map((b) => b.teks).join('\n');
       for (final harus in [
         'Warung Maman',
         'Powered by KaataGo',
@@ -337,9 +337,8 @@ void main() {
     test('tidak lagi dua baris terpisah', () {
       // Dulu ikonnya satu baris sendiri dan kalimatnya baris di
       // bawahnya. Diminta jadi satu baris.
-      final teks = StrukTeks.baris(contoh().copyUji(), 58)
-          .map((b) => b.teks)
-          .toList();
+      final teks =
+          StrukTeks.baris(contoh().copyUji(), 58).map((b) => b.teks).toList();
       expect(teks, contains('Powered by KaataGo'));
       expect(teks.where((t) => t.toLowerCase().contains('kaatago')).length, 1,
           reason: 'KaataGo disebut lebih dari sekali di kepala struk.');

@@ -32,8 +32,7 @@ void main() {
     });
 
     test('rupiah tetap dikenakan per pesanan, bukan per nilainya', () {
-      const t = TarifLayananAplikasi(
-          mode: ModeBiayaLayanan.tetap, tetap: 1000);
+      const t = TarifLayananAplikasi(mode: ModeBiayaLayanan.tetap, tetap: 1000);
       expect(t.untuk(10000), 1000);
       expect(t.untuk(5000000), 1000,
           reason: 'Rupiah tetap tidak boleh ikut membesar.');
@@ -41,8 +40,8 @@ void main() {
     });
 
     test('persen dihitung dari subtotal dan dibulatkan', () {
-      const t = TarifLayananAplikasi(
-          mode: ModeBiayaLayanan.persen, persen: 2.5);
+      const t =
+          TarifLayananAplikasi(mode: ModeBiayaLayanan.persen, persen: 2.5);
       expect(t.untuk(100000), 2500);
       // Dibulatkan, sama dengan `round()` di SQL. Dipotong ke bawah
       // (truncate), tiap transaksi kehilangan sampai satu rupiah — kecil
@@ -53,8 +52,7 @@ void main() {
     });
 
     test('pesanan nol atau negatif tidak dipungut', () {
-      const t = TarifLayananAplikasi(
-          mode: ModeBiayaLayanan.tetap, tetap: 1000);
+      const t = TarifLayananAplikasi(mode: ModeBiayaLayanan.tetap, tetap: 1000);
       expect(t.untuk(0), 0,
           reason: 'Pesanan tanpa nilai tidak boleh menimbulkan biaya.');
       expect(t.untuk(-5000), 0);
@@ -69,8 +67,8 @@ void main() {
       // Mode yang tidak dikenali jatuh ke mati, bukan ke tarif tertinggi.
       expect(TarifLayananAplikasi.fromMap({'mode': 'xyz'}).mode,
           ModeBiayaLayanan.mati);
-      expect(TarifLayananAplikasi.fromMap(const {}).mode,
-          ModeBiayaLayanan.mati);
+      expect(
+          TarifLayananAplikasi.fromMap(const {}).mode, ModeBiayaLayanan.mati);
     });
   });
 

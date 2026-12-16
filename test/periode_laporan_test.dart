@@ -41,8 +41,7 @@ void main() {
   });
 
   group('jurnalnya disaring di server', () {
-    final repo =
-        File('lib/db/gl_journal_repository.dart').readAsStringSync();
+    final repo = File('lib/db/gl_journal_repository.dart').readAsStringSync();
 
     // Menarik seluruh jurnal lalu membuang sebagian besarnya di
     // perangkat berarti menunggu lama untuk data yang langsung dibuang.
@@ -70,7 +69,8 @@ void main() {
     });
 
     test('yang menunggu diperiksa tetap oranye', () {
-      expect(layar, contains('_Penanda(jumlah: menunggu, warna: Colors.orange)'));
+      expect(
+          layar, contains('_Penanda(jumlah: menunggu, warna: Colors.orange)'));
     });
   });
 }

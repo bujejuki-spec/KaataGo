@@ -64,13 +64,13 @@ void main() {
   });
 
   group('aturannya ditegakkan basis data', () {
-    final sql =
-        File('supabase/rekening_perusahaan.sql').readAsStringSync();
+    final sql = File('supabase/rekening_perusahaan.sql').readAsStringSync();
 
     // Nomor yang sama di bank yang sama adalah rekening yang SAMA. Dua
     // barisnya berarti dua tempat menautkan mutasi yang sebenarnya satu.
     test('satu rekening tercatat sekali', () {
-      expect(sql, contains('create unique index if not exists bank_accounts_unik'));
+      expect(sql,
+          contains('create unique index if not exists bank_accounts_unik'));
       expect(sql, contains('(lower(bank_name), account_number)'));
     });
 
@@ -87,8 +87,7 @@ void main() {
       // Dimulai dari create policy-nya, bukan dari drop di atasnya —
       // baris drop berakhir di titik koma pertama dan memotong blok
       // yang justru mau diperiksa.
-      final mulai =
-          sql.indexOf('create policy "bank_accounts: finance write"');
+      final mulai = sql.indexOf('create policy "bank_accounts: finance write"');
       final blok = sql.substring(mulai, sql.indexOf(';', mulai));
       expect(blok, contains("array['owner', 'finance']"));
       expect(blok, isNot(contains('kasir')));

@@ -35,7 +35,6 @@ const _roleLabels = {
   // Daftar ini yang dibaca orang saat memilih peran seseorang, dan
   // singkatan dua huruf di antara "Kasir" dan "Finance" menuntut yang
   // memilihnya sudah tahu artinya.
-  'hr': 'HR (Human Resource)',
 };
 
 const _roleColors = {
@@ -45,7 +44,6 @@ const _roleColors = {
   'kasir': Color(0xFF0EA5E9),
   'chef': Color(0xFFF97316),
   'finance': Color(0xFF10B981),
-  'hr': Color(0xFFEC4899),
 };
 
 /// Super Admin only: lists every employee across every restaurant, and
@@ -346,15 +344,14 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
         ]))
           e,
     ];
-    hasil.sort(
-        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    hasil.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return hasil;
   }
-
 }
 
 class _EmployeeRow extends StatelessWidget {
   final Employee employee;
+
   /// Merchant tempat orang ini bekerja. Kosong untuk KaataGo Admin,
   /// yang memang tidak terikat merchant mana pun.
   final List<String> merchants;
@@ -440,8 +437,7 @@ class _EmployeeRow extends StatelessWidget {
                     ),
                     child: Text(m,
                         style: TextStyle(
-                            fontSize: 11,
-                            color: KaataTheme.textOf(context))),
+                            fontSize: 11, color: KaataTheme.textOf(context))),
                   ),
                 if (!e.active)
                   Text('nonaktif',
@@ -633,8 +629,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
   /// terhapus.
   String _pesanGagal(Object e) {
     final teks = e.toString();
-    if (teks.contains('employees_email_resto_uidx') ||
-        teks.contains('23505')) {
+    if (teks.contains('employees_email_resto_uidx') || teks.contains('23505')) {
       final nama = [
         for (final b in _baris)
           if (b.restoId != null)
@@ -827,8 +822,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Aktif'),
                 value: _active,
-                onChanged:
-                    _saving ? null : (v) => setState(() => _active = v),
+                onChanged: _saving ? null : (v) => setState(() => _active = v),
               ),
             ],
           ),
@@ -872,8 +866,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
               label: label,
               pilihan: _pilihanUntuk(b),
               terpilih: b.restoId,
-              onPilih:
-                  _saving ? null : (v) => setState(() => b.restoId = v),
+              onPilih: _saving ? null : (v) => setState(() => b.restoId = v),
             ),
           ),
           if (i > 0)

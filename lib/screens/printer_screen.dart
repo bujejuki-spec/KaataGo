@@ -71,8 +71,7 @@ class _PrinterScreenState extends State<PrinterScreen> {
           Permission.bluetoothConnect,
           Permission.bluetoothScan,
         ].request();
-        final diberikan =
-            hasil.values.every((s) => s.isGranted || s.isLimited);
+        final diberikan = hasil.values.every((s) => s.isGranted || s.isLimited);
         if (!mounted) return;
         if (!diberikan) {
           setState(() {
@@ -115,11 +114,12 @@ class _PrinterScreenState extends State<PrinterScreen> {
   Future<void> _pilih(BluetoothInfo p) async {
     setState(() => _sibuk = true);
     try {
-      final tersambung =
-          await CetakBluetooth.pastikanTersambung(p.macAdress);
+      final tersambung = await CetakBluetooth.pastikanTersambung(p.macAdress);
       if (!mounted) return;
       if (!tersambung) {
-        showAppToast(context, 'Tidak bisa menyambung ke ${p.name}. Pastikan printernya '
+        showAppToast(
+            context,
+            'Tidak bisa menyambung ke ${p.name}. Pastikan printernya '
             'menyala dan tidak sedang dipakai perangkat lain.',
             isError: true);
         return;
@@ -142,7 +142,9 @@ class _PrinterScreenState extends State<PrinterScreen> {
     } catch (_) {}
     if (!mounted) return;
     setState(() => _terpilih = null);
-    showAppToast(context, 'Printer dilepas. Struk akan dicetak lewat dialog bawaan '
+    showAppToast(
+        context,
+        'Printer dilepas. Struk akan dicetak lewat dialog bawaan '
         'Android.');
   }
 
@@ -218,40 +220,39 @@ class _PrinterScreenState extends State<PrinterScreen> {
     // daripada tidak ada tombol.
     final keIzin = pesan.startsWith('Izin Bluetooth');
     return Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.orange.withOpacity(0.12),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.orange.withOpacity(0.35)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.info_outline,
-                    size: 19, color: Colors.orange.shade800),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: Text(pesan, style: const TextStyle(fontSize: 13))),
-              ],
-            ),
-            if (keIzin) ...[
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerRight,
-                child: OutlinedButton.icon(
-                  onPressed: openAppSettings,
-                  icon: const Icon(Icons.settings_outlined, size: 17),
-                  label: const Text('Buka Setelan Izin'),
-                ),
-              ),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.orange.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.orange.withOpacity(0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, size: 19, color: Colors.orange.shade800),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: Text(pesan, style: const TextStyle(fontSize: 13))),
             ],
+          ),
+          if (keIzin) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: openAppSettings,
+                icon: const Icon(Icons.settings_outlined, size: 17),
+                label: const Text('Buka Setelan Izin'),
+              ),
+            ),
           ],
-        ),
-      );
+        ],
+      ),
+    );
   }
 
   Widget _kartuTerpilih(
@@ -328,7 +329,8 @@ class _PrinterScreenState extends State<PrinterScreen> {
             color: iniYangDipakai ? KaataTheme.brandOf(context) : muted),
         title: Text(p.name.isEmpty ? p.macAdress : p.name,
             style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(p.macAdress, style: TextStyle(fontSize: 12, color: muted)),
+        subtitle:
+            Text(p.macAdress, style: TextStyle(fontSize: 12, color: muted)),
         trailing: iniYangDipakai
             ? Icon(Icons.check, color: KaataTheme.brandOf(context))
             : const Icon(Icons.chevron_right),

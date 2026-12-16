@@ -34,26 +34,31 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('tidak melimpah walau namanya panjang-panjang',
-      (tester) async {
-    await ukur(tester, const [
-      'Ramah Difabel',
-      'Colokan Listrik',
-      'Smoking Area',
-      'Kids Friendly',
-      'Live Music',
-    ], 200);
+  testWidgets('tidak melimpah walau namanya panjang-panjang', (tester) async {
+    await ukur(
+        tester,
+        const [
+          'Ramah Difabel',
+          'Colokan Listrik',
+          'Smoking Area',
+          'Kids Friendly',
+          'Live Music',
+        ],
+        200);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('yang tidak muat diringkas jadi +N', (tester) async {
-    await ukur(tester, const [
-      'Ramah Difabel',
-      'Colokan Listrik',
-      'Smoking Area',
-      'Kids Friendly',
-      'Live Music',
-    ], 200);
+    await ukur(
+        tester,
+        const [
+          'Ramah Difabel',
+          'Colokan Listrik',
+          'Smoking Area',
+          'Kids Friendly',
+          'Live Music',
+        ],
+        200);
     expect(find.textContaining('+'), findsOneWidget);
   });
 
@@ -89,7 +94,8 @@ void main() {
 
     test('yang tutup tetap ada di daftar semua merchant', () {
       // Dibuang dari saran, bukan dari katalognya.
-      final blok = sumber.substring(sumber.indexOf('List<Restaurant> get _matching'));
+      final blok =
+          sumber.substring(sumber.indexOf('List<Restaurant> get _matching'));
       expect(blok.substring(0, 900), isNot(contains('!_tutup(')));
     });
   });

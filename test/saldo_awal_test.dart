@@ -18,8 +18,8 @@ void main() {
     // Menghapus baris lama demi merapikan satu angka berarti menukar
     // angka yang salah dengan riwayat yang bohong.
     test('menambah penyesuaian, tidak menghapus riwayat', () {
-      final fungsi =
-          sql.substring(sql.indexOf('create or replace function setel_saldo_awal'));
+      final fungsi = sql.substring(
+          sql.indexOf('create or replace function setel_saldo_awal'));
       expect(fungsi.toLowerCase(), isNot(contains('delete from')));
       expect(fungsi, contains('Penyesuaian saldo awal'));
     });
@@ -33,8 +33,10 @@ void main() {
     // pasangan debit-kredit.
     test('punya lawan akun, arah kebalikannya', () {
       expect(sql, contains("_gl_account_for(p_resto_id, 'opening_balance')"));
-      expect(sql, contains("case when v_selisih > 0 then 'credit' else 'debit' end"));
-      expect(sql, contains("case when v_selisih > 0 then 'debit' else 'credit' end"));
+      expect(sql,
+          contains("case when v_selisih > 0 then 'credit' else 'debit' end"));
+      expect(sql,
+          contains("case when v_selisih > 0 then 'debit' else 'credit' end"));
     });
 
     // Baris penyesuaian bernilai nol cuma menambah baris yang harus

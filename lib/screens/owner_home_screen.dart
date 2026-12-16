@@ -1,7 +1,4 @@
 import 'rekonsiliasi_screen.dart';
-import 'absensi_screen.dart';
-import 'absensi_report_screen.dart';
-import 'payroll_screen.dart';
 import 'tutup_buku_screen.dart';
 import 'customer_display_screen.dart';
 import 'package:flutter/material.dart';
@@ -447,8 +444,7 @@ class OwnerHomeScreen extends StatelessWidget {
               label: 'Biaya Layanan Aplikasi',
               subtitle: 'Biaya per transaksi, bayar VA atau transfer',
               color: const Color(0xFF6366F1),
-              loadCount: () =>
-                  BillingRepository().tagihanTerbukaCount(restoId),
+              loadCount: () => BillingRepository().tagihanTerbukaCount(restoId),
               destination: () => BillingScreen(restoId: restoId),
             ),
         ],
@@ -460,30 +456,6 @@ class OwnerHomeScreen extends StatelessWidget {
         color: const Color(0xFF64748B),
         onTap: () => _open(context, const SettingsMenuScreen()),
         destination: () => const SettingsMenuScreen(),
-      ),
-      HubMenuTile(
-        icon: Icons.fingerprint,
-        title: 'Absensi',
-        subtitle: 'Absen masuk dan pulang, ajukan izin, slip gaji',
-        color: const Color(0xFF8B5CF6),
-        onTap: () => _open(context, const AbsensiScreen()),
-        destination: () => const AbsensiScreen(),
-      ),
-      HubMenuTile(
-        icon: Icons.badge_outlined,
-        title: 'Absensi Karyawan',
-        subtitle: 'Rekap kehadiran per periode gaji, cetak PDF & XLSX',
-        color: const Color(0xFF0EA5E9),
-        onTap: () => _open(context, const AbsensiReportScreen()),
-        destination: () => const AbsensiReportScreen(),
-      ),
-      HubMenuTile(
-        icon: Icons.payments_outlined,
-        title: 'Payroll',
-        subtitle: 'Gaji karyawan, tanggal gajian, potongan & BPJS',
-        color: const Color(0xFF10B981),
-        onTap: () => _open(context, const PayrollScreen()),
-        destination: () => const PayrollScreen(),
       ),
       const InboxTile(),
       const SizedBox(height: 8),

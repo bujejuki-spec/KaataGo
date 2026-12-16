@@ -99,10 +99,9 @@ void main() {
 
         // Batal sendirian itu dialog pemberitahuan, bukan pilihan —
         // tidak ada yang bisa terbalik urutannya.
-        final tombol =
-            RegExp(r'(TextButton|FilledButton|OutlinedButton)\(')
-                .allMatches(blok)
-                .toList();
+        final tombol = RegExp(r'(TextButton|FilledButton|OutlinedButton)\(')
+            .allMatches(blok)
+            .toList();
         if (tombol.length < 2) continue;
 
         // Yang dijaga URUTANNYA, bukan widget yang dipakai.

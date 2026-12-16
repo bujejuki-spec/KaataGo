@@ -10,27 +10,30 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final binder =
       File('lib/widgets/order_notification_binder.dart').readAsStringSync();
-  final push =
-      File('supabase/functions/send-push/index.ts').readAsStringSync();
+  final push = File('supabase/functions/send-push/index.ts').readAsStringSync();
 
   group('pendaftaran perangkat', () {
     test('karyawan didaftarkan walau belum punya merchant', () {
       // Super Admin tidak terikat resto mana pun. Syarat restoId != null
       // membuatnya tidak pernah mendaftar sama sekali.
       expect(binder, contains('if (auth.isEmployee) {'));
-      expect(binder, isNot(contains('if (auth.isEmployee && auth.restoId != null)')));
+      expect(binder,
+          isNot(contains('if (auth.isEmployee && auth.restoId != null)')));
     });
 
-    test('pelanggan yang sudah masuk didaftarkan walau belum buka merchant', () {
+    test('pelanggan yang sudah masuk didaftarkan walau belum buka merchant',
+        () {
       // Voucher menyasar emailnya, bukan restonya.
       expect(binder, contains('if (auth.isLoggedIn) {'));
-      expect(binder, contains('session.hasActiveResto ? session.restoId : null'));
+      expect(
+          binder, contains('session.hasActiveResto ? session.restoId : null'));
     });
 
     test('tamu tetap butuh merchant aktif', () {
       // Tanpa resto, tidak ada satu pun penanda untuk memanggilnya.
       final blok = binder.substring(binder.indexOf('// Tamu hanya dikenal'));
-      expect(blok, contains('if (session.hasActiveResto && session.restoId != null)'));
+      expect(blok,
+          contains('if (session.hasActiveResto && session.restoId != null)'));
     });
 
     test('perannya ikut dikirim supaya bisa dibedakan', () {

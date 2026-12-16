@@ -79,8 +79,8 @@ void main() {
     test('menyaring saklar sekaligus masa berlakunya', () {
       // Promo yang sudah berakhir tapi masih terpampang adalah janji
       // yang akan ditagih di kasir.
-      final blok = repo.substring(
-          repo.indexOf('Future<List<PromoBanner>> activeForResto'));
+      final blok = repo
+          .substring(repo.indexOf('Future<List<PromoBanner>> activeForResto'));
       expect(blok, contains(".eq('active', true)"));
       expect(blok, contains('.where((b) => b.isLive())'));
     });

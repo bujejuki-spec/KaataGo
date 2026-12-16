@@ -104,8 +104,8 @@ void main() {
       // KaataGo Admin tidak cocok dengan angka di layar merchantnya —
       // dan yang akan dipercaya adalah yang lebih besar.
       expect(sql, contains('_billing_day_in_month('));
-      final negara = File('supabase/penanggung_biaya_layanan.sql')
-          .readAsStringSync();
+      final negara =
+          File('supabase/penanggung_biaya_layanan.sql').readAsStringSync();
       expect(negara, contains('_billing_day_in_month('));
     });
 
@@ -145,8 +145,8 @@ void main() {
   });
 
   group('layarnya', () {
-    final layar =
-        File('lib/screens/super_admin_pendapatan_screen.dart').readAsStringSync();
+    final layar = File('lib/screens/super_admin_pendapatan_screen.dart')
+        .readAsStringSync();
     final beranda =
         File('lib/screens/super_admin_home_screen.dart').readAsStringSync();
 
@@ -159,7 +159,8 @@ void main() {
       // Daftar 50 merchant yang semuanya membawa rinciannya berarti
       // 1.500 baris terkirim tiap layarnya dibuka, dan 49 di antaranya
       // tidak dibaca siapa pun.
-      expect(layar, contains('if (!_terbuka || _harian != null || _memuat) return;'));
+      expect(layar,
+          contains('if (!_terbuka || _harian != null || _memuat) return;'));
     });
 
     test('kegagalannya terlihat, bukan jadi layar kosong', () {

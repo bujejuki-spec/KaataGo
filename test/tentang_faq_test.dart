@@ -60,7 +60,8 @@ void main() {
       // versi baru, dan pesan dari aplikasi lama terus mendarat di
       // nomor yang sudah tidak dibaca siapa pun.
       expect(faq, contains('https://wa.me/\$nomor?text='));
-      expect(faq, contains('await SetelanPlatformRepository().nomorWhatsApp()'));
+      expect(
+          faq, contains('await SetelanPlatformRepository().nomorWhatsApp()'));
       expect(faq, contains('LaunchMode.externalApplication'));
     });
 
@@ -104,7 +105,8 @@ void main() {
 
   group('Tentang KaataGo', () {
     test('punya tombol FAQ mengambang', () {
-      expect(tentang, contains('floatingActionButton: FloatingActionButton.extended'));
+      expect(tentang,
+          contains('floatingActionButton: FloatingActionButton.extended'));
       expect(tentang, contains('const FaqScreen()'));
     });
 

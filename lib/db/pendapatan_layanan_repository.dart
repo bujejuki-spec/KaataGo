@@ -28,8 +28,7 @@ class PendapatanLayananRepository {
     required DateTime dari,
     required DateTime sampai,
   }) async {
-    String tgl(DateTime d) =>
-        '${d.year.toString().padLeft(4, '0')}-'
+    String tgl(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
         '${d.month.toString().padLeft(2, '0')}-'
         '${d.day.toString().padLeft(2, '0')}';
 

@@ -68,12 +68,14 @@ void main() {
     test('pertambahannya di dalam basis data, bukan di aplikasi', () {
       // Membacanya dulu lalu menambah satu di aplikasi berarti dua
       // pesanan yang datang bersamaan membaca angka yang sama.
-      expect(sql, contains('do update set last_no = order_counters.last_no + 1'));
+      expect(
+          sql, contains('do update set last_no = order_counters.last_no + 1'));
       expect(sql, contains('returning last_no into v_no'));
     });
 
     test('nomor kembar ditolak basis data', () {
-      expect(sql, contains('create unique index if not exists orders_no_harian_idx'));
+      expect(sql,
+          contains('create unique index if not exists orders_no_harian_idx'));
       expect(sql, contains('on orders (resto_id, order_date, order_no)'));
     });
 
@@ -88,7 +90,8 @@ void main() {
     });
 
     test('pencacahnya tidak bisa disentuh siapa pun', () {
-      expect(sql, contains('alter table order_counters enable row level security'));
+      expect(sql,
+          contains('alter table order_counters enable row level security'));
       expect(sql, isNot(contains('create policy "order_counters')));
     });
 
@@ -98,7 +101,8 @@ void main() {
     });
 
     test('pencacahnya ikut disetel supaya tidak menabrak nomor lama', () {
-      expect(sql, contains('greatest(order_counters.last_no, excluded.last_no)'));
+      expect(
+          sql, contains('greatest(order_counters.last_no, excluded.last_no)'));
     });
 
     test('nomor yang sudah terbit tidak ditimpa', () {

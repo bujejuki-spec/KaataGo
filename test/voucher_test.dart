@@ -75,8 +75,7 @@ void main() {
     test('nilai yang menggantung di tangan pelanggan', () {
       // Sudah keluar dari saldo bebas, belum jadi apa pun — dan yang
       // sudah hangus tidak ikut, karena dananya sudah kembali.
-      expect(
-          _batch(claimed: 4, menggantung: 4, amount: 100000).nilaiTertebus,
+      expect(_batch(claimed: 4, menggantung: 4, amount: 100000).nilaiTertebus,
           400000);
     });
 
@@ -251,7 +250,8 @@ void main() {
     test('yang masih berjalan tidak bisa dihapus', () {
       expect(sql, contains('Tutup dulu vouchernya sebelum dihapus'));
       final model = File('lib/models/voucher.dart').readAsStringSync();
-      expect(model, contains('bool get bisaDihapus => !active && claimed == 0;'));
+      expect(
+          model, contains('bool get bisaDihapus => !active && claimed == 0;'));
     });
 
     test('yang sudah ada penebusnya tidak bisa dihapus', () {
@@ -291,13 +291,15 @@ void main() {
       expect(layar, contains("'Sudah dipakai'"));
       expect(layar, contains("'Belum dipakai'"));
       expect(layar, contains("'Hangus'"));
-      expect(layar, contains('final menggantung = _items.length - dipakai - hangus;'));
+      expect(layar,
+          contains('final menggantung = _items.length - dipakai - hangus;'));
     });
 
     test('kedaluwarsa dinilai dari tanggal, bukan hanya status', () {
       // Penjadwal berjalan sekali sehari; di antara dua jalannya ada
       // voucher yang statusnya masih claimed padahal sudah lewat.
-      expect(layar, contains('c.status == VoucherClaimStatus.expired || c.kedaluwarsa'));
+      expect(layar,
+          contains('c.status == VoucherClaimStatus.expired || c.kedaluwarsa'));
     });
 
     test('emailnya yang ditampilkan', () {
@@ -306,8 +308,7 @@ void main() {
   });
 
   group('memilih merchant sasaran', () {
-    final layar =
-        File('lib/screens/voucher_screen.dart').readAsStringSync();
+    final layar = File('lib/screens/voucher_screen.dart').readAsStringSync();
 
     test('daftarnya bisa dicari', () {
       expect(layar, contains('hintText: \'Cari merchant\''));
@@ -333,14 +334,15 @@ void main() {
 
   group('pencairan sungguhan ke merchant', () {
     final sql = File('supabase/voucher_payouts.sql').readAsStringSync();
-    final fn =
-        File('supabase/functions/settle-voucher-payouts/index.ts').readAsStringSync();
+    final fn = File('supabase/functions/settle-voucher-payouts/index.ts')
+        .readAsStringSync();
 
     test('pemicunya mengantre, bukan memanggil Xendit', () {
       // Panggilan penyedia di dalam transaksi pesanan berarti pesanan
       // pelanggan gagal tersimpan tiap kali penyedianya lambat.
       expect(sql, contains('insert into voucher_payouts'));
-      expect(sql, isNot(contains('net.http_post(\n    url := \'https://api.xendit')));
+      expect(sql,
+          isNot(contains('net.http_post(\n    url := \'https://api.xendit')));
     });
 
     test('satu klaim satu pencairan, dijaga basis data', () {
@@ -413,7 +415,10 @@ void main() {
     });
 
     test('tabel konfigurasinya tidak terbaca peran mana pun', () {
-      expect(sql, contains('alter table voucher_payout_config enable row level security'));
+      expect(
+          sql,
+          contains(
+              'alter table voucher_payout_config enable row level security'));
       expect(sql, isNot(contains('"voucher_payout_config: read"')));
     });
   });
@@ -445,8 +450,7 @@ void main() {
     });
 
     test('alasan penolakannya menyebut sebab yang sebenarnya', () {
-      expect(sql,
-          contains('Voucher ini hanya untuk pengguna baru KaataGo'));
+      expect(sql, contains('Voucher ini hanya untuk pengguna baru KaataGo'));
     });
 
     test('diperiksa sebelum kuota', () {
@@ -466,7 +470,8 @@ void main() {
 
     test('ada ceklisnya di form terbit, dan tampil di kartunya', () {
       expect(layar, contains("const Text('Khusus pengguna baru',"));
-      expect(layar, contains("if (voucher.newCustomersOnly) 'khusus pengguna baru',"));
+      expect(layar,
+          contains("if (voucher.newCustomersOnly) 'khusus pengguna baru',"));
     });
 
     test('kolomnya bawaan false, bukan null', () {
@@ -509,8 +514,7 @@ void main() {
     });
 
     test('repo memisahkan keduanya dari statusnya', () {
-      final repo =
-          File('lib/db/voucher_repository.dart').readAsStringSync();
+      final repo = File('lib/db/voucher_repository.dart').readAsStringSync();
       expect(repo, contains("select('voucher_id, status')"));
       expect(repo, contains("if (r['status'] == 'claimed')"));
     });
@@ -521,7 +525,8 @@ void main() {
     final fn = sql.substring(sql.indexOf('function expire_vouchers'));
 
     test('yang sudah ditebus tapi tidak dipakai dikembalikan', () {
-      expect(fn, contains("cl.status = 'claimed' and vc.expires_on < current_date"));
+      expect(fn,
+          contains("cl.status = 'claimed' and vc.expires_on < current_date"));
       expect(fn, contains("_jurnal_kaatago('voucher_redeem'"));
     });
 
@@ -554,7 +559,8 @@ void main() {
 
     test('ditebus: pindah dari GL Voucher ke GL Voucher Redeem', () {
       final blok = sql.substring(sql.indexOf('function claim_voucher'));
-      expect(blok, contains("_jurnal_kaatago('voucher', v_id, v.amount,\n    'debit'"));
+      expect(blok,
+          contains("_jurnal_kaatago('voucher', v_id, v.amount,\n    'debit'"));
       expect(blok, contains("_jurnal_kaatago('voucher_redeem'"));
     });
 

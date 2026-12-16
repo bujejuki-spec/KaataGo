@@ -33,8 +33,8 @@ void main() {
 
   test('ikut dijumlahkan, bukan cuma dipajang', () {
     expect(layar, contains('lainLain.fold(0, (sum, e) => sum + e.amount)'));
-    expect(layar,
-        contains('_lainTerlihat.fold(0, (sum, e) => sum + e.amount)'));
+    expect(
+        layar, contains('_lainTerlihat.fold(0, (sum, e) => sum + e.amount)'));
   });
 
   test('hari yang isinya cuma pendapatan lain-lain tetap muncul', () {
@@ -58,7 +58,8 @@ void main() {
     // sendiri tepat di atasnya — angka ketiga yang tidak menjawab
     // pertanyaan baru.
     test('tidak lagi dipajang untuk merchant', () {
-      expect(saldo, isNot(contains("_untukPlatform ? 'Uang Masuk' : 'Penghasilan'")));
+      expect(saldo,
+          isNot(contains("_untukPlatform ? 'Uang Masuk' : 'Penghasilan'")));
     });
 
     // Pembukuan KaataGo tidak punya pecahan Cash/Non Cash, jadi ini

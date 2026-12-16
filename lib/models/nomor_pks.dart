@@ -69,8 +69,7 @@ class NomorPks {
         batal: map['batal'] == true,
         alasanBatal: map['alasan_batal'] as String?,
         diterbitkanOleh: map['diterbitkan_oleh'] as String?,
-        diterbitkanPada:
-            DateTime.parse(map['created_at'].toString()).toLocal(),
+        diterbitkanPada: DateTime.parse(map['created_at'].toString()).toLocal(),
         dibatalkanPada: map['dibatalkan_pada'] == null
             ? null
             : DateTime.parse(map['dibatalkan_pada'].toString()).toLocal(),

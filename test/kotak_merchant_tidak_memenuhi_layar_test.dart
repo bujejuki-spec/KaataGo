@@ -21,8 +21,7 @@ void main() {
 
   berkas.forEach((f, batas) {
     group(f, () {
-      final kode =
-          File(f).readAsStringSync().replaceAll(RegExp(r'\s+'), ' ');
+      final kode = File(f).readAsStringSync().replaceAll(RegExp(r'\s+'), ' ');
 
       test('tingginya ikut tinggi layar, bukan dipaku', () {
         expect(kode, isNot(contains('BoxConstraints(maxHeight: $batas)')));

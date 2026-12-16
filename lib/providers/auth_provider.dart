@@ -12,7 +12,7 @@ import '../services/push_service.dart';
 import '../supabase_config.dart';
 import '../utils/pesan_galat.dart';
 
-enum EmployeeRole { superAdmin, owner, admin, kasir, chef, finance, hr }
+enum EmployeeRole { superAdmin, owner, admin, kasir, chef, finance }
 
 /// Which door the sign-in came through, so the account can be checked
 /// against what the person actually picked.
@@ -33,7 +33,6 @@ const _roleDbValues = {
   EmployeeRole.kasir: 'kasir',
   EmployeeRole.chef: 'chef',
   EmployeeRole.finance: 'finance',
-  EmployeeRole.hr: 'hr',
 };
 
 /// Nilai peran seperti yang tertulis di database.
@@ -58,7 +57,6 @@ const _roleDisplayLabels = {
   // memakainya. Yang mereka lihat labelnya.
   EmployeeRole.chef: 'Waiters',
   EmployeeRole.finance: 'Finance',
-  EmployeeRole.hr: 'HR',
 };
 
 /// Handles Google Sign-In (via Supabase Auth) and figures out the
@@ -167,7 +165,6 @@ class AuthProvider extends ChangeNotifier {
   bool get isFinance => role == EmployeeRole.finance;
 
   /// Mengurus orang dan kehadirannya — bukan uang, bukan dapur.
-  bool get isHr => role == EmployeeRole.hr;
 
   /// Owner memegang seluruh menu Chef, Kasir, Admin, dan Finance.
   bool get isOwner => role == EmployeeRole.owner;
@@ -507,7 +504,8 @@ class AuthProvider extends ChangeNotifier {
       return _EmployeeLookup(role: role, restoIds: activeIds, name: name);
     } catch (e) {
       debugPrint('[Auth] ERROR checking employee role: $e');
-      return _EmployeeLookup(blockedReason: 'Gagal cek status karyawan: ${pesanGalat(e)}');
+      return _EmployeeLookup(
+          blockedReason: 'Gagal cek status karyawan: ${pesanGalat(e)}');
     }
   }
 

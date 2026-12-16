@@ -110,8 +110,8 @@ void main() {
     // karena ada migrasi lain yang menyusul. Yang dijaga di sini
     // bahwa migrasi tabel cache-nya sudah terbit, bukan bahwa tidak
     // ada migrasi lain sesudahnya.
-    final versi = int.parse(
-        RegExp(r'version: (\d+)').firstMatch(db)!.group(1)!);
+    final versi =
+        int.parse(RegExp(r'version: (\d+)').firstMatch(db)!.group(1)!);
     expect(versi, greaterThanOrEqualTo(17));
     expect(db, contains('if (oldVersion < 17)'));
   });

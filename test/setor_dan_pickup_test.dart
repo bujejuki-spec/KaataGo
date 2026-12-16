@@ -91,7 +91,8 @@ void main() {
   test('bukti wajib ditegakkan layarnya juga', () {
     final layar =
         File('lib/screens/cash_deposit_screen.dart').readAsStringSync();
-    expect(layar, contains('bool get _siap => _accountReady && _proof != null;'));
+    expect(
+        layar, contains('bool get _siap => _accountReady && _proof != null;'));
     expect(layar, contains('bool get _siap => _bukti != null;'));
   });
 
@@ -125,8 +126,7 @@ void main() {
     test('tak satu pun dihitung di Saldo Non Cash', () {
       final layar =
           File('lib/screens/finance_balance_screen.dart').readAsStringSync();
-      final blok = layar.substring(
-          layar.indexOf('int get _nonCashBalance'),
+      final blok = layar.substring(layar.indexOf('int get _nonCashBalance'),
           layar.indexOf('int get _pettyCashToppedUp'));
       expect(blok, isNot(contains('_setoranKeRekening +')));
       expect(blok, isNot(contains('_depositedTotal')));

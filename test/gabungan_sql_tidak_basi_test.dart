@@ -40,9 +40,9 @@ void main() {
     ];
   }
 
-  final namaFungsi =
-      RegExp(r'^create or replace function\s+([A-Za-z0-9_]+)\s*\(',
-          multiLine: true);
+  final namaFungsi = RegExp(
+      r'^create or replace function\s+([A-Za-z0-9_]+)\s*\(',
+      multiLine: true);
 
   /// Siapa saja yang mendefinisikan sebuah fungsi.
   Map<String, List<String>> pendefinisi(List<String> berkas) {
@@ -72,10 +72,9 @@ void main() {
       .listSync()
       .whereType<File>()
       .where((f) {
-        final n = f.uri.pathSegments.last;
-        return n.startsWith('GABUNGAN') || n.startsWith('JALANKAN');
-      })
-      .toList()
+    final n = f.uri.pathSegments.last;
+    return n.startsWith('GABUNGAN') || n.startsWith('JALANKAN');
+  }).toList()
     ..sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
 
   /// Gabungan yang menyebutkan berkas asalnya, jadi bisa ditelusuri.
@@ -84,8 +83,7 @@ void main() {
   /// tidak menyebut asalnya sama sekali. Yang begitu tidak bisa
   /// diperiksa — dan memang tidak perlu: ia sudah dijalankan berbulan
   /// lalu dan tidak akan dijalankan ulang.
-  bool bisaDitelusuri(File f) =>
-      judulBagian.hasMatch(f.readAsStringSync());
+  bool bisaDitelusuri(File f) => judulBagian.hasMatch(f.readAsStringSync());
 
   final gabungan = semuaGabungan.where(bisaDitelusuri).toList();
 

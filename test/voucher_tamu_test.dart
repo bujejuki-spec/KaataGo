@@ -41,7 +41,8 @@ void main() {
       // melempar RangeError, bukan menyatakan apa yang hilang.
       final datar = rapat(beranda);
       final tamu = datar.substring(
-          datar.indexOf("title: Text(loggedInAsCustomer ? 'Mau Pesan Di Mana?'"),
+          datar
+              .indexOf("title: Text(loggedInAsCustomer ? 'Mau Pesan Di Mana?'"),
           datar.indexOf('// Sesudah titik ini restonya sudah pasti'));
       expect(tamu, isNot(contains('MyVouchersScreen')));
     });
@@ -50,15 +51,16 @@ void main() {
   group('Pakai Voucher di keranjang', () {
     test('disembunyikan dari tamu', () {
       expect(keranjang, contains('if (_bisaPakaiVoucher) ...['));
-      expect(keranjang,
-          contains('return auth.isLoggedIn && !auth.isEmployee;'));
+      expect(
+          keranjang, contains('return auth.isLoggedIn && !auth.isEmployee;'));
     });
 
     test('barisnya benar-benar di dalam penjagaannya', () {
       final i = keranjang.indexOf('if (_bisaPakaiVoucher) ...[');
       final j = keranjang.indexOf('_BarisVoucher(');
       expect(i, lessThan(j));
-      expect(j - i, lessThan(400), reason: 'harus baris berikutnya, bukan jauh');
+      expect(j - i, lessThan(400),
+          reason: 'harus baris berikutnya, bukan jauh');
     });
 
     test('nilai vouchernya tetap nol saat tidak dipakai', () {

@@ -77,9 +77,9 @@ void main() {
           continue;
         }
 
-        final label = RegExp(
-                r"(?:labelText:|requiredLabel\(|hintText:)\s*'([^']{0,45})")
-            .firstMatch(blok);
+        final label =
+            RegExp(r"(?:labelText:|requiredLabel\(|hintText:)\s*'([^']{0,45})")
+                .firstMatch(blok);
         final nama = (label?.group(1) ?? '').replaceAll('…', '');
         if (kotakCari.contains('$jalur::$nama')) continue;
 

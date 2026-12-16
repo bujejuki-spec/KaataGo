@@ -67,8 +67,8 @@ void main() {
       final sql = f.readAsStringSync();
 
       for (final nama in wajibOwner) {
-        for (final m
-            in RegExp('create policy "${RegExp.escape(nama)}"').allMatches(sql)) {
+        for (final m in RegExp('create policy "${RegExp.escape(nama)}"')
+            .allMatches(sql)) {
           ditemukan++;
           final isi = badan(sql, m.start);
           // Kebijakan ini boleh tidak menyebut peran sama sekali kalau
@@ -115,8 +115,8 @@ void main() {
     // Kalau suatu saat owner memang diberi akses ke tabel keuangan,
     // itu keputusan tersendiri yang harus ditulis sebagai keputusan —
     // bukan efek samping dari memperbaiki menu yang kosong.
-    final sql =
-        File('supabase/owner_boleh_mengurus_merchantnya.sql').readAsStringSync();
+    final sql = File('supabase/owner_boleh_mengurus_merchantnya.sql')
+        .readAsStringSync();
     for (final tabel in const [
       'cash_deposits',
       'petty_cash_entries',

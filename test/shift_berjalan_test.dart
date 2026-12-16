@@ -58,8 +58,7 @@ void main() {
   group('pil "buka shift dulu"', () {
     test('mengambang, bukan kartu yang ikut tergulir', () {
       expect(banner, contains('_PilMenunggu'));
-      expect(
-          File('lib/screens/kasir_home_screen.dart').readAsStringSync(),
+      expect(File('lib/screens/kasir_home_screen.dart').readAsStringSync(),
           isNot(contains('class _MenungguShift')));
     });
 

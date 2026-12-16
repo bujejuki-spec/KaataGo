@@ -23,7 +23,10 @@ void main() {
   test('QRIS tidak lagi dikembalikan tanpa syarat', () {
     // Baris lamanya: `return 'QRIS';` sebagai jawaban terakhir untuk
     // setiap pesanan pelanggan, apa pun yang tercatat di pesanannya.
-    expect(rapat, isNot(contains('return order.source == OrderSource.kasir ? order.paymentMethod ?? \'-\' : \'QRIS\';')));
+    expect(
+        rapat,
+        isNot(contains(
+            'return order.source == OrderSource.kasir ? order.paymentMethod ?? \'-\' : \'QRIS\';')));
     // QRIS hanya untuk yang memang tidak mencatat caranya.
     expect(rapat,
         contains("return order.source == OrderSource.kasir ? '-' : 'QRIS';"));
@@ -32,7 +35,8 @@ void main() {
   group('label yang dipakai sama dengan di Riwayat Pesanan', () {
     // Dua penerjemah untuk satu nilai akan berbeda suatu saat, dan yang
     // membandingkan struk dengan riwayatnya menyimpulkan datanya kacau.
-    test("'cash' terbaca Tunai", () => expect(labelMetodeDari('cash'), 'Tunai'));
+    test(
+        "'cash' terbaca Tunai", () => expect(labelMetodeDari('cash'), 'Tunai'));
     // "QRIS Dinamis", bukan "QRIS": sejak QRIS Statis ada, keduanya
     // harus bisa dibedakan saat dibaca orang — dan laporan serta
     // pemetaan GL sudah memakai nama panjang itu lebih dulu.

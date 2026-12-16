@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// Penjaga ini membaca kode sebagai teks — dialognya kelas privat yang
 /// tidak bisa dibangun dari berkas tes, dan merakitnya butuh Supabase.
 void main() {
-  final kode = File('lib/screens/employee_management_screen.dart')
-      .readAsStringSync();
+  final kode =
+      File('lib/screens/employee_management_screen.dart').readAsStringSync();
   final rapat = kode.replaceAll(RegExp(r'\s+'), ' ');
 
   group('isinya bisa digulir', () {
@@ -58,8 +58,10 @@ void main() {
       final repo = File('lib/db/employee_repository.dart').readAsStringSync();
       expect(repo.replaceAll(RegExp(r'\s+'), ' '),
           contains("update({'is_delete': 1}).eq('id', id)"));
-      expect(File('supabase/resto_uuid_employee_resto.sql').readAsStringSync(),
-          contains('on employee_resto (employee_uuid, resto_uuid) where is_delete = 0'));
+      expect(
+          File('supabase/resto_uuid_employee_resto.sql').readAsStringSync(),
+          contains(
+              'on employee_resto (employee_uuid, resto_uuid) where is_delete = 0'));
     });
   });
 

@@ -74,8 +74,7 @@ class RincianBiaya {
   /// Tidak ada yang perlu dirinci: totalnya memang persis jumlah
   /// barisnya. Daftar rincian berisi satu baris yang mengulang angka di
   /// atasnya cuma menambah yang harus dibaca.
-  bool get kosong =>
-      service == 0 && ppn == 0 && appFee == 0 && discount == 0;
+  bool get kosong => service == 0 && ppn == 0 && appFee == 0 && discount == 0;
 
   /// Yang perlu diuraikan baris per baris — PPN termasuk.
   ///
@@ -85,8 +84,7 @@ class RincianBiaya {
   /// kena service dan tanpa diskon — sama sekali tidak menampilkan
   /// rincian, dan totalnya terbaca lebih besar daripada jumlah
   /// barisnya tanpa penjelasan apa pun.
-  bool get adaBaris =>
-      service > 0 || ppn > 0 || appFee > 0 || discount > 0;
+  bool get adaBaris => service > 0 || ppn > 0 || appFee > 0 || discount > 0;
 
   Map<String, dynamic> toMap() => {
         'subtotal': subtotal,

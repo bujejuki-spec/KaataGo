@@ -57,8 +57,10 @@ void main() {
     // Dua shift terbuka bersamaan akan menghitung penjualan tunai yang
     // sama dua kali, lalu keduanya sama-sama terlihat kelebihan uang.
     test('satu laci hanya boleh punya satu shift terbuka', () {
-      expect(sql, contains('create unique index if not exists '
-          'cashier_shifts_satu_terbuka'));
+      expect(
+          sql,
+          contains('create unique index if not exists '
+              'cashier_shifts_satu_terbuka'));
       expect(sql, contains('where closed_at is null'));
     });
 
@@ -138,8 +140,7 @@ void main() {
     // shift tidak bisa dibatalkan, jadi kesempatan memperbaikinya harus
     // ada sebelum disimpan.
     test('nominalnya masih bisa diperbaiki sebelum tersimpan', () {
-      final tutup = layar.substring(
-          layar.indexOf('Future<void> _tutup()'),
+      final tutup = layar.substring(layar.indexOf('Future<void> _tutup()'),
           layar.indexOf('await _repo.tutup('));
       expect(tutup, contains('_konfirmasiSelisih('));
       expect(tutup, contains('nilaiAwal: awal'));
@@ -190,7 +191,8 @@ void main() {
 
     // Tidak ada yang bisa ditagih dari uang yang justru berlebih.
     test('hanya yang kurang jadi tagihan', () {
-      final pemicu = sql.substring(sql.indexOf('function journal_cash_variance'));
+      final pemicu =
+          sql.substring(sql.indexOf('function journal_cash_variance'));
       final tagih = pemicu.substring(pemicu.indexOf('if v_selisih < 0 then'));
       expect(tagih, contains('insert into cash_variances'));
     });
@@ -204,7 +206,8 @@ void main() {
     // menilai seseorang bisa dihapus oleh orang itu juga.
     test('kasir boleh melihat, tidak boleh melunasi', () {
       expect(sql, contains("array['owner', 'finance', 'admin', 'kasir']"));
-      final fungsi = sql.substring(sql.indexOf('function settle_cash_variance'));
+      final fungsi =
+          sql.substring(sql.indexOf('function settle_cash_variance'));
       expect(fungsi, contains("array['owner', 'finance', 'admin']"));
       expect(fungsi, isNot(contains("'kasir'")));
     });
@@ -223,7 +226,8 @@ void main() {
     // Menahan penutupan shift karena pemetaan GL berarti kasir tidak
     // bisa pulang gara-gara urusan pembukuan.
     test('GL yang belum dipetakan tidak menahan penutupan shift', () {
-      final pemicu = sql.substring(sql.indexOf('function journal_cash_variance'));
+      final pemicu =
+          sql.substring(sql.indexOf('function journal_cash_variance'));
       expect(pemicu, contains('if v_gl.gl_code is null'));
       expect(pemicu.substring(pemicu.indexOf('if v_gl.gl_code is null')),
           contains('return new;'));
@@ -269,7 +273,8 @@ void main() {
     // yang justru lebih — tidak boleh terbaca sebagai "sudah dilunasi".
     // Tidak ada yang perlu dilunasi di sana.
     test('shift tanpa tagihan tidak disebut lunas', () {
-      final fungsi = layar.substring(layar.indexOf('CashVariance? _tagihanShift('));
+      final fungsi =
+          layar.substring(layar.indexOf('CashVariance? _tagihanShift('));
       expect(fungsi.substring(0, fungsi.indexOf('}\n\n')),
           contains('return null;'));
       expect(layar, contains('final lunas = tagihan?.lunas ?? false;'));
@@ -317,16 +322,14 @@ void main() {
     // Satu ketikan keliru jadi dasar perhitungan seluruh shift
     // sesudahnya, dan pembukuan tidak pernah bisa mengoreksinya.
     test('buka shift membandingkan dengan Saldo Cash', () {
-      final buka = layar.substring(
-          layar.indexOf('Future<void> _buka()'),
+      final buka = layar.substring(layar.indexOf('Future<void> _buka()'),
           layar.indexOf('await _repo.buka('));
       expect(buka, contains('_repo.saldoCashLaci('));
       expect(buka, isNot(contains('perkiraanModalAwal')));
     });
 
     test('tutup shift membandingkan dengan Saldo Cash', () {
-      final tutup = layar.substring(
-          layar.indexOf('Future<void> _tutup()'),
+      final tutup = layar.substring(layar.indexOf('Future<void> _tutup()'),
           layar.indexOf('await _repo.tutup('));
       expect(tutup, contains('_repo.saldoCashLaci('));
     });
@@ -363,8 +366,7 @@ void main() {
   // sudah terjadi dua kali di aplikasi ini, dan keduanya baru ketahuan
   // setelah angkanya dipakai orang.
   group('saldo_cash_laci sejalan dengan cashOnHand', () {
-    final sql =
-        File('supabase/saldo_cash_pembanding.sql').readAsStringSync();
+    final sql = File('supabase/saldo_cash_pembanding.sql').readAsStringSync();
 
     test('pemasukan tunai, sejak awal dan tanpa batas shift', () {
       expect(sql, contains("o.payment_method = 'cash'"));
@@ -388,8 +390,7 @@ void main() {
     // Yang diakui pendapatan TETAP dihitung — lembarannya tidak ke
     // mana-mana, yang berubah cuma pengakuannya di pembukuan.
     test('selisih lebih hanya berhenti dihitung kalau penjualan diinput', () {
-      expect(sql,
-          contains("v.resolution is distinct from 'input_penjualan'"));
+      expect(sql, contains("v.resolution is distinct from 'input_penjualan'"));
     });
 
     test('close_shift memakainya, bukan shift_expected_cash', () {
@@ -421,7 +422,8 @@ void main() {
       ]) {
         final isi = File('lib/screens/$f.dart').readAsStringSync();
         expect(isi, contains('Shift Kasir'), reason: '$f tanpa pintu shift');
-        expect(isi, contains('CashierShiftScreen()'), reason: '$f tanpa tujuan');
+        expect(isi, contains('CashierShiftScreen()'),
+            reason: '$f tanpa tujuan');
       }
     });
   });

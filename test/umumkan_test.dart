@@ -18,10 +18,8 @@ void main() {
   // "service_role" untuk menjelaskan kenapa TIDAK dipakai. Menegaskan
   // sesuatu "tidak disebut" pada teks mentah berarti tes ini jatuh
   // karena penjelasannya sendiri.
-  final kode = isi
-      .split('\n')
-      .where((b) => !b.trimLeft().startsWith('#'))
-      .join('\n');
+  final kode =
+      isi.split('\n').where((b) => !b.trimLeft().startsWith('#')).join('\n');
 
   test('skripnya ada dan bisa dijalankan', () {
     expect(skrip.existsSync(), isTrue);
@@ -51,8 +49,8 @@ void main() {
       // kartu QR yang tidak lagi polos": terpotong di tengah di kotak
       // masuk dan di notifikasi, jadi yang terbaca merchant separuh
       // kalimat yang berhenti tanpa sebab.
-      expect(kode,
-          contains(r'JUDUL="Pembaruan KaataGo ${VERSI} sudah tersedia"'));
+      expect(
+          kode, contains(r'JUDUL="Pembaruan KaataGo ${VERSI} sudah tersedia"'));
       expect(kode, isNot(contains(r'JUDUL=$(head -1')));
     });
 
@@ -122,7 +120,8 @@ void main() {
     test('category update, audience all, download_url ke aset berversi', () {
       expect(kode, contains("'update',"));
       expect(kode, contains("'all',"));
-      expect(kode, contains(r'releases/download/v${VERSI}/KaataGo-${VERSI}.apk'));
+      expect(
+          kode, contains(r'releases/download/v${VERSI}/KaataGo-${VERSI}.apk'));
     });
 
     test('teksnya dibungkus dollar-quote, dan kebocorannya dijaga', () {

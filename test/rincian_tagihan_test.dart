@@ -85,8 +85,7 @@ void main() {
     test('tabelnya digantung syarat cocok, bukan dicetak apa adanya', () {
       expect(
         pdf,
-        contains(
-            'rincian.cocokDengan(invoice.grossAmount ?? invoice.amount)'),
+        contains('rincian.cocokDengan(invoice.grossAmount ?? invoice.amount)'),
       );
     });
 
@@ -107,8 +106,7 @@ void main() {
       // berbeda untuk tagihan yang sama.
       expect(
         layar,
-        contains(
-            'rincian.cocokDengan(invoice.grossAmount ?? invoice.amount)'),
+        contains('rincian.cocokDengan(invoice.grossAmount ?? invoice.amount)'),
       );
     });
 

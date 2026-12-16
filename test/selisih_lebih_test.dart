@@ -110,16 +110,17 @@ void main() {
     // Titipan, bukan pendapatan: selisih lebih paling sering berarti
     // penjualan yang belum diinput, dan mengakuinya sebagai pendapatan
     // saat itu juga membuatnya terhitung dua kali.
-    test('selisih lebih dikreditkan ke GL Selisih Kasir, bukan pendapatan',
-        () {
+    test('selisih lebih dikreditkan ke GL Selisih Kasir, bukan pendapatan', () {
       expect(sql, contains("'lebih'"));
-      final trigger = sql.substring(sql.indexOf('function journal_cash_variance'));
+      final trigger =
+          sql.substring(sql.indexOf('function journal_cash_variance'));
       expect(trigger.substring(0, trigger.indexOf(r'$$;')),
           contains("when v_selisih < 0 then 'debit' else 'credit' end"));
     });
 
     test('keduanya melahirkan barisnya sendiri', () {
-      final trigger = sql.substring(sql.indexOf('function journal_cash_variance'));
+      final trigger =
+          sql.substring(sql.indexOf('function journal_cash_variance'));
       final badan = trigger.substring(0, trigger.indexOf(r'$$;'));
       expect(badan, contains('insert into cash_variances'));
       expect(badan, isNot(contains('if v_selisih < 0 then\n    insert')));

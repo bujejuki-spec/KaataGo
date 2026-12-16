@@ -71,11 +71,13 @@ class TarifLayananRepository {
   Future<void> _simpan(String restoId, TarifLayananAplikasi tarif) async {
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setString('$_kunci${restoId}_mode', switch (tarif.mode) {
-        ModeBiayaLayanan.tetap => 'flat',
-        ModeBiayaLayanan.persen => 'percent',
-        ModeBiayaLayanan.mati => 'off',
-      });
+      await p.setString(
+          '$_kunci${restoId}_mode',
+          switch (tarif.mode) {
+            ModeBiayaLayanan.tetap => 'flat',
+            ModeBiayaLayanan.persen => 'percent',
+            ModeBiayaLayanan.mati => 'off',
+          });
       await p.setInt('$_kunci${restoId}_flat', tarif.tetap);
       await p.setDouble('$_kunci${restoId}_persen', tarif.persen);
     } catch (_) {

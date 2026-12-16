@@ -20,7 +20,8 @@ void main() {
                   constraints: const BoxConstraints(maxWidth: maxLebar),
                   child: AspectRatio(
                     aspectRatio: rasio,
-                    child: Container(key: const Key('banner'), color: Colors.blue),
+                    child:
+                        Container(key: const Key('banner'), color: Colors.blue),
                   ),
                 ),
               ),
@@ -50,8 +51,7 @@ void main() {
     expect(s.width, 400, reason: 'di HP banner tetap selebar layar');
   });
 
-  testWidgets('banner jangkung tetap tidak menghabiskan layar',
-      (tester) async {
+  testWidgets('banner jangkung tetap tidak menghabiskan layar', (tester) async {
     // Rasio terkecil yang diizinkan sesudah dijepit.
     final s = await ukur(tester, const Size(400, 800), 1.6);
     expect(s.height, lessThan(800 * 0.45));
@@ -113,7 +113,8 @@ void main() {
     test('yang dipakai versi yang di luar', () {
       final berkas =
           File('lib/widgets/promo_banner_carousel.dart').readAsStringSync();
-      final i = berkas.indexOf("padding: const EdgeInsets.symmetric(horizontal: 14)");
+      final i =
+          berkas.indexOf("padding: const EdgeInsets.symmetric(horizontal: 14)");
       final j = berkas.indexOf('aspectRatio: _rasio');
       expect(i, lessThan(j), reason: 'paddingnya harus membungkus rasionya');
       // Dan tidak ada lagi padding per halaman di dalam PageView.
@@ -133,8 +134,7 @@ void main() {
       // seperti resto yang belum mengisi menunya.
       // Bawaannya terbuka: yang belum pernah dilipat orangnya tidak ada
       // di daftar `_terlipat`.
-      expect(daftar,
-          contains('mencari || !_terlipat.contains(category)'));
+      expect(daftar, contains('mencari || !_terlipat.contains(category)'));
       expect(daftar, isNot(contains('initiallyExpanded: false,')));
     });
 

@@ -259,8 +259,8 @@ void main() {
     });
 
     test('topping bernama dan berharga', () {
-      final hasil = ImporMenu.baca(
-          zip([judul, baris(topping: 'Keju:5000, Telur:4000')]));
+      final hasil =
+          ImporMenu.baca(zip([judul, baris(topping: 'Keju:5000, Telur:4000')]));
       final t = hasil.sah.single.toppings;
       expect(t.map((e) => e.name), ['Keju', 'Telur']);
       expect(t.map((e) => e.price), [5000, 4000]);
@@ -310,8 +310,7 @@ void main() {
 
     test('foto yang tidak ketemu jadi peringatan, bukan galat', () {
       // Menu tanpa gambar tetap bisa dijual.
-      final hasil =
-          ImporMenu.baca(zip([judul, baris(foto: 'tidak-ada.jpg')]));
+      final hasil = ImporMenu.baca(zip([judul, baris(foto: 'tidak-ada.jpg')]));
       expect(hasil.sah.length, 1);
       expect(hasil.sah.single.fotonyaTidakKetemu, isTrue);
     });
@@ -346,7 +345,10 @@ void main() {
     test('berkas bukan gambar di ZIP tidak dianggap foto', () {
       final hasil = ImporMenu.baca(zip(
         [judul, baris()],
-        foto: {'catatan.txt': [1], '__MACOSX/._menu.xlsx': [2]},
+        foto: {
+          'catatan.txt': [1],
+          '__MACOSX/._menu.xlsx': [2]
+        },
       ));
       expect(hasil.fotoTakTerpakai, isEmpty);
     });
@@ -366,8 +368,8 @@ void main() {
     });
 
     test('CSV diterima juga', () {
-      final hasil = ImporMenu.baca(zip(const [],
-          csv: '${judul.join(',')}\nAyam Geprek,Makanan,25000'));
+      final hasil = ImporMenu.baca(
+          zip(const [], csv: '${judul.join(',')}\nAyam Geprek,Makanan,25000'));
       expect(hasil.sah.single.harga, 25000);
     });
 
@@ -383,8 +385,8 @@ void main() {
     });
 
     test('CSV bertitik koma dipakai Excel versi Indonesia', () {
-      final hasil = ImporMenu.baca(zip(const [],
-          csv: 'nama;kategori;harga\nAyam;Makanan;25000'));
+      final hasil = ImporMenu.baca(
+          zip(const [], csv: 'nama;kategori;harga\nAyam;Makanan;25000'));
       expect(hasil.sah.single.harga, 25000);
     });
 
@@ -403,15 +405,15 @@ void main() {
 
     test('berkas yang bukan ZIP ditolak dengan kalimat yang bisa dikerjakan',
         () {
-      final hasil = ImporMenu.baca(Uint8List.fromList(utf8.encode('bukan zip')));
+      final hasil =
+          ImporMenu.baca(Uint8List.fromList(utf8.encode('bukan zip')));
       expect(hasil.gagalTotal, contains('ZIP'));
       expect(hasil.baris, isEmpty);
     });
 
     test('ZIP tanpa lembar data ditolak, dan disebut apa yang kurang', () {
       final a = Archive()..addFile(ArchiveFile('foto/a.jpg', 1, [1]));
-      final hasil =
-          ImporMenu.baca(Uint8List.fromList(ZipEncoder().encode(a)));
+      final hasil = ImporMenu.baca(Uint8List.fromList(ZipEncoder().encode(a)));
       expect(hasil.gagalTotal, contains('.xlsx'));
     });
 
@@ -473,8 +475,7 @@ void main() {
       // menemukan harga yang salah dari pelanggan yang sudah membayar —
       // dan 200 baris yang salah tidak bisa dibatalkan dengan satu
       // tombol.
-      final s =
-          File('lib/screens/impor_menu_screen.dart').readAsStringSync();
+      final s = File('lib/screens/impor_menu_screen.dart').readAsStringSync();
       final pilih = s.substring(s.indexOf('Future<void> _pilihBerkas'),
           s.indexOf('Future<void> _simpan'));
       expect(pilih, isNot(contains('simpanBorongan')));

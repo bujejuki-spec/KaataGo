@@ -1,7 +1,4 @@
 import 'rekonsiliasi_screen.dart';
-import 'absensi_screen.dart';
-import 'absensi_report_screen.dart';
-import 'payroll_screen.dart';
 import 'tutup_buku_screen.dart';
 import '../widgets/support_fab.dart';
 import '../widgets/penilaian_tile.dart';
@@ -330,35 +327,6 @@ class FinanceHomeScreen extends StatelessWidget {
                   ),
                 ),
                 const PenilaianTile(),
-                HubMenuTile(
-                  icon: Icons.fingerprint,
-                  title: 'Absensi',
-                  subtitle: 'Absen masuk dan pulang, ajukan izin, slip gaji',
-                  color: const Color(0xFF8B5CF6),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const AbsensiScreen()),
-                  ),
-                ),
-                HubMenuTile(
-                  icon: Icons.badge_outlined,
-                  title: 'Absensi Karyawan',
-                  subtitle:
-                      'Rekap kehadiran per periode gaji, cetak PDF & XLSX',
-                  color: const Color(0xFF0EA5E9),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const AbsensiReportScreen()),
-                  ),
-                ),
-                HubMenuTile(
-                  icon: Icons.payments_outlined,
-                  title: 'Payroll',
-                  subtitle: 'Gaji karyawan, tanggal gajian, potongan & BPJS',
-                  color: const Color(0xFF10B981),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PayrollScreen()),
-                  ),
-                ),
                 const InboxTile(),
                 HubMenuTile(
                   icon: Icons.logout,

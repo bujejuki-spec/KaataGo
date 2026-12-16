@@ -102,8 +102,8 @@ void main() {
       // Disalin ke dua layar, keduanya akan berbeda suatu saat: satu
       // mendapat kolom meja, satunya tidak — dan yang membacanya di
       // layar yang salah menyimpulkan datanya memang tidak ada.
-      expect(File('lib/widgets/daftar_riwayat_pesanan.dart').existsSync(),
-          isTrue);
+      expect(
+          File('lib/widgets/daftar_riwayat_pesanan.dart').existsSync(), isTrue);
       final layar =
           File('lib/screens/riwayat_pesanan_screen.dart').readAsStringSync();
       expect(layar, contains('DaftarRiwayatPesanan('));

@@ -40,8 +40,8 @@ void main() {
       // dipakai sebelum ini, dan bentuk yang akan dipakai lagi oleh
       // siapa pun yang sedang buru-buru.
       expect(tanpaKomentar, isNot(matches(RegExp(r"static const \w+ = '"))));
-      expect(tanpaKomentar, isNot(matches(RegExp(r"^const kAlamatWeb = '",
-          multiLine: true))));
+      expect(tanpaKomentar,
+          isNot(matches(RegExp(r"^const kAlamatWeb = '", multiLine: true))));
     });
   });
 

@@ -16,8 +16,8 @@ void main() {
 
   test('totalnya tetap: satu kantong berkurang, satunya bertambah', () {
     expect(helper, contains('cash: masukTunai - keluarTunai - dipindah'));
-    expect(helper,
-        contains('nonCash: masukNonTunai - keluarNonTunai + dipindah'));
+    expect(
+        helper, contains('nonCash: masukNonTunai - keluarNonTunai + dipindah'));
     // Dan BUKAN dicatat sebagai pengeluaran.
     expect(layar, isNot(contains('ExpenseRepository')));
   });

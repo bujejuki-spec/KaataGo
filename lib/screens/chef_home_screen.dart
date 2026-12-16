@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 
 import '../theme.dart';
 
-import '../utils/akses_menu.dart';
 import '../widgets/language_theme_toggle.dart';
 import 'package:provider/provider.dart';
 
@@ -18,7 +17,6 @@ import '../widgets/inbox_icon_button.dart';
 import '../widgets/kitchen_checklist_dialog.dart';
 import '../utils/logout_confirm.dart';
 import '../widgets/grouped_order_list.dart';
-import 'absensi_screen.dart';
 import '../widgets/app_toast.dart';
 import '../utils/pesan_galat.dart';
 
@@ -158,19 +156,7 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
               // kali sehari, Tampilan sekali seumur pemasangan, dan
               // Penilaian sesekali — ketiganya tidak sepadan dengan
               // nama yang hilang.
-              _MenuLain(
-                // Absensi dihormati UAM, sama seperti peran lain.
-                //
-                // Peran lain membuka Absensi lewat HubMenuTile, yang
-                // memagari dirinya sendiri dengan bolehLihatMenu.
-                // Waiters satu-satunya yang memakai tombol mentah — dan
-                // tombol mentah tidak tahu apa-apa soal UAM, jadi
-                // mematikannya di layar UAM tidak pernah berpengaruh
-                // apa pun di sini. Yang mengalaminya melihat menu yang
-                // sudah dihapus tetap berdiri dan menyimpulkan
-                // penguncinya rusak.
-                absensi: bolehLihatMenu(context, 'Absensi'),
-              ),
+              const _MenuLain(),
             ],
             // Owner membuka layar ini dari hub-nya, dan hub itu sudah
             // punya menu Keluar sendiri. Tombol logout di sini akan
@@ -206,7 +192,8 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
             }
             if (snapshot.hasError) {
               return Center(
-                child: Text('Gagal memuat pesanan.\n${pesanGalat(snapshot.error)}',
+                child: Text(
+                    'Gagal memuat pesanan.\n${pesanGalat(snapshot.error)}',
                     textAlign: TextAlign.center),
               );
             }
@@ -630,9 +617,8 @@ class _AwaitingPaymentNote extends StatelessWidget {
 /// antrean beserta providernya.
 class _MenuLain extends StatelessWidget {
   /// Absensi ditampilkan atau tidak, menurut UAM.
-  final bool absensi;
 
-  const _MenuLain({required this.absensi});
+  const _MenuLain();
 
   @override
   Widget build(BuildContext context) {
@@ -641,10 +627,6 @@ class _MenuLain extends StatelessWidget {
       tooltip: 'Menu lain',
       onSelected: (pilihan) {
         switch (pilihan) {
-          case 'absensi':
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AbsensiScreen()),
-            );
           case 'tampilan':
             showAppearanceDialog(context);
           case 'penilaian':
@@ -652,16 +634,6 @@ class _MenuLain extends StatelessWidget {
         }
       },
       itemBuilder: (_) => [
-        if (absensi)
-          const PopupMenuItem(
-            value: 'absensi',
-            child: ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.fingerprint),
-              title: Text('Absensi'),
-            ),
-          ),
         const PopupMenuItem(
           value: 'tampilan',
           child: ListTile(
@@ -692,8 +664,8 @@ class _KepalaBawah extends StatelessWidget implements PreferredSizeWidget {
   const _KepalaBawah({required this.tabs, this.pemindah});
 
   @override
-  Size get preferredSize => Size.fromHeight(
-      tabs.preferredSize.height + (pemindah == null ? 0 : 44));
+  Size get preferredSize =>
+      Size.fromHeight(tabs.preferredSize.height + (pemindah == null ? 0 : 44));
 
   @override
   Widget build(BuildContext context) {
@@ -713,4 +685,3 @@ class _KepalaBawah extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 }
-

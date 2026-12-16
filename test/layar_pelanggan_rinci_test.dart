@@ -54,8 +54,8 @@ void main() {
 
     testWidgets('satu-satunya isinya dicabut: tidak tersisa apa pun',
         (tester) async {
-      await tester.pumpWidget(
-          bungkus(const {'Kelola Produk': TingkatAkses.tidakAda}));
+      await tester
+          .pumpWidget(bungkus(const {'Kelola Produk': TingkatAkses.tidakAda}));
       expect(find.text('Keuangan'), findsNothing);
       expect(find.text('Kelola Produk'), findsNothing);
     });
@@ -116,14 +116,17 @@ void main() {
       // `create or replace` dengan daftar parameter berbeda membuat
       // fungsi KEDUA dengan nama yang sama, dan yang lama tetap bisa
       // dipanggil.
-      expect(sql,
-          contains('drop function if exists set_customer_display(text, text, bigint, text, text)'));
+      expect(
+          sql,
+          contains(
+              'drop function if exists set_customer_display(text, text, bigint, text, text)'));
     });
 
     test('pembaruan susulan tidak menghapus rincian yang sudah ada', () {
       // Layar QRIS memanggilnya untuk kedua kalinya begitu QR-nya
       // terbit, tanpa membawa isi keranjang.
-      expect(sql, contains('coalesce(excluded.items, customer_displays.items)'));
+      expect(
+          sql, contains('coalesce(excluded.items, customer_displays.items)'));
     });
 
     test('dipadamkan berarti benar-benar kosong', () {

@@ -48,7 +48,8 @@ void main() {
       // tidak pernah menyentuh GL Total Saldo. Menghitung akun itu saja
       // membuat seluruh pendapatan hilang dari saldonya.
       final j = [
-        _baris(glCode: '1100001', amount: 230000, type: JournalEntryType.credit),
+        _baris(
+            glCode: '1100001', amount: 230000, type: JournalEntryType.credit),
         _baris(
             glCode: '1100002',
             amount: 115000,
@@ -63,7 +64,8 @@ void main() {
       // Persis isi buku KaataGo saat saldonya salah tampil −100:
       // satu-satunya baris di GL Total Saldo adalah debit voucher.
       final j = [
-        _baris(glCode: '1100001', amount: 230000, type: JournalEntryType.credit),
+        _baris(
+            glCode: '1100001', amount: 230000, type: JournalEntryType.credit),
         _baris(
             glCode: '1100002',
             amount: 115000,
@@ -121,7 +123,8 @@ void main() {
       // Saat dipakai, sisi KaataGo cuma didebit — kreditnya jatuh ke
       // buku restonya, yang bukan bagian dari buku ini.
       final j = [
-        _baris(glCode: '1100001', amount: 230000, type: JournalEntryType.credit),
+        _baris(
+            glCode: '1100001', amount: 230000, type: JournalEntryType.credit),
         _baris(
             glCode: '1100074',
             amount: 10000,
@@ -134,11 +137,16 @@ void main() {
 
     test('pembatalan membuang kedua barisnya', () {
       final asli = _baris(
-          glCode: _total, amount: 50000, type: JournalEntryType.credit,
+          glCode: _total,
+          amount: 50000,
+          type: JournalEntryType.credit,
           referenceId: 'A');
       final batal = _baris(
-          glCode: _total, amount: 50000, type: JournalEntryType.debit,
-          referenceId: 'A', isReversal: true);
+          glCode: _total,
+          amount: 50000,
+          type: JournalEntryType.debit,
+          referenceId: 'A',
+          isReversal: true);
       expect(saldoPlatform([asli, batal], _total), 0);
     });
 
@@ -186,7 +194,8 @@ void main() {
       final layar =
           File('lib/screens/restaurant_list_screen.dart').readAsStringSync();
       // Penyaringan radius hanya di _nearby; _matching tidak menyaring.
-      final nearby = layar.substring(layar.indexOf('List<Restaurant> get _nearby'));
+      final nearby =
+          layar.substring(layar.indexOf('List<Restaurant> get _nearby'));
       final matching = layar.substring(
           layar.indexOf('List<Restaurant> get _matching'),
           layar.indexOf('List<Restaurant> get _nearby'));

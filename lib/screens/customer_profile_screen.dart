@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 import '../db/customer_profile_repository.dart';
 import '../models/customer_profile.dart';
 import '../utils/field_rules.dart';

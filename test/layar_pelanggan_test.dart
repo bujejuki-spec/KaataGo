@@ -64,7 +64,10 @@ void main() {
 
     test('perubahannya disiarkan seketika', () {
       // Tidak ada yang memuat ulang layar yang menghadap pelanggan.
-      expect(sql, contains('alter publication supabase_realtime add table customer_displays'));
+      expect(
+          sql,
+          contains(
+              'alter publication supabase_realtime add table customer_displays'));
     });
   });
 
@@ -90,12 +93,14 @@ void main() {
     test('restoId dibaca saat dibuka, bukan saat ditutup', () {
       // Di dispose, context sudah tidak boleh dipakai membaca provider.
       final blok = qris.substring(qris.indexOf('void initState()'));
-      expect(blok.substring(0, 300), contains('_restoId = context.read<AuthProvider>().restoId;'));
+      expect(blok.substring(0, 300),
+          contains('_restoId = context.read<AuthProvider>().restoId;'));
     });
 
     test('menyatakan lunas sebelum layar kasirnya ditutup', () {
       final blok = qris.substring(qris.indexOf('void _confirm()'));
-      expect(blok.indexOf('.lunas('), lessThan(blok.indexOf('Navigator.of(context).pop(true)')));
+      expect(blok.indexOf('.lunas('),
+          lessThan(blok.indexOf('Navigator.of(context).pop(true)')));
     });
 
     test('kegagalannya tidak menghalangi pembayaran', () {

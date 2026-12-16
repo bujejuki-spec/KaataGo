@@ -60,7 +60,8 @@ void main() {
 
   group('dari mana ketukannya datang', () {
     test('saat aplikasi di latar belakang', () {
-      expect(push, contains('FirebaseMessaging.onMessageOpenedApp.listen(_onTap)'));
+      expect(push,
+          contains('FirebaseMessaging.onMessageOpenedApp.listen(_onTap)'));
     });
 
     test('saat aplikasi sedang tertutup sama sekali', () {
@@ -79,7 +80,10 @@ void main() {
       // Notifikasi yang ditampilkan sendiri oleh aplikasi membawa nama
       // kejadiannya di payload.
       expect(push, contains('event: event,'));
-      expect(notif, contains("'event:\$event\${restoId == null ? '' : '?resto_id=\$restoId'}'"));
+      expect(
+          notif,
+          contains(
+              "'event:\$event\${restoId == null ? '' : '?resto_id=\$restoId'}'"));
     });
   });
 
@@ -100,6 +104,7 @@ void main() {
     // Notifikasi tiba di luar pohon widget — tanpa kunci ini tidak ada
     // context yang bisa dipakai bernavigasi.
     expect(main_, contains('navigatorKey: navigatorKey,'));
-    expect(router, contains('final navigatorKey = GlobalKey<NavigatorState>()'));
+    expect(
+        router, contains('final navigatorKey = GlobalKey<NavigatorState>()'));
   });
 }

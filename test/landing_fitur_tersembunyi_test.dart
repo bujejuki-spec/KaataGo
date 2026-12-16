@@ -89,8 +89,7 @@ void main() {
       // Di dalam aplikasi itulah sebutannya di setiap layar — yang
       // masih 'chef' cuma kunci peran di basis data, dan kunci itu
       // tidak pernah dibaca siapa pun.
-      final peran =
-          dirender.substring(dirender.indexOf('id="peran"'));
+      final peran = dirender.substring(dirender.indexOf('id="peran"'));
       final blok = peran.substring(0, peran.indexOf('<section id="cara">'));
       expect(blok, contains('>Waiters<'));
       expect(blok, isNot(contains('Chef')));
@@ -100,8 +99,7 @@ void main() {
       // Dua sebutan untuk satu peran akan berpisah suatu saat, dan yang
       // menemukannya karyawan yang mencari "Chef" di layar yang
       // menyebutnya Waiters.
-      final katalog =
-          File('lib/utils/katalog_menu.dart').readAsStringSync();
+      final katalog = File('lib/utils/katalog_menu.dart').readAsStringSync();
       expect(katalog, contains("'chef': 'Waiters'"));
     });
 

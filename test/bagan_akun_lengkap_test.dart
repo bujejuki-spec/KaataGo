@@ -155,6 +155,7 @@ void main() {
         .toList()
       ..sort();
 
-    expect(kembar, isEmpty, reason: 'satu akun, dua nomor:\n  ${kembar.join("\n  ")}');
+    expect(kembar, isEmpty,
+        reason: 'satu akun, dua nomor:\n  ${kembar.join("\n  ")}');
   });
 }

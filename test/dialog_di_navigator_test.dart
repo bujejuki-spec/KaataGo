@@ -28,8 +28,7 @@ void main() {
     for (final f in Directory('lib').listSync(recursive: true)) {
       if (f is! File || !f.path.endsWith('.dart')) continue;
       final isi = f.readAsStringSync();
-      for (final m
-          in RegExp(r'showDialog(?:<[^>]*>)?\(').allMatches(isi)) {
+      for (final m in RegExp(r'showDialog(?:<[^>]*>)?\(').allMatches(isi)) {
         // Potongan sampai `builder:` — tempat argumen navigatornya.
         final ekor = isi.substring(m.end);
         final batas = ekor.indexOf('builder:');

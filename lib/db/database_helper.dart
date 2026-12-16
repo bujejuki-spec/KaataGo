@@ -112,7 +112,7 @@ class DatabaseHelper {
             resto_id TEXT
           )
         ''');
-      
+
         // Salinan foto menu di perangkat ini.
         //
         // Tanpa ini, tiap kali aplikasinya dibuka seluruh foto menu

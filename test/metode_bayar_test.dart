@@ -63,9 +63,9 @@ void main() {
     // QR statis tidak membawa nominal, jadi pelanggan bisa mengirim
     // jumlah yang berbeda. Yang memastikan angkanya benar adalah kasir.
     test('pesanannya masuk antrean menunggu bayar di kasir', () {
-      final model =
-          File('lib/models/customer_order.dart').readAsStringSync();
-      final blok = model.substring(model.indexOf('bool get isPendingCashPayment'));
+      final model = File('lib/models/customer_order.dart').readAsStringSync();
+      final blok =
+          model.substring(model.indexOf('bool get isPendingCashPayment'));
       expect(blok.substring(0, blok.indexOf(';')),
           contains("paymentMethod == 'qris_static'"));
     });
@@ -88,8 +88,10 @@ void main() {
     });
 
     test('GL QRIS lama diganti namanya, bukan kodenya', () {
-      expect(sql, contains("('qris',             '1950002', "
-          "'GL Penerimaan QRIS Dinamis')"));
+      expect(
+          sql,
+          contains("('qris',             '1950002', "
+              "'GL Penerimaan QRIS Dinamis')"));
       expect(sql, contains("set gl_name = 'GL Penerimaan QRIS Dinamis'"));
     });
 

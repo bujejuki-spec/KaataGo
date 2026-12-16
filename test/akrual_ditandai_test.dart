@@ -54,10 +54,8 @@ void main() {
   /// dilarang. Tanpa membuangnya, penjaga ini lulus oleh komentarnya
   /// sendiri — dan penjaga yang lulus karena penjelasannya tidak
   /// menjaga apa pun.
-  String tanpaKomentar(String t) => t
-      .split('\n')
-      .where((l) => !l.trimLeft().startsWith('--'))
-      .join('\n');
+  String tanpaKomentar(String t) =>
+      t.split('\n').where((l) => !l.trimLeft().startsWith('--')).join('\n');
 
   /// Badan satu fungsi, apa pun bentuk kutipan dolarnya.
   ///
@@ -119,10 +117,9 @@ void main() {
   });
 
   group('satu definisi untuk dua angka', () {
-    test('berjalan memakai app_fee_belum_ditagih, bukan jendela tanggal',
-        () {
-      for (final (nama, isi) in
-          eraPenanda('resto_billing_state', 'app_fee_belum_ditagih')) {
+    test('berjalan memakai app_fee_belum_ditagih, bukan jendela tanggal', () {
+      for (final (nama, isi)
+          in eraPenanda('resto_billing_state', 'app_fee_belum_ditagih')) {
         expect(isi, contains('app_fee_belum_ditagih'), reason: nama);
         expect(isi, isNot(contains('app_fee_terkumpul')),
             reason: '$nama: berjalan kembali dihitung dari rentang '
@@ -136,8 +133,8 @@ void main() {
     });
 
     test('penerbitan memakai fungsi yang sama dengan layar', () {
-      for (final (nama, isi) in eraPenanda(
-          'generate_billing_invoices', 'app_fee_invoice_id')) {
+      for (final (nama, isi)
+          in eraPenanda('generate_billing_invoices', 'app_fee_invoice_id')) {
         expect(isi, contains('app_fee_belum_ditagih'),
             reason: '$nama: penerbitan menghitung sendiri; dua '
                 'perhitungan untuk satu angka akan berselisih');
@@ -158,10 +155,9 @@ void main() {
   });
 
   group('pesanan tidak tertagih dua kali, dan tidak terlewat', () {
-    test('penandanya dipasang di transaksi yang sama dengan tagihannya',
-        () {
-      for (final (nama, isi) in eraPenanda(
-          'generate_billing_invoices', 'app_fee_invoice_id')) {
+    test('penandanya dipasang di transaksi yang sama dengan tagihannya', () {
+      for (final (nama, isi)
+          in eraPenanda('generate_billing_invoices', 'app_fee_invoice_id')) {
         final tandai = isi.indexOf('app_fee_invoice_id = v_id');
         final hitung = isi.indexOf('app_fee_belum_ditagih');
 
@@ -174,8 +170,8 @@ void main() {
     });
 
     test('hanya pesanan tanpa penanda yang ditandai', () {
-      for (final (nama, isi) in eraPenanda(
-          'generate_billing_invoices', 'app_fee_invoice_id')) {
+      for (final (nama, isi)
+          in eraPenanda('generate_billing_invoices', 'app_fee_invoice_id')) {
         expect(isi, contains('app_fee_invoice_id is null'),
             reason: '$nama: tanpa saringan itu, pesanan yang sudah '
                 'tertagih dipindahkan ke tagihan baru');
@@ -183,8 +179,8 @@ void main() {
     });
 
     test('nomor tagihan dikosongkan tiap putaran', () {
-      for (final (nama, isi) in eraPenanda(
-          'generate_billing_invoices', 'app_fee_invoice_id')) {
+      for (final (nama, isi)
+          in eraPenanda('generate_billing_invoices', 'app_fee_invoice_id')) {
         expect(isi, contains('v_id := null;'),
             reason: '$nama: nilai merchant sebelumnya terbawa, jadi '
                 'saat insert-nya bentrok pesanan merchant ini '
@@ -218,8 +214,8 @@ void main() {
     /// ditagihkan. Yang menahannya harus pengetahuan bahwa periode
     /// ini sudah diurus.
     test('yang melonggarkan tanggalnya harus menjaga periodenya', () {
-      for (final (nama, isi) in eraPenanda(
-          'generate_billing_invoices', 'app_fee_invoice_id')) {
+      for (final (nama, isi)
+          in eraPenanda('generate_billing_invoices', 'app_fee_invoice_id')) {
         // Definisi yang masih menuntut tanggalnya cocok persis tidak
         // butuh penjaga periode: syaratnya sendiri sudah menjaganya.
         if (isi.contains('billing_day <> v_hari')) continue;
@@ -231,8 +227,8 @@ void main() {
     });
 
     test('periodenya dicatat walau tidak ada yang terbit', () {
-      for (final (nama, isi) in eraPenanda(
-          'generate_billing_invoices', 'app_fee_invoice_id')) {
+      for (final (nama, isi)
+          in eraPenanda('generate_billing_invoices', 'app_fee_invoice_id')) {
         if (!isi.contains('last_generated_on')) continue;
         final catat = isi.indexOf('set last_generated_on = v_ini');
         final terbit = isi.indexOf('v_terbit := true;');
@@ -290,8 +286,8 @@ void main() {
           // Yang MENDEFINISIKANNYA, bukan yang cuma menyebutnya.
           // Berkas hak akses memberi `grant execute` atas namanya
           // tanpa menyentuh isinya.
-          .where((t) => t.contains(
-              'create or replace function putuskan_langganan'))
+          .where((t) =>
+              t.contains('create or replace function putuskan_langganan'))
           .toList();
 
       expect(kandidat, isNotEmpty);

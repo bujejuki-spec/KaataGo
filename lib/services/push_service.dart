@@ -270,7 +270,8 @@ class PushService {
       _lastRegistration = signature;
       lastError = null;
     } catch (e) {
-      lastError = 'Token didapat, tapi gagal disimpan ke server — ${pesanGalat(e)}';
+      lastError =
+          'Token didapat, tapi gagal disimpan ke server — ${pesanGalat(e)}';
       debugPrint('[Push] gagal mendaftarkan token: $e');
     }
   }

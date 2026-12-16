@@ -24,7 +24,8 @@ void main() {
       // Seluruh pengumuman sebelum pembagian ini memang pemberitahuan
       // versi. Kalau jatuh ke General, kabar versi baru akan pindah tab
       // sendiri di HP orang yang sudah terbiasa mencarinya di satu tempat.
-      expect(Announcement.fromMap(_row()).category, AnnouncementCategory.update);
+      expect(
+          Announcement.fromMap(_row()).category, AnnouncementCategory.update);
     });
 
     test('general terbaca sebagai general', () {
@@ -34,7 +35,8 @@ void main() {
       );
     });
 
-    test('nilai tak dikenal jatuh ke Update Aplikasi, bukan melempar galat', () {
+    test('nilai tak dikenal jatuh ke Update Aplikasi, bukan melempar galat',
+        () {
       expect(
         Announcement.fromMap(_row(category: 'entah-apa')).category,
         AnnouncementCategory.update,
@@ -57,7 +59,8 @@ void main() {
     });
 
     test('yang terikat merchant hanya untuk merchant itu', () {
-      final a = Announcement.fromMap(_row(category: 'general', restoId: 'merchant-1'));
+      final a = Announcement.fromMap(
+          _row(category: 'general', restoId: 'merchant-1'));
       expect(a.visibleTo('merchant-1'), isTrue);
       expect(a.visibleTo('merchant-2'), isFalse);
     });
@@ -65,7 +68,8 @@ void main() {
     test('orang tanpa merchant tidak melihat pengumuman merchant mana pun', () {
       // Super Admin tidak terikat resto; kotak masuknya tidak seharusnya
       // dipenuhi promo tiap cabang.
-      final a = Announcement.fromMap(_row(category: 'general', restoId: 'merchant-1'));
+      final a = Announcement.fromMap(
+          _row(category: 'general', restoId: 'merchant-1'));
       expect(a.visibleTo(null), isFalse);
     });
   });

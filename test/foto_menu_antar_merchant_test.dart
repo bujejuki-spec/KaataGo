@@ -64,8 +64,8 @@ void main() {
     });
 
     test('versinya naik, kalau tidak upgrade-nya tidak pernah jalan', () {
-      final versi = int.parse(
-          RegExp(r'version: (\d+)').firstMatch(db)!.group(1)!);
+      final versi =
+          int.parse(RegExp(r'version: (\d+)').firstMatch(db)!.group(1)!);
       expect(versi, greaterThanOrEqualTo(19));
       expect(db, contains('if (oldVersion < 19) {'));
     });

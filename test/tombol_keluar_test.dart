@@ -22,8 +22,8 @@ void main() {
     for (final f in berkas) {
       final isi = f.readAsStringSync();
       for (final m in RegExp(r'confirmLogout\(').allMatches(isi)) {
-        final sebelum = isi.substring(
-            (m.start - 30).clamp(0, m.start), m.start);
+        final sebelum =
+            isi.substring((m.start - 30).clamp(0, m.start), m.start);
         if (!sebelum.contains('await')) {
           final baris = '\n'.allMatches(isi.substring(0, m.start)).length + 1;
           lalai.add('${f.path}:$baris');

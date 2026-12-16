@@ -50,7 +50,8 @@ void main() {
       );
 
       expect(result.ppn, (result.base * 0.11).round());
-      expect(result.ppn, lessThan(((result.base + result.service) * 0.11).round()));
+      expect(result.ppn,
+          lessThan(((result.base + result.service) * 0.11).round()));
     });
 
     test('diskon memotong subtotal, jadi service dan PPN ikut mengecil', () {

@@ -14,8 +14,10 @@ void main() {
 
   group('di datanya', () {
     test('kolomnya menerima nilai cancelled', () {
-      expect(sql,
-          contains("check (kitchen_status in ('waiting', 'onProgress', 'done', 'cancelled'))"));
+      expect(
+          sql,
+          contains(
+              "check (kitchen_status in ('waiting', 'onProgress', 'done', 'cancelled'))"));
     });
 
     test('ditulis pemicu, bukan diserahkan ke tiap layar', () {
@@ -37,7 +39,8 @@ void main() {
     });
 
     test('hanya saat statusnya benar-benar berubah', () {
-      expect(sql, contains('old.payment_status is distinct from new.payment_status'));
+      expect(sql,
+          contains('old.payment_status is distinct from new.payment_status'));
     });
 
     test('data lama ikut dibereskan', () {
@@ -103,13 +106,13 @@ void main() {
     });
 
     test('dapur tidak menawarkan tombol untuk yang batal', () {
-      final chef =
-          File('lib/screens/chef_home_screen.dart').readAsStringSync();
+      final chef = File('lib/screens/chef_home_screen.dart').readAsStringSync();
       final blok = chef.substring(chef.indexOf('switch (order.kitchenStatus)'));
       // Digabung dengan `done` — keduanya sama-sama tidak menawarkan
       // tombol apa pun.
       expect(blok, contains('case KitchenStatus.done:'));
-      expect(blok, contains('case KitchenStatus.cancelled:\n        return null;'));
+      expect(blok,
+          contains('case KitchenStatus.cancelled:\n        return null;'));
       // Dan barisnya memang sudah disaring keluar dari tab mana pun.
       expect(chef, contains('!o.dibatalkan'));
     });

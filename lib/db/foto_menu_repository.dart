@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-
 import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -201,7 +200,8 @@ class _Simpanan {
   /// unduhan tambahan, bukan menu tanpa gambar.
   static bool get _mati => false;
 
-  static Future<Map<String, ({String updatedAt, String base64, String? restoId})>>
+  static Future<
+          Map<String, ({String updatedAt, String base64, String? restoId})>>
       semua() async {
     if (_mati) return {};
     try {

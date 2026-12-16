@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Tiap peran yang bisa memegang lebih dari satu merchant harus punya
 /// cara berpindah.
 ///
-/// Waiters terlewat: Finance dan HR sudah punya sejak lama, tapi yang
+/// Waiters terlewat: Finance sudah punya sejak lama, tapi yang
 /// bekerja di dua cabang sebagai Waiters tidak punya satu pun cara
 /// berpindah — antrean cabang keduanya tidak pernah terlihat olehnya.
 ///
@@ -22,7 +22,6 @@ void main() {
     const layar = {
       'lib/screens/chef_home_screen.dart': 'Waiters',
       'lib/screens/finance_home_screen.dart': 'Finance',
-      'lib/screens/hr_home_screen.dart': 'HR',
     };
     layar.forEach((berkas, peran) {
       test(peran, () => expect(_rapat(berkas), contains('RestoSwitcher(')));
@@ -50,7 +49,10 @@ void main() {
     test('pemegang satu merchant tidak kebagian pita kosong', () {
       // Diputuskan di luar widgetnya. Kalau widgetnya yang memutuskan
       // menghilang, tingginya sudah terlanjur dicadangkan.
-      expect(chef, contains('pemindah: (!auth.isOwner && auth.hasMultipleRestos) ? const RestoSwitcher'));
+      expect(
+          chef,
+          contains(
+              'pemindah: (!auth.isOwner && auth.hasMultipleRestos) ? const RestoSwitcher'));
       expect(chef, contains('pemindah == null ? 0 : 44'));
     });
 

@@ -71,8 +71,7 @@ void main() {
       expect(gate, contains('if (!_sudahMemeriksa) return widget.child;'));
       final i = gate.indexOf('if (!_sudahMemeriksa) return widget.child;');
       final j = gate.indexOf('_state.belumDiverifikasi');
-      expect(i, lessThan(j),
-          reason: 'Hadangannya mendahului pemeriksaan.');
+      expect(i, lessThan(j), reason: 'Hadangannya mendahului pemeriksaan.');
     });
 
     test('mendahului gerbang tagihan', () {

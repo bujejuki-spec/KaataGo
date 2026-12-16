@@ -15,7 +15,6 @@
 /// menutup jalan keluar dari akun bukan pembatasan melainkan jebakan.
 const katalogMenu = <String, List<String>>{
   'kasir': [
-    'Absensi',
     'Status Pesanan',
     'Shift Kasir',
     'Kasir / Input Pesanan',
@@ -32,8 +31,6 @@ const katalogMenu = <String, List<String>>{
   ],
   'admin': [
     'Pengaturan',
-    'Absensi',
-    'Absensi Karyawan',
     'Shift Kasir',
     'Kasir / Input Pesanan',
     'Layar Pelanggan',
@@ -58,9 +55,6 @@ const katalogMenu = <String, List<String>>{
     'Printer',
   ],
   'finance': [
-    'Absensi',
-    'Absensi Karyawan',
-    'Payroll',
     'Shift Kasir',
     'Pemasukan',
     'Total Saldo',
@@ -86,9 +80,6 @@ const katalogMenu = <String, List<String>>{
     'Total Saldo',
     'Transfer Saldo Cash',
     'Pengeluaran',
-    'Absensi',
-    'Absensi Karyawan',
-    'Payroll',
     'Shift Kasir',
     'Kasir / Input Pesanan',
     'Layar Pelanggan',
@@ -124,18 +115,7 @@ const katalogMenu = <String, List<String>>{
     'Printer',
   ],
   'chef': [
-    'Absensi',
     'Status Pesanan',
-  ],
-  // Gaji sengaja tidak ada di sini, dan itu bukan kelupaan. Yang
-  // mencatat kehadiran tidak boleh jadi orang yang sama dengan yang
-  // menentukan bayarannya — lihat catatan panjangnya di
-  // lib/screens/hr_home_screen.dart.
-  'hr': [
-    'Pengaturan',
-    'Absensi',
-    'Absensi Karyawan',
-    'Kelola Karyawan',
   ],
 };
 
@@ -146,5 +126,4 @@ const labelPeran = <String, String>{
   'finance': 'Finance',
   'kasir': 'Kasir',
   'chef': 'Waiters',
-  'hr': 'HR',
 };

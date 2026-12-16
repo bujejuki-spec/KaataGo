@@ -43,8 +43,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('di tablet lebar, popup berdiri di tengah layar',
-      (tester) async {
+  testWidgets('di tablet lebar, popup berdiri di tengah layar', (tester) async {
     await buka(tester, const Size(1280, 800));
 
     final kotak = tester.getRect(find.byKey(const Key('popup')));
@@ -85,7 +84,8 @@ void main() {
       // Satu pembungkus, supaya letak popup pesanan tidak jadi dua
       // keputusan terpisah yang berbeda di dua layar.
       expect(kasir, contains('showDialogBesideCart<QuantityDialogResult>('));
-      expect(pelanggan, contains('showDialogBesideCart<QuantityDialogResult>('));
+      expect(
+          pelanggan, contains('showDialogBesideCart<QuantityDialogResult>('));
       expect(kasir, isNot(contains('showDialog<QuantityDialogResult>(')));
       expect(pelanggan, isNot(contains('showDialog<QuantityDialogResult>(')));
     });
@@ -101,14 +101,17 @@ void main() {
     test('yang ditanam tidak membawa Scaffold sendiri', () {
       // Scaffold di dalam Scaffold membawa AppBar kedua dan latar yang
       // menimpa panelnya.
-      final blok = keranjang.substring(keranjang.indexOf('if (widget.embedded)'));
+      final blok =
+          keranjang.substring(keranjang.indexOf('if (widget.embedded)'));
       expect(blok.indexOf('return isi;'), lessThan(blok.indexOf('Scaffold(')));
     });
 
     test('bar bawah menghilang saat panelnya tampil', () {
       // Bar yang menawarkan jalan ke tempat yang sedang terbuka.
-      expect(pelanggan, contains('bottomNavigationBar: Breakpoints.isWide(context)'));
-      expect(kasir, contains('bottomNavigationBar: Breakpoints.isWide(context)'));
+      expect(pelanggan,
+          contains('bottomNavigationBar: Breakpoints.isWide(context)'));
+      expect(
+          kasir, contains('bottomNavigationBar: Breakpoints.isWide(context)'));
     });
   });
 }

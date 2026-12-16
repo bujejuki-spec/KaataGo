@@ -23,16 +23,15 @@ void main() {
     // Penjaga yang mengunci satu bentuk penulisan berhenti menjaga
     // bentuk penulisan lain, tanpa bunyi.
     final dari = <String>{};
-    for (final m in RegExp(r'destination:([\s\S]{0,200}?),\n\s*\)')
-        .allMatches(hub)) {
+    for (final m
+        in RegExp(r'destination:([\s\S]{0,200}?),\n\s*\)').allMatches(hub)) {
       for (final k
           in RegExp(r'\b([A-Z][A-Za-z0-9]*Screen)\(').allMatches(m.group(1)!)) {
         dari.add(k.group(1)!);
       }
     }
     // Yang tidak lewat daftar kartu: cabang InboxTile di cangkangnya.
-    final cangkang =
-        File('lib/widgets/cangkang_menu.dart').readAsStringSync();
+    final cangkang = File('lib/widgets/cangkang_menu.dart').readAsStringSync();
     final inbox = cangkang.substring(cangkang.indexOf('w is InboxTile'));
     for (final m in RegExp(r'const ([A-Z][A-Za-z0-9]*Screen)\(')
         .allMatches(inbox.substring(0, inbox.indexOf('tandai:')))) {

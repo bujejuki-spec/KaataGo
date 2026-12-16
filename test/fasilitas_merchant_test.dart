@@ -46,8 +46,7 @@ void main() {
     });
 
     test('kolomnya bawaan daftar kosong, bukan null', () {
-      final sql =
-          File('supabase/resto_facilities.sql').readAsStringSync();
+      final sql = File('supabase/resto_facilities.sql').readAsStringSync();
       expect(sql, contains("default '[]'::jsonb"));
       expect(sql, contains('not null'));
     });
@@ -89,7 +88,8 @@ void main() {
       // Diacak tiap gambar berarti mata harus membaca ulang tiap baris.
       final daftar =
           File('lib/screens/restaurant_list_screen.dart').readAsStringSync();
-      expect(daftar, contains('nama.toLowerCase().hashCode.abs() % _palet.length'));
+      expect(daftar,
+          contains('nama.toLowerCase().hashCode.abs() % _palet.length'));
     });
   });
 
@@ -141,7 +141,8 @@ void main() {
     });
 
     test('gagal membaca bintang tidak menjatuhkan daftarnya', () {
-      final blok = daftar.substring(daftar.indexOf('Future<void> _muatRating()'));
+      final blok =
+          daftar.substring(daftar.indexOf('Future<void> _muatRating()'));
       expect(blok.substring(0, 400), contains('} catch (_) {'));
     });
   });

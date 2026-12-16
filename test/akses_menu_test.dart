@@ -102,14 +102,12 @@ void main() {
         );
 
     await tester.pumpWidget(bungkus(TingkatAkses.ubah));
-    expect(
-        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNotNull);
 
     await tester.pumpWidget(bungkus(TingkatAkses.lihat));
     await tester.pump();
-    expect(
-        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNull);
   });
 
@@ -120,8 +118,7 @@ void main() {
         body: DialogActions(confirmLabel: 'Simpan', onConfirm: () {}),
       ),
     ));
-    expect(
-        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNotNull);
   });
 
@@ -228,8 +225,10 @@ void main() {
 
     test('hanya Super Admin yang boleh menulisnya', () {
       expect(sql, contains('"menu_access: super admin write"'));
-      expect(sql,
-          contains('for all using (is_super_admin()) with check (is_super_admin())'));
+      expect(
+          sql,
+          contains(
+              'for all using (is_super_admin()) with check (is_super_admin())'));
     });
 
     test('pegawai merchant boleh membacanya', () {

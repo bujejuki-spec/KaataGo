@@ -14,7 +14,8 @@ void main() {
     // kesalahannya — dan yang perlu diperbaiki hampir selalu kodenya,
     // bukan barisnya.
     test('memeriksa saja, tidak memperbaiki apa pun', () {
-      final fungsi = sql.substring(sql.indexOf('create or replace function periksa_pembukuan'));
+      final fungsi = sql.substring(
+          sql.indexOf('create or replace function periksa_pembukuan'));
       for (final tulis in ['insert into', 'update ', 'delete from']) {
         expect(fungsi.toLowerCase(), isNot(contains(tulis)),
             reason: 'pemeriksa tidak boleh menulis apa pun');
@@ -43,7 +44,8 @@ void main() {
     // Penjualan hari ini memang belum dijalani tugas jam 5 pagi;
     // melaporkannya sebagai temuan berarti layar itu selalu merah.
     test('penjualan hari ini tidak dihitung sebagai temuan', () {
-      expect(sql, contains("date_trunc('day', now() at time zone 'Asia/Jakarta')"));
+      expect(sql,
+          contains("date_trunc('day', now() at time zone 'Asia/Jakarta')"));
     });
 
     test('hanya Owner dan Finance yang bisa menjalankannya', () {
@@ -109,8 +111,8 @@ void main() {
     });
 
     test('tombol tambah dan bayar ikut terkunci', () {
-      final kategori =
-          File('lib/screens/category_management_screen.dart').readAsStringSync();
+      final kategori = File('lib/screens/category_management_screen.dart')
+          .readAsStringSync();
       final level =
           File('lib/screens/level_management_screen.dart').readAsStringSync();
       final tagihan =

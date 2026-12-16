@@ -13,6 +13,7 @@ import 'language_theme_toggle.dart';
 /// own accent color so the menu doesn't read as one flat block.
 class HubMenuTile extends StatelessWidget {
   final IconData icon;
+
   /// KUNCI hak aksesnya, dan sekaligus label bawaannya.
   ///
   /// Dipakai `bolehLihatMenu` di bawah, dan nilainya tersimpan sebagai
@@ -252,8 +253,7 @@ class HubHeader extends StatelessWidget {
                 ],
               ],
             ),
-            if (trailing != null)
-              Row(children: [Flexible(child: trailing!)]),
+            if (trailing != null) Row(children: [Flexible(child: trailing!)]),
           ],
         ));
   }

@@ -4,7 +4,8 @@ import 'package:pos_app/widgets/responsive.dart';
 
 void main() {
   group('ResponsiveCenter', () {
-    testWidgets('di bottomNavigationBar tingginya mengikuti isinya', (tester) async {
+    testWidgets('di bottomNavigationBar tingginya mengikuti isinya',
+        (tester) async {
       // Inilah bug yang membuat layar QR Meja tampak kosong sama sekali
       // di perangkat: pembungkus yang melebar ke seluruh ruang membuat
       // bilah bawah setinggi layar penuh, dan badan layarnya tersisa nol.

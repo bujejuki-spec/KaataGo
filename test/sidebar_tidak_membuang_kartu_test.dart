@@ -40,9 +40,20 @@ void main() {
     // Yang bukan kartu menu: pembungkus tata letak, nilai, dan layar
     // tujuan yang disebut di dalam destination.
     const bukanKartu = {
-      'SizedBox', 'Color', 'Icons', 'EdgeInsets', 'Padding', 'Future',
-      'Text', 'Icon', 'Column', 'Row', 'Expanded', 'MaterialPageRoute',
-      'BillingScreen', 'AuthProvider',
+      'SizedBox',
+      'Color',
+      'Icons',
+      'EdgeInsets',
+      'Padding',
+      'Future',
+      'Text',
+      'Icon',
+      'Column',
+      'Row',
+      'Expanded',
+      'MaterialPageRoute',
+      'BillingScreen',
+      'AuthProvider',
     };
 
     // Repositori yang dipanggil di dalam loadCount sebuah kartu, bukan
@@ -75,7 +86,12 @@ void main() {
     expect(hub, contains('HubGroupTile('));
     expect(hub, contains('InboxTile()'));
     final cangkang = File('lib/widgets/cangkang_menu.dart').readAsStringSync();
-    for (final j in ['HubMenuTile', 'BadgedHubTile', 'HubGroupTile', 'InboxTile']) {
+    for (final j in [
+      'HubMenuTile',
+      'BadgedHubTile',
+      'HubGroupTile',
+      'InboxTile'
+    ]) {
       expect(cangkang, contains('is $j'), reason: j);
     }
   });

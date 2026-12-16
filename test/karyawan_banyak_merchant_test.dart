@@ -96,7 +96,8 @@ void main() {
     // Baris kembar yang tidak berarti apa-apa — dan yang menghapus
     // salah satunya nanti akan mengira orangnya sudah keluar.
     expect(layar, contains('List<Restaurant> _pilihanUntuk('));
-    expect(layar, contains('if (!dipakai.contains(r.id) || r.id == b.restoId) r'));
+    expect(
+        layar, contains('if (!dipakai.contains(r.id) || r.id == b.restoId) r'));
   });
 
   test('Hapus di daftar mencabut SELURUH penempatannya', () {
@@ -106,8 +107,10 @@ void main() {
     // Satu panggilan hapus mencabut orangnya berikut seluruh
     // penempatannya — bukan satu baris penempatan.
     final repo = File('lib/db/employee_repository.dart').readAsStringSync();
-    expect(repo.replaceAll(RegExp(r'\s+'), ' '),
-        contains("from('employee_resto') .update({'is_delete': 1}).eq('employee_uuid', id)"));
+    expect(
+        repo.replaceAll(RegExp(r'\s+'), ' '),
+        contains(
+            "from('employee_resto') .update({'is_delete': 1}).eq('employee_uuid', id)"));
     expect(layar, contains('akan dikeluarkan dari '));
   });
 

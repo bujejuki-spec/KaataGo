@@ -201,7 +201,10 @@ void main() {
       // Kecuali yang hangus — itu memang tidak berada di keduanya, dan
       // itulah maksudnya: uangnya tidak pernah berpindah, jadi tidak
       // ada yang perlu ditagih dan tidak ada yang perlu dilaporkan.
-      for (final status in [OrderPaymentStatus.pending, OrderPaymentStatus.paid]) {
+      for (final status in [
+        OrderPaymentStatus.pending,
+        OrderPaymentStatus.paid
+      ]) {
         final order = _order(
           source: OrderSource.customer,
           status: status,

@@ -73,12 +73,16 @@ void main() {
 
   testWidgets('kartu pertama dan terakhir yang dicabut juga bersih',
       (tester) async {
-    expect((await bangun(tester, ['A', 'B', 'C'], {'A'}))
-        .whereType<SizedBox>()
-        .length, 1);
-    expect((await bangun(tester, ['A', 'B', 'C'], {'C'}))
-        .whereType<SizedBox>()
-        .length, 1);
+    expect(
+        (await bangun(tester, ['A', 'B', 'C'], {'A'}))
+            .whereType<SizedBox>()
+            .length,
+        1);
+    expect(
+        (await bangun(tester, ['A', 'B', 'C'], {'C'}))
+            .whereType<SizedBox>()
+            .length,
+        1);
   });
 
   testWidgets('satu kartu tersisa tidak punya jarak sama sekali',
@@ -106,10 +110,9 @@ void main() {
         .whereType<File>()
         .where((f) => f.path.endsWith('_home_screen.dart'))
         .where((f) {
-          final s = f.readAsStringSync();
-          return s.contains('tileBerjarak(') || s.contains('pakaiKartu(');
-        })
-        .toList();
+      final s = f.readAsStringSync();
+      return s.contains('tileBerjarak(') || s.contains('pakaiKartu(');
+    }).toList();
 
     expect(sendiri, isNotEmpty, reason: 'tidak ada beranda yang diperiksa');
 

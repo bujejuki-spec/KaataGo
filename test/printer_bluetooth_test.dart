@@ -106,8 +106,8 @@ void _render() {
     // berputar, bukan daftar printer yang jadi pokok layarnya.
     setUp(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-              const MethodChannel('groons.web.app/print'), (panggilan) async {
+          .setMockMethodCallHandler(const MethodChannel('groons.web.app/print'),
+              (panggilan) async {
         switch (panggilan.method) {
           case 'ispermissionbluetoothgranted':
           case 'bluetoothenabled':
