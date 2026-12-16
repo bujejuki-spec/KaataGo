@@ -68,7 +68,8 @@ void main() {
     // punya satu pun tempat yang tahu nomor terakhirnya — jadi dua
     // perjanjian bisa terbit dengan nomor yang sama tanpa ada yang
     // menyadarinya sampai keduanya ditandatangani.
-    'super_admin': 16,
+    // 15: 'Akses Menu per Paket' dibuang bersama paket langganan.
+    'super_admin': 15,
     // Keluar tidak lagi jadi kartu: ia pindah ke kaki sidebar
     // cangkang, karena sebagai kartu ia menangkap context beranda —
     // yang mati begitu satu menu dibuka, dan membuat tombol keluarnya

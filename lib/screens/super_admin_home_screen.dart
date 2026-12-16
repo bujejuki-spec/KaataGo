@@ -21,7 +21,6 @@ import 'bank_account_screen.dart';
 import 'super_admin_billing_screen.dart';
 import 'super_admin_pendapatan_screen.dart';
 import 'super_admin_pks_screen.dart';
-import 'super_admin_uam_paket_screen.dart';
 import 'super_admin_uam_screen.dart';
 import 'super_admin_finance_screen.dart';
 import '../db/resto_platform.dart';
@@ -109,18 +108,8 @@ class SuperAdminHomeScreen extends StatelessWidget {
                       ),
                     ),
                     HubMenuTile(
-                      icon: Icons.workspace_premium_outlined,
-                      title: 'Akses Menu per Paket',
-                  subtitle: 'Menu apa saja yang dibeli tiap paket langganan',
-                  color: const Color(0xFF14B8A6),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const SuperAdminUamPaketScreen()),
-                  ),
-                ),
-                HubMenuTile(
-                  icon: Icons.admin_panel_settings_outlined,
-                  title: 'Akses Menu (UAM)',
+                      icon: Icons.admin_panel_settings_outlined,
+                      title: 'Akses Menu (UAM)',
                       subtitle:
                           'Atur menu yang muncul & bisa diubah, per merchant dan per peran',
                       color: const Color(0xFFF59E0B),
@@ -174,8 +163,7 @@ class SuperAdminHomeScreen extends StatelessWidget {
                       color: const Color(0xFF8B5CF6),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
-                            builder: (_) =>
-                                const SuperAdminPendapatanScreen()),
+                            builder: (_) => const SuperAdminPendapatanScreen()),
                       ),
                     ),
                     // Rekening KaataGo sendiri, bukan rekening
