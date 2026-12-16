@@ -1,5 +1,3 @@
-import 'rekonsiliasi_screen.dart';
-import 'tutup_buku_screen.dart';
 import '../widgets/support_fab.dart';
 import '../widgets/penilaian_tile.dart';
 import 'billing_screen.dart';
@@ -18,12 +16,9 @@ import '../widgets/responsive.dart';
 import '../widgets/resto_switcher.dart';
 import '../widgets/kaata_logo.dart';
 import 'pembayaran_kaatago_screen.dart';
-import 'periksa_pembukuan_screen.dart';
 import 'cashier_shift_screen.dart';
 import 'finance_gateway_settlement_screen.dart';
-import 'finance_gl_mapping_screen.dart';
 import 'finance_income_screen.dart';
-import 'finance_journal_screen.dart';
 import 'finance_report_screen.dart';
 import 'settings_screen.dart';
 import 'pengeluaran_screen.dart';
@@ -169,36 +164,6 @@ class FinanceHomeScreen extends StatelessWidget {
                   color: const Color(0xFF14B8A6),
                   tiles: () => [
                     HubMenuTile(
-                      icon: Icons.rule_folder_outlined,
-                      title: 'Periksa Pembukuan',
-                      subtitle: 'Cari angka yang tidak bisa dijelaskan',
-                      color: const Color(0xFF14B8A6),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const PeriksaPembukuanScreen()),
-                      ),
-                    ),
-                    HubMenuTile(
-                      icon: Icons.numbers,
-                      title: 'Mapping GL Account',
-                      subtitle: 'Nomor akun untuk pemasukan & pengeluaran',
-                      color: const Color(0xFFF59E0B),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const FinanceGlMappingScreen()),
-                      ),
-                    ),
-                    HubMenuTile(
-                      icon: Icons.menu_book_outlined,
-                      title: 'Jurnal GL',
-                      subtitle: 'Pergerakan uang per akun GL, pilih periodenya',
-                      color: const Color(0xFF14B8A6),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const FinanceJournalScreen()),
-                      ),
-                    ),
-                    HubMenuTile(
                       icon: Icons.credit_card_outlined,
                       title: 'Pencairan Gateway',
                       subtitle:
@@ -227,26 +192,6 @@ class FinanceHomeScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                             builder: (_) => const FinanceReportScreen()),
-                      ),
-                    ),
-                    HubMenuTile(
-                      icon: Icons.event_available_outlined,
-                      title: 'Tutup Buku',
-                      subtitle: 'Kunci angka sebuah hari, per metode bayar',
-                      color: const Color(0xFF0EA5E9),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const TutupBukuScreen()),
-                      ),
-                    ),
-                    HubMenuTile(
-                      icon: Icons.compare_arrows,
-                      title: 'Rekonsiliasi Bank',
-                      subtitle: 'Cocokkan mutasi rekening dengan catatannya',
-                      color: const Color(0xFF8B5CF6),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const RekonsiliasiScreen()),
                       ),
                     ),
                   ],

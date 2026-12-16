@@ -20,7 +20,6 @@ import 'product_list_screen.dart';
 import 'settings_menu_screen.dart';
 import 'merchant_report_screen.dart';
 import 'riwayat_pesanan_screen.dart';
-import 'tutup_buku_screen.dart';
 import 'cashier_shift_screen.dart';
 import 'finance_income_screen.dart';
 import 'pengeluaran_screen.dart';
@@ -184,16 +183,6 @@ class AdminHomeScreen extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const MerchantReportScreen()),
             ),
             destination: () => const MerchantReportScreen(),
-          ),
-          HubMenuTile(
-            icon: Icons.event_available_outlined,
-            title: 'Tutup Buku',
-            subtitle: 'Kunci angka sebuah hari, per metode bayar',
-            color: const Color(0xFF0EA5E9),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const TutupBukuScreen()),
-            ),
-            destination: () => const TutupBukuScreen(),
           ),
         ],
       ),

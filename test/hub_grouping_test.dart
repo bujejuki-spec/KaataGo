@@ -42,8 +42,9 @@ void main() {
     // 15/20/23: Pemasukan, Total Saldo, dan Pengeluaran ditambahkan ke
     // Kasir, Admin, dan Keuangan (Keuangan sudah punya Pemasukan, jadi
     // dua). Sebelumnya ketiganya cuma ada di hub Owner.
-    // Absensi/payroll dibuang, lalu empat menu kas & pembukuan
-    // yang sudah lama dimatikan untuk merchant.
+    // Absensi/payroll, empat menu kas yang sudah lama dimatikan,
+    // lalu rumpun GL merchant. Pembukuan KaataGo sendiri tidak
+    // ikut — itu di daftar Super Admin.
     'kasir': 12,
     // 18, bukan 19: "Pesanan Masuk" dan "Riwayat Kasir" jadi satu
     // menu "Riwayat Pesanan".
@@ -51,13 +52,15 @@ void main() {
     // di hub Pengaturan, bukan sebagai kartu di beranda — sejajar
     // dengan QR Meja dan Info Pembayaran yang juga disetel sekali lalu
     // ditinggalkan.
-    // Absensi/payroll dibuang, lalu empat menu kas & pembukuan
-    // yang sudah lama dimatikan untuk merchant.
-    'admin': 16,
+    // Absensi/payroll, empat menu kas yang sudah lama dimatikan,
+    // lalu rumpun GL merchant. Pembukuan KaataGo sendiri tidak
+    // ikut — itu di daftar Super Admin.
+    'admin': 15,
     // Finance tetap bentuk lama, jadi kartu Keluar-nya masih di sana.
-    // Absensi/payroll dibuang, lalu empat menu kas & pembukuan
-    // yang sudah lama dimatikan untuk merchant.
-    'finance': 16,
+    // Absensi/payroll, empat menu kas yang sudah lama dimatikan,
+    // lalu rumpun GL merchant. Pembukuan KaataGo sendiri tidak
+    // ikut — itu di daftar Super Admin.
+    'finance': 11,
     // 14: pernah 15 — tambah 'Akses Menu per Paket', lalu "Printer"
     // (KaataGo Admin ikut memegangnya supaya bisa menuntun merchant
     // yang printernya tidak menyahut tanpa harus menebak isi
@@ -81,9 +84,10 @@ void main() {
     // yang mati begitu satu menu dibuka, dan membuat tombol keluarnya
     // diam saja. Lalu "Pesanan Masuk" + "Riwayat Kasir" jadi satu
     // "Riwayat Pesanan", dan "Pengeluaran" masuk sebagai menu baru.
-    // Absensi/payroll dibuang, lalu empat menu kas & pembukuan
-    // yang sudah lama dimatikan untuk merchant.
-    'owner': 27,
+    // Absensi/payroll, empat menu kas yang sudah lama dimatikan,
+    // lalu rumpun GL merchant. Pembukuan KaataGo sendiri tidak
+    // ikut — itu di daftar Super Admin.
+    'owner': 22,
   };
 
   String isi(String peran) =>

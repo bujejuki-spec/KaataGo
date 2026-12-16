@@ -13,10 +13,7 @@ import 'category_management_screen.dart';
 import 'discount_screen.dart';
 import 'bank_account_screen.dart';
 import 'pembayaran_kaatago_screen.dart';
-import 'periksa_pembukuan_screen.dart';
 import 'super_admin_uam_screen.dart';
-import 'rekonsiliasi_screen.dart';
-import 'tutup_buku_screen.dart';
 import 'employee_management_screen.dart';
 import 'finance_balance_screen.dart';
 import 'finance_gateway_settlement_screen.dart';
@@ -278,16 +275,15 @@ Widget _level() => const KatalogSiap(
 /// depan antrean, dengan satu tangan memegang perangkat — dan tidak ada
 /// satu pun bagian pekerjaannya yang lebih mudah dengan tetikus.
 List<MenuWeb> menuWebUntuk(AuthProvider auth) {
-  // Pembukuan KaataGo tidak ikut disaring: namanya kebetulan sama
-  // ("Saldo & Pengeluaran") tapi uangnya milik platform, bukan
-  // merchant.
+  // Super Admin punya daftarnya sendiri, dan pembukuan KaataGo ada di
+  // dalamnya: "Saldo & Pengeluaran", "Mapping GL Account", dan "Jurnal
+  // GL KaataGo" bernama mirip menu merchant yang sudah dibuang, tapi
+  // uangnya milik platform.
   if (auth.isSuperAdmin) return _superAdmin;
 
-  List<MenuWeb> merchant(List<MenuWeb> daftar) => [for (final m in daftar) m];
-
-  if (auth.isOwner) return merchant(_owner);
-  if (auth.isAdmin) return merchant(_admin);
-  if (auth.isFinance) return merchant(_finance);
+  if (auth.isOwner) return _owner;
+  if (auth.isAdmin) return _admin;
+  if (auth.isFinance) return _finance;
   return const [];
 }
 
@@ -535,16 +531,6 @@ const _owner = <MenuWeb>[
     layar: PengeluaranScreen.new,
   ),
   MenuWeb(
-    ikon: Icons.numbers,
-    judul: 'Mapping GL Account',
-    layar: FinanceGlMappingScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.menu_book_outlined,
-    judul: 'Jurnal GL',
-    layar: FinanceJournalScreen.new,
-  ),
-  MenuWeb(
     ikon: Icons.picture_as_pdf_outlined,
     judul: 'Laporan Transaksi',
     layar: FinanceReportScreen.new,
@@ -601,21 +587,6 @@ const _owner = <MenuWeb>[
     ikon: Icons.account_balance_outlined,
     judul: 'Rekening Perusahaan',
     layar: BankAccountScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.event_available_outlined,
-    judul: 'Tutup Buku',
-    layar: TutupBukuScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.rule_folder_outlined,
-    judul: 'Periksa Pembukuan',
-    layar: PeriksaPembukuanScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.compare_arrows,
-    judul: 'Rekonsiliasi Bank',
-    layar: RekonsiliasiScreen.new,
   ),
   MenuWeb(
     ikon: Icons.confirmation_number_outlined,
@@ -688,11 +659,6 @@ const _admin = <MenuWeb>[
     ikon: Icons.remove_circle_outline,
     judul: 'Pengeluaran',
     layar: PengeluaranScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.event_available_outlined,
-    judul: 'Tutup Buku',
-    layar: TutupBukuScreen.new,
   ),
   MenuWeb(
     kelompok: 'Pengelolaan',
@@ -785,17 +751,6 @@ const _finance = <MenuWeb>[
     layar: CashierShiftScreen.new,
   ),
   MenuWeb(
-    kelompok: 'Pembukuan',
-    ikon: Icons.numbers,
-    judul: 'Mapping GL Account',
-    layar: FinanceGlMappingScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.menu_book_outlined,
-    judul: 'Jurnal GL',
-    layar: FinanceJournalScreen.new,
-  ),
-  MenuWeb(
     ikon: Icons.picture_as_pdf_outlined,
     judul: 'Laporan Transaksi',
     layar: FinanceReportScreen.new,
@@ -827,21 +782,6 @@ const _finance = <MenuWeb>[
     ikon: Icons.account_balance_outlined,
     judul: 'Rekening Perusahaan',
     layar: BankAccountScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.event_available_outlined,
-    judul: 'Tutup Buku',
-    layar: TutupBukuScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.rule_folder_outlined,
-    judul: 'Periksa Pembukuan',
-    layar: PeriksaPembukuanScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.compare_arrows,
-    judul: 'Rekonsiliasi Bank',
-    layar: RekonsiliasiScreen.new,
   ),
   MenuWeb(
     ikon: Icons.confirmation_number_outlined,
