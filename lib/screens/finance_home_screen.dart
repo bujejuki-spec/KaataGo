@@ -15,9 +15,7 @@ import '../widgets/inbox_tile.dart';
 import '../widgets/responsive.dart';
 import '../widgets/resto_switcher.dart';
 import '../widgets/kaata_logo.dart';
-import 'pembayaran_kaatago_screen.dart';
 import 'cashier_shift_screen.dart';
-import 'finance_gateway_settlement_screen.dart';
 import 'finance_income_screen.dart';
 import 'finance_report_screen.dart';
 import 'settings_screen.dart';
@@ -144,43 +142,12 @@ class FinanceHomeScreen extends StatelessWidget {
                     // KaataGo ke akun pembayaran merchant. Uangnya sudah
                     // lama berjalan sendiri; yang belum ada cuma
                     // halaman untuk memeriksanya.
-                    HubMenuTile(
-                      icon: Icons.confirmation_number_outlined,
-                      title: 'Pembayaran dari KaataGo',
-                      subtitle:
-                          'Voucher yang ditebus di sini dan penggantiannya',
-                      color: const Color(0xFF8B5CF6),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const PembayaranKaataGoScreen()),
-                      ),
-                    ),
-                  ],
-                ),
-                HubGroupTile(
-                  icon: Icons.menu_book_outlined,
-                  title: 'Pembukuan',
-                  subtitle: 'Tutup buku, rekonsiliasi, GL, jurnal, laporan',
-                  color: const Color(0xFF14B8A6),
-                  tiles: () => [
-                    HubMenuTile(
-                      icon: Icons.credit_card_outlined,
-                      title: 'Pencairan Gateway',
-                      subtitle:
-                          'Catat dana QRIS yang masuk rekening & potongannya',
-                      color: const Color(0xFFEC4899),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) =>
-                                const FinanceGatewaySettlementScreen()),
-                      ),
-                    ),
                   ],
                 ),
                 HubGroupTile(
                   icon: Icons.summarize_outlined,
                   title: 'Report',
-                  subtitle: 'Laporan Transaksi, Tutup Buku, Rekonsiliasi Bank',
+                  subtitle: 'Cetak laporan per periode',
                   color: const Color(0xFF8B5CF6),
                   tiles: () => [
                     HubMenuTile(

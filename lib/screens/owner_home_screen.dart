@@ -14,10 +14,8 @@ import '../widgets/hub_menu_tile.dart';
 import 'billing_screen.dart';
 import 'discount_screen.dart';
 import '../widgets/inbox_tile.dart';
-import 'pembayaran_kaatago_screen.dart';
 import 'cashier_shift_screen.dart';
 import 'chef_home_screen.dart';
-import 'finance_gateway_settlement_screen.dart';
 import 'finance_income_screen.dart';
 import 'finance_report_screen.dart';
 import 'pending_payment_screen.dart';
@@ -163,7 +161,7 @@ class OwnerHomeScreen extends StatelessWidget {
       HubGroupTile(
         icon: Icons.account_balance_wallet_outlined,
         title: 'Keuangan',
-        subtitle: 'Saldo perusahaan, tutup buku, rekonsiliasi, GL, laporan',
+        subtitle: 'Pemasukan, total saldo, transfer tunai, dan pengeluaran',
         color: const Color(0xFF6366F1),
         loadCount: () => _penandaKeuangan(restoId),
         tiles: () => [
@@ -185,17 +183,6 @@ class OwnerHomeScreen extends StatelessWidget {
           // KaataGo ke akun pembayaran merchant. Uangnya sudah
           // lama berjalan sendiri; yang belum ada cuma
           // halaman untuk memeriksanya.
-          HubMenuTile(
-            icon: Icons.confirmation_number_outlined,
-            title: 'Pembayaran dari KaataGo',
-            subtitle: 'Voucher yang ditebus di sini dan penggantiannya',
-            color: const Color(0xFF8B5CF6),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                  builder: (_) => const PembayaranKaataGoScreen()),
-            ),
-            destination: () => const PembayaranKaataGoScreen(),
-          ),
           HubMenuTile(
             icon: Icons.account_balance_wallet_outlined,
             title: 'Total Saldo',
@@ -221,14 +208,6 @@ class OwnerHomeScreen extends StatelessWidget {
             color: const Color(0xFFEF4444),
             onTap: () => _open(context, const PengeluaranScreen()),
             destination: () => const PengeluaranScreen(),
-          ),
-          HubMenuTile(
-            icon: Icons.credit_card_outlined,
-            title: 'Pencairan Gateway',
-            subtitle: 'Catat dana QRIS yang masuk rekening & potongannya',
-            color: const Color(0xFFEC4899),
-            onTap: () => _open(context, const FinanceGatewaySettlementScreen()),
-            destination: () => const FinanceGatewaySettlementScreen(),
           ),
         ],
       ),

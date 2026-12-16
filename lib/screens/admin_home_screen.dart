@@ -118,7 +118,7 @@ class AdminHomeScreen extends StatelessWidget {
       HubGroupTile(
         icon: Icons.account_balance_wallet_outlined,
         title: 'Keuangan',
-        subtitle: 'Saldo hari ini, petty cash, setoran, tutup buku',
+        subtitle: 'Pemasukan, total saldo, dan pengeluaran',
         color: const Color(0xFF6366F1),
         loadCount: () => _penandaKeuangan(restoId),
         tiles: () => [
@@ -171,7 +171,7 @@ class AdminHomeScreen extends StatelessWidget {
       HubGroupTile(
         icon: Icons.summarize_outlined,
         title: 'Report',
-        subtitle: 'Laporan Penjualan, Tutup Buku',
+        subtitle: 'Laporan Penjualan',
         color: const Color(0xFF8B5CF6),
         tiles: () => [
           HubMenuTile(

@@ -60,7 +60,7 @@ void main() {
     // Absensi/payroll, empat menu kas yang sudah lama dimatikan,
     // lalu rumpun GL merchant. Pembukuan KaataGo sendiri tidak
     // ikut — itu di daftar Super Admin.
-    'finance': 11,
+    'finance': 9,
     // 14: pernah 15 — tambah 'Akses Menu per Paket', lalu "Printer"
     // (KaataGo Admin ikut memegangnya supaya bisa menuntun merchant
     // yang printernya tidak menyahut tanpa harus menebak isi
@@ -87,7 +87,7 @@ void main() {
     // Absensi/payroll, empat menu kas yang sudah lama dimatikan,
     // lalu rumpun GL merchant. Pembukuan KaataGo sendiri tidak
     // ikut — itu di daftar Super Admin.
-    'owner': 22,
+    'owner': 20,
   };
 
   String isi(String peran) =>

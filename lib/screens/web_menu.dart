@@ -12,11 +12,9 @@ import 'cashier_shift_screen.dart';
 import 'category_management_screen.dart';
 import 'discount_screen.dart';
 import 'bank_account_screen.dart';
-import 'pembayaran_kaatago_screen.dart';
 import 'super_admin_uam_screen.dart';
 import 'employee_management_screen.dart';
 import 'finance_balance_screen.dart';
-import 'finance_gateway_settlement_screen.dart';
 import 'finance_gl_mapping_screen.dart';
 import 'finance_income_screen.dart';
 import 'finance_journal_screen.dart';
@@ -536,11 +534,6 @@ const _owner = <MenuWeb>[
     layar: FinanceReportScreen.new,
   ),
   MenuWeb(
-    ikon: Icons.sync_alt,
-    judul: 'Pencairan Gateway',
-    layar: FinanceGatewaySettlementScreen.new,
-  ),
-  MenuWeb(
     ikon: Icons.receipt_long_outlined,
     judul: 'Tagihan Langganan',
     label: 'Biaya Layanan Aplikasi',
@@ -587,11 +580,6 @@ const _owner = <MenuWeb>[
     ikon: Icons.account_balance_outlined,
     judul: 'Rekening Perusahaan',
     layar: BankAccountScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.confirmation_number_outlined,
-    judul: 'Pembayaran dari KaataGo',
-    layar: PembayaranKaataGoScreen.new,
   ),
   MenuWeb(
     ikon: Icons.qr_code_2,
@@ -756,11 +744,6 @@ const _finance = <MenuWeb>[
     layar: FinanceReportScreen.new,
   ),
   MenuWeb(
-    ikon: Icons.sync_alt,
-    judul: 'Pencairan Gateway',
-    layar: FinanceGatewaySettlementScreen.new,
-  ),
-  MenuWeb(
     kelompok: 'Biaya Layanan & Pengaturan',
     ikon: Icons.receipt_long_outlined,
     judul: 'Tagihan Langganan',
@@ -782,10 +765,5 @@ const _finance = <MenuWeb>[
     ikon: Icons.account_balance_outlined,
     judul: 'Rekening Perusahaan',
     layar: BankAccountScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.confirmation_number_outlined,
-    judul: 'Pembayaran dari KaataGo',
-    layar: PembayaranKaataGoScreen.new,
   ),
 ];

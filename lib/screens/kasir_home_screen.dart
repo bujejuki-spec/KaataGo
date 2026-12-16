@@ -201,7 +201,7 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
       HubGroupTile(
         icon: Icons.account_balance_wallet_outlined,
         title: 'Keuangan',
-        subtitle: 'Saldo hari ini, petty cash, setor & pickup tunai',
+        subtitle: 'Pemasukan, total saldo, dan pengeluaran',
         color: const Color(0xFF6366F1),
         loadCount: () => _penandaKeuangan(restoId),
         tiles: () => [
