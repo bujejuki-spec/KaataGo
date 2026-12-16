@@ -78,3 +78,10 @@ migrasi-aiven/
 # ikut ke git: yang ikut `.env.example`, supaya tiap mesin dan tiap
 # lingkungan menyetel miliknya sendiri.
 .env
+
+# Hasil pindahan ke proyek Supabase baru.
+#
+# Berisi dump skema dan CSV data master — termasuk push_config.csv
+# yang memuat PUSH_HOOK_SECRET. Tidak boleh ikut ke git.
+# Skripnya sendiri (scripts/migrasi_supabase_baru.sh) tetap ikut.
+migrasi-supabase-baru/
