@@ -52,14 +52,10 @@ PENGGUNA='kaatago.app@gmail.com'
 # Tidak satu pun punya resto_id: isinya keputusan tentang KaataGo
 # sendiri, bukan tentang merchant.
 #
-#   paket_menu_access   default UAM — menu apa yang didapat tiap paket.
-#                       `paket` cuma teks, tanpa FK, jadi ia berdiri
-#                       sendiri meski paket_langganan tidak dibawa.
 #   setelan_platform    setelan KaataGo.
 #   bank_accounts       rekening perusahaan.
 #   voucher_payout_config, push_config   konfigurasi.
 TABEL_GLOBAL=(
-  paket_menu_access
   setelan_platform
   bank_accounts
   voucher_payout_config
@@ -96,11 +92,18 @@ perlu_env() {
 # Kolom sebuah tabel, dikutip dan urut — dipakai di kedua sisi supaya
 # urutan kolom yang berbeda tidak diam-diam menaruh nilai di kolom
 # yang salah.
+#
+# Kolom BENTUKAN dilewati. Ia dihitung sendiri oleh Postgres dan tidak
+# bisa ditulisi; satu saja yang ikut disebut membuat seluruh \copy
+# gagal. KaataGo punya dua — app_announcements.has_image dan
+# billing_invoices.has_proof — dan akan bertambah.
 kolom_dari() {
   psql "$1" -tAc "
     select string_agg(quote_ident(column_name), ', ' order by ordinal_position)
       from information_schema.columns
-     where table_schema='public' and table_name='$2'"
+     where table_schema='public' and table_name='$2'
+       and is_generated = 'NEVER'
+       and identity_generation is null"
 }
 
 # ── periksa ──────────────────────────────────────────────────────────
@@ -269,34 +272,38 @@ cmd_pulihkan() {
 #
 # auth.users TIDAK ikut pindah: sandinya ter-hash dengan kunci proyek
 # lama, dan menyalin hash-nya ke proyek lain tidak membuatnya bisa
-# dipakai masuk. Akunnya dibuat ulang di dashboard, lalu baris
-# employees-nya disambungkan ke uid yang BARU.
+# dipakai masuk. Akunnya dibuat ulang di dashboard.
+#
+# Tidak ada yang perlu disambungkan: `employees` dikenali dari EMAIL,
+# bukan dari uid auth. Jadi langkah ini MEMERIKSA, bukan menulis —
+# memastikan keduanya benar-benar bertemu di email yang sama sebelum
+# kamu menutup proyek lama.
 cmd_tautkan() {
   perlu_env
-  log "Mencari $PENGGUNA di auth proyek baru"
-  local uid
-  uid=$(psql "$TUJUAN" -tAc \
-    "select id from auth.users where lower(email)='$PENGGUNA'" || true)
-  [[ -n "$uid" ]] || fail "Belum ada. Buat dulu di Authentication → Users."
-  ok "uid: $uid"
+  log "Memeriksa $PENGGUNA di proyek baru"
 
-  # Kolom penampung uid berbeda-beda antar versi skema; yang ada saja
-  # yang disentuh, dan yang tidak ada dilewati tanpa galat.
   local n
-  n=$(psql "$TUJUAN" -tAc "
-    select count(*) from information_schema.columns
-     where table_schema='public' and table_name='employees'
-       and column_name='user_id'")
+  n=$(psql "$TUJUAN" -tAc \
+    "select count(*) from auth.users where lower(email)='$PENGGUNA'")
   if [[ "$n" == "1" ]]; then
-    psql "$TUJUAN" -q -c \
-      "update employees set user_id='$uid' where lower(email)='$PENGGUNA'"
-    ok "employees.user_id disambungkan"
+    ok "ada di auth.users"
   else
-    warn "employees tidak punya kolom user_id — tidak ada yang perlu disambungkan."
+    fail "belum ada di auth.users. Buat dulu: Authentication → Users → Add user."
   fi
 
+  n=$(psql "$TUJUAN" -tAc \
+    "select count(*) from employees where lower(email)='$PENGGUNA'")
+  [[ "$n" == "1" ]] || fail "baris employees-nya tidak ada. Jalankan 'pulihkan' dulu."
+  ok "ada di employees"
+
+  log "Barisnya"
   psql "$TUJUAN" -tAc \
-    "select email, role, resto_id from employees where lower(email)='$PENGGUNA'"
+    "select 'peran: ' || role || ', aktif: ' || active
+       from employees where lower(email)='$PENGGUNA'"
+
+  n=$(psql "$TUJUAN" -tAc "select count(*) from employees")
+  [[ "$n" == "1" ]] && ok "employees berisi 1 baris — hanya dia" \
+                    || warn "employees berisi $n baris, diharapkan 1"
 }
 
 # ── bandingkan ───────────────────────────────────────────────────────
