@@ -48,10 +48,13 @@ void main() {
     // Kalau polanya tidak lagi cocok dengan kode, daftar kosong lolos
     // tanpa memeriksa apa pun — persis cara penjaga mati diam-diam.
     final isi = File('lib/screens/owner_home_screen.dart').readAsStringSync();
+    // 12, dulu 20: beranda Owner kehilangan banyak menu. Angkanya
+    // menjaga POLANYA masih cocok — daftar kosong lolos tanpa
+    // memeriksa apa pun — bukan menghitung menunya.
     expect(RegExp(r'\bHubMenuTile\(').allMatches(isi).length,
-        greaterThanOrEqualTo(20));
+        greaterThanOrEqualTo(12));
     expect(RegExp(r'destination: \(\) =>').allMatches(isi).length,
-        greaterThanOrEqualTo(20));
+        greaterThanOrEqualTo(12));
   });
 
   test('destination tidak membaca context saat diketuk', () {

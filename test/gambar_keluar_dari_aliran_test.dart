@@ -232,20 +232,6 @@ void main() {
       expect(kosong, contains('from bukti_setoran'));
     });
 
-    test('aplikasi membacanya dari tabel itu', () {
-      expect(File('lib/db/bukti_setoran_repository.dart').existsSync(), isTrue);
-      for (final berkas in const [
-        'lib/screens/cash_deposit_screen.dart',
-        'lib/screens/terima_pickup_screen.dart',
-      ]) {
-        final layar = File(berkas)
-            .readAsStringSync()
-            .replaceAll(RegExp(r'^\s*//.*$', multiLine: true), '');
-        expect(layar, contains('BuktiSetoranRepository()'),
-            reason: '$berkas masih menampilkan gambar dari barisnya');
-      }
-    });
-
     test('baris lama tetap dikenali walau belum ditandai', () {
       final model = File('lib/models/cash_deposit.dart').readAsStringSync();
       expect(model, contains("(map['ada_bukti'] as bool?) ??"));

@@ -33,13 +33,10 @@ void main() {
     expect(layar, contains("('Non-Cash', 'bank')"));
   });
 
-  test('formulirnya satu, dipakai bersama layar Saldo Perusahaan', () {
+  test('formulirnya satu, dipakai lewat DialogPengeluaran', () {
     // Disalin, keduanya akan berbeda suatu saat: satu mendapat kolom
     // baru, satunya tidak.
     expect(layar, contains('DialogPengeluaran('));
-    final saldo =
-        File('lib/screens/saldo_perusahaan_screen.dart').readAsStringSync();
-    expect(saldo, contains('DialogPengeluaran('));
     expect(File('lib/widgets/dialog_pengeluaran.dart').existsSync(), isTrue);
   });
 

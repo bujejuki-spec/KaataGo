@@ -38,8 +38,8 @@ void main() {
     expect(badan, isNot(contains('LencanaPaketAktif')));
   });
 
-  test('Finance dan HR tidak ikut — berandanya tetap daftar menu', () {
-    for (final peran in ['finance', 'hr']) {
+  test('Finance tidak ikut — berandanya tetap daftar menu', () {
+    for (final peran in ['finance']) {
       final isi =
           File('lib/screens/${peran}_home_screen.dart').readAsStringSync();
       expect(isi, isNot(contains('return const PosHomeScreen();')),

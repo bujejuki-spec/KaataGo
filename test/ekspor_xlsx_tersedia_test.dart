@@ -10,13 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// menggabungkannya dengan data lain — dan satu-satunya cara
 /// melakukannya dari PDF adalah mengetik ulang.
 void main() {
-  /// Laporan bertabel. Slip gaji, struk, dan QR meja tidak termasuk:
-  /// ketiganya dokumen untuk dicetak, bukan tabel untuk diolah.
+  /// Laporan bertabel. Struk dan QR meja tidak termasuk: keduanya
+  /// dokumen untuk dicetak, bukan tabel untuk diolah.
   const laporan = [
     'finance_report_screen',
     'finance_journal_screen',
-    'payroll_screen',
-    'absensi_report_screen',
     // Laporan Penjualan belum punya versi PDF-nya — tombolnya memang
     // hanya menawarkan XLSX. Yang dijaga di sini bukan "punya dua
     // format", melainkan "angkanya bisa dibawa keluar tanpa diketik

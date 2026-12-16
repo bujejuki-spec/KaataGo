@@ -42,7 +42,10 @@ void main() {
 
   test('semuanya memasang TombolMenuCangkang', () {
     final tujuan = tujuanSidebar();
-    expect(tujuan.length, greaterThanOrEqualTo(25),
+    // 15, dulu 25: banyak menu dibuang. Angkanya menjaga POLANYA
+    // masih cocok, bukan menghitung menu — yang penting ia tidak
+    // diam-diam jadi nol.
+    expect(tujuan.length, greaterThanOrEqualTo(15),
         reason: 'Polanya tidak lagi cocok; penjaga ini jadi buta.');
 
     final berkas = <String, String>{};

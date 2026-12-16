@@ -34,7 +34,6 @@ void main() {
       'lib/screens/finance_balance_screen.dart',
       'lib/screens/finance_income_screen.dart',
       'lib/screens/finance_report_screen.dart',
-      'lib/screens/cash_deposit_screen.dart',
     ];
 
     for (final jalur in layarFinance) {

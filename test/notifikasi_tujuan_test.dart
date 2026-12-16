@@ -27,8 +27,6 @@ void main() {
       'announcement': 'InboxScreen',
       'petty_pending': 'FinanceBalanceScreen',
       'petty_reviewed': 'FinanceBalanceScreen',
-      'deposit_pending': 'CashDepositScreen',
-      'deposit_reviewed': 'CashDepositScreen',
       'pending_payment': 'PendingPaymentScreen',
       'order_new': 'EmployeeOrdersScreen',
       'order_cooking': 'EmployeeOrdersScreen',

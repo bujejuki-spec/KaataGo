@@ -72,7 +72,7 @@ void main() {
       return menu.substring(mulai, menu.indexOf('\n];', mulai));
     }
 
-    for (final peran in ['_superAdmin', '_owner', '_admin', '_hr']) {
+    for (final peran in ['_superAdmin', '_owner', '_admin']) {
       test('$peran punya Kelola Karyawan', () {
         expect(daftar(peran), contains("judul: 'Kelola Karyawan'"));
       });

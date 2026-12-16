@@ -25,8 +25,6 @@ void main() {
   final kartu = File('lib/widgets/product_grid_card.dart').readAsStringSync();
   final banner =
       File('lib/screens/promo_banner_screen.dart').readAsStringSync();
-  final beranda =
-      File('lib/screens/customer_home_screen.dart').readAsStringSync();
 
   test('kartu menu memotong dengan radius dalam', () {
     expect(kartu, contains('BorderRadius.circular(16 - lebarTepi)'),
@@ -46,11 +44,10 @@ void main() {
     expect(kartu, contains('final lebarTepi = selected ? 2.0 : 1.0;'));
   });
 
-  test('kartu banner dan foto profil ikut diperbaiki', () {
+  // Foto profil pelanggan dibuang bersama fiturnya, jadi ClipOval-nya
+  // ikut hilang. Yang tersisa dijaga di sini cuma kartu bannernya.
+  test('kartu banner ikut diperbaiki', () {
     expect(banner, contains('ClipRRect'));
-    expect(beranda, contains('ClipOval'),
-        reason: 'Foto profil bundar kena hal yang sama: sudut siku '
-            'fotonya memutus cincin putihnya di empat arah diagonal.');
   });
 
   testWidgets('kartu menu tetap tergambar tanpa galat tata letak',

@@ -26,7 +26,6 @@ void main() {
     // hub masing-masing.
     for (final peran in [
       'finance',
-      'hr',
       'super_admin',
       'customer',
     ]) {

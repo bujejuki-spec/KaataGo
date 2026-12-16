@@ -25,7 +25,7 @@ void main() {
   /// sebagai judul.
   Map<String, Set<String>> judulDiHub() {
     final hasil = <String, Set<String>>{};
-    for (final peran in ['owner', 'admin', 'kasir', 'finance', 'hr']) {
+    for (final peran in ['owner', 'admin', 'kasir', 'finance']) {
       final isi =
           File('lib/screens/${peran}_home_screen.dart').readAsStringSync();
       for (final m in RegExp(r"(?<!sub)title: '([^']+)'").allMatches(isi)) {
@@ -92,13 +92,5 @@ void main() {
     expect(hantu.toSet(), isEmpty,
         reason: 'Ada di katalog UAM, tapi menunya tidak ada lagi: '
             '${hantu.toSet()}');
-  });
-
-  test('layar UAM paket memakai gabungan katalog yang sama', () {
-    // Dua daftar menu yang ditulis terpisah akan berbeda suatu saat,
-    // dan yang membedakannya tidak berbunyi.
-    final layar = File('lib/screens/super_admin_uam_paket_screen.dart')
-        .readAsStringSync();
-    expect(layar, contains('for (final daftar in katalogMenu.values)'));
   });
 }

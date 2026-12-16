@@ -477,6 +477,7 @@ const _superAdmin = <MenuWeb>[
 
 const _owner = <MenuWeb>[
   MenuWeb(
+    kelompok: 'Penjualan',
     ikon: Icons.hourglass_bottom,
     judul: 'Pending Payment',
     layar: PendingPaymentScreen.new,
@@ -600,6 +601,7 @@ const _owner = <MenuWeb>[
 
 const _admin = <MenuWeb>[
   MenuWeb(
+    kelompok: 'Penjualan',
     ikon: Icons.hourglass_bottom,
     judul: 'Pending Payment',
     layar: PendingPaymentScreen.new,

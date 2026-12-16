@@ -533,7 +533,6 @@ void main() {
       for (final m in [
         'Laporan Penjualan',
         'Laporan Transaksi',
-        'Pencairan Gateway',
         'Tagihan Langganan',
         'Kirim Pengumuman',
       ]) {

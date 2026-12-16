@@ -136,7 +136,12 @@ void main() {
     test('detail pembayaran tertunda ikut memakainya', () {
       final kode = _rapat(
           File('lib/screens/pending_payment_screen.dart').readAsStringSync());
-      expect(kode, contains("labelPungutan( 'Biaya Service'"));
+      // Spasi sesudah kurung dibuang dari polanya: itu cuma bekas
+      // `dart format` memecah barisnya, dan letak pecahannya berubah
+      // setiap kali panjang barisnya bergeser. Yang dijaga di sini
+      // labelnya dipakai, bukan di kolom berapa ia ditulis.
+      expect(kode.replaceAll('( ', '('),
+          contains("labelPungutan('Biaya Service'"));
       expect(kode, contains("labelPungutan('PPN'"));
       expect(kode, isNot(contains("_row(context, 'PPN',")));
     });

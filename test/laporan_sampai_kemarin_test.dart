@@ -40,7 +40,6 @@ void main() {
     for (final f in [
       'finance_report_screen',
       'finance_journal_screen',
-      'pembayaran_kaatago_screen',
     ]) {
       final isi = File('lib/screens/$f.dart').readAsStringSync();
       expect(isi, contains('= batasHariLaporan();'), reason: f);
