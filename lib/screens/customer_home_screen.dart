@@ -1,6 +1,5 @@
 import '../widgets/responsive.dart';
 import '../widgets/side_cart_dialog.dart';
-import 'dart:convert';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -157,7 +156,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   /// Foto profil mereka, kalau sudah diunggah — dipakai menggantikan
   /// logo KaataGo di header, supaya hub-nya terasa milik mereka sendiri.
-  String? _profilePhoto;
 
   @override
   void initState() {
@@ -199,7 +197,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       if (!mounted || profile == null || profile.name.trim().isEmpty) return;
       setState(() {
         _profileName = profile.name.trim();
-        _profilePhoto = profile.photoBase64;
       });
     } catch (_) {
       // Offline — the greeting falls back to the email's local part.
@@ -638,7 +635,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         body: Column(
           children: [
             HubHeader(
-              logo: _CustomerAvatar(photoBase64: _profilePhoto),
+              logo: const KaataLogo(size: 64),
               title: 'Hi, $_displayName!',
               subtitle: greeting,
               colorA: KaataTheme.brand,
@@ -1157,43 +1154,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   );
                 },
               ),
-      ),
-    );
-  }
-}
-
-/// Foto profil customer di header hub, dengan logo KaataGo sebagai
-/// penggantinya selama belum ada foto — termasuk kalau data fotonya
-/// ternyata rusak, karena gagal menggambar di sini akan mengosongkan
-/// seluruh header.
-class _CustomerAvatar extends StatelessWidget {
-  final String? photoBase64;
-
-  const _CustomerAvatar({required this.photoBase64});
-
-  @override
-  Widget build(BuildContext context) {
-    final photo = photoBase64;
-    if (photo == null || photo.isEmpty) return const KaataLogo(size: 64);
-
-    return Container(
-      width: 64,
-      height: 64,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.7), width: 2),
-      ),
-      // ClipOval sendiri: potongan bawaan Container memakai lingkaran
-      // TEPI LUAR, sementara fotonya sudah digeser ke dalam sejauh
-      // lebar tepinya. Sudut siku fotonya lalu menyembul ke cincin
-      // putihnya di empat arah diagonal, dan cincinnya terlihat
-      // terputus-putus.
-      child: ClipOval(
-        child: Image.memory(
-          base64Decode(photo),
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const KaataLogo(size: 64),
-        ),
       ),
     );
   }
