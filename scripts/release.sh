@@ -119,7 +119,30 @@ export JAVA_HOME="${JAVA_HOME:-$HOME/Library/Java/JavaVirtualMachines/jdk-17.0.1
 # bukan di sini: pustaka native pihak ketiga datang sebagai AAR dan
 # hanya abiFilters yang membuangnya. Disetel di dua tempat, yang satu
 # pasti ketinggalan.
-( cd "$APP_DIR" && flutter build apk --release )
+# Konfigurasinya WAJIB datang dari .env, tidak boleh dari nilai bawaan
+# di lib/supabase_config.dart.
+#
+# Nilai bawaan itu sengaja ada supaya `flutter run` jalan tanpa setelan
+# apa pun — tapi ia juga cara proyek Supabase yang sudah ditinggalkan
+# bertahan hidup di dalam APK. Sudah pernah terjadi: konsol web tayang
+# berbulan-bulan menunjuk proyek lama, dan tidak ada yang sadar karena
+# aplikasinya jalan normal, cuma menghadap database yang salah.
+#
+# Build RILIS karena itu menolak berjalan tanpa define lengkap. Yang
+# lupa menyetel .env mendapat galat di sini, bukan APK yang diam-diam
+# salah alamat di tangan merchant.
+DEFINES=$("$APP_DIR/tool/dart_define.sh") || fail "Gagal membaca .env."
+[[ -n "$DEFINES" ]] || fail ".env kosong atau tidak ada — rilis butuh konfigurasinya."
+
+for kunci in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY GOOGLE_WEB_CLIENT_ID WEB_BASE_URL; do
+  [[ "$DEFINES" == *"--dart-define=$kunci="* ]] || fail "$kunci tidak ada di .env."
+done
+
+printf '  Supabase: %s\n' \
+  "$(printf '%s' "$DEFINES" | sed -n 's|.*--dart-define=SUPABASE_URL=https://\([a-z]*\)\..*|\1|p')"
+
+# shellcheck disable=SC2086
+( cd "$APP_DIR" && flutter build apk --release $DEFINES )
 
 BUILT="$APP_DIR/build/app/outputs/flutter-apk/app-release.apk"
 [[ -f "$BUILT" ]] || fail "APK hasil build tidak ditemukan."
