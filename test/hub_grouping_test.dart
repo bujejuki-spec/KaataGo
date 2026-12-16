@@ -45,7 +45,7 @@ void main() {
     // Absensi/payroll, empat menu kas yang sudah lama dimatikan,
     // lalu rumpun GL merchant. Pembukuan KaataGo sendiri tidak
     // ikut — itu di daftar Super Admin.
-    'kasir': 12,
+    'kasir': 11,
     // 18, bukan 19: "Pesanan Masuk" dan "Riwayat Kasir" jadi satu
     // menu "Riwayat Pesanan".
     // Admin dan owner tidak berubah oleh "Printer": menunya dipasang
@@ -55,12 +55,12 @@ void main() {
     // Absensi/payroll, empat menu kas yang sudah lama dimatikan,
     // lalu rumpun GL merchant. Pembukuan KaataGo sendiri tidak
     // ikut — itu di daftar Super Admin.
-    'admin': 15,
+    'admin': 14,
     // Finance tetap bentuk lama, jadi kartu Keluar-nya masih di sana.
     // Absensi/payroll, empat menu kas yang sudah lama dimatikan,
     // lalu rumpun GL merchant. Pembukuan KaataGo sendiri tidak
     // ikut — itu di daftar Super Admin.
-    'finance': 9,
+    'finance': 8,
     // 14: pernah 15 — tambah 'Akses Menu per Paket', lalu "Printer"
     // (KaataGo Admin ikut memegangnya supaya bisa menuntun merchant
     // yang printernya tidak menyahut tanpa harus menebak isi
@@ -87,7 +87,7 @@ void main() {
     // Absensi/payroll, empat menu kas yang sudah lama dimatikan,
     // lalu rumpun GL merchant. Pembukuan KaataGo sendiri tidak
     // ikut — itu di daftar Super Admin.
-    'owner': 20,
+    'owner': 19,
   };
 
   String isi(String peran) =>
@@ -136,21 +136,6 @@ void main() {
         final tutup =
             RegExp(r'^ {4,24}\],$', multiLine: true).allMatches(sebelum).length;
         expect(buka, lessThanOrEqualTo(tutup), reason: peran);
-      }
-    });
-
-    test('Shift Kasir tidak ditumpuk di dalam kelompok mana pun', () {
-      // Dibuka dua kali sehari pada dua saat tersibuk: awal shift ketika
-      // antrean mulai, dan akhir shift ketika sudah ingin pulang. Pernah
-      // ditaruh di dalam grup Keuangan, dan yang pertama mencarinya tidak
-      // menemukannya sama sekali.
-      for (final peran in ['kasir', 'admin', 'owner', 'finance']) {
-        final teks = isi(peran);
-        final posisi = teks.indexOf("title: 'Shift Kasir'");
-        expect(posisi, greaterThan(0), reason: '$peran tanpa Shift Kasir');
-        final sebelum = teks.substring(0, posisi);
-        // Kelompok pertama belum dibuka sama sekali di titik ini.
-        expect('tiles: () => ['.allMatches(sebelum), isEmpty, reason: peran);
       }
     });
 

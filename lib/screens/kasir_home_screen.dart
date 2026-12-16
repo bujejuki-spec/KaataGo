@@ -5,18 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../db/cash_deposit_repository.dart';
-import '../db/cashier_shift_repository.dart';
 import '../db/order_repository.dart';
 import '../db/petty_cash_repository.dart';
 import '../providers/auth_provider.dart';
-import '../utils/shift_berjalan.dart';
 import '../widgets/badged_hub_tile.dart';
 import '../widgets/hub_group_tile.dart';
 import '../widgets/hub_menu_tile.dart';
 import 'discount_screen.dart';
 import 'printer_screen.dart';
 import '../widgets/inbox_tile.dart';
-import 'cashier_shift_screen.dart';
 import 'pending_payment_screen.dart';
 import 'pos_home_screen.dart';
 import 'chef_home_screen.dart';
@@ -50,34 +47,6 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
   /// pesanan tidak bisa mundur lagi.
   ///
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _periksaShift());
-  }
-
-  Future<void> _periksaShift() async {
-    final auth = context.read<AuthProvider>();
-    final restoId = auth.restoId;
-    final emailSaya = auth.user?.email;
-    if (restoId == null) return;
-    try {
-      final ringkas = await CashierShiftRepository().ringkasTerbuka(restoId);
-      // Penandanya ikut disetel dari sini: kalau tidak, pil "buka shift
-      // dulu" baru muncul setelah layar Shift Kasir sempat dibuka —
-      // yaitu tepat saat ia sudah tidak diperlukan.
-      if (ringkas.milikSaya) {
-        await ShiftBerjalan.instance.segarkan(restoId, emailSaya);
-      } else {
-        ShiftBerjalan.instance.tandaiTutup();
-      }
-    } catch (_) {
-      // Gagal bertanya bukan kegagalan layar ini. Penanda mengambang
-      // paling jauh tertinggal satu kali buka; menunya sendiri sudah
-      // tidak bergantung padanya.
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final restoId = auth.restoId;
@@ -94,21 +63,6 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
       // pulang. Menu yang harus dicari di dalam grup pada dua saat
       // itu adalah menu yang dilewati — dan shift yang tidak pernah
       // ditutup membuat seluruh gunanya hilang.
-      HubMenuTile(
-        icon: Icons.point_of_sale,
-        title: 'Shift Kasir',
-        subtitle: 'Buka shift, tutup shift, dan hitung uang laci',
-        color: const Color(0xFFF59E0B),
-        onTap: () async {
-          await Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const CashierShiftScreen()),
-          );
-          // Kembali dari sana, keadaannya mungkin sudah
-          // berubah — shift baru dibuka, atau baru ditutup.
-          _periksaShift();
-        },
-        destination: () => const CashierShiftScreen(),
-      ),
       // Di luar gerbang shift, dan itu disengaja: absen masuk
       // terjadi SEBELUM shift dibuka. Menaruhnya di dalam
       // gerbang berarti menyuruh orang membuka shift dulu

@@ -16,7 +16,6 @@
 const katalogMenu = <String, List<String>>{
   'kasir': [
     'Status Pesanan',
-    'Shift Kasir',
     'Kasir / Input Pesanan',
     'Layar Pelanggan',
     'Pending Payment',
@@ -29,7 +28,6 @@ const katalogMenu = <String, List<String>>{
   ],
   'admin': [
     'Pengaturan',
-    'Shift Kasir',
     'Kasir / Input Pesanan',
     'Layar Pelanggan',
     'Pending Payment',
@@ -50,7 +48,6 @@ const katalogMenu = <String, List<String>>{
     'Printer',
   ],
   'finance': [
-    'Shift Kasir',
     'Pemasukan',
     'Total Saldo',
     'Pengeluaran',
@@ -64,7 +61,6 @@ const katalogMenu = <String, List<String>>{
     'Total Saldo',
     'Transfer Saldo Cash',
     'Pengeluaran',
-    'Shift Kasir',
     'Kasir / Input Pesanan',
     'Layar Pelanggan',
     'Status Pesanan',

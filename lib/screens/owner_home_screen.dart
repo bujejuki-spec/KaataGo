@@ -14,7 +14,6 @@ import '../widgets/hub_menu_tile.dart';
 import 'billing_screen.dart';
 import 'discount_screen.dart';
 import '../widgets/inbox_tile.dart';
-import 'cashier_shift_screen.dart';
 import 'chef_home_screen.dart';
 import 'finance_income_screen.dart';
 import 'finance_report_screen.dart';
@@ -107,16 +106,6 @@ class OwnerHomeScreen extends StatelessWidget {
             ? Future.value(0)
             : OrderRepository().countSedangDisiapkan(restoId),
         destination: () => const ChefHomeScreen(),
-      ),
-      HubMenuTile(
-        icon: Icons.point_of_sale,
-        title: 'Shift Kasir',
-        subtitle: 'Buka shift, tutup shift, dan hitung uang laci',
-        color: const Color(0xFFF59E0B),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const CashierShiftScreen()),
-        ),
-        destination: () => const CashierShiftScreen(),
       ),
       HubGroupTile(
         icon: Icons.point_of_sale_outlined,

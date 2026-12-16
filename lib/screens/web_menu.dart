@@ -8,7 +8,6 @@ import '../providers/auth_provider.dart';
 import '../utils/akses_menu.dart';
 import 'billing_discount_screen.dart';
 import 'billing_screen.dart';
-import 'cashier_shift_screen.dart';
 import 'category_management_screen.dart';
 import 'discount_screen.dart';
 import 'bank_account_screen.dart';
@@ -478,12 +477,6 @@ const _superAdmin = <MenuWeb>[
 
 const _owner = <MenuWeb>[
   MenuWeb(
-    kelompok: 'Penjualan',
-    ikon: Icons.point_of_sale,
-    judul: 'Shift Kasir',
-    layar: CashierShiftScreen.new,
-  ),
-  MenuWeb(
     ikon: Icons.hourglass_bottom,
     judul: 'Pending Payment',
     layar: PendingPaymentScreen.new,
@@ -607,12 +600,6 @@ const _owner = <MenuWeb>[
 
 const _admin = <MenuWeb>[
   MenuWeb(
-    kelompok: 'Penjualan',
-    ikon: Icons.point_of_sale,
-    judul: 'Shift Kasir',
-    layar: CashierShiftScreen.new,
-  ),
-  MenuWeb(
     ikon: Icons.hourglass_bottom,
     judul: 'Pending Payment',
     layar: PendingPaymentScreen.new,
@@ -732,11 +719,6 @@ const _finance = <MenuWeb>[
     ikon: Icons.remove_circle_outline,
     judul: 'Pengeluaran',
     layar: PengeluaranScreen.new,
-  ),
-  MenuWeb(
-    ikon: Icons.point_of_sale,
-    judul: 'Shift Kasir',
-    layar: CashierShiftScreen.new,
   ),
   MenuWeb(
     ikon: Icons.picture_as_pdf_outlined,

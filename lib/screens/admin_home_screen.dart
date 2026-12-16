@@ -20,7 +20,6 @@ import 'product_list_screen.dart';
 import 'settings_menu_screen.dart';
 import 'merchant_report_screen.dart';
 import 'riwayat_pesanan_screen.dart';
-import 'cashier_shift_screen.dart';
 import 'finance_income_screen.dart';
 import 'pengeluaran_screen.dart';
 import 'total_saldo_screen.dart';
@@ -50,16 +49,6 @@ class AdminHomeScreen extends StatelessWidget {
       // pulang. Menu yang harus dicari di dalam grup pada dua saat
       // itu adalah menu yang dilewati — dan shift yang tidak pernah
       // ditutup membuat seluruh gunanya hilang.
-      HubMenuTile(
-        icon: Icons.point_of_sale,
-        title: 'Shift Kasir',
-        subtitle: 'Buka shift, tutup shift, dan hitung uang laci',
-        color: const Color(0xFFF59E0B),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const CashierShiftScreen()),
-        ),
-        destination: () => const CashierShiftScreen(),
-      ),
       HubGroupTile(
         icon: Icons.point_of_sale_outlined,
         title: 'Penjualan',
