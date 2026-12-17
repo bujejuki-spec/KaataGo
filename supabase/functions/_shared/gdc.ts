@@ -33,12 +33,25 @@ export interface KonfigGdc {
 
 /// Stempel waktu format SNAP: ISO 8601 BESERTA offset zona.
 ///
-/// Contoh di dokumen GDC memakai layout Go `2006-01-02T15:04:05Z07:00`,
-/// yang berarti offset ditulis sebagai `+07:00` — BUKAN `Z`.
-/// `toISOString()` bawaan JavaScript selalu menghasilkan `Z`, dan itu
-/// ditolak. Jadi offsetnya dirakit sendiri.
+/// Diuji langsung ke sandbox GDC, 18 Desember 2026:
 ///
-/// WIB dipatok tetap +07:00 karena seluruh KaataGo berjalan di WIB.
+///   +07:00          diterima
+///   Z               diterima juga
+///   tanpa offset    400 "Invalid Field Format X-Timestamp"
+///   stempel kemarin 400 "Bad Request"
+///
+/// Jadi yang diperiksa adalah ADANYA offset, bukan bentuknya — `Z`
+/// terhitung offset yang sah. Catatan sebelumnya di sini menyatakan
+/// `Z` ditolak; itu keliru dan sudah dicabut.
+///
+/// +07:00 tetap dipakai karena seluruh KaataGo berjalan di WIB dan
+/// stempel yang terbaca sebagai waktu setempat lebih mudah dicocokkan
+/// dengan baris log saat menelusuri satu pembayaran.
+///
+/// Yang justru perlu diwaspadai: stempelnya diperiksa KESEGARANNYA.
+/// Jam server yang meleset jauh mendapat "Bad Request" yang tidak
+/// menyebut waktu sama sekali — galat yang bisa memberangkatkan
+/// penelusuran ke arah tanda tangan selama berjam-jam.
 export function stempelWaktuWib(waktu: Date = new Date()): string {
   const wib = new Date(waktu.getTime() + 7 * 60 * 60 * 1000);
   const p = (n: number, lebar = 2) => String(n).padStart(lebar, "0");
