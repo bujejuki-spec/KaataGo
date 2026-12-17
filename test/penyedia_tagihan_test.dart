@@ -26,7 +26,7 @@ void main() {
     });
 
     test('tersimpan dan terbaca kembali utuh', () {
-      final gdc = const RestoBilling(restoId: 'r1', penyediaTagihan: 'gdc');
+      const gdc = RestoBilling(restoId: 'r1', penyediaTagihan: 'gdc');
       expect(gdc.toMap()['penyedia_tagihan'], 'gdc');
       expect(RestoBilling.fromMap(gdc.toMap()).penyediaTagihan, 'gdc');
       expect(RestoBilling.fromMap(gdc.toMap()).tagihLewatGdc, isTrue);
