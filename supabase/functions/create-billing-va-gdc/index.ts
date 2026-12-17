@@ -30,10 +30,8 @@
 // meniadakan seluruh guna kunci asimetris.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import {
-  stempelWaktuWib, idEksternal, badanJson,
-  tandaTanganToken, rangkaiStringToSign, tandaTanganTransaksi,
-} from "../_shared/gdc.ts";
+import { idEksternal } from "../_shared/gdc.ts";
+import { panggilGdc, wajib, modeUji } from "../_shared/gdc_klien.ts";
 import { badanCreateVa, nomorVaDari, KODE_BANK } from "../_shared/gdc_va.ts";
 
 const admin = createClient(
@@ -41,100 +39,7 @@ const admin = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
 );
 
-const JALUR_TOKEN = "/snap/v1.0/access-token/b2b";
 const JALUR_VA = "/snap/v1.0/transfer-va/create-va";
-
-/// Token B2B yang sedang berlaku, dipakai ulang selama isolate hidup.
-///
-/// Diminta ulang 60 detik SEBELUM kedaluwarsa, bukan tepat saat habis:
-/// token yang kedaluwarsa di tengah perjalanan request hanya terlihat
-/// sebagai 401 yang membingungkan.
-let tokenTersimpan: { nilai: string; habis: number } | null = null;
-
-async function tokenB2B(): Promise<string> {
-  if (tokenTersimpan && Date.now() < tokenTersimpan.habis) {
-    return tokenTersimpan.nilai;
-  }
-  const base = wajib("GDC_BASE_URL");
-  const clientKey = wajib("GDC_CLIENT_KEY");
-  const stempel = stempelWaktuWib();
-  const ttd = await tandaTanganToken(clientKey, stempel, wajib("GDC_PRIVATE_KEY"));
-
-  const badan = badanJson({ grantType: "client_credentials" });
-  const res = await fetch(`${base}${JALUR_TOKEN}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Client-Key": clientKey,
-      "X-Timestamp": stempel,
-      "X-Signature": ttd,
-    },
-    body: badan,
-  });
-  const jawaban = await res.json().catch(() => ({}));
-  const token = jawaban?.accessToken;
-  if (!res.ok || !token) {
-    throw new Error(
-      `GDC menolak permintaan token (${res.status}): ` +
-        `${jawaban?.responseMessage ?? "tanpa keterangan"}`,
-    );
-  }
-  const detik = Number(jawaban.expiresIn ?? 900);
-  tokenTersimpan = {
-    nilai: token,
-    habis: Date.now() + Math.max(60, detik - 60) * 1000,
-  };
-  return token;
-}
-
-/// Satu panggilan transaksional, lengkap dengan keenam header wajibnya.
-async function panggilGdc(
-  jalur: string,
-  objek: Record<string, unknown>,
-): Promise<unknown> {
-  const base = wajib("GDC_BASE_URL");
-  const token = await tokenB2B();
-  const stempel = stempelWaktuWib();
-  const badan = badanJson(objek);
-
-  // Jalur yang ditandatangani TANPA awalan /snap — contoh dokumennya
-  // memakai /v1.0/..., sementara URL yang dipanggil /snap/v1.0/...
-  //
-  // BELUM DIPASTIKAN ke GDC: kalau tanda tangannya ditolak padahal
-  // algoritmanya benar, inilah tersangka pertama. Tes di _shared
-  // membuktikan HMAC-nya benar, jadi yang tersisa cuma isi stringnya.
-  const jalurTtd = jalur.replace(/^\/snap/, "");
-  const sts = await rangkaiStringToSign("POST", jalurTtd, token, badan, stempel);
-  const ttd = await tandaTanganTransaksi(sts, wajib("GDC_CLIENT_SECRET"));
-
-  const res = await fetch(`${base}${jalur}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
-      "X-PARTNER-ID": wajib("GDC_PARTNER_ID"),
-      "X-TIMESTAMP": stempel,
-      "X-EXTERNAL-ID": idEksternal(),
-      "X-SIGNATURE": ttd,
-      "CHANNEL-ID": wajib("GDC_CHANNEL_ID"),
-    },
-    body: badan,
-  });
-  const jawaban = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(
-      `GDC menolak ${jalurTtd} (${res.status}): ` +
-        `${jawaban?.responseMessage ?? "tanpa keterangan"}`,
-    );
-  }
-  return jawaban;
-}
-
-function wajib(nama: string): string {
-  const v = Deno.env.get(nama);
-  if (!v) throw new Error(`Secret ${nama} belum diset`);
-  return v;
-}
 
 function json(isi: unknown, status = 200): Response {
   return new Response(JSON.stringify(isi), {
@@ -185,7 +90,7 @@ Deno.serve(async (req) => {
         amount: inv.amount,
         expires_at: inv.va_expires_at,
         reused: true,
-        test_mode: wajib("GDC_BASE_URL").includes("sandbox"),
+        test_mode: modeUji(),
       });
     }
 
@@ -224,7 +129,7 @@ Deno.serve(async (req) => {
       amount: inv.amount,
       expires_at: kedaluwarsa,
       reused: false,
-      test_mode: wajib("GDC_BASE_URL").includes("sandbox"),
+      test_mode: modeUji(),
     });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : String(e) }, 500);
