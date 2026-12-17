@@ -431,3 +431,29 @@ enabled = true
 # Yang menjaga pintunya PUSH_HOOK_SECRET di dalam fungsinya sendiri.
 [functions.send-push]
 verify_jwt = false
+
+# publish-release dipanggil scripts/release.sh dari laptop, bukan oleh
+# pengguna yang sedang masuk, jadi permintaannya tidak membawa header
+# Authorization. Dengan verifikasi JWT menyala, gerbang Supabase
+# menolaknya 401 sebelum fungsinya sempat jalan — dan release.sh hanya
+# mencetak badan jawaban, yang saat itu kosong, jadi yang terlihat cuma
+# "tidak ada jawaban".
+#
+# Itulah yang terjadi pada rilis 3.28.0: pengumumannya tidak terkirim.
+#
+# Yang menjaga pintunya RELEASE_HOOK_SECRET di dalam fungsinya sendiri,
+# dan kemampuan kunci itu persis satu — menerbitkan pengumuman versi.
+[functions.publish-release]
+verify_jwt = false
+
+# gdc-callback dipanggil GDCPay, bukan oleh pengguna yang sedang masuk.
+# Alasannya sama persis, dan dicatat di sini alih-alih diketik sebagai
+# bendera --no-verify-jwt saat deploy: bendera hilang begitu ada yang
+# memasang ulang tanpa mengetiknya, dan itu yang menghentikan push pada
+# 5 Desember 2026 tanpa satu pun pesan kesalahan.
+#
+# Yang menjaga pintunya: callback-nya tidak dipercaya begitu saja —
+# fungsinya memanggil balik transfer-va/status ke GDC dan mengambil
+# nominalnya dari jawaban itu, bukan dari muatan callback.
+[functions.gdc-callback]
+verify_jwt = false

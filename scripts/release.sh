@@ -242,7 +242,14 @@ fi
 # kunci bersama yang kemampuannya persis satu: menerbitkan pengumuman
 # versi. Kalau laptopnya bocor, yang bisa dilakukan orang paling jauh
 # mengumumkan versi palsu.
-ANNOUNCE_FN="https://rqxuwcylaackdoojjycv.supabase.co/functions/v1/publish-release"
+#
+# Proyek lama (rqxuwcylaackdoojjycv) SUDAH DIHAPUS — domainnya NXDOMAIN,
+# dan rilis 3.28.0 mengumumkan ke sana lalu menjawab "tidak ada jawaban".
+# Dulu alamat ini memang sengaja menunjuk ke sana karena APK merchant
+# yang beredar membaca kotak masuk dari proyek lama. Alasan itu gugur
+# bersama proyeknya: APK lama tidak punya apa pun untuk dibaca lagi,
+# jadi satu-satunya jalan bagi merchant adalah memasang APK baru.
+ANNOUNCE_FN="https://ftqamhvrdwikocnamwpg.supabase.co/functions/v1/publish-release"
 ANNOUNCE_SECRET_FILE="$HOME/.config/kaatago/release-hook-secret"
 
 log "Mengumumkan ke kotak masuk"
