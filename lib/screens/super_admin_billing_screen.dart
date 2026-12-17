@@ -1542,13 +1542,18 @@ class _DialogGdcState extends State<_DialogGdc> {
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
+          // Label medan pertama duduk di atas garis kotaknya, dan tanpa
+          // jarak ini ia terpotong tepi atas area gulir.
+          padding: const EdgeInsets.only(top: 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextField(
                 controller: _alamat,
+                maxLength: kLinkMaxLength,
                 decoration: InputDecoration(
+                  counterText: '',
                   labelText: 'Alamat API',
                   errorText: _galatAlamat,
                   helperText: 'Hanya domain gdc.co.id. Sandbox: '
@@ -1560,17 +1565,23 @@ class _DialogGdcState extends State<_DialogGdc> {
               const SizedBox(height: 10),
               TextField(
                 controller: _clientKey,
-                decoration: const InputDecoration(labelText: 'Client Key'),
+                maxLength: kCodeMaxLength,
+                decoration: const InputDecoration(
+                    counterText: '', labelText: 'Client Key'),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: _partnerId,
-                decoration: const InputDecoration(labelText: 'Partner ID'),
+                maxLength: kCodeMaxLength,
+                decoration: const InputDecoration(
+                    counterText: '', labelText: 'Partner ID'),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: _channelId,
-                decoration: const InputDecoration(labelText: 'Channel ID'),
+                maxLength: kCodeMaxLength,
+                decoration: const InputDecoration(
+                    counterText: '', labelText: 'Channel ID'),
               ),
               const SizedBox(height: 14),
               Container(
