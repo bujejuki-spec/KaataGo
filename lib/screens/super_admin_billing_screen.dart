@@ -865,7 +865,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
           : widget.awal.tarifLayanan.persen.toString());
   late final _bagianPelanggan = TextEditingController(
       text: widget.awal.tarifLayanan.bagianPelangganPersen.toString());
-  late String _caraTagih = widget.awal.paymentMethod;
+  late final Set<String> _caraTagih = {...widget.awal.caraTagih};
   late String _penyedia = widget.awal.penyediaTagihan;
   late int _tanggalTagih = widget.awal.billingDay;
   late bool _aktif = widget.awal.active;
@@ -955,6 +955,31 @@ class _DialogSetelanState extends State<_DialogSetelan> {
         'Yang ditagihkan ke merchant tetap ${_rupiah.format(penuh)} '
         '— jadi ${_rupiah.format(merchant)} ditanggung merchant '
         'sendiri.';
+  }
+
+  /// Mencentang atau melepas satu cara.
+  ///
+  /// Melepas yang terakhir ditolak di sini, bukan dibiarkan lalu gagal
+  /// saat Simpan: yang ditolak saat disentuh langsung memberi tahu
+  /// sebabnya, sementara yang ditolak saat Simpan membuat orang mengulang
+  /// seluruh formulirnya untuk menemukan mana yang salah.
+  void _ubahCara(String cara, bool nyala) {
+    if (!nyala && _caraTagih.length <= 1) {
+      showAppToast(
+        context,
+        'Minimal satu cara penagihan harus aktif — tanpa itu merchant '
+        'tidak punya cara membayar tagihannya.',
+        isError: true,
+      );
+      return;
+    }
+    setState(() {
+      if (nyala) {
+        _caraTagih.add(cara);
+      } else {
+        _caraTagih.remove(cara);
+      }
+    });
   }
 
   @override
@@ -1254,27 +1279,41 @@ class _DialogSetelanState extends State<_DialogSetelan> {
                 ),
               ),
               const SizedBox(height: 12),
-              // Cara menagihnya, per merchant.
+              // Cara menagihnya, per merchant — boleh lebih dari satu.
               //
-              // VA menuntut akun penyedia pembayaran yang aktif, dan
-              // sebagian merchant ditagih pada masa ketika akunnya belum
-              // siap. Yang terjadi kalau VA-nya tidak terbit: tagihannya
-              // tetap ada, jatuh temponya tetap berjalan, dan merchant
-              // tidak punya satu pun nomor untuk membayar.
-              DropdownButtonFormField<String>(
-                value: _caraTagih,
-                decoration: const InputDecoration(
-                  labelText: 'Cara Penagihan',
-                  helperText: 'VA lewat penyedia, atau transfer ke rekening '
-                      'KaataGo',
-                  helperMaxLines: 2,
-                ),
-                items: const [
-                  DropdownMenuItem(value: 'va', child: Text('Virtual Account')),
-                  DropdownMenuItem(
-                      value: 'transfer', child: Text('Transfer Rekening')),
-                ],
-                onChanged: (v) => setState(() => _caraTagih = v ?? 'va'),
+              // Dulu dropdown satu pilihan, dan setelannya praktis tidak
+              // berpengaruh: tombol minta VA di layar merchant hanya
+              // memeriksa nominalnya, sama sekali tidak melihat setelan
+              // ini. Merchant yang disetel transfer tetap melihat
+              // kedua cara.
+              //
+              // Minimal satu harus tercentang. Tidak satu pun berarti
+              // merchant punya tagihan tanpa cara membayarnya: jatuh
+              // temponya tetap berjalan sementara layarnya kosong.
+              Text('Cara Penagihan',
+                  style: TextStyle(
+                      fontSize: 12.5, color: KaataTheme.mutedOf(context))),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: _caraTagih.contains('va'),
+                title: const Text('Virtual Account',
+                    style: TextStyle(fontSize: 13.5)),
+                subtitle: const Text(
+                    'Minimal Rp 20.000 per tagihan — di bawah itu tombolnya '
+                    'tidak muncul di merchant',
+                    style: TextStyle(fontSize: 11.5)),
+                onChanged: (v) => _ubahCara('va', v ?? false),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: _caraTagih.contains('transfer'),
+                title: const Text('Transfer Rekening',
+                    style: TextStyle(fontSize: 13.5)),
+                subtitle: const Text('Transfer manual ke rekening KaataGo',
+                    style: TextStyle(fontSize: 11.5)),
+                onChanged: (v) => _ubahCara('transfer', v ?? false),
               ),
               // Penyedia yang menerbitkan VA-nya, per merchant.
               //
@@ -1286,7 +1325,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
               // Satu dropdown, bukan dua saklar. Tepat satu penyedia
               // selalu aktif, dan keadaan "dua-duanya" tidak bisa
               // diungkapkan — bukan dicegah, memang tidak ada bentuknya.
-              if (_caraTagih == 'va') ...[
+              if (_caraTagih.contains('va')) ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: _penyedia,
@@ -1371,7 +1410,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
                   (int.tryParse(_jatuhTempo.text.trim()) ?? 7).clamp(1, 60),
               tarifLayanan: _tarif,
               active: _aktif,
-              paymentMethod: _caraTagih,
+              caraTagih: _caraTagih,
               penyediaTagihan: _penyedia,
             ),
           ),

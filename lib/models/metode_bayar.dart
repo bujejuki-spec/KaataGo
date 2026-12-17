@@ -124,9 +124,27 @@ class MetodeBayarMerchant {
       (qrisStatisBase64?.isNotEmpty ?? false) ||
       (qrisStatisUrl?.isNotEmpty ?? false);
 
+  /// QRIS Dinamis sedang TIDAK ditawarkan.
+  ///
+  /// Penyedianya dulu Xendit, dan akun Xendit-nya sudah tidak dipakai.
+  /// Penggantinya di GDCPay — QRIS MPM Generate — belum dibuat, dan
+  /// sengaja belum: lihat catatan di payment_gateway_service.dart.
+  ///
+  /// Digantung sakelar, BUKAN dihapus. Pola yang sama dengan kolom ID
+  /// Akun Xendit di Info Merchant; lihat kolom_xendit_tersembunyi_test.
+  /// Yang dibuang harus ditulis ulang dari nol nanti, padahal layar,
+  /// aliran, dan pencatatan strukunya sudah benar.
+  ///
+  /// Diperiksa di dalam [aktif], bukan di tiap layar: sebagian merchant
+  /// sudah menyalakan `allow_qris` di basis data, dan menyembunyikan
+  /// saklarnya saja akan meninggalkan pilihan yang masih muncul di
+  /// kasir mereka — menunjuk ke penyedia yang sudah tidak ada.
+  static const bool qrisDinamisDitawarkan = false;
+
   bool aktif(MetodeBayar m) => switch (m) {
         MetodeBayar.tunai => tunai,
-        MetodeBayar.qrisDinamis => qrisDinamis,
+        MetodeBayar.qrisDinamis =>
+          qrisDinamis && MetodeBayarMerchant.qrisDinamisDitawarkan,
         MetodeBayar.qrisStatis => qrisStatis && adaQrStatis,
         MetodeBayar.transfer => transfer,
       };

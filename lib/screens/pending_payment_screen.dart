@@ -576,7 +576,7 @@ class _MethodSheet extends StatelessWidget {
               icon: Icons.payments_outlined,
               label: 'Tunai',
               note: 'Dipilih pelanggan saat memesan'),
-          if (metode.qrisDinamis)
+          if (metode.aktif(MetodeBayar.qrisDinamis))
             _tile(context,
                 method: 'qris',
                 icon: Icons.qr_code_2,

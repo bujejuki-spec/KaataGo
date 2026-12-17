@@ -1,106 +1,65 @@
--- KaataGo - cara menagih merchant: Virtual Account atau transfer.
+-- KaataGo — cara penagihan biaya aplikasi: boleh lebih dari satu.
 --
--- Jalankan SETELAH billing_va.sql dan rekening_perusahaan.sql.
--- Aman diulang.
+-- Dulu satu nilai di payment_method: 'va' ATAU 'transfer'. Masalahnya
+-- bukan di KaataGo Admin, melainkan di sisi merchant — tombol minta VA
+-- di sana hanya memeriksa nominalnya, sama sekali tidak melihat setelan
+-- admin. Jadi merchant yang disetel 'transfer' tetap melihat kedua
+-- cara, dan setelan itu praktis tidak berpengaruh.
 --
--- Sampai sekarang penagihan hanya punya satu jalan: Virtual Account
--- dari penyedia pembayaran. Itu rapi, tapi tidak selalu ada — VA
--- menuntut akun penyedia yang aktif, dan sebagian merchant ditagih pada
--- masa ketika akunnya belum siap atau sedang bermasalah.
+-- Sekarang daftar, dan sisi merchant menampilkan persis isinya.
 --
--- Yang terjadi kalau VA-nya tidak terbit: tagihannya tetap ada, jatuh
--- temponya tetap berjalan, dan merchant tidak punya satu pun nomor
--- untuk membayar. Yang dia lihat cuma nominal dan tanggal.
---
--- Sekarang KaataGo Admin memilih caranya per merchant. Transfer memakai
--- rekening KaataGo sendiri — yang kebetulan sudah punya tempatnya:
--- `bank_accounts` yang tertaut ke resto platform 'kaatago'. Tidak ada
--- tabel baru untuk menyimpan satu nomor rekening.
+-- Jalankan sekali:
+--   supabase db query --linked -f supabase/cara_tagih.sql
 
 begin;
 
--- 'va'       - Virtual Account dari penyedia pembayaran (cara lama)
--- 'transfer' - transfer manual ke rekening KaataGo
---
--- Bawaannya 'va': itu yang berlaku untuk semua merchant yang sudah ada,
--- dan mengubah cara menagih orang secara diam-diam saat aplikasinya
--- diperbarui bukan hal yang boleh terjadi.
 alter table resto_billing
-  add column if not exists payment_method text not null default 'va';
+  add column if not exists cara_tagih text[] not null default array['va'];
 
-alter table resto_billing drop constraint if exists resto_billing_payment_method_check;
-alter table resto_billing add constraint resto_billing_payment_method_check
-  check (payment_method in ('va', 'transfer'));
-
-commit;
-
--- ─────────────────────────────────────────────────────────────────────
--- Rekening KaataGo yang ditampilkan ke merchant
--- ─────────────────────────────────────────────────────────────────────
+-- Diisi dari payment_method yang lama, bukan dibiarkan memakai bawaan.
 --
--- Dibaca merchant — dan hanya inilah satu-satunya baris `bank_accounts`
--- yang boleh dilihat orang di luar restonya sendiri. Tanpa policy ini,
--- merchant yang membuka tagihannya melihat kolom kosong: rekening
--- KaataGo bukan miliknya, jadi RLS menyembunyikannya dengan benar dan
--- merchant tidak punya nomor untuk mentransfer.
+-- Merchant yang selama ini disetel 'transfer' tidak boleh tiba-tiba
+-- ditagih lewat VA hanya karena kolomnya berganti bentuk — dan
+-- sebaliknya. Hanya baris yang belum pernah disentuh yang diisi.
+update resto_billing
+set cara_tagih = case
+      when payment_method = 'transfer' then array['transfer']
+      else array['va']
+    end
+where cara_tagih = array['va']
+  and payment_method is distinct from 'va';
+
+-- Dua penjaga, dan yang pertama yang paling penting.
 --
--- Yang dibuka cuma yang tertaut ke resto platform. Rekening merchant
--- lain tetap tidak terlihat.
-
-begin;
-
-create or replace function _rekening_kaatago(p_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1 from resto_bank_accounts rb
-    where rb.bank_account_id = p_id
-      and rb.resto_id = 'kaatago'
-  );
-$$;
-
-drop policy if exists "bank_accounts: rekening kaatago terbuka" on bank_accounts;
-create policy "bank_accounts: rekening kaatago terbuka" on bank_accounts
-  for select using (_rekening_kaatago(id));
-
-commit;
-
--- ─────────────────────────────────────────────────────────────────────
--- Bukti bayar tagihan wajib
--- ─────────────────────────────────────────────────────────────────────
---
--- Alasannya sama dengan setoran tunai: menyatakan sudah membayar tanpa
--- melampirkan apa pun berarti yang memeriksanya nanti tidak punya
--- pembanding terhadap mutasi rekening. Dan berbeda dari setoran, yang
--- menyatakannya di sini adalah pihak lain — bukan karyawan sendiri.
---
--- Ditegakkan saat status berpindah ke 'review', bukan sebagai NOT NULL:
--- kolomnya juga dipakai tagihan yang belum dibayar sama sekali, dan
--- baris-baris itu memang belum punya bukti apa pun.
-
-begin;
-
-create or replace function _wajib_bukti_tagihan()
-returns trigger
-language plpgsql
-as $$
+-- Daftar KOSONG berarti merchant punya tagihan tanpa satu pun cara
+-- membayarnya: jatuh temponya tetap berjalan, dendanya tetap jalan, dan
+-- tidak ada satu pun tombol di layarnya. Itu keadaan yang tidak boleh
+-- bisa disimpan, bukan sekadar yang dihindari layar.
+do $$
 begin
-  if new.status = 'review'
-     and coalesce(btrim(new.proof_base64), '') = '' then
-    raise exception 'Bukti pembayaran wajib dilampirkan.';
+  if not exists (
+    select 1 from pg_constraint where conname = 'resto_billing_cara_tagih_tidak_kosong'
+  ) then
+    alter table resto_billing add constraint resto_billing_cara_tagih_tidak_kosong
+      check (array_length(cara_tagih, 1) >= 1);
   end if;
-  return new;
-end;
-$$;
 
-drop trigger if exists wajib_bukti_tagihan on billing_invoices;
-create trigger wajib_bukti_tagihan
-  before insert or update on billing_invoices
-  for each row
-  execute function _wajib_bukti_tagihan();
+  if not exists (
+    select 1 from pg_constraint where conname = 'resto_billing_cara_tagih_sah'
+  ) then
+    alter table resto_billing add constraint resto_billing_cara_tagih_sah
+      check (cara_tagih <@ array['va', 'transfer']);
+  end if;
+end $$;
+
+comment on column resto_billing.cara_tagih is
+  'Cara bayar biaya aplikasi yang ditampilkan ke merchant: va, transfer, '
+  'atau keduanya. Minimal satu.';
+
+-- payment_method TIDAK dibuang.
+--
+-- Ia masih dibaca kode lama sampai semua pemakainya berpindah, dan
+-- membuang kolom yang masih dibaca berarti galat yang muncul di layar
+-- merchant, bukan di sini.
 
 commit;

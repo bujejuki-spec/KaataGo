@@ -102,7 +102,28 @@ class RestoBilling {
   /// diperbarui bukan hal yang boleh terjadi.
   final String paymentMethod;
 
-  bool get tagihLewatTransfer => paymentMethod == 'transfer';
+  /// Cara bayar biaya aplikasi yang ditampilkan ke merchant.
+  ///
+  /// Boleh lebih dari satu, dan minimal satu. Daftar kosong berarti
+  /// merchant punya tagihan tanpa satu pun cara membayarnya — jatuh
+  /// temponya tetap berjalan sementara tidak ada tombol apa pun di
+  /// layarnya. Database menolaknya lewat CHECK, bukan hanya layar.
+  ///
+  /// Menggantikan [paymentMethod] yang cuma bisa satu nilai. Kolom lama
+  /// belum dibuang: masih dibaca kode yang belum berpindah, dan kolom
+  /// yang dibuang selagi masih dibaca memunculkan galat di layar
+  /// merchant, bukan di tempat yang mengubahnya.
+  final Set<String> caraTagih;
+
+  /// Benar kalau transfer manual ditampilkan ke merchant ini.
+  bool get tagihLewatTransfer => caraTagih.contains('transfer');
+
+  /// Benar kalau merchant ini boleh meminta Virtual Account.
+  ///
+  /// Nominal minimumnya diperiksa terpisah lewat
+  /// [BillingInvoice.bolehVa]: yang di sini soal IZIN, yang di sana soal
+  /// nominal, dan keduanya harus terpenuhi.
+  bool get tagihLewatVa => caraTagih.contains('va');
 
   /// Penyedia yang menerbitkan Virtual Account tagihan merchant ini.
   ///
@@ -159,6 +180,7 @@ class RestoBilling {
     this.active = true,
     this.note,
     this.paymentMethod = 'va',
+    this.caraTagih = const {'va'},
     this.penyediaTagihan = 'midtrans',
     this.tarifLayanan = TarifLayananAplikasi.mati,
     this.termDays = 7,
@@ -181,6 +203,7 @@ class RestoBilling {
         'active': active,
         'note': note,
         'payment_method': paymentMethod,
+        'cara_tagih': caraTagih.toList(),
         'penyedia_tagihan': penyediaTagihan,
         'app_fee_mode': switch (tarifLayanan.mode) {
           ModeBiayaLayanan.tetap => 'flat',
@@ -204,6 +227,13 @@ class RestoBilling {
         active: map['active'] != false,
         note: map['note'] as String?,
         paymentMethod: map['payment_method'] as String? ?? 'va',
+        // Baris lama yang belum punya kolomnya dibaca dari
+        // payment_method, bukan dari bawaan: merchant yang selama ini
+        // disetel transfer tidak boleh tiba-tiba ditawari VA hanya
+        // karena aplikasinya diperbarui lebih dulu daripada SQL-nya.
+        caraTagih: map['cara_tagih'] == null
+            ? {(map['payment_method'] as String? ?? 'va')}
+            : (map['cara_tagih'] as List).map((e) => e as String).toSet(),
         // Bawaannya midtrans, sama dengan kolomnya. Baris lama yang
         // belum punya kolom ini terbaca sebagai midtrans — bukan
         // sebagai kosong yang nanti tersimpan balik dan melanggar
@@ -229,6 +259,7 @@ class RestoBilling {
     bool? active,
     String? note,
     String? paymentMethod,
+    Set<String>? caraTagih,
     String? penyediaTagihan,
     TarifLayananAplikasi? tarifLayanan,
     int? termDays,
@@ -244,6 +275,7 @@ class RestoBilling {
             ? null
             : (tanggalTerbitBerikutnya ?? this.tanggalTerbitBerikutnya),
         paymentMethod: paymentMethod ?? this.paymentMethod,
+        caraTagih: caraTagih ?? this.caraTagih,
         penyediaTagihan: penyediaTagihan ?? this.penyediaTagihan,
         tarifLayanan: tarifLayanan ?? this.tarifLayanan,
         termDays: termDays ?? this.termDays,

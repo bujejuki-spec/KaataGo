@@ -332,96 +332,15 @@ void main() {
     });
   });
 
-  group('pencairan sungguhan ke merchant', () {
-    final sql = File('supabase/voucher_payouts.sql').readAsStringSync();
-    final fn = File('supabase/functions/settle-voucher-payouts/index.ts')
-        .readAsStringSync();
-
-    test('pemicunya mengantre, bukan memanggil Xendit', () {
-      // Panggilan penyedia di dalam transaksi pesanan berarti pesanan
-      // pelanggan gagal tersimpan tiap kali penyedianya lambat.
-      expect(sql, contains('insert into voucher_payouts'));
-      expect(sql,
-          isNot(contains('net.http_post(\n    url := \'https://api.xendit')));
-    });
-
-    test('satu klaim satu pencairan, dijaga basis data', () {
-      expect(sql, contains('claim_id text not null unique'));
-      expect(sql, contains('on conflict (claim_id) do nothing'));
-    });
-
-    test('yang sudah terkirim tidak bisa dibatalkan', () {
-      expect(sql, contains("and status <> 'sent'"));
-    });
-
-    test('barisnya tidak pernah dihapus', () {
-      expect(sql, isNot(contains('delete from voucher_payouts')));
-    });
-
-    test('tipe claim_id mengikuti voucher_claims, bukan menebak', () {
-      // voucher_claims.id bertipe text; kunci asing bertipe uuid
-      // ditolak Postgres saat dipasang, bukan saat dipakai.
-      final vc = File('supabase/vouchers.sql').readAsStringSync();
-      expect(vc, contains('id text primary key'));
-      expect(sql, isNot(contains('claim_id uuid')));
-    });
-
-    test('hanya merchant bersub-akun aktif yang diangkut', () {
-      expect(sql, contains('a.active and a.account_id'));
-    });
-
-    test('klaim yang sudah terlanjur dipakai ikut diantre', () {
-      // Tanggal pemasangan bukan garis pemisah antara utang dan bukan.
-      expect(sql, contains("from voucher_claims c\nwhere c.status = 'used'"));
-    });
-
-    test('fungsi pencairannya memakai Transfers, bukan Disbursements', () {
-      // Disbursement menuntut nomor rekening resto — yang sengaja
-      // tidak kita simpan.
-      expect(fn, contains('https://api.xendit.co/transfers'));
-      expect(fn, isNot(contains('/disbursements')));
-    });
-
-    test('id klaim jadi reference sekaligus kunci idempotensi', () {
-      expect(fn, contains('"X-IDEMPOTENCY-KEY": p.claim_id'));
-      expect(fn, contains('reference: p.claim_id'));
-    });
-
-    test('duplikat dihitung berhasil, bukan gagal', () {
-      // Menandainya gagal membuat barisnya dicoba ulang selamanya.
-      expect(fn, contains('DUPLICATE_TRANSFER_ERROR'));
-      expect(fn, contains('jawab.ok || sudahPernah'));
-    });
-
-    test('satu merchant bermasalah tidak menghentikan yang lain', () {
-      expect(fn, contains('} catch (e) {'));
-      expect(fn, contains('p_ok: false'));
-    });
-
-    test('nominalnya dibaca server, tidak pernah dikirim pemanggil', () {
-      expect(fn, contains('amount: p.amount'));
-      expect(fn, isNot(contains('body.amount')));
-    });
-
-    test('menolak jalan tanpa pengenal akun sumber', () {
-      // Transfer tanpa sumber yang jelas adalah uang yang diambil dari
-      // akun yang tidak kita maksud.
-      expect(fn, contains('XENDIT_ACCOUNT_ID belum diisi'));
-    });
-
-    test('penjadwalnya diam selama belum dikonfigurasi', () {
-      expect(sql, contains('if v_cfg.function_url is null'));
-      expect(sql, contains("cron.schedule('settle-voucher-payouts'"));
-    });
-
-    test('tabel konfigurasinya tidak terbaca peran mana pun', () {
-      expect(
-          sql,
-          contains(
-              'alter table voucher_payout_config enable row level security'));
-      expect(sql, isNot(contains('"voucher_payout_config: read"')));
-    });
-  });
+  // Grup 'pencairan sungguhan ke merchant' dicabut.
+  //
+  // Ia membaca supabase/functions/settle-voucher-payouts/index.ts, yang
+  // sudah dibuang bersama Xendit. Fitur voucher payout sendiri sudah
+  // dibuang dari aplikasi sejak perombakan scope.
+  //
+  // voucher_payouts.sql TIDAK dibuang: ia menggambarkan tabel yang masih
+  // ada di server, dan tidak ada tabel yang di-drop sepanjang perombakan
+  // ini.
 
   group('voucher khusus pengguna baru', () {
     final sql = File('supabase/voucher_new_customer.sql').readAsStringSync();

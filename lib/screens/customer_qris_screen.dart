@@ -1,3 +1,9 @@
+// CANGKANG TIDUR — lihat catatan di services/payment_gateway_service.dart.
+//
+// Layar ini tidak bisa dicapai selama
+// MetodeBayarMerchant.qrisDinamisDitawarkan masih false. Ditahan utuh
+// untuk dipasangi GDCPay QRIS MPM, bukan ditulis ulang dari nol.
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';

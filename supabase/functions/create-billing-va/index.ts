@@ -145,9 +145,28 @@ Deno.serve(async (req) => {
     // dua-duanya sekaligus. Yang di sini cuma membacanya.
     const { data: restoPenyedia } = await admin
       .from("resto_billing")
-      .select("penyedia_tagihan")
+      .select("penyedia_tagihan, cara_tagih")
       .eq("resto_id", inv.resto_id)
-      .maybeSingle<{ penyedia_tagihan: string }>();
+      .maybeSingle<{ penyedia_tagihan: string; cara_tagih: string[] | null }>();
+
+    // Merchant yang tidak diizinkan VA tidak boleh mendapatkannya,
+    // sekalipun yang meminta bukan aplikasi.
+    //
+    // Layar merchant memang sudah menyembunyikan tombolnya, tapi
+    // penjagaan yang cuma ada di layar bukan penjagaan — alasan yang
+    // sama dengan penjaga nominal minimum di atas.
+    //
+    // Null dibaca sebagai boleh: kolomnya mungkin belum dipasang di
+    // proyek ini, dan menolak seluruh permintaan VA karena satu berkas
+    // SQL belum dijalankan adalah penagihan yang berhenti total.
+    const caraTagih = restoPenyedia?.cara_tagih;
+    if (caraTagih && !caraTagih.includes("va")) {
+      return json({
+        error: "Virtual Account tidak diaktifkan untuk merchant ini",
+        pesan: "Tagihan merchant ini dibayar lewat transfer. Ubah Cara " +
+          "Penagihan di KaataGo Admin kalau VA memang diinginkan.",
+      }, 409);
+    }
 
     if (restoPenyedia?.penyedia_tagihan === "gdc") {
       try {

@@ -1,3 +1,24 @@
+// CANGKANG TIDUR — tidak ada penyedia di belakangnya saat ini.
+//
+// Dulu Xendit, lewat edge function create-qris. Akun Xendit-nya sudah
+// tidak dipakai, dan ketiga fungsinya — create-qris, xendit-webhook,
+// settle-voucher-payouts — sudah dibuang.
+//
+// Berkas ini SENGAJA ditahan untuk dipasangi GDCPay nanti: QRIS MPM
+// Generate mengembalikan `qrContent`, yang bentuknya sama dengan
+// `qrString` di sini, dan `qr-mpm-query` menggantikan isPaid(). Yang
+// perlu ditulis ulang cuma isi pemanggilannya — layar, aliran
+// pelanggan, dan pencatatan struknya sudah benar dan sudah teruji.
+//
+// Pola yang sama dengan kolom ID Akun Xendit di Info Merchant: digantung
+// sakelar, bukan dihapus. Lihat MetodeBayarMerchant.qrisDinamisDitawarkan
+// dan kolom_xendit_tersembunyi_test.dart.
+//
+// Selama saklar itu false, tidak ada satu pun layar yang sampai ke sini.
+// JANGAN dinyalakan sebelum penggantinya benar-benar ada: yang terjadi
+// kalau dinyalakan lebih dulu adalah pelanggan memandangi layar QR
+// kosong sambil kasir tidak tahu harus berbuat apa.
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../utils/pesan_galat.dart';

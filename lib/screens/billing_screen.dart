@@ -479,8 +479,20 @@ class _BillingScreenState extends State<BillingScreen> {
                                   // mati yang tidak bisa dihidupkan
                                   // apa pun yang dilakukan merchant
                                   // cuma pertanyaan tanpa jawaban.
-                                  onMintaVa:
-                                      t.bolehVa ? () => _mintaVa(t) : null,
+                                  // Dua syarat, dan keduanya harus
+                                  // terpenuhi: IZIN dari KaataGo Admin
+                                  // dan nominal minimumnya.
+                                  //
+                                  // Sebelumnya cuma nominal. Akibatnya
+                                  // setelan Cara Penagihan di KaataGo
+                                  // Admin praktis tidak berpengaruh —
+                                  // merchant yang disetel transfer saja
+                                  // tetap melihat tombol minta VA, dan
+                                  // VA-nya benar-benar terbit.
+                                  onMintaVa: (_setelan?.tagihLewatVa ?? true) &&
+                                          t.bolehVa
+                                      ? () => _mintaVa(t)
+                                      : null,
                                   onBayar: bolehUbahDiSini(context)
                                       ? () => _bayar(t)
                                       : null,
