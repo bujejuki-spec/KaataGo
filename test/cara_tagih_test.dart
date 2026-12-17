@@ -87,7 +87,10 @@ void main() {
       // sementara tidak ada satu pun tombol di layar merchant.
       final sql = File('supabase/cara_tagih.sql').readAsStringSync();
       expect(sql, contains('resto_billing_cara_tagih_tidak_kosong'));
-      expect(sql, contains('array_length(cara_tagih, 1) >= 1'));
+      expect(sql, contains('cardinality(cara_tagih) >= 1'));
+      // cardinality, bukan array_length: array_length(x, 1) berbunyi
+      // NULL untuk array kosong, dan CHECK yang NULL dianggap lolos.
+      expect(sql, isNot(contains('array_length(cara_tagih')));
     });
 
     test('database menolak nilai di luar va dan transfer', () {

@@ -41,7 +41,13 @@ begin
     select 1 from pg_constraint where conname = 'resto_billing_cara_tagih_tidak_kosong'
   ) then
     alter table resto_billing add constraint resto_billing_cara_tagih_tidak_kosong
-      check (array_length(cara_tagih, 1) >= 1);
+      -- cardinality, BUKAN array_length.
+      --
+      -- array_length(x, 1) mengembalikan NULL untuk array kosong, dan
+      -- CHECK yang berbunyi NULL dianggap LOLOS. Penjaga ini sempat
+      -- ditulis begitu dan tidak menolak apa pun — ketahuan hanya
+      -- karena dicoba sungguhan ke database, bukan dibaca ulang.
+      check (cardinality(cara_tagih) >= 1);
   end if;
 
   if not exists (

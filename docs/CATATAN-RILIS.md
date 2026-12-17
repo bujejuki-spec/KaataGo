@@ -37,6 +37,27 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.28.0
+
+Rilis ini soal **cara biaya aplikasi ditagih**, dan satu metode
+pembayaran yang dicabut.
+
+Yang berubah di sisi merchant:
+
+- **Cara bayar biaya aplikasi kini mengikuti setelan KaataGo Admin.**
+  Sebelumnya tombol minta Virtual Account muncul hanya berdasarkan
+  nominal tagihan dan sama sekali tidak melihat setelan itu — merchant
+  yang disetel transfer tetap melihat tombol VA. Sekarang yang tampil
+  persis yang disetel, dan bisa dua-duanya sekaligus.
+- **QRIS Dinamis tidak lagi ditawarkan.** Penyedianya sudah tidak
+  dipakai; penggantinya sedang disiapkan. QRIS Statis, Tunai, dan
+  Transfer tidak berubah.
+
+Minimal Rp 20.000 untuk menerbitkan Virtual Account **tetap** dan tidak
+berubah.
+
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.27.0
 
 Rilis ini **membuang banyak menu**, bukan menambah. Scope aplikasinya

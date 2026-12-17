@@ -96,6 +96,31 @@ Deno.serve(async (req) => {
       return json({ error: `bank ${bankCode} tidak tersedia` }, 400);
     }
 
+    // Bank yang dimatikan dari KaataGo Admin ditolak di sini juga.
+    //
+    // Tanpa ini setelannya cuma hiasan: layar merchant memang tidak
+    // menawarkannya, tapi yang memanggil fungsi ini belum tentu layar
+    // itu. Dan alasan orang mematikan sebuah bank biasanya justru
+    // karena bank itu sedang bermasalah — permintaan yang tetap lewat
+    // akan menerbitkan nomor VA yang tidak bisa dibayar.
+    //
+    // Tabelnya mungkin belum dipasang di proyek ini. Null dibaca
+    // sebagai "semua aktif": menolak seluruh permintaan VA karena satu
+    // berkas SQL belum dijalankan adalah penagihan yang berhenti total.
+    const { data: cfgMidtrans } = await admin
+      .from("midtrans_config")
+      .select("bank_aktif")
+      .maybeSingle<{ bank_aktif: string[] | null }>();
+
+    const bankAktif = cfgMidtrans?.bank_aktif;
+    if (bankAktif && !bankAktif.includes(bankCode)) {
+      return json({
+        error: `bank ${bankCode} sedang dimatikan`,
+        pesan: "Bank ini sedang tidak dilayani. Pilih bank lain, atau " +
+          "nyalakan lagi lewat Setelan Midtrans di KaataGo Admin.",
+      }, 409);
+    }
+
     const { data: inv, error } = await admin
       .from("billing_invoices")
       .select(

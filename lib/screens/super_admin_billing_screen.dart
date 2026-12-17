@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../db/bank_account_repository.dart';
 import '../db/gdc_config_repository.dart';
+import '../db/midtrans_config_repository.dart';
 import '../providers/auth_provider.dart';
 import '../db/billing_repository.dart';
 import '../db/restaurant_repository.dart';
@@ -115,6 +116,28 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
   /// tagihan, dan menu baru berarti entri UAM, entri web_menu, dan
   /// hitungan kartu di hub_grouping_test ikut berubah — ongkos yang
   /// tidak sebanding untuk satu dialog.
+  Future<void> _setelanMidtrans() async {
+    try {
+      final awal = await MidtransConfigRepository().baca();
+      if (!mounted) return;
+      final hasil = await showDialog<KonfigMidtrans>(
+        context: context,
+        useRootNavigator: false,
+        builder: (_) => _DialogMidtrans(awal: awal),
+      );
+      if (hasil == null || !mounted) return;
+      await MidtransConfigRepository().simpan(
+        hasil,
+        oleh: context.read<AuthProvider>().user?.email,
+      );
+      if (!mounted) return;
+      showAppToast(context, 'Setelan Midtrans tersimpan.');
+    } catch (e) {
+      if (!mounted) return;
+      showAppToast(context, 'Gagal: ${pesanGalat(e)}', isError: true);
+    }
+  }
+
   Future<void> _setelanGdc() async {
     try {
       final awal = await GdcConfigRepository().baca();
@@ -230,6 +253,11 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
         appBar: AppBar(
           title: const Text('Billing Merchant'),
           actions: [
+            IconButton(
+              tooltip: 'Setelan Midtrans',
+              icon: const Icon(Icons.account_balance_outlined),
+              onPressed: _setelanMidtrans,
+            ),
             IconButton(
               tooltip: 'Setelan GDCPay',
               icon: const Icon(Icons.key_outlined),
@@ -1625,6 +1653,99 @@ class _DialogGdcState extends State<_DialogGdc> {
       ),
       actions: [
         DialogActions(confirmLabel: 'Simpan', onConfirm: _simpan),
+      ],
+    );
+  }
+}
+
+/// Setelan Midtrans: bank mana yang ditawarkan.
+///
+/// Cuma itu, dan itu disengaja. Midtrans dalam pemakaian kita cuma punya
+/// satu nilai — Server Key — dan ia kunci penagihan, bukan penanda.
+/// Tempatnya Supabase Secrets.
+class _DialogMidtrans extends StatefulWidget {
+  final KonfigMidtrans awal;
+  const _DialogMidtrans({required this.awal});
+
+  @override
+  State<_DialogMidtrans> createState() => _DialogMidtransState();
+}
+
+class _DialogMidtransState extends State<_DialogMidtrans> {
+  late final Set<String> _bank = {...widget.awal.bankAktif};
+
+  /// Melepas ceklis terakhir ditolak saat disentuh, bukan saat Simpan.
+  ///
+  /// Tanpa satu pun bank, merchant menekan minta VA dan tidak melihat
+  /// satu pun pilihan — tanpa cara apa pun untuk tahu sebabnya.
+  void _ubah(String bank, bool nyala) {
+    if (!nyala && _bank.length <= 1) {
+      showAppToast(
+        context,
+        'Minimal satu bank harus aktif — tanpa itu merchant tidak bisa '
+        'meminta Virtual Account sama sekali.',
+        isError: true,
+      );
+      return;
+    }
+    setState(() => nyala ? _bank.add(bank) : _bank.remove(bank));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = KaataTheme.mutedOf(context);
+
+    return AlertDialog(
+      title: const Text('Setelan Midtrans', style: TextStyle(fontSize: 17)),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(top: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Bank yang ditawarkan ke merchant saat meminta Virtual '
+                'Account tagihan.',
+                style: TextStyle(fontSize: 12.5, height: 1.45, color: muted),
+              ),
+              const SizedBox(height: 6),
+              for (final e in KonfigMidtrans.semuaBank.entries)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  value: _bank.contains(e.key),
+                  title: Text(e.value, style: const TextStyle(fontSize: 13.5)),
+                  onChanged: (v) => _ubah(e.key, v ?? false),
+                ),
+              const SizedBox(height: 12),
+              Text(
+                'Server Key tidak disetel di sini. Ia kunci penagihan — '
+                'yang memegangnya bisa menagih dan membatalkan atas nama '
+                'KaataGo — jadi tempatnya Supabase Secrets.\n\n'
+                'Mode sandbox atau produksi mengikuti Server Key itu '
+                'sendiri: kunci yang diawali SB-Mid-server- berarti '
+                'sandbox. Tidak ada saklar terpisah, dan itu disengaja — '
+                'kunci sandbox tidak akan pernah menagih uang sungguhan '
+                'karena ada yang salah menyetel mode.',
+                style: TextStyle(fontSize: 11.5, height: 1.45, color: muted),
+              ),
+              if (widget.awal.updatedBy != null) ...[
+                const SizedBox(height: 8),
+                Text('Terakhir diubah ${widget.awal.updatedBy}',
+                    style: TextStyle(fontSize: 11, color: muted)),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        DialogActions(
+          confirmLabel: 'Simpan',
+          onConfirm: () =>
+              Navigator.pop(context, widget.awal.copyWith(bankAktif: _bank)),
+        ),
       ],
     );
   }
