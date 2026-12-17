@@ -1265,6 +1265,24 @@ class _DialogSetelanState extends State<_DialogSetelan> {
                   ],
                   onChanged: (v) => setState(() => _penyedia = v ?? 'midtrans'),
                 ),
+                // GDCPay tidak mendukung semua bank yang didukung
+                // Midtrans. Disebutkan DI SINI, saat penyedianya
+                // dipilih — bukan dibiarkan muncul sebagai kegagalan di
+                // depan orang resto yang sedang mau membayar.
+                if (_penyedia == 'gdc')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'GDCPay hanya menerbitkan VA untuk BCA, Mandiri, BRI, '
+                      'CIMB Niaga, dan Permata. BNI dan BSI tidak didukung — '
+                      'merchant yang memilihnya tidak akan dapat nomor VA.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.4,
+                        color: KaataTheme.onTintOf(context, Colors.amber),
+                      ),
+                    ),
+                  ),
               ],
               const SizedBox(height: 6),
               SwitchListTile(

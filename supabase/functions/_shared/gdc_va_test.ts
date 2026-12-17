@@ -72,9 +72,24 @@ try {
 } catch (e) { tolakBank = String(e).includes("JAGO"); }
 uji("bank tak dikenal ditolak dan disebut namanya", tolakBank);
 
-uji("semua bank yang didukung aplikasi punya kode",
-  ["BCA", "MANDIRI", "BNI", "BRI", "CIMB", "PERMATA", "BSI"]
-    .every((b) => KODE_BANK[b]));
+uji("lima bank yang didaftarkan GDC punya kode",
+  ["BCA", "MANDIRI", "BRI", "CIMB", "PERMATA"].every((b) => KODE_BANK[b]));
+
+// BNI dan BSI ditawarkan aplikasi untuk jalur Midtrans, dan GDC tidak
+// mendaftarkannya. Ditolak di sini, bukan dibiarkan gagal di GDC.
+for (const bank of ["BNI", "BSI"]) {
+  uji(`${bank} tidak diam-diam dianggap didukung GDC`, !KODE_BANK[bank]);
+  let ditolak = false;
+  try {
+    badanCreateVa({ tagihan, bank, namaResto: "x", nomorRekeningPartner: "1", trxId: "t" });
+  } catch { ditolak = true; }
+  uji(`${bank} ditolak saat membentuk permintaan`, ditolak);
+}
+
+uji("kode banknya dari daftar GDC, bukan tebakan",
+  KODE_BANK.BRI === "002" && KODE_BANK.MANDIRI === "008" &&
+  KODE_BANK.PERMATA === "013" && KODE_BANK.BCA === "014" &&
+  KODE_BANK.CIMB === "022");
 
 // ── Membaca jawaban ──────────────────────────────────────────────────
 

@@ -5,22 +5,25 @@
 
 /// Kode bank untuk `additionalInfo.bankCode`.
 ///
-/// Nilainya kode bank Bank Indonesia — yang sama yang dipakai contoh
-/// `beneficiaryBankCode: "014"` di dokumen GDC untuk BCA.
+/// Diambil dari daftar "Available banks" di dokumen GDC, BUKAN ditebak:
 ///
-/// BELUM DIPASTIKAN ke GDC. Dokumen sandbox tidak mendaftar kode bank
-/// penerbit VA mana saja yang mereka terima, dan ada endpoint
-/// `Get List Bank` yang justru ada untuk itu. Daftar ini tebakan
-/// terdidik berdasarkan kode BI, dan HARUS dicocokkan dengan jawaban
-/// endpoint itu sebelum dipakai ke produksi.
+///   002 BRI · 008 Mandiri · 013 Permata · 014 BCA · 022 CIMB Niaga
+///
+/// BNI dan BSI SENGAJA TIDAK ADA. Aplikasi menawarkan keduanya untuk
+/// jalur Midtrans, dan GDC tidak mendaftarkannya. Memasukkannya dengan
+/// kode BI yang "seharusnya benar" berarti VA-nya gagal terbit di depan
+/// orang resto yang sedang mau membayar tagihan — dan gagal di sana
+/// jauh lebih mahal daripada pilihan yang tidak muncul sejak awal.
+///
+/// Kalau GDC nanti menyatakan keduanya didukung, tambahkan di sini
+/// BESERTA kode dari jawaban `Get List Bank` mereka, bukan dari kode BI
+/// yang kebetulan cocok untuk lima yang lain.
 export const KODE_BANK: Record<string, string> = {
-  BCA: "014",
-  MANDIRI: "008",
-  BNI: "009",
   BRI: "002",
-  CIMB: "022",
+  MANDIRI: "008",
   PERMATA: "013",
-  BSI: "451",
+  BCA: "014",
+  CIMB: "022",
 };
 
 export interface Tagihan {
