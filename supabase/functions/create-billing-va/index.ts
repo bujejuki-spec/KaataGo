@@ -1,7 +1,12 @@
 // KaataGo — membuat Virtual Account untuk tagihan langganan resto.
 //
-// Penyedianya MIDTRANS. Sebelumnya Xendit; lihat catatan "Kenapa
-// pindah" di bawah.
+// Penyedianya DUA, dipilih per merchant lewat
+// resto_billing.penyedia_tagihan: 'midtrans' (bawaan, di berkas ini) atau
+// 'gdc' (GDCPay, di _shared/gdc_va_jalur.ts). Tepat satu, tidak pernah
+// dua — kolomnya satu, jadi keadaan "dua-duanya" tidak bisa
+// diungkapkan.
+//
+// Sebelum Midtrans: Xendit; lihat catatan "Kenapa pindah" di bawah.
 //
 // Dipanggil aplikasi resto sambil menyebut nomor tagihannya saja.
 // Nominalnya **tidak** ikut dikirim: fungsi ini membacanya sendiri dari
@@ -40,6 +45,7 @@
 // harus unik, dan satu tagihan bisa minta VA lebih dari sekali.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { jalurGdc } from "../_shared/gdc_va_jalur.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -125,6 +131,30 @@ Deno.serve(async (req) => {
         }. Tagihan sekecil ini dibayar lewat transfer manual.`,
         minimal: MINIMAL_VA,
       }, 422);
+    }
+
+    // ── Penyedia mana, ditentukan SERVER per merchant ────────────────
+    //
+    // Dibaca dari resto_billing.penyedia_tagihan, bukan diterima dari
+    // aplikasi. Penyedia pembayaran menentukan ke rekening siapa uang
+    // tagihan mendarat; membiarkan pemanggil memilihnya berarti
+    // membiarkan siapa pun mengalihkan jalur uang.
+    //
+    // Kolomnya NOT NULL DEFAULT 'midtrans' dengan CHECK dua nilai, jadi
+    // tidak ada resto yang bisa berada di antara keduanya maupun di
+    // dua-duanya sekaligus. Yang di sini cuma membacanya.
+    const { data: restoPenyedia } = await admin
+      .from("resto_billing")
+      .select("penyedia_tagihan")
+      .eq("resto_id", inv.resto_id)
+      .maybeSingle<{ penyedia_tagihan: string }>();
+
+    if (restoPenyedia?.penyedia_tagihan === "gdc") {
+      try {
+        return json(await jalurGdc(admin, inv, bankCode));
+      } catch (e) {
+        return json({ error: e instanceof Error ? e.message : String(e) }, 502);
+      }
     }
 
     const secret = Deno.env.get("MIDTRANS_SERVER_KEY");

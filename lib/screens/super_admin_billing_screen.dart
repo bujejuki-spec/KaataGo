@@ -827,6 +827,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
   late final _bagianPelanggan = TextEditingController(
       text: widget.awal.tarifLayanan.bagianPelangganPersen.toString());
   late String _caraTagih = widget.awal.paymentMethod;
+  late String _penyedia = widget.awal.penyediaTagihan;
   late int _tanggalTagih = widget.awal.billingDay;
   late bool _aktif = widget.awal.active;
 
@@ -1236,6 +1237,35 @@ class _DialogSetelanState extends State<_DialogSetelan> {
                 ],
                 onChanged: (v) => setState(() => _caraTagih = v ?? 'va'),
               ),
+              // Penyedia yang menerbitkan VA-nya, per merchant.
+              //
+              // Hanya muncul kalau cara penagihannya VA: transfer manual
+              // tidak melewati penyedia mana pun, dan menampilkan
+              // pilihan yang tidak berpengaruh membuat orang mengira ia
+              // berpengaruh.
+              //
+              // Satu dropdown, bukan dua saklar. Tepat satu penyedia
+              // selalu aktif, dan keadaan "dua-duanya" tidak bisa
+              // diungkapkan — bukan dicegah, memang tidak ada bentuknya.
+              if (_caraTagih == 'va') ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: _penyedia,
+                  decoration: const InputDecoration(
+                    labelText: 'Penyedia Virtual Account',
+                    helperText: 'Memindahkan merchant ke penyedia lain tidak '
+                        'membatalkan VA yang sudah terbit — nomor lama tetap '
+                        'bisa dibayar sampai kedaluwarsa',
+                    helperMaxLines: 3,
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                        value: 'midtrans', child: Text('Midtrans')),
+                    DropdownMenuItem(value: 'gdc', child: Text('GDCPay')),
+                  ],
+                  onChanged: (v) => setState(() => _penyedia = v ?? 'midtrans'),
+                ),
+              ],
               const SizedBox(height: 6),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -1285,6 +1315,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
               tarifLayanan: _tarif,
               active: _aktif,
               paymentMethod: _caraTagih,
+              penyediaTagihan: _penyedia,
             ),
           ),
         ),

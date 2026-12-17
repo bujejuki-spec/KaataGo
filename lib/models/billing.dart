@@ -104,6 +104,24 @@ class RestoBilling {
 
   bool get tagihLewatTransfer => paymentMethod == 'transfer';
 
+  /// Penyedia yang menerbitkan Virtual Account tagihan merchant ini.
+  ///
+  /// 'midtrans' — yang sudah berjalan dan terbukti.
+  /// 'gdc' — GDCPay, standar SNAP Bank Indonesia.
+  ///
+  /// SATU nilai, bukan dua saklar boleh-nyala. "Dua-duanya aktif" bukan
+  /// keadaan yang dilarang di sini, melainkan keadaan yang tidak bisa
+  /// diungkapkan — tidak ada nilai yang menyatakannya, jadi tidak ada
+  /// layar maupun kode yang perlu mencegahnya.
+  ///
+  /// Yang MENENTUKAN tetap kolom di database, bukan nilai ini. Penyedia
+  /// pembayaran menentukan ke rekening siapa uang tagihan mendarat, jadi
+  /// create-billing-va membacanya sendiri dari resto_billing dan tidak
+  /// pernah menerimanya dari aplikasi.
+  final String penyediaTagihan;
+
+  bool get tagihLewatGdc => penyediaTagihan == 'gdc';
+
   /// Tarif Biaya Layanan Aplikasi merchant ini.
   ///
   /// Inilah dasar tagihan sekarang. [monthlyPrice] ditinggalkan: billing
@@ -141,6 +159,7 @@ class RestoBilling {
     this.active = true,
     this.note,
     this.paymentMethod = 'va',
+    this.penyediaTagihan = 'midtrans',
     this.tarifLayanan = TarifLayananAplikasi.mati,
     this.termDays = 7,
     this.tanggalTerbitBerikutnya,
@@ -162,6 +181,7 @@ class RestoBilling {
         'active': active,
         'note': note,
         'payment_method': paymentMethod,
+        'penyedia_tagihan': penyediaTagihan,
         'app_fee_mode': switch (tarifLayanan.mode) {
           ModeBiayaLayanan.tetap => 'flat',
           ModeBiayaLayanan.persen => 'percent',
@@ -184,6 +204,11 @@ class RestoBilling {
         active: map['active'] != false,
         note: map['note'] as String?,
         paymentMethod: map['payment_method'] as String? ?? 'va',
+        // Bawaannya midtrans, sama dengan kolomnya. Baris lama yang
+        // belum punya kolom ini terbaca sebagai midtrans — bukan
+        // sebagai kosong yang nanti tersimpan balik dan melanggar
+        // CHECK-nya.
+        penyediaTagihan: map['penyedia_tagihan'] as String? ?? 'midtrans',
         tarifLayanan: TarifLayananAplikasi.fromMap({
           'mode': map['app_fee_mode'],
           'flat': map['app_fee_flat'],
@@ -204,6 +229,7 @@ class RestoBilling {
     bool? active,
     String? note,
     String? paymentMethod,
+    String? penyediaTagihan,
     TarifLayananAplikasi? tarifLayanan,
     int? termDays,
     // Nullable yang memang perlu bisa DIKOSONGKAN, jadi ia tidak bisa
@@ -218,6 +244,7 @@ class RestoBilling {
             ? null
             : (tanggalTerbitBerikutnya ?? this.tanggalTerbitBerikutnya),
         paymentMethod: paymentMethod ?? this.paymentMethod,
+        penyediaTagihan: penyediaTagihan ?? this.penyediaTagihan,
         tarifLayanan: tarifLayanan ?? this.tarifLayanan,
         termDays: termDays ?? this.termDays,
         monthlyPrice: monthlyPrice ?? this.monthlyPrice,
