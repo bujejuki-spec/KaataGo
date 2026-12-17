@@ -1620,7 +1620,6 @@ Delapan fungsi Deno di `supabase/functions/`:
 | `create-billing-va` | Layar Tagihan merchant | Membuat VA tagihan di Midtrans; juga jalur `check` dan `simulate` |
 | `midtrans-billing-webhook` | Midtrans | Memverifikasi tanda tangan, lalu `settle_billing_va` |
 | `send-push` | `push_outbox` lewat pg_net | Memilih perangkat, mengirim ke FCM |
-| `send-receipt-email` | Webhook `mail_requests` | Mengirim struk lewat Resend |
 | `publish-release` | Skrip rilis | Menerbitkan pengumuman versi baru |
 
 Dua penyedia pembayaran, dan itu disengaja. **Xendit** untuk uang yang
