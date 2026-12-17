@@ -18,8 +18,75 @@ export function wajib(nama: string): string {
   return v;
 }
 
-export function modeUji(): boolean {
-  return wajib("GDC_BASE_URL").includes("sandbox");
+/// Alamat GDC yang sah. Diulang di sini meski gdc_config sudah punya
+/// CHECK yang sama.
+///
+/// Bukan karena CHECK-nya kurang, tapi karena berkas SQL-nya bisa saja
+/// belum dijalankan di proyek ini — dan penjaga yang hanya hidup di
+/// satu lapisan akan hilang persis pada proyek yang lupa dipasangi.
+///
+/// Yang dicegah: Base URL yang bisa disunting dari layar berarti akun
+/// super admin yang bocor bisa mengarahkan panggilan pembayaran ke
+/// server penyerang yang menjawab "token oke, VA terbit" sambil
+/// mencatat setiap nominal dan nomor tagihan yang lewat.
+const ALAMAT_SAH = /^https:\/\/[a-z0-9.-]+\.gdc\.co\.id$/;
+
+export interface KonfigGdc {
+  baseUrl: string;
+  clientKey: string;
+  partnerId: string;
+  channelId: string;
+}
+
+/// Konfigurasi dari tabel gdc_config, disimpan sebentar per isolate.
+///
+/// 60 detik, bukan selamanya: memindahkan sandbox ke produksi dari
+/// layar admin harus berlaku tanpa menunggu isolate-nya mati, tapi juga
+/// tidak perlu satu query tambahan di setiap panggilan.
+let konfigTersimpan: { nilai: KonfigGdc; habis: number } | null = null;
+
+// deno-lint-ignore no-explicit-any
+export async function konfigGdc(admin: any): Promise<KonfigGdc> {
+  if (konfigTersimpan && Date.now() < konfigTersimpan.habis) {
+    return konfigTersimpan.nilai;
+  }
+
+  const { data } = await admin
+    .from("gdc_config")
+    .select("base_url, client_key, partner_id, channel_id")
+    .eq("id", true)
+    .maybeSingle();
+
+  // Env dipakai sebagai cadangan, bukan sebagai yang utama: tabelnya
+  // yang disunting orang, dan env hanya menolong kalau SQL-nya belum
+  // sempat dijalankan.
+  const nilai: KonfigGdc = {
+    baseUrl: data?.base_url || Deno.env.get("GDC_BASE_URL") || "",
+    clientKey: data?.client_key || Deno.env.get("GDC_CLIENT_KEY") || "",
+    partnerId: data?.partner_id || Deno.env.get("GDC_PARTNER_ID") || "",
+    channelId: data?.channel_id || Deno.env.get("GDC_CHANNEL_ID") || "",
+  };
+
+  for (const [nama, isi] of Object.entries(nilai)) {
+    if (!isi) {
+      throw new Error(
+        `Konfigurasi GDC belum lengkap: ${nama} kosong. ` +
+          `Isi di KaataGo Admin → Setelan GDCPay.`,
+      );
+    }
+  }
+  if (!ALAMAT_SAH.test(nilai.baseUrl)) {
+    throw new Error(
+      `Alamat GDC ditolak: ${nilai.baseUrl} bukan domain gdc.co.id.`,
+    );
+  }
+
+  konfigTersimpan = { nilai, habis: Date.now() + 60_000 };
+  return nilai;
+}
+
+export function modeUjiDari(konfig: KonfigGdc): boolean {
+  return konfig.baseUrl.includes("sandbox");
 }
 
 /// Token B2B yang sedang berlaku, dipakai ulang selama isolate hidup.
@@ -29,14 +96,14 @@ export function modeUji(): boolean {
 /// 401 yang tidak menjelaskan apa pun.
 let tersimpan: { nilai: string; habis: number } | null = null;
 
-export async function tokenB2B(): Promise<string> {
+export async function tokenB2B(konfig: KonfigGdc): Promise<string> {
   if (tersimpan && Date.now() < tersimpan.habis) return tersimpan.nilai;
 
-  const clientKey = wajib("GDC_CLIENT_KEY");
+  const clientKey = konfig.clientKey;
   const stempel = stempelWaktuWib();
   const ttd = await tandaTanganToken(clientKey, stempel, wajib("GDC_PRIVATE_KEY"));
 
-  const res = await fetch(`${wajib("GDC_BASE_URL")}${JALUR_TOKEN}`, {
+  const res = await fetch(`${konfig.baseUrl}${JALUR_TOKEN}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -63,10 +130,11 @@ export async function tokenB2B(): Promise<string> {
 
 /// Satu panggilan transaksional, lengkap dengan keenam header wajibnya.
 export async function panggilGdc(
+  konfig: KonfigGdc,
   jalur: string,
   objek: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
-  const token = await tokenB2B();
+  const token = await tokenB2B(konfig);
   const stempel = stempelWaktuWib();
   const badan = badanJson(objek);
 
@@ -81,16 +149,16 @@ export async function panggilGdc(
   const sts = await rangkaiStringToSign("POST", jalurTtd, token, badan, stempel);
   const ttd = await tandaTanganTransaksi(sts, wajib("GDC_CLIENT_SECRET"));
 
-  const res = await fetch(`${wajib("GDC_BASE_URL")}${jalur}`, {
+  const res = await fetch(`${konfig.baseUrl}${jalur}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${token}`,
-      "X-PARTNER-ID": wajib("GDC_PARTNER_ID"),
+      "X-PARTNER-ID": konfig.partnerId,
       "X-TIMESTAMP": stempel,
       "X-EXTERNAL-ID": idEksternal(),
       "X-SIGNATURE": ttd,
-      "CHANNEL-ID": wajib("GDC_CHANNEL_ID"),
+      "CHANNEL-ID": konfig.channelId,
     },
     body: badan,
   });

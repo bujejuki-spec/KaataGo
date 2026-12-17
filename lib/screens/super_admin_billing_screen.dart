@@ -5,7 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import 'package:provider/provider.dart';
+
 import '../db/bank_account_repository.dart';
+import '../db/gdc_config_repository.dart';
+import '../providers/auth_provider.dart';
 import '../db/billing_repository.dart';
 import '../db/restaurant_repository.dart';
 import '../models/bank_account.dart';
@@ -105,6 +109,36 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
     }
   }
 
+  /// Setelan GDCPay: penanda dan alamat saja.
+  ///
+  /// Ditaruh di sini, bukan sebagai menu tersendiri: ini setelan
+  /// tagihan, dan menu baru berarti entri UAM, entri web_menu, dan
+  /// hitungan kartu di hub_grouping_test ikut berubah — ongkos yang
+  /// tidak sebanding untuk satu dialog.
+  Future<void> _setelanGdc() async {
+    try {
+      final awal = await GdcConfigRepository().baca();
+      if (!mounted) return;
+      final hasil = await showDialog<KonfigGdc>(
+        context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
+        builder: (_) => _DialogGdc(awal: awal),
+      );
+      if (hasil == null || !mounted) return;
+      await GdcConfigRepository().simpan(
+        hasil,
+        oleh: context.read<AuthProvider>().user?.email,
+      );
+      if (!mounted) return;
+      showAppToast(context, 'Setelan GDCPay tersimpan.');
+    } catch (e) {
+      if (!mounted) return;
+      showAppToast(context, 'Gagal: ${pesanGalat(e)}', isError: true);
+    }
+  }
+
   Future<void> _terbitkanSekarang() async {
     try {
       final n = await _repo.generateNow();
@@ -196,6 +230,11 @@ class _SuperAdminBillingScreenState extends State<SuperAdminBillingScreen> {
         appBar: AppBar(
           title: const Text('Billing Merchant'),
           actions: [
+            IconButton(
+              tooltip: 'Setelan GDCPay',
+              icon: const Icon(Icons.key_outlined),
+              onPressed: _setelanGdc,
+            ),
             IconButton(
               tooltip: 'Terbitkan tagihan sekarang',
               icon: const Icon(Icons.playlist_add_outlined),
@@ -1405,3 +1444,138 @@ class _DialogTolakState extends State<_DialogTolak> {
 ///
 /// Berdampingan, bukan bertumpuk: keduanya pilihan sederajat, dan dua
 /// tombol lebar bertumpuk terbaca sebagai dua tindakan berurutan.
+
+/// Setelan GDCPay: penanda dan alamat.
+///
+/// TIDAK ADA medan untuk Client Secret maupun private key RSA, dan itu
+/// disengaja. Keduanya kunci sungguhan: yang memegang Client Secret
+/// bisa menandatangani transaksi apa pun atas nama KaataGo, dan kunci
+/// yang bisa dibaca kembali dari sebuah layar bukan lagi kunci.
+/// Keduanya tinggal di Supabase Secrets.
+class _DialogGdc extends StatefulWidget {
+  final KonfigGdc awal;
+  const _DialogGdc({required this.awal});
+
+  @override
+  State<_DialogGdc> createState() => _DialogGdcState();
+}
+
+class _DialogGdcState extends State<_DialogGdc> {
+  late final _alamat = TextEditingController(text: widget.awal.baseUrl);
+  late final _clientKey = TextEditingController(text: widget.awal.clientKey);
+  late final _partnerId = TextEditingController(text: widget.awal.partnerId);
+  late final _channelId = TextEditingController(text: widget.awal.channelId);
+  String? _galatAlamat;
+
+  @override
+  void dispose() {
+    _alamat.dispose();
+    _clientKey.dispose();
+    _partnerId.dispose();
+    _channelId.dispose();
+    super.dispose();
+  }
+
+  void _simpan() {
+    final galat = KonfigGdc.galatAlamat(_alamat.text);
+    if (galat != null) {
+      setState(() => _galatAlamat = galat);
+      return;
+    }
+    Navigator.pop(
+      context,
+      widget.awal.copyWith(
+        baseUrl: _alamat.text.trim(),
+        clientKey: _clientKey.text.trim(),
+        partnerId: _partnerId.text.trim(),
+        channelId: _channelId.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = KaataTheme.mutedOf(context);
+    final sandbox = _alamat.text.contains('sandbox');
+
+    return AlertDialog(
+      title: const Text('Setelan GDCPay', style: TextStyle(fontSize: 17)),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: _alamat,
+                decoration: InputDecoration(
+                  labelText: 'Alamat API',
+                  errorText: _galatAlamat,
+                  helperText: 'Hanya domain gdc.co.id. Sandbox: '
+                      'neo-sandbox-api.gdc.co.id',
+                  helperMaxLines: 2,
+                ),
+                onChanged: (_) => setState(() => _galatAlamat = null),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _clientKey,
+                decoration: const InputDecoration(labelText: 'Client Key'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _partnerId,
+                decoration: const InputDecoration(labelText: 'Partner ID'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _channelId,
+                decoration: const InputDecoration(labelText: 'Channel ID'),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: KaataTheme.tintOf(
+                      context, sandbox ? Colors.amber : Colors.red),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  sandbox
+                      ? 'Mode sandbox — tidak ada uang sungguhan yang '
+                          'berpindah.'
+                      : 'MODE PRODUKSI — VA yang terbit menagih uang '
+                          'sungguhan.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.4,
+                    fontWeight: FontWeight.w600,
+                    color: KaataTheme.onTintOf(
+                        context, sandbox ? Colors.amber : Colors.red),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Client Secret dan private key RSA tidak disetel di sini. '
+                'Keduanya kunci penandatangan, dan kunci yang bisa dibaca '
+                'kembali dari sebuah layar bukan lagi kunci — keduanya '
+                'tinggal di Supabase Secrets.',
+                style: TextStyle(fontSize: 11.5, height: 1.45, color: muted),
+              ),
+              if (widget.awal.updatedBy != null) ...[
+                const SizedBox(height: 8),
+                Text('Terakhir diubah ${widget.awal.updatedBy}',
+                    style: TextStyle(fontSize: 11, color: muted)),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        DialogActions(confirmLabel: 'Simpan', onConfirm: _simpan),
+      ],
+    );
+  }
+}

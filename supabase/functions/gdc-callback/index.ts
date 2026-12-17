@@ -33,7 +33,7 @@
 // tidak bisa dipalsukan sekalipun URL-nya bocor.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { panggilGdc } from "../_shared/gdc_klien.ts";
+import { panggilGdc, konfigGdc } from "../_shared/gdc_klien.ts";
 import { bacaCallbackVa, vaIdUntuk } from "../_shared/gdc_callback.ts";
 
 const admin = createClient(
@@ -112,7 +112,8 @@ Deno.serve(async (req) => {
     // BELUM DIPASTIKAN ke GDC. Kalau endpoint ini menolak karena itu,
     // inilah yang harus ditanyakan — dan JANGAN diakali dengan
     // mempercayai isi callback sebagai gantinya.
-    const status = await panggilGdc(JALUR_STATUS, {
+    const konfig = await konfigGdc(admin);
+    const status = await panggilGdc(konfig, JALUR_STATUS, {
       virtualAccountNo,
       paymentRequestId,
       inquiryRequestId: "",

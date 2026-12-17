@@ -9,7 +9,7 @@
 // yang menerbitkan nomornya.
 
 import { idEksternal } from "./gdc.ts";
-import { panggilGdc, wajib, modeUji } from "./gdc_klien.ts";
+import { panggilGdc, wajib, konfigGdc, modeUjiDari } from "./gdc_klien.ts";
 import { badanCreateVa, nomorVaDari, KODE_BANK } from "./gdc_va.ts";
 
 const JALUR_VA = "/snap/v1.0/transfer-va/create-va";
@@ -34,6 +34,8 @@ export async function jalurGdc(
   inv: TagihanVa,
   bankCode: string,
 ): Promise<Record<string, unknown>> {
+  const konfig = await konfigGdc(admin);
+
   if (!KODE_BANK[bankCode]) {
     throw new Error(
       `bank ${bankCode} belum didukung GDCPay — pilih ${BANK_GDC.join(", ")}`,
@@ -55,7 +57,7 @@ export async function jalurGdc(
       amount: inv.amount,
       expires_at: inv.va_expires_at,
       reused: true,
-      test_mode: modeUji(),
+      test_mode: modeUjiDari(konfig),
     };
   }
 
@@ -71,7 +73,7 @@ export async function jalurGdc(
     trxId,
   });
 
-  const jawaban = await panggilGdc(JALUR_VA, badan);
+  const jawaban = await panggilGdc(konfig, JALUR_VA, badan);
   const { nomor, trxId: trxBalik } = nomorVaDari(jawaban);
   const kedaluwarsa = String(badan.expiredDate);
 
@@ -93,6 +95,6 @@ export async function jalurGdc(
     amount: inv.amount,
     expires_at: kedaluwarsa,
     reused: false,
-    test_mode: modeUji(),
+    test_mode: modeUjiDari(konfig),
   };
 }
