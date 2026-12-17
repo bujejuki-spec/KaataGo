@@ -39,7 +39,7 @@ class NotificationService {
   /// Naikkan angka ini setiap kali suara atau tingkat kepentingannya
   /// berubah, dan pindahkan id lamanya ke [_idUsang] supaya tidak
   /// menumpuk jadi daftar panjang di Setelan HP pemakainya.
-  static const _versi = 'v2';
+  static const _versi = 'v3';
 
   /// Channel disebut dengan NAMA, bukan diambil lewat indeks.
   ///
@@ -104,11 +104,28 @@ class NotificationService {
   /// satu yang lama dan bisu, satu yang baru — dan tidak ada cara
   /// menebak mana yang sedang dipakai.
   static const _idUsang = [
+    // Tanpa versi — dari sebelum id-nya diberi nomor.
     'kaata_order_status',
     'kaata_new_order',
     'kaata_fund_review',
     'kaata_download',
     'kaata_announcement',
+    // v2. Dinaikkan ke v3 pada 18 Des 2026: notifikasi pengumuman
+    // 3.28.0 sampai ke HP dan berbunyi, tapi dengan nada bawaan
+    // Android, bukan kaata_notif.
+    //
+    // Sisi server dan sisi build sudah diperiksa semua dan benar —
+    // id channel cocok di kedua sisi, kaata_notif.wav ikut ke APK
+    // rilis (keep.xml bekerja), formatnya sah, dan channel-nya memang
+    // dibuat dengan `sound: _sound`. Yang tersisa cuma channel yang
+    // sudah telanjur terpasang di HP memegang nada bawaan, dan itu
+    // tidak bisa disentuh kode — persis yang diperingatkan catatan
+    // [_versi] di atas.
+    'kaata_order_status_v2',
+    'kaata_new_order_v2',
+    'kaata_fund_review_v2',
+    'kaata_download_v2',
+    'kaata_announcement_v2',
   ];
 
   static const _sound = RawResourceAndroidNotificationSound('kaata_notif');

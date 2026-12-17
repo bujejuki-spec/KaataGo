@@ -47,7 +47,11 @@ const FCM_PROJECT = "kaata-pos";
 // berkas ini ikut diubah. Yang menjaganya sekarang
 // `test/kanal_push_sejalan_test.dart`, yang membandingkan nilai di bawah
 // dengan yang di Dart dan gagal begitu keduanya berbeda.
-const CHANNEL_VERSION = "v2";
+// Harus SAMA dengan _versi di lib/services/notification_service.dart.
+// Beda satu angka berarti FCM menyebut channel yang tidak ada di HP,
+// dan notifikasinya jatuh ke nada bawaan — atau tidak muncul sama
+// sekali.
+const CHANNEL_VERSION = "v3";
 
 const CHANNELS: Record<string, string> = {
   order_new: `kaata_new_order_${CHANNEL_VERSION}`,
