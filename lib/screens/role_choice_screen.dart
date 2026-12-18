@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../theme.dart';
+import '../widgets/hak_cipta.dart';
 import '../utils/customer_login_flow.dart';
 import '../l10n/strings.dart';
 import '../widgets/kaata_logo.dart';
@@ -341,6 +342,12 @@ class _RoleChoiceScreenState extends State<RoleChoiceScreen> {
                       style: TextStyle(
                           color: KaataTheme.mutedOf(context), fontSize: 12),
                     ),
+                  // Tanpa syarat, tidak seperti nomor versi di atasnya.
+                  // Nomor versi boleh disembunyikan di mode merchant-web
+                  // karena ia keterangan teknis; keterangan hak cipta
+                  // bukan — ia harus terbaca di mana pun aplikasinya
+                  // dibuka.
+                  const HakCipta(padding: EdgeInsets.only(top: 4, bottom: 2)),
                 ],
               ),
             ),

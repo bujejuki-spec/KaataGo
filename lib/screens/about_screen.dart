@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../db/setelan_platform_repository.dart';
 import '../theme.dart';
+import '../widgets/hak_cipta.dart';
 import '../widgets/kaata_logo.dart';
 
 /// "Tentang KaataGo" — what the app is and what each role can do with
@@ -68,6 +69,8 @@ class _AboutScreenState extends State<AboutScreen> {
                       style: TextStyle(
                           color: KaataTheme.mutedOf(context), fontSize: 12)),
                 ],
+                const SizedBox(height: 6),
+                const HakCipta(),
               ],
             ),
           ),
