@@ -37,6 +37,12 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.28.2
+
+- Keterangan hak cipta **PT Zero State Tech** di layar awal dan di
+  Tentang KaataGo
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.28.1
 
 Dua perbaikan, keduanya soal hal yang tidak terlihat sampai dipakai.
