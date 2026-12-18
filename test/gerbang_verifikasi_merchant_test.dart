@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pos_app/models/billing.dart';
 
-/// Warung yang belum diberi paket oleh KaataGo Admin tidak bisa dipakai.
+/// Warung yang belum diverifikasi KaataGo Admin tidak bisa dipakai.
 ///
 /// ── Yang diminta ─────────────────────────────────────────────────────
 ///
@@ -12,28 +12,47 @@ import 'package:pos_app/models/billing.dart';
 /// tidak bisa akses ke aplikasi juga, kasih tulisannya 'Merchant anda
 /// masih dalam proses Verifikasi…' terus kasih button chat WA dan
 /// KaataGo Support."
+///
+/// Paket sudah dibuang sejak itu ("saya gamau ada paket2an kaya gitu"),
+/// dan permintaan di atas ditinggalkan apa adanya sebagai catatan asal
+/// usulnya. Yang TETAP dari permintaan itu: layarnya, kalimatnya, dan
+/// dua tombol menghubunginya. Yang BERUBAH: penandanya bukan lagi
+/// paket, melainkan kolom `diverifikasi` yang dicentang KaataGo Admin.
 void main() {
   group('keadaan belum diverifikasi', () {
-    test('tanpa paket dan tanpa masa percobaan', () {
+    test('belum dicentang', () {
       const s = BillingState(active: true);
       expect(s.belumDiverifikasi, isTrue);
     });
 
-    test('sudah diberi paket: bukan urusan gerbang ini', () {
-      const s = BillingState(active: true, paket: 'premium');
+    test('sudah dicentang', () {
+      const s = BillingState(active: true, diverifikasi: true);
       expect(s.belumDiverifikasi, isFalse);
     });
 
-    test('sedang masa percobaan: TIDAK dihadang', () {
-      // Masa percobaan menyetel paket jadi null. Disimpulkan dari paket
-      // saja, setiap merchant yang sedang mencoba akan terkunci di layar
-      // verifikasi selama masa percobaannya — persis orang-orang yang
-      // paling butuh bisa masuk.
+    test('paket TIDAK lagi membebaskan', () {
+      // Inti perubahannya, dan sebabnya layak dicatat: dulu syaratnya
+      // `paket == null && trialSampai == null`. Paket dibuang, kolomnya
+      // berhenti diisi KaataGo Admin — dan syarat itu jadi selalu benar,
+      // sehingga SETIAP merchant tertahan di layar verifikasi selamanya
+      // meski tagihannya sudah disetel lengkap.
+      //
+      // Gerbang yang syaratnya tidak pernah bisa dipenuhi lagi adalah
+      // pintu tertutup tanpa kunci yang cocok — hal yang layar ini
+      // sendiri dibuat untuk menghindarinya.
+      const berpaket = BillingState(active: true, paket: 'premium');
+      expect(berpaket.belumDiverifikasi, isTrue);
+    });
+
+    test('masa percobaan TIDAK lagi membebaskan', () {
+      // Merchant yang sedang mencoba pun dicentang KaataGo Admin —
+      // memberi masa percobaan DAN mencentangnya adalah satu tindakan
+      // yang sama di layar yang sama.
       final s = BillingState(
         active: true,
         trialSampai: DateTime.now().add(const Duration(days: 7)),
       );
-      expect(s.belumDiverifikasi, isFalse);
+      expect(s.belumDiverifikasi, isTrue);
     });
 
     test('keadaan tenang tidak pernah menghadang', () {
@@ -49,10 +68,8 @@ void main() {
       final s = BillingState.fromMap({
         'locked': false,
         'active': true,
-        'paket': 'basic',
-        'trial_until': null,
+        'diverifikasi': true,
       });
-      expect(s.paket, 'basic');
       expect(s.belumDiverifikasi, isFalse);
 
       final belum = BillingState.fromMap({'locked': false, 'active': true});

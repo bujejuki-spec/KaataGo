@@ -37,6 +37,25 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.28.1
+
+Dua perbaikan, keduanya soal hal yang tidak terlihat sampai dipakai.
+
+- **Merchant yang sudah disetel KaataGo bisa masuk lagi.** Setelah paket
+  langganan dibuang, syarat verifikasinya ikut kehilangan sumbernya —
+  dan setiap merchant berhenti di layar "Menunggu Verifikasi" meski
+  tagihannya sudah disetel lengkap. Verifikasinya kini centang
+  tersendiri di KaataGo Admin, tanpa kaitan dengan paket.
+- **Nada dering notifikasi kembali terdengar.** Notifikasi memang sampai
+  dan berbunyi, tapi dengan nada bawaan Android. Kanal notifikasinya
+  diperbarui supaya nada KaataGo dipakai lagi.
+
+Setelan notifikasi per jenis di HP akan kembali ke bawaannya sekali ini
+— Android tidak mengizinkan nada sebuah kanal diubah setelah kanal itu
+dibuat, jadi kanal barulah satu-satunya jalan.
+
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.28.0
 
 Rilis ini soal **cara biaya aplikasi ditagih**, dan satu metode

@@ -115,6 +115,13 @@ class RestoBilling {
   /// merchant, bukan di tempat yang mengubahnya.
   final Set<String> caraTagih;
 
+  /// Sudah diperiksa KaataGo Admin.
+  ///
+  /// Tanpa ini merchant berhenti di layar "Menunggu Verifikasi" dan
+  /// tidak ada yang bisa dilakukannya sendiri untuk keluar dari sana.
+  /// Bawaannya false: yang baru mendaftar belum diperiksa siapa pun.
+  final bool diverifikasi;
+
   /// Benar kalau transfer manual ditampilkan ke merchant ini.
   bool get tagihLewatTransfer => caraTagih.contains('transfer');
 
@@ -181,6 +188,7 @@ class RestoBilling {
     this.note,
     this.paymentMethod = 'va',
     this.caraTagih = const {'va'},
+    this.diverifikasi = false,
     this.penyediaTagihan = 'midtrans',
     this.tarifLayanan = TarifLayananAplikasi.mati,
     this.termDays = 7,
@@ -204,6 +212,7 @@ class RestoBilling {
         'note': note,
         'payment_method': paymentMethod,
         'cara_tagih': caraTagih.toList(),
+        'diverifikasi': diverifikasi,
         'penyedia_tagihan': penyediaTagihan,
         'app_fee_mode': switch (tarifLayanan.mode) {
           ModeBiayaLayanan.tetap => 'flat',
@@ -231,6 +240,7 @@ class RestoBilling {
         // payment_method, bukan dari bawaan: merchant yang selama ini
         // disetel transfer tidak boleh tiba-tiba ditawari VA hanya
         // karena aplikasinya diperbarui lebih dulu daripada SQL-nya.
+        diverifikasi: map['diverifikasi'] as bool? ?? false,
         caraTagih: map['cara_tagih'] == null
             ? {(map['payment_method'] as String? ?? 'va')}
             : (map['cara_tagih'] as List).map((e) => e as String).toSet(),
@@ -260,6 +270,7 @@ class RestoBilling {
     String? note,
     String? paymentMethod,
     Set<String>? caraTagih,
+    bool? diverifikasi,
     String? penyediaTagihan,
     TarifLayananAplikasi? tarifLayanan,
     int? termDays,
@@ -276,6 +287,7 @@ class RestoBilling {
             : (tanggalTerbitBerikutnya ?? this.tanggalTerbitBerikutnya),
         paymentMethod: paymentMethod ?? this.paymentMethod,
         caraTagih: caraTagih ?? this.caraTagih,
+        diverifikasi: diverifikasi ?? this.diverifikasi,
         penyediaTagihan: penyediaTagihan ?? this.penyediaTagihan,
         tarifLayanan: tarifLayanan ?? this.tarifLayanan,
         termDays: termDays ?? this.termDays,
@@ -624,19 +636,28 @@ class BillingState {
   /// Sampai kapan masa percobaannya, kalau sedang diberi.
   final DateTime? trialSampai;
 
-  /// Belum pernah diberi paket MAUPUN masa percobaan.
+  /// Sudah diperiksa KaataGo Admin dan dicentang.
   ///
+  /// Kolomnya sendiri, tanpa kaitan dengan paket.
+  final bool diverifikasi;
+
   /// Merchant yang baru mendaftar dan belum disentuh KaataGo Admin.
+  ///
   /// Bukan "paketnya habis" dan bukan "tagihannya menunggak" — dua
   /// keadaan itu punya jalan keluarnya sendiri, sementara yang ini cuma
   /// bisa diselesaikan orang lain.
   ///
-  /// Dihitung dari dua kolom mentah, bukan dibaca sebagai kesimpulan
-  /// dari server: masa percobaan menyetel paket jadi null, jadi paket
-  /// kosong saja TIDAK berarti belum diverifikasi — dan merchant yang
-  /// sedang mencoba akan terkunci di layar verifikasi selama masa
-  /// percobaannya.
-  bool get belumDiverifikasi => paket == null && trialSampai == null;
+  /// Dulu dihitung `paket == null && trialSampai == null`. Paket sudah
+  /// dibuang, jadi KaataGo Admin tidak pernah mengisi kolom itu lagi —
+  /// dan SETIAP merchant, termasuk yang sudah disetel lengkap, berhenti
+  /// di layar verifikasi selamanya tanpa satu pun centang yang bisa
+  /// membebaskannya.
+  ///
+  /// Tidak ada kolom lama yang bisa menggantikannya. `active` bawaannya
+  /// true dan barisnya dibuat otomatis saat merchant mendaftar, jadi
+  /// keduanya sama-sama tidak membedakan "sudah diperiksa" dari "baru
+  /// mendaftar sendiri".
+  bool get belumDiverifikasi => !diverifikasi;
 
   const BillingState({
     this.locked = false,
@@ -653,6 +674,7 @@ class BillingState {
     this.paket,
     this.trialSampai,
     this.berjalan = 0,
+    this.diverifikasi = false,
   });
 
   /// Tidak ada yang perlu dikabarkan: gratis, dimatikan, atau tidak ada
@@ -732,6 +754,9 @@ class BillingState {
           'bagian_pelanggan': map['app_fee_customer_percent'],
         }),
         berjalan: (map['berjalan'] as num?)?.toInt() ?? 0,
+        // Bawaannya false, dan itu disengaja: merchant tanpa baris
+        // resto_billing sama sekali belum pernah diperiksa siapa pun.
+        diverifikasi: map['diverifikasi'] as bool? ?? false,
         paket: (map['paket'] as String?)?.trim().isEmpty == true
             ? null
             : map['paket'] as String?,

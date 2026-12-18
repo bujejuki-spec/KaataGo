@@ -129,8 +129,14 @@ class _BillingGateState extends State<BillingGate> {
     //
     // Yang MASIH mengunci: tagihan yang lewat tenggang, di bawah ini.
 
-    // Belum pernah diberi paket MAUPUN masa percobaan: merchant yang
-    // baru mendaftar dan belum disentuh KaataGo Admin.
+    // Belum dicentang terverifikasi: merchant yang baru mendaftar dan
+    // belum diperiksa KaataGo Admin.
+    //
+    // Dulu syaratnya "belum diberi paket maupun masa percobaan". Paket
+    // sudah dibuang, jadi kolom itu tidak pernah diisi lagi — dan
+    // SETIAP merchant, termasuk yang sudah disetel lengkap, berhenti di
+    // sini selamanya. Sekarang kolomnya sendiri, dicentang dari KaataGo
+    // Admin.
     //
     // Didahulukan daripada gerbang tagihan, dan itu penting: merchant
     // seperti ini tidak punya tagihan sama sekali, jadi gerbang tagihan
@@ -324,15 +330,15 @@ class _JalanKeluarMerchant extends StatelessWidget {
   }
 }
 
-/// Merchant yang belum diberi paket oleh KaataGo Admin.
+/// Merchant yang belum dicentang terverifikasi oleh KaataGo Admin.
 ///
 /// ── Kenapa layarnya berbeda dari layar terkunci ──────────────────────
 ///
 /// Keduanya sama-sama menutup aplikasi, tapi yang bisa dilakukan
 /// orangnya berlawanan. Yang menunggak bisa membayar; yang ini tidak
-/// bisa berbuat apa-apa sendiri — paketnya disetel KaataGo, dan sampai
-/// itu terjadi tidak ada satu pun tombol di aplikasi ini yang akan
-/// mengubah keadaannya.
+/// bisa berbuat apa-apa sendiri — centangnya ada di KaataGo Admin, dan
+/// sampai itu terjadi tidak ada satu pun tombol di aplikasi ini yang
+/// akan mengubah keadaannya.
 ///
 /// Jadi tidak ada tombol yang menjanjikan penyelesaian. Yang ada dua
 /// cara menghubungi orang yang memang bisa menyelesaikannya, dan

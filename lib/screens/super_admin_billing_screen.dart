@@ -894,6 +894,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
   late final _bagianPelanggan = TextEditingController(
       text: widget.awal.tarifLayanan.bagianPelangganPersen.toString());
   late final Set<String> _caraTagih = {...widget.awal.caraTagih};
+  late bool _diverifikasi = widget.awal.diverifikasi;
   late String _penyedia = widget.awal.penyediaTagihan;
   late int _tanggalTagih = widget.awal.billingDay;
   late bool _aktif = widget.awal.active;
@@ -1318,6 +1319,30 @@ class _DialogSetelanState extends State<_DialogSetelan> {
               // Minimal satu harus tercentang. Tidak satu pun berarti
               // merchant punya tagihan tanpa cara membayarnya: jatuh
               // temponya tetap berjalan sementara layarnya kosong.
+              // Verifikasi merchant — paling atas, karena tanpa ini
+              // setelan apa pun di bawahnya tidak pernah terpakai:
+              // merchantnya berhenti di layar "Menunggu Verifikasi"
+              // sebelum sempat melihat tagihannya.
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: _diverifikasi,
+                title: const Text('Terverifikasi',
+                    style: TextStyle(fontSize: 13.5)),
+                subtitle: Text(
+                  _diverifikasi
+                      ? 'Merchant bisa memakai aplikasinya'
+                      : 'Merchant tertahan di layar Menunggu Verifikasi',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: _diverifikasi
+                        ? KaataTheme.mutedOf(context)
+                        : Theme.of(context).colorScheme.error,
+                  ),
+                ),
+                onChanged: (v) => setState(() => _diverifikasi = v ?? false),
+              ),
+              const Divider(height: 20),
               Text('Cara Penagihan',
                   style: TextStyle(
                       fontSize: 12.5, color: KaataTheme.mutedOf(context))),
@@ -1439,6 +1464,7 @@ class _DialogSetelanState extends State<_DialogSetelan> {
               tarifLayanan: _tarif,
               active: _aktif,
               caraTagih: _caraTagih,
+              diverifikasi: _diverifikasi,
               penyediaTagihan: _penyedia,
             ),
           ),
