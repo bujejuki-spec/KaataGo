@@ -55,12 +55,32 @@ async function catat(
   status: number,
   catatan: string,
 ) {
-  await admin.from("gdc_callback_log").insert({
+  const { error } = await admin.from("gdc_callback_log").insert({
     trx_id: trxId || null,
     muatan: muatan ?? null,
     http_status: status,
     catatan,
   });
+
+  // Kegagalan mencatat TIDAK dibiarkan senyap, tapi juga tidak
+  // dilempar.
+  //
+  // Tidak dilempar: callback yang gagal dicatat tetap harus diproses.
+  // Membatalkan pelunasan karena baris lognya tidak masuk berarti
+  // menukar satu masalah pencatatan dengan satu tagihan yang tidak
+  // pernah lunas — dan GDC akan mengulang callback-nya, yang berarti
+  // pengulangan yang gagal dengan cara yang sama.
+  //
+  // Tidak senyap: seluruh guna berkas ini bertumpu pada jejaknya. Kalau
+  // kebijakan RLS, nama kolom, atau kuotanya berubah, satu-satunya cara
+  // mengetahuinya adalah baris ini. Tanpa ia, log yang berhenti terisi
+  // terbaca sama persis seperti "tidak ada callback yang masuk".
+  if (error) {
+    console.error(
+      `GAGAL mencatat ke gdc_callback_log: ${error.message} — ` +
+        `trx=${trxId || "(kosong)"} status=${status} catatan=${catatan}`,
+    );
+  }
 }
 
 function jawab(catatan: string, status: number): Response {
