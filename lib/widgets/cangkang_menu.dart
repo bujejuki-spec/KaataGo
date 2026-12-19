@@ -436,7 +436,12 @@ class CangkangMenuState extends State<CangkangMenu> {
                 // ini terbuka dari layar mana pun di dalam aplikasi,
                 // jadi di sinilah ia terbaca tanpa harus menggali ke
                 // Tentang KaataGo.
-                const HakCipta(padding: EdgeInsets.fromLTRB(16, 2, 16, 10)),
+                // Rata kiri, sejajar nomor versi di atasnya: padding
+                // kirinya 12, sama seperti _VersiKecil.
+                const HakCipta(
+                  padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
+                  rataTengah: false,
+                ),
               ],
             ),
           ),

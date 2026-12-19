@@ -31,8 +31,21 @@ class MetodeBayarRepository {
         .select()
         .eq('resto_id', restoId)
         .limit(1);
-    if (rows.isEmpty) return const MetodeBayarMerchant();
-    return _lengkapiGambar(restoId, MetodeBayarMerchant.fromMap(rows.first));
+    // Tanpa baris settings pun gambarnya tetap dicari.
+    //
+    // Dulu di sini `return const MetodeBayarMerchant()` — berhenti
+    // sebelum sempat melihat tabel gambarnya. Padahal QR statis sudah
+    // pindah ke tabelnya sendiri: ia bisa ada di sana sementara baris
+    // settings-nya belum pernah tertulis, dan memang itu yang terjadi —
+    // gambarnya tersimpan, barisnya tidak, lalu merchant melihat QR
+    // yang baru diunggahnya lenyap begitu layarnya dimuat ulang.
+    //
+    // Keberadaan gambar tidak boleh bergantung pada baris di tabel
+    // lain. Keduanya ditulis terpisah dan yang satu bisa gagal sendiri.
+    final metode = rows.isEmpty
+        ? const MetodeBayarMerchant()
+        : MetodeBayarMerchant.fromMap(rows.first);
+    return _lengkapiGambar(restoId, metode);
   }
 
   /// Menyisipkan gambar QRIS statis dari tabelnya sendiri.
@@ -96,11 +109,21 @@ class MetodeBayarRepository {
   /// sendiri, bukan alamat yang menunjuk ke sesuatu yang bisa berubah
   /// di belakang.
   ///
-  /// Mutunya dijaga tinggi dan tidak dikecilkan banyak: ini QR yang akan
-  /// dipindai kamera HP pelanggan, dan kotak-kotak kecilnya adalah
-  /// datanya — bukan hiasan yang boleh kabur.
+  /// Dikecilkan ke 800 px, mutu 85 — kira-kira sepertiga ukuran 1200/92
+  /// yang dipakai sebelumnya.
+  ///
+  /// Ada batas bawahnya, dan batas itu bukan selera: kotak-kotak kecil
+  /// QR adalah DATANYA, bukan hiasan yang boleh kabur. QRIS biasa punya
+  /// 33–77 modul per sisi; di 800 px yang paling padat pun masih dapat
+  /// sekitar 10 piksel per modul, jauh di atas ambang kamera HP. Di
+  /// bawah 400 px barulah ia mulai gagal dipindai — dan yang menerima
+  /// akibatnya pelanggan yang berdiri di depan kasir dengan kamera yang
+  /// tidak mau mengunci.
+  ///
+  /// Yang dihemat bukan cuma ruang simpan: gambarnya ikut di setiap
+  /// pembacaan layar pembayaran pelanggan.
   String siapkanQr(Uint8List bytes) =>
-      GambarUnggah.siapkan(bytes, sisiMaks: 1200, mutu: 92);
+      GambarUnggah.siapkan(bytes, sisiMaks: 800, mutu: 85);
 
   /// Membuang berkas QR lama di Storage, kalau merchant ini memang
   /// pernah memasangnya di sana.

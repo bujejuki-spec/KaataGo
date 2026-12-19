@@ -31,15 +31,21 @@ String teksHakCipta({DateTime? sekarang}) {
 
 /// Baris hak cipta, seragam di tiap layar yang memuatnya.
 class HakCipta extends StatelessWidget {
-  const HakCipta({super.key, this.padding});
+  const HakCipta({super.key, this.padding, this.rataTengah = true});
 
   final EdgeInsetsGeometry? padding;
+
+  /// Rata tengah di layar yang memusatkan isinya; rata kiri saat ia
+  /// berdiri sebaris dengan keterangan lain, seperti nomor versi di
+  /// laci menu — dua baris kecil yang tidak sejajar terbaca seperti
+  /// salah satunya salah tempat.
+  final bool rataTengah;
 
   @override
   Widget build(BuildContext context) {
     final teks = Text(
       teksHakCipta(),
-      textAlign: TextAlign.center,
+      textAlign: rataTengah ? TextAlign.center : TextAlign.start,
       style: TextStyle(
         color: KaataTheme.mutedOf(context),
         fontSize: 11.5,

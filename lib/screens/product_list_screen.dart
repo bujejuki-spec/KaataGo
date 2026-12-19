@@ -1,4 +1,3 @@
-import 'dart:async';
 import '../widgets/tombol_menu_cangkang.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -10,7 +9,6 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
-import '../services/notification_service.dart';
 import '../providers/category_provider.dart';
 import '../providers/level_group_provider.dart';
 import '../providers/product_provider.dart';
@@ -21,9 +19,6 @@ import 'product_form_screen.dart';
 import '../models/product.dart';
 import '../models/product_badge.dart';
 import '../utils/menu_meta.dart';
-import '../utils/pesan_galat.dart';
-import '../db/firestore_product_repository.dart';
-import '../db/foto_menu_storage.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/dialog_actions.dart';
 import '../widgets/product_badge_chips.dart';
@@ -94,13 +89,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
         appBar: AppBar(
           leading: const TombolMenuCangkang(),
           title: const Text('Kelola Produk'),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.cloud_upload_outlined),
-              tooltip: 'Pindahkan foto menu',
-              onPressed: () => _pindahkanFoto(context),
-            ),
-          ],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Produk'),
@@ -116,220 +104,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
             LevelManagementScreen(),
           ],
         ),
-      ),
-    );
-  }
-
-  /// Memindahkan foto menu lama dari kolom tabel ke Supabase Storage.
-  ///
-  /// Dijalankan dari tombol, bukan diam-diam saat aplikasi dibuka.
-  /// Pemindahan yang berjalan sendiri di latar akan mengunggah puluhan
-  /// megabita lewat kuota data orangnya tanpa dia tahu, dan kalau gagal
-  /// di tengah tidak ada yang bisa dia perbuat karena dia tidak tahu itu
-  /// pernah terjadi.
-  ///
-  /// Aman diulang: yang sudah punya tautan dilewati.
-  Future<void> _pindahkanFoto(BuildContext context) async {
-    final provider = context.read<ProductProvider>();
-    final restoId = provider.restoId;
-    if (restoId == null) return;
-
-    // Yang menentukan siapa perlu dipindah adalah SERVER, bukan salinan
-    // lokal di HP ini.
-    //
-    // Pemindahan yang gagal sebelumnya sempat menulis tautannya ke basis
-    // data lokal sementara kirimannya ke server hilang di jalan. Sesudah
-    // itu salinan lokalnya mengaku semua produk sudah punya tautan, jadi
-    // tombol ini menjawab "semua sudah ada di Storage" dan tidak pernah
-    // mau mencoba lagi — padahal di server cuma satu yang punya.
-    //
-    // Salinan yang mengaku lebih maju daripada server adalah cara paling
-    // rapi untuk membuat perbaikan berhenti bekerja tanpa ada yang tahu.
-    final List<Product> diServer;
-    try {
-      diServer = await FirestoreProductRepository().getAllOnce(restoId);
-    } catch (e) {
-      if (!context.mounted) return;
-      showAppToast(context, 'Gagal memeriksa foto di server: ${pesanGalat(e)}',
-          isError: true);
-      return;
-    }
-    if (!context.mounted) return;
-
-    final perlu = diServer
-        .where((p) =>
-            (p.photoUrl == null || p.photoUrl!.isEmpty) &&
-            p.photoBase64 != null &&
-            p.photoBase64!.isNotEmpty)
-        .toList();
-
-    if (perlu.isEmpty) {
-      if (!context.mounted) return;
-      showAppToast(context, 'Semua foto menu sudah ada di Storage.');
-      return;
-    }
-
-    final lanjut = await showDialog<bool>(
-      context: context,
-      // Dialognya dibuka di navigator yang SAMA dengan yang
-      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
-      useRootNavigator: false,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Pindahkan Foto Menu'),
-        content: Text(
-          '${perlu.length} foto akan dipindahkan ke penyimpanan berkas.\n\n'
-          'Menu tetap tampil seperti biasa selama dan sesudahnya. Foto '
-          'lamanya belum dihapus, jadi aplikasi versi lama yang masih '
-          'terpasang tidak kehilangan gambarnya.',
-        ),
-        actions: [
-          DialogActions(
-            confirmLabel: 'Pindahkan',
-            onCancel: () => Navigator.pop(dialogContext, false),
-            onConfirm: () => Navigator.pop(dialogContext, true),
-          ),
-        ],
-        actionsAlignment: MainAxisAlignment.center,
-      ),
-    );
-    if (lanjut != true || !context.mounted) return;
-
-    // Kemajuannya diperlihatkan di dua tempat sekaligus, dan itu
-    // disengaja. Dialognya untuk yang menunggui layarnya; notifikasinya
-    // untuk yang menekan tombol lalu pergi mengerjakan hal lain —
-    // pekerjaan yang lamanya bergantung jumlah menu dan kecepatan
-    // jaringan tidak pantas menuntut orang menatapnya sampai selesai.
-    final kemajuan = ValueNotifier<int>(0);
-    unawaited(showDialog<void>(
-      context: context,
-      // Dialognya dibuka di navigator yang SAMA dengan yang
-      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
-      useRootNavigator: false,
-      barrierDismissible: false,
-      builder: (_) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          content: ValueListenableBuilder<int>(
-            valueListenable: kemajuan,
-            builder: (_, n, __) => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                LinearProgressIndicator(
-                  value: perlu.isEmpty ? null : n / perlu.length,
-                ),
-                const SizedBox(height: 14),
-                Text('Memindahkan foto menu… $n dari ${perlu.length}'),
-                const SizedBox(height: 6),
-                Text(
-                  'Jangan tutup aplikasinya dulu.',
-                  style: TextStyle(
-                      fontSize: 12, color: KaataTheme.mutedOf(context)),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ));
-
-    final storage = FotoMenuStorage();
-    var berhasil = 0;
-    var gagal = 0;
-    // Alasan kegagalan pertama, apa adanya.
-    //
-    // Sebelumnya yang gagal cuma dihitung dan alasannya dibuang, jadi
-    // yang menekan tombolnya cuma tahu "M gagal" tanpa satu pun petunjuk
-    // apakah itu izin, jaringan, atau berkasnya. Angka tanpa sebab tidak
-    // bisa ditindaklanjuti siapa pun.
-    String? sebab;
-
-    for (final produk in perlu) {
-      try {
-        final url = await storage.pindahkan(
-          restoId: restoId,
-          productId: produk.id,
-          base64: produk.photoBase64,
-        );
-        if (url == null) continue;
-        // Base64-nya sengaja dipertahankan. Yang mengosongkannya adalah
-        // satu perintah SQL terpisah, dijalankan setelah versi barunya
-        // tersebar — lihat supabase/foto_menu_storage.sql.
-        //
-        // Ditunggu sampai server menerimanya. updateProduct biasa
-        // mengirimnya tanpa ditunggu, dan perulangan sepanjang ini
-        // selesai jauh sebelum kirimannya sampai.
-        await provider.simpanTautanFoto(produk, url);
-        berhasil++;
-      } catch (e) {
-        // Satu foto yang gagal tidak menghentikan sisanya. Yang gagal
-        // tetap punya base64-nya, jadi menunya tidak kehilangan apa pun
-        // — dan tombolnya bisa ditekan lagi nanti.
-        gagal++;
-        sebab ??= pesanGalat(e);
-      }
-      kemajuan.value = berhasil + gagal;
-      unawaited(NotificationService.instance
-          .showPindahFotoProgress(kemajuan.value, perlu.length));
-    }
-
-    unawaited(
-        NotificationService.instance.showPindahFotoSelesai(berhasil, gagal));
-
-    // Dimuat ulang sekali di akhir, bukan tiap produk: memuat ulang
-    // seluruh katalog dua puluh kali berturut-turut membuat layarnya
-    // tersendat tanpa memberi tahu apa pun yang baru.
-    await provider.load();
-    kemajuan.dispose();
-
-    if (!context.mounted) return;
-    // Dialog kemajuannya ditutup sebelum hasilnya ditampilkan.
-    Navigator.of(context, rootNavigator: true).pop();
-    if (!context.mounted) return;
-    if (gagal == 0) {
-      showAppToast(context, '$berhasil foto dipindahkan.');
-      return;
-    }
-
-    // Dialog, bukan pesan singkat: alasannya datang dari server dan bisa
-    // panjang, dan yang perlu membacanya justru sedang mencari tahu
-    // kenapa — pesan yang hilang sendiri dalam empat detik tidak
-    // menolong.
-    await showDialog<void>(
-      context: context,
-      // Dialognya dibuka di navigator yang SAMA dengan yang
-      // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
-      useRootNavigator: false,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Sebagian Foto Gagal Dipindahkan'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('$berhasil berhasil, $gagal gagal dari ${perlu.length}.'),
-              const SizedBox(height: 10),
-              Text('Kenapa gagal:',
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: KaataTheme.mutedOf(dialogContext))),
-              const SizedBox(height: 4),
-              Text(sebab ?? 'Tidak diketahui.'),
-              const SizedBox(height: 12),
-              Text(
-                'Foto lamanya tidak hilang — yang gagal masih tersimpan '
-                'seperti semula, dan tombolnya bisa ditekan lagi.',
-                style: TextStyle(
-                    fontSize: 12.5, color: KaataTheme.mutedOf(dialogContext)),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Tutup'),
-          ),
-        ],
       ),
     );
   }

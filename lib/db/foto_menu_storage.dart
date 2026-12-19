@@ -1,3 +1,21 @@
+// CANGKANG TIDUR — tidak ada yang memanggilnya.
+//
+// Satu-satunya pemanggilnya dulu tombol "Pindahkan foto menu" di pojok
+// kanan atas Kelola Produk, dan tombol itu dibuang: foto menu kini
+// disimpan base64 di kolom tabel, jadi memindahkannya ke Storage
+// justru berlawanan arah dengan rancangan sekarang.
+//
+// Ditahan, bukan dihapus — kalau suatu saat foto pindah ke Storage,
+// jalannya sudah ada di sini.
+//
+// Penjaganya ikut dibuang bersama tombolnya: test/foto_menu_pindah_test
+// membaca badan `_pindahkanFoto` dari layar Kelola Produk, dan metode
+// itu sudah tidak ada. Dua kekeliruan yang dijaganya — menentukan yang
+// perlu dipindah dari salinan lokal alih-alih server, dan tidak
+// menunggu tulisan tautannya diterima — keduanya pernah benar-benar
+// terjadi dan sama-sama melapor "berhasil" sambil tidak mengerjakan
+// apa pun. Kalau tombolnya dipasang lagi, tulis ulang penjaganya.
+
 import 'dart:convert';
 import 'dart:typed_data';
 
