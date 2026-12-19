@@ -314,7 +314,7 @@ void main() {
     });
   });
 
-  group('bisa disetel dari dua tempat', () {
+  group('bisa disetel dari tiga tempat', () {
     test('Owner/Finance: Mapping GL Account', () {
       final s =
           File('lib/screens/finance_gl_mapping_screen.dart').readAsStringSync();
@@ -326,7 +326,16 @@ void main() {
       final s =
           File('lib/screens/restaurant_create_screen.dart').readAsStringSync();
       expect(s, contains('roundingStep: _pembulatan,'));
-      expect(s, contains("0: 'Mati',"));
+      expect(s, contains('TarifPajakMerchant('));
+    });
+
+    test('Owner/Admin merchant: Info Merchant', () {
+      // Pemilik warung tidak perlu meminta tolong peran lain untuk
+      // mengubah pembulatan dan tarifnya sendiri.
+      final s =
+          File('lib/screens/restaurant_info_screen.dart').readAsStringSync();
+      expect(s, contains('TarifPajakMerchant('));
+      expect(s, contains('roundingStep: _roundingStep,'));
     });
 
     test('pilihannya tetap, bukan kotak isian bebas', () {
@@ -334,14 +343,18 @@ void main() {
       // Rp 12.000 membuangnya jadi Rp 10.000 — seperlima pendapatan
       // merchant, hilang tanpa satu pun galat. Yang menemukannya baru
       // sesudah sehari penuh berjualan.
+      //
+      // Daftar pilihannya kini tinggal di dua tempat, bukan tersebar:
+      // widget bersama yang dipakai Info Merchant dan form resto, dan
+      // barisnya sendiri di Mapping GL Account.
       for (final p in [
         'lib/screens/finance_gl_mapping_screen.dart',
-        'lib/screens/restaurant_create_screen.dart',
+        'lib/widgets/tarif_pajak_merchant.dart',
       ]) {
         final s = File(p).readAsStringSync();
         final blok = s.substring(s.indexOf("0: 'Mati',"));
-        expect(blok, contains("1000: 'Rp 1.000',"));
-        expect(blok.substring(0, 200), isNot(contains('10000:')));
+        expect(blok, contains("1000: 'Rp 1.000',"), reason: p);
+        expect(blok.substring(0, 200), isNot(contains('10000:')), reason: p);
       }
     });
   });

@@ -1,5 +1,6 @@
 import '../models/opening_hours.dart';
 import '../utils/akses_menu.dart';
+import '../widgets/tarif_pajak_merchant.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -73,14 +74,22 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
   bool _loading = true;
   bool _editing = false;
 
-  /// Rates are Finance's to set (Mapping GL Account), not the Admin's —
-  /// carried through unchanged so saving info here can't reset them.
+  /// Tarif PPN, Biaya Service, dan Pembulatan diatur DI SINI oleh owner
+  /// dan admin.
+  ///
+  /// Dulu ketiganya cuma dibawa lewat tanpa bisa disunting, dengan
+  /// catatan bahwa tarif adalah urusan Finance di Mapping GL Account.
+  /// Itu kesepakatan tampilan, bukan penjagaan: kebijakan `restaurants`
+  /// sudah mengizinkan owner dan admin menulis ketiga kolom itu, dan
+  /// RPC `set_tax_rates` pun menerima keduanya. Yang terjadi hanyalah
+  /// pemilik warung harus meminta tolong peran lain untuk mengubah
+  /// tarifnya sendiri.
   double? _latitude;
   double? _longitude;
   bool _locating = false;
 
-  double _ppnPercent = 0;
-  double _servicePercent = 0;
+  final _ppnCtrl = TextEditingController();
+  final _serviceCtrl = TextEditingController();
 
   /// Dibaca lalu dikirim kembali tanpa diubah.
   ///
@@ -141,8 +150,9 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
       _addressCtrl.text = resto.address;
       _latitude = resto.latitude;
       _longitude = resto.longitude;
-      _ppnPercent = resto.ppnPercent;
-      _servicePercent = resto.servicePercent;
+      _ppnCtrl.text = TarifPajakMerchant.teksTarif(resto.ppnPercent);
+      _serviceCtrl.text =
+          TarifPajakMerchant.teksTarif(resto.servicePercent);
       _roundingStep = resto.roundingStep;
       _phoneCtrl.text = resto.phone ?? '';
       _emailCtrl.text = resto.email ?? '';
@@ -168,6 +178,8 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
     _fasilitasBaru.dispose();
+    _ppnCtrl.dispose();
+    _serviceCtrl.dispose();
     super.dispose();
   }
 
@@ -179,6 +191,13 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
       'phone': _phoneCtrl.text,
       'email': _emailCtrl.text,
       'category': _selectedCategory,
+      // Tarif ikut dicatat. Tanpa ini, Batal mengembalikan segalanya
+      // KECUALI angka yang paling berakibat di layar ini — dan yang
+      // menekan Batal justru sedang mengurungkan niatnya mengubah
+      // tarif.
+      'ppn': _ppnCtrl.text,
+      'service': _serviceCtrl.text,
+      'pembulatan': _roundingStep,
     };
     _snapshotDineIn = _dineIn;
     _snapshotTakeAway = _takeAway;
@@ -195,6 +214,9 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
     _phoneCtrl.text = _snapshot['phone'] as String? ?? '';
     _emailCtrl.text = _snapshot['email'] as String? ?? '';
     _selectedCategory = _snapshot['category'] as String?;
+    _ppnCtrl.text = _snapshot['ppn'] as String? ?? '';
+    _serviceCtrl.text = _snapshot['service'] as String? ?? '';
+    _roundingStep = _snapshot['pembulatan'] as int? ?? 0;
     _dineIn = _snapshotDineIn;
     _takeAway = _snapshotTakeAway;
     _pickedLogo = _snapshotPickedLogo;
@@ -419,8 +441,9 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
         email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
         latitude: _latitude,
         longitude: _longitude,
-        ppnPercent: _ppnPercent,
-        servicePercent: _servicePercent,
+        ppnPercent: TarifPajakMerchant.nilaiTarif(_ppnCtrl.text),
+        servicePercent:
+            TarifPajakMerchant.nilaiTarif(_serviceCtrl.text),
         roundingStep: _roundingStep,
         category: _selectedCategory,
         logoBase64: logoBase64,
@@ -606,6 +629,15 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
                             keyboardType: TextInputType.emailAddress,
                             inputFormatters: emailFormatters,
                             validator: (v) => validateEmailKontak(v),
+                          ),
+                          const SizedBox(height: 16),
+                          TarifPajakMerchant(
+                            ppnCtrl: _ppnCtrl,
+                            serviceCtrl: _serviceCtrl,
+                            pembulatan: _roundingStep,
+                            onPembulatan: (v) =>
+                                setState(() => _roundingStep = v),
+                            editing: _editing,
                           ),
                           const SizedBox(height: 16),
                           RestoLocationField(

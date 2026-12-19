@@ -14,6 +14,7 @@ import '../widgets/edit_action_bar.dart';
 import '../widgets/resto_location_field.dart';
 import '../widgets/logo_picker.dart';
 import '../utils/field_rules.dart';
+import '../widgets/tarif_pajak_merchant.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
 import '../utils/pesan_galat.dart';
@@ -37,10 +38,6 @@ class RestaurantCreateScreen extends StatefulWidget {
 }
 
 /// Drops a trailing ".0" so a rate of 11 shows as "11", not "11.0".
-String _pctText(double value) => value == 0
-    ? ''
-    : value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-
 class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameCtrl;
@@ -97,9 +94,9 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
     // Nol terlihat aman, tapi artinya menjual tanpa memuat pajak sampai
     // ada yang ingat menyetelnya — dan selisih itu tidak bisa ditagih
     // ulang ke pelanggan yang sudah pulang.
-    _ppnCtrl = TextEditingController(text: _pctText(r?.ppnPercent ?? 11));
+    _ppnCtrl = TextEditingController(text: TarifPajakMerchant.teksTarif(r?.ppnPercent ?? 11));
     _serviceCtrl =
-        TextEditingController(text: _pctText(r?.servicePercent ?? 5));
+        TextEditingController(text: TarifPajakMerchant.teksTarif(r?.servicePercent ?? 5));
     _pembulatan = r?.roundingStep ?? 0;
     _category = r?.category;
     _latitude = r?.latitude;
@@ -396,10 +393,8 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
         address: _addressCtrl.text.trim(),
         phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
         email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
-        ppnPercent:
-            double.tryParse(_ppnCtrl.text.trim().replaceAll(',', '.')) ?? 0,
-        servicePercent:
-            double.tryParse(_serviceCtrl.text.trim().replaceAll(',', '.')) ?? 0,
+        ppnPercent: TarifPajakMerchant.nilaiTarif(_ppnCtrl.text),
+        servicePercent: TarifPajakMerchant.nilaiTarif(_serviceCtrl.text),
         roundingStep: _pembulatan,
         category: _category,
         latitude: _latitude,
@@ -564,88 +559,12 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
                         _editing ? (v) => setState(() => _category = v) : null,
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _ppnCtrl,
-                          enabled: _editing,
-                          keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
-                          inputFormatters: rateFormatters,
-                          decoration: InputDecoration(
-                            labelText: 'PPN (%)',
-                            filled: !_editing,
-                            fillColor: _editing
-                                ? null
-                                : KaataTheme.disabledFillOf(context),
-                          ),
-                          validator: (v) => validateRate(v, label: 'PPN'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _serviceCtrl,
-                          enabled: _editing,
-                          keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
-                          inputFormatters: rateFormatters,
-                          decoration: InputDecoration(
-                            labelText: 'Service (%)',
-                            filled: !_editing,
-                            fillColor: _editing
-                                ? null
-                                : KaataTheme.disabledFillOf(context),
-                          ),
-                          validator: (v) =>
-                              validateRate(v, label: 'Biaya service'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Harga menu ditampilkan sudah termasuk keduanya. Service hanya '
-                    'dikenakan untuk Dine In.',
-                    style: TextStyle(
-                        fontSize: 11.5, color: KaataTheme.mutedOf(context)),
-                  ),
-                  const SizedBox(height: 14),
-                  // Pilihan tetap, bukan kotak isian. Kotak isian menerima
-                  // 10000, dan kelipatan 10000 pada tagihan Rp 12.000
-                  // membuangnya jadi Rp 10.000 — seperlima pendapatan
-                  // merchant, hilang tanpa satu pun galat.
-                  const Text('Pembulatan Total',
-                      style: TextStyle(
-                          fontSize: 12.5, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final e in const <int, String>{
-                        0: 'Mati',
-                        100: 'Rp 100',
-                        500: 'Rp 500',
-                        1000: 'Rp 1.000',
-                      }.entries)
-                        ChoiceChip(
-                          label: Text(e.value),
-                          selected: _pembulatan == e.key,
-                          onSelected: _editing
-                              ? (_) => setState(() => _pembulatan = e.key)
-                              : null,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Total dibulatkan KE BAWAH, jadi pelanggan tidak pernah '
-                    'membayar lebih dari harga menunya. Rp 68.765 dengan '
-                    'kelipatan Rp 100 menjadi Rp 68.700.',
-                    style: TextStyle(
-                        fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+                  TarifPajakMerchant(
+                    ppnCtrl: _ppnCtrl,
+                    serviceCtrl: _serviceCtrl,
+                    pembulatan: _pembulatan,
+                    onPembulatan: (v) => setState(() => _pembulatan = v),
+                    editing: _editing,
                   ),
                   const SizedBox(height: 20),
                   RestoLocationField(
