@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'kotak_cari.dart';
 
 /// Pemilih dari daftar panjang, dengan kotak cari.
 ///
@@ -82,7 +83,14 @@ class _DialogCari extends StatefulWidget {
 }
 
 class _DialogCariState extends State<_DialogCari> {
+  final _kendali = TextEditingController();
   String _cari = '';
+
+  @override
+  void dispose() {
+    _kendali.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -128,16 +136,14 @@ class _DialogCariState extends State<_DialogCari> {
         height: 420,
         child: Column(
           children: [
-            TextField(
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: widget.petunjuk,
-                prefixIcon: const Icon(Icons.search),
-                isDense: true,
-              ),
-              onChanged: (v) => setState(() => _cari = v),
+            // Kotak cari bersama, bukan TextField sendiri: batas
+            // panjang, ikon, dan tombol hapusnya sudah diurus di sana.
+            KotakCari(
+              controller: _kendali,
+              petunjuk: widget.petunjuk,
+              onUbah: (v) => setState(() => _cari = v),
+              padding: const EdgeInsets.only(bottom: 8),
             ),
-            const SizedBox(height: 8),
             Expanded(
               child: cocok.isEmpty
                   ? Center(

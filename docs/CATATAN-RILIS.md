@@ -37,6 +37,14 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.28.4
+
+- QR statis tidak lagi hilang setelah diunggah, dan ukurannya lebih kecil
+- Pilihan bank kini bisa dicari, urut A–Z, lengkap dengan kode banknya
+- QRIS Dinamis bawaannya mati — dinyalakan sendiri kalau sudah siap
+- Hak cipta juga tampil di laci menu
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.28.3
 
 - Menambah karyawan dan menambah produk tidak lagi ditolak dengan
