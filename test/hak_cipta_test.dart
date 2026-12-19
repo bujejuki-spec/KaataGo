@@ -47,10 +47,14 @@ void main() {
         'lib/screens/role_choice_screen.dart',
         // Laci menu: terbuka dari layar mana pun DI DALAM aplikasi.
         // Di layar awal hak cipta hanya terbaca sebelum masuk.
+        //
+        // Di sini ia memakai teksHakCipta() langsung, bukan widget
+        // HakCipta, karena menyatu satu baris dengan nomor versi.
         'lib/widgets/cangkang_menu.dart',
       ]) {
         final isi = File(berkas).readAsStringSync();
-        expect(isi, contains('HakCipta('), reason: berkas);
+        expect(isi, anyOf(contains('HakCipta('), contains('teksHakCipta(')),
+            reason: berkas);
         expect(isi, isNot(contains('Zero State')),
             reason: '$berkas menulis namanya sendiri alih-alih memakai '
                 'widget bersama.');
@@ -74,6 +78,29 @@ void main() {
           .firstWhere((b) => b.contains('HakCipta('));
       expect(baris.trimLeft(), startsWith('const HakCipta('),
           reason: 'Hak cipta dipasang bersyarat: $baris');
+    });
+  });
+
+  group('Di laci menu', () {
+    final laci = File('lib/widgets/cangkang_menu.dart').readAsStringSync();
+
+    test('satu baris dengan versinya, bukan bertumpuk', () {
+      // Dua baris kecil bertumpuk di kaki laci terbaca seperti dua
+      // keterangan yang saling bersaing.
+      expect(laci, contains(r"'$_versi  ·  ${teksHakCipta()}'"));
+    });
+
+    test('nomor build tidak ikut', () {
+      // Ia tetap ada di Tentang KaataGo, tempat orang mencari
+      // keterangan teknis saat melapor masalah. Di kaki laci yang
+      // dibaca sambil lalu, "(2241)" tidak berarti apa pun.
+      final i = laci.indexOf('_versi = ');
+      expect(laci.substring(i, i + 60), isNot(contains('buildNumber')));
+    });
+
+    test('Tentang KaataGo tetap memuat nomor build', () {
+      final tentang = File('lib/screens/about_screen.dart').readAsStringSync();
+      expect(tentang, contains('buildNumber'));
     });
   });
 }

@@ -429,19 +429,12 @@ class CangkangMenuState extends State<CangkangMenu> {
                 // menyuruh orang membuka Tentang KaataGo untuk
                 // menjawabnya berarti menutup layar yang sedang
                 // bermasalah.
-                const _VersiKecil(),
-                // Hak cipta, tepat di bawah versinya.
+                // Versi DAN hak cipta, satu baris.
                 //
-                // Di layar awal ia hanya terbaca sebelum masuk. Laci
-                // ini terbuka dari layar mana pun di dalam aplikasi,
-                // jadi di sinilah ia terbaca tanpa harus menggali ke
-                // Tentang KaataGo.
-                // Rata kiri, sejajar nomor versi di atasnya: padding
-                // kirinya 12, sama seperti _VersiKecil.
-                const HakCipta(
-                  padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
-                  rataTengah: false,
-                ),
+                // Dua baris kecil bertumpuk di kaki laci terbaca seperti
+                // dua keterangan yang saling bersaing. Disatukan, ia
+                // jadi satu baris identitas: versi apa, milik siapa.
+                const _VersiKecil(),
               ],
             ),
           ),
@@ -971,7 +964,13 @@ class _VersiKecilState extends State<_VersiKecil> {
     super.initState();
     PackageInfo.fromPlatform().then((info) {
       if (!mounted) return;
-      setState(() => _versi = 'v${info.version} (${info.buildNumber})');
+      // Nomor build sengaja TIDAK ikut di sini.
+      //
+      // Ia tetap ada di Tentang KaataGo, tempat orang mencari
+      // keterangan teknis saat melapor masalah. Di kaki laci yang
+      // dibaca sambil lalu, "(2241)" cuma angka yang tidak berarti apa
+      // pun bagi yang membacanya.
+      setState(() => _versi = 'v${info.version}');
     });
   }
 
@@ -983,9 +982,9 @@ class _VersiKecilState extends State<_VersiKecil> {
     if (_versi == null) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       child: Text(
-        _versi!,
+        '$_versi  ·  ${teksHakCipta()}',
         style: TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context)),
       ),
     );
