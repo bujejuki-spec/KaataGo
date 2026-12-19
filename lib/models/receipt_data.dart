@@ -168,9 +168,15 @@ class ReceiptData {
   /// dihitung dari berapa".
   int get dasarPungutan => subtotal - (discountAmount ?? 0);
 
-  /// Label baris PPN. Dasarnya subtotal DITAMBAH service, karena itulah
-  /// yang dikenai PPN — dihitung dari subtotal saja, 11% akan tercetak
-  /// sebagai 11,55%.
+  /// Label baris PPN. Dasarnya subtotal sesudah potongan DITAMBAH
+  /// service, karena itulah yang dikenai PPN — lihat "Service ikut kena
+  /// PPN" di tax_calculator.dart.
+  ///
+  /// Dasar di sini harus selalu sama dengan dasar yang dipakai
+  /// menghitungnya. Saat keduanya berselisih, angkanya tetap benar tapi
+  /// persennya bohong: PPN 11% pernah tercetak sebagai "10.48%" karena
+  /// dihitung terhadap dasar yang lebih besar, dan yang membacanya
+  /// menghitung ulang struknya dengan tarif yang tidak pernah ada.
   String get ppnLabel =>
       labelPungutan('PPN', ppnAmount, dasarPungutan + (serviceAmount ?? 0));
 

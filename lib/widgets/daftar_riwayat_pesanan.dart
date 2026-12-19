@@ -155,7 +155,7 @@ class _KartuPesanan extends StatelessWidget {
             // orang: jam, siapa, meja mana, dibayar pakai apa. Tanpa
             // salah satunya, mencocokkan satu pesanan dengan keluhan
             // pelanggan jadi menebak.
-            '$jam · ${pesanan.customerLabel}'
+            '$jam · ${_siapa(pesanan)}'
             '${pesanan.tableNumber != null ? ' · Meja ${pesanan.tableNumber}' : ''}'
             ' · ${labelMetodeBayar(pesanan)}',
             style: TextStyle(fontSize: 12, color: muted),
@@ -209,4 +209,31 @@ class _KartuPesanan extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Siapa yang memesan, untuk baris riwayat.
+///
+/// Dulu baris ini memakai `customerLabel` — dan itu bukan sekadar
+/// kepanjangan, melainkan orang yang salah. Untuk pesanan kasir,
+/// `customerLabel` berisi email AKUN KASIRNYA, bukan pelanggannya.
+/// Jadi barisnya memakan separuh lebarnya untuk memberitahu siapa yang
+/// mengetik, bukan siapa yang memesan — sementara nama yang diketik
+/// kasir ("Udin", "TyrexKacang") tersimpan di `customerName` dan tidak
+/// ditampilkan sama sekali.
+///
+/// Email juga tidak layak dipajang di sini. Alasannya sudah tertulis di
+/// order_card.dart: layar ini dibaca sambil lalu oleh siapa pun yang
+/// lewat meja kasir.
+///
+/// Kalau benar-benar tidak ada nama, yang tersisa dipakai seadanya —
+/// dan kalau itu sebuah email, cuma bagian sebelum @-nya. Baris riwayat
+/// tanpa penanda siapa pun membuat satu keluhan pelanggan mustahil
+/// dicocokkan dengan pesanannya.
+String _siapa(CustomerOrder pesanan) {
+  final nama = pesanan.customerName?.trim();
+  if (nama != null && nama.isNotEmpty) return nama;
+
+  final label = pesanan.customerLabel.trim();
+  final at = label.indexOf('@');
+  return at > 0 ? label.substring(0, at) : label;
 }

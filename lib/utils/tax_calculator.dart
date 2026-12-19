@@ -274,7 +274,7 @@ class TaxableLine {
 ///
 ///     dasar   = base − potongan
 ///     service = dasar × service%
-///     ppn     = dasar × ppn%
+///     ppn     = (dasar + service) × ppn%
 ///     total   = dasar + service + ppn + appFee + rounding
 ///
 /// ── Urutannya: potongan dulu, pungutan belakangan ────────────────────
@@ -284,14 +284,21 @@ class TaxableLine {
 /// benar-benar dibayar atas menunya, bukan dari harga sebelum potongan
 /// yang tidak pernah ditagihkan ke siapa pun.
 ///
-/// ── PPN dari subtotal saja ───────────────────────────────────────────
+/// ── Service ikut kena PPN ────────────────────────────────────────────
 ///
-/// Sebelumnya `ppn = (base + service) × ppn%` — service ikut kena PPN.
-/// Itu cara PB1 restoran dihitung di Indonesia, dan berubahnya ke sini
-/// adalah KEPUTUSAN MERCHANT, bukan perbaikan bug: angka yang keluar
-/// lebih kecil, dan tidak akan cocok dengan hitungan pajak restoran
-/// yang lazim. Yang mengubahnya kembali cukup menambahkan kembali
-/// lineService ke dalam perkalian di bawah.
+/// `ppn = (dasar + service) × ppn%`. Itu arti notasi "++" yang lazim
+/// tertulis di menu rumah makan di Indonesia: harga, lalu service, lalu
+/// pajak atas keduanya.
+///
+/// Pernah diubah jadi `dasar × ppn%` — service tidak kena PPN — dan
+/// hasilnya lebih kecil daripada hitungan pajak restoran yang lazim.
+/// Dikembalikan atas permintaan merchant. Yang hendak mengubahnya lagi
+/// perlu tahu bahwa ini mengubah uang yang ditagih ke pelanggan di
+/// SETIAP transaksi, dan bahwa label persennya ikut terpengaruh: baris
+/// PPN di struk menghitung persennya dari `dasar + service`, jadi
+/// kedua tempat itu harus selalu memakai dasar yang sama. Berbeda
+/// sedikit saja, struk mencetak tarif yang tidak pernah disetel siapa
+/// pun.
 ///
 /// [serviceApplies] is false for Take Away: a service charge pays for
 /// table service, so there is nothing to charge for.
@@ -353,9 +360,10 @@ TaxBreakdown calculateCharges({
 
     final dasar = (line.baseTotal - bagian[i]).clamp(0, line.baseTotal);
 
-    service += (dasar * s).round();
-    // PPN dari dasar saja — service TIDAK ikut. Lihat catatan di atas.
-    ppn += (dasar * v).round();
+    final lineService = (dasar * s).round();
+    service += lineService;
+    // Service IKUT kena PPN — notasi "++". Lihat catatan di atas.
+    ppn += ((dasar + lineService) * v).round();
   }
 
   // Biaya Layanan Aplikasi tetap dihitung dari subtotal SEBELUM

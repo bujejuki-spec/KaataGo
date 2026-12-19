@@ -35,20 +35,22 @@ void main() {
       expect(b.base, 215000, reason: 'Baris Subtotal tetap harga menunya.');
       expect(b.dasarPungutan, 204000);
       expect(b.service, 20400);
-      expect(b.ppn, 20400);
-      expect(b.total, 204000 + 20400 + 20400);
+      // 10% dari 204.000 + 20.400 — service ikut dipajaki.
+      expect(b.ppn, 22440);
+      expect(b.total, 204000 + 20400 + 22440);
     });
 
-    test('service tidak ikut dipajaki', () {
+    test('service IKUT dipajaki', () {
       final b = calculateCharges(
         lines: [const TaxableLine(baseTotal: 215000)],
         ppnPercent: 10,
         servicePercent: 10,
         serviceApplies: true,
       );
-      expect(b.ppn, 21500);
-      expect(b.ppn, isNot(23650),
-          reason: '23.650 adalah PPN atas subtotal+service — rumus lama.');
+      expect(b.service, 21500);
+      expect(b.ppn, 23650, reason: '10% dari 215.000 + 21.500');
+      expect(b.ppn, isNot(21500),
+          reason: '21.500 adalah PPN atas subtotal saja — rumus lama.');
     });
 
     test('komponennya selalu berjumlah totalnya kembali', () {

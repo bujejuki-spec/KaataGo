@@ -17,6 +17,7 @@ void main() {
     String? meja,
     String? metode,
     String pelanggan = 'budi@example.com',
+    String? nama,
   }) =>
       CustomerOrder(
         id: 'abcdef1234567890',
@@ -25,6 +26,7 @@ void main() {
         total: 47000,
         paymentStatus: OrderPaymentStatus.paid,
         customerLabel: pelanggan,
+        customerName: nama,
         source: OrderSource.kasir,
         orderType: OrderType.dineIn,
         tableNumber: meja,
@@ -56,14 +58,16 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      // Baris ringkasnya.
-      expect(find.textContaining('budi@example.com'), findsOneWidget);
+      // Baris ringkasnya. Emailnya dipendekkan — lihat _siapa di
+      // daftar_riwayat_pesanan.dart.
+      expect(find.textContaining('budi'), findsOneWidget);
+      expect(find.textContaining('budi@example.com'), findsNothing);
       expect(find.textContaining('Meja 4'), findsOneWidget);
       expect(find.textContaining('QRIS'), findsOneWidget);
 
       // Isinya ada di dalam barisnya — satu ketukan, bukan satu layar
       // lagi.
-      await tester.tap(find.textContaining('budi@example.com'));
+      await tester.tap(find.textContaining('budi'));
       await tester.pumpAndSettle();
 
       expect(find.text('Kopi Susu'), findsOneWidget);
@@ -107,6 +111,47 @@ void main() {
       final layar =
           File('lib/screens/riwayat_pesanan_screen.dart').readAsStringSync();
       expect(layar, contains('DaftarRiwayatPesanan('));
+    });
+  });
+
+  group('barisnya menyebut pelanggan, bukan kasirnya', () {
+    // `customerLabel` berisi email AKUN KASIR untuk pesanan kasir —
+    // bukan pelanggannya. Dipakai apa adanya, baris riwayat memakan
+    // separuh lebarnya untuk memberitahu siapa yang mengetik,
+    // sementara nama yang diketik kasir tidak tampil sama sekali.
+    testWidgets('nama pelanggan menang atas email akun', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: KaataTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DaftarRiwayatPesanan(
+              pesanan: [pesanan(meja: '4', metode: 'cash', nama: 'Udin')],
+              onKetuk: (_) {},
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Udin'), findsOneWidget);
+      expect(find.textContaining('budi'), findsNothing);
+    });
+
+    testWidgets('email tidak pernah tampil utuh', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: KaataTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DaftarRiwayatPesanan(
+              pesanan: [pesanan(metode: 'cash')],
+              onKetuk: (_) {},
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('@'), findsNothing);
     });
   });
 }
