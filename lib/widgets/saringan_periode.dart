@@ -108,11 +108,29 @@ class SaringanPeriode extends StatelessWidget {
 /// termasuk seluruh tanggal 7, bukan berhenti di tengah malam awalnya.
 bool dalamPeriode(DateTime waktu, DateTimeRange? periode) {
   if (periode == null) return true;
-  final awal =
-      DateTime(periode.start.year, periode.start.month, periode.start.day);
-  final akhir = DateTime(periode.end.year, periode.end.month, periode.end.day)
-      .add(const Duration(days: 1));
-  return !waktu.isBefore(awal) && waktu.isBefore(akhir);
+
+  // Dibandingkan sebagai TANGGAL, bukan sebagai instan.
+  //
+  // Dulu fungsi ini membangun batasnya dengan `DateTime(...)` — waktu
+  // lokal — lalu memakai isBefore. Tapi isBefore membandingkan instan,
+  // bukan angka di kalender, dan yang masuk ke sini adalah hasil
+  // `toWib()`: waktu yang sudah digeser +7 jam tapi MASIH BERLABEL UTC.
+  // Dart lalu menyamakan keduanya ke instan, batas lokalnya bergeser
+  // −7 jam lagi, dan jendelanya meleset tujuh jam.
+  //
+  // Yang terlihat: saringan 19 Des memulangkan nol transaksi padahal
+  // hari itu ada 14, sementara saringan 20 Des ikut menyeret seluruh
+  // 19 Des. Angkanya salah tanpa berbunyi, di layar yang dipakai
+  // mencocokkan uang.
+  //
+  // Membandingkan komponen tanggalnya kebal terhadap label waktu mana
+  // pun, dan memang itu arti saringan rentang tanggal: hari apa, bukan
+  // instan ke berapa.
+  DateTime hari(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+
+  final tanggal = hari(waktu);
+  return !tanggal.isBefore(hari(periode.start)) &&
+      !tanggal.isAfter(hari(periode.end));
 }
 
 /// Potongan nama berkas untuk periode ini.

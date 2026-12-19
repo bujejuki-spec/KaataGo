@@ -6,28 +6,21 @@ import 'package:provider/provider.dart';
 
 import '../db/order_repository.dart';
 import '../models/customer_order.dart';
+import '../models/metode_bayar.dart';
 import '../providers/auth_provider.dart';
 import '../utils/id_time.dart';
 import 'customer_receipt_screen.dart';
 import '../utils/pesan_galat.dart';
 
-/// Normalises an order's payment into 'cash' | 'qris' | 'transfer'.
-/// Orders written before the payment-method keys were lowercased still
-/// carry the display labels, so both spellings are accepted.
-String _methodKey(CustomerOrder o) {
-  switch (o.paymentMethod) {
-    case 'QRIS':
-    case 'qris':
-      return 'qris';
-    case 'Transfer':
-    case 'transfer':
-      return 'transfer';
-    default:
-      return 'cash';
-  }
-}
-
-const _methodLabels = {'cash': 'Tunai', 'qris': 'QRIS', 'transfer': 'Transfer'};
+/// Metode bayar sebuah pesanan — lewat [MetodeBayar.dariKode].
+///
+/// `default: return 'cash'` yang dulu di sini menyapu apa pun yang
+/// tidak dikenalinya ke tunai, tanpa berbunyi. Saat QRIS Statis lahir
+/// dan kodenya tidak ikut ditambahkan, pembayaran lewat QR cetak
+/// tercatat sebagai uang laci — di layar yang justru dipakai kasir
+/// mencocokkan lacinya saat tutup shift.
+MetodeBayar _methodKey(CustomerOrder o) =>
+    MetodeBayar.dariKode(o.paymentMethod) ?? MetodeBayar.tunai;
 
 /// One day of Kasir/Admin sales plus the totals for its summary header —
 /// the day's take, and how much of it came in as cash vs QRIS vs
@@ -36,12 +29,12 @@ class _DayGroup {
   final DateTime day;
   final List<CustomerOrder> orders;
   final int total;
-  final Map<String, int> byMethod;
+  final Map<MetodeBayar, int> byMethod;
 
   _DayGroup(this.day, this.orders)
       : total = orders.fold(0, (sum, o) => sum + o.total),
         byMethod = {
-          for (final m in _methodLabels.keys)
+          for (final m in MetodeBayar.values)
             m: orders
                 .where((o) => _methodKey(o) == m)
                 .fold(0, (s, o) => s + o.total),
@@ -215,10 +208,10 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          _methodLabels.entries
-                              .where((e) => group.byMethod[e.key]! > 0)
-                              .map((e) =>
-                                  '${e.value} ${currency.format(group.byMethod[e.key]!)}')
+                          MetodeBayar.values
+                              .where((m) => group.byMethod[m]! > 0)
+                              .map((m) =>
+                                  '${m.label} ${currency.format(group.byMethod[m]!)}')
                               .join(' · '),
                           style: TextStyle(
                               fontSize: 11.5,
@@ -236,7 +229,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                       title: Text(currency.format(o.total)),
                       subtitle: Text(
                         '${timeFmt.format(o.createdAt.toWib())} • '
-                        '${_methodLabels[_methodKey(o)]} • '
+                        '${_methodKey(o).label} • '
                         '#${o.id.substring(0, 8).toUpperCase()}'
                         '${hasCashier ? '\nOleh ${o.cashierName}' : ''}',
                       ),

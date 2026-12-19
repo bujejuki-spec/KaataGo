@@ -15,6 +15,7 @@ import '../models/gl_journal_entry.dart';
 import '../utils/saldo_jurnal.dart';
 import '../db/order_repository.dart';
 import '../models/customer_order.dart';
+import '../models/metode_bayar.dart';
 import '../providers/auth_provider.dart';
 import '../utils/id_time.dart';
 
@@ -53,13 +54,13 @@ class _DayIncome {
   final List<GlJournalEntry> lainLain;
 
   final int total;
-  final Map<String, int> byMethod; // 'cash' | 'qris' | 'transfer'
+  final Map<MetodeBayar, int> byMethod;
 
   _DayIncome(this.day, this.orders, this.lainLain)
       : total = orders.fold(0, (sum, o) => sum + o.total) +
             lainLain.fold(0, (sum, e) => sum + e.amount),
         byMethod = {
-          for (final m in ['cash', 'qris', 'transfer'])
+          for (final m in MetodeBayar.values)
             m: orders
                 .where((o) => _methodKey(o) == m)
                 .fold(0, (s, o) => s + o.total),
@@ -68,31 +69,36 @@ class _DayIncome {
   int get totalLainLain => lainLain.fold(0, (sum, e) => sum + e.amount);
 }
 
-/// Normalizes an order's payment into one of 'cash' | 'qris' | 'transfer'
-/// — matching `gl_accounts.payment_method` so income can be grouped the
-/// same way it's booked to GL. Customer self-orders always write 'qris'
-/// directly now; Kasir sales write the lowercase key too going forward
-/// (see cart_provider.dart), but this still recognizes the old
-/// capitalized labels ('QRIS'/'Transfer'/'Tunai') so orders recorded
-/// before that change still group correctly.
-String _methodKey(CustomerOrder o) {
-  switch (o.paymentMethod) {
-    case 'QRIS':
-    case 'qris':
-      return 'qris';
-    case 'Transfer':
-    case 'transfer':
-      return 'transfer';
-    case 'Tunai':
-    case 'cash':
-      return 'cash';
-  }
+/// Metode bayar sebuah pesanan — lewat [MetodeBayar.dariKode], bukan
+/// daftar yang ditulis ulang di sini.
+///
+/// Dulu fungsi ini punya `switch` sendiri berisi 'QRIS'/'qris',
+/// 'Transfer'/'transfer', 'Tunai'/'cash'. Daftar seperti itu harus
+/// ditambahi tiap kali ada metode baru, dan saat QRIS Statis lahir ia
+/// tidak ikut ditambahi: 'qris_static' jatuh ke baris terakhir dan
+/// pesanan kasir yang dibayar lewat QR cetak tercatat sebagai TUNAI.
+/// Laci kasir berbunyi lebih besar dari isinya, dan uang yang mendarat
+/// di rekening merchant tidak pernah muncul sebagai non-tunai.
+///
+/// Kode lama 'tunai' huruf kecil juga luput — yang bertuliskan 'Tunai'
+/// dikenali, yang bertuliskan 'tunai' tidak — sehingga pesanan mandiri
+/// lama dengan kode itu justru digolongkan QRIS.
+///
+/// [MetodeBayar.dariKode] sudah tahu seluruh kodenya, mengabaikan
+/// besar-kecil huruf, dan menyimpan kode warisan. Satu metode baru
+/// cukup ditambahkan di sana.
+MetodeBayar _methodKey(CustomerOrder o) {
+  final m = MetodeBayar.dariKode(o.paymentMethod);
+  if (m != null) return m;
+
   // Pesanan mandiri lama tidak pernah mengisi payment_method, dan saat
   // itu QRIS memang satu-satunya pilihannya. Tebakan ini hanya berlaku
   // untuk baris yang benar-benar bungkam — pesanan mandiri yang menyebut
   // 'cash' sekarang berarti dibayar di meja kasir, dan menghitungnya
   // sebagai QRIS akan membuat Finance mencari mutasi yang tidak ada.
-  return o.source == OrderSource.customer ? 'qris' : 'cash';
+  return o.source == OrderSource.customer
+      ? MetodeBayar.qrisDinamis
+      : MetodeBayar.tunai;
 }
 
 class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
@@ -195,11 +201,7 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
 
   static final _tglSingkat = DateFormat('d MMM', 'id_ID');
 
-  static const _methodLabels = {
-    'cash': 'Tunai',
-    'qris': 'QRIS',
-    'transfer': 'Transfer'
-  };
+
 
   /// Mengekspor APA YANG TERLIHAT, bukan seluruh riwayat.
   ///
@@ -232,7 +234,7 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
                 SelXlsx.teks(tgl.format(o.createdAt.toWib())),
                 SelXlsx.teks(o.punyaNomor ? o.nomorTampil : ''),
                 SelXlsx.teks(o.customerLabel),
-                SelXlsx.teks(_methodLabels[_methodKey(o)] ?? '-'),
+                SelXlsx.teks(_methodKey(o).label),
                 SelXlsx.angka(o.total),
               ],
             [
@@ -419,13 +421,13 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
                                                   const TextStyle(fontSize: 12),
                                             ),
                                           ),
-                                        ..._methodLabels.keys
+                                        ...MetodeBayar.values
                                             .where((m) => g.byMethod[m]! > 0)
                                             .map((m) => Chip(
                                                   visualDensity:
                                                       VisualDensity.compact,
                                                   label: Text(
-                                                    '${_methodLabels[m]}: ${currency.format(g.byMethod[m])}',
+                                                    '${m.label}: ${currency.format(g.byMethod[m])}',
                                                     style: const TextStyle(
                                                         fontSize: 12),
                                                   ),
@@ -457,7 +459,7 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
                                     title: Text(currency.format(o.total)),
                                     subtitle: Text(
                                       '${DateFormat('HH:mm').format(o.createdAt.toWib())} • '
-                                      '${_methodLabels[_methodKey(o)]} • #${o.id.substring(0, 8).toUpperCase()}',
+                                      '${_methodKey(o).label} • #${o.id.substring(0, 8).toUpperCase()}',
                                     ),
                                     trailing: Text('${o.items.length} item'),
                                   ),

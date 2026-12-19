@@ -6,19 +6,21 @@ import 'package:intl/intl.dart';
 import '../models/customer_order.dart';
 import '../models/order_type.dart';
 import '../utils/id_time.dart';
+import '../models/metode_bayar.dart';
 
-const _paymentMethodDisplayLabels = {
-  'cash': 'Tunai',
-  'qris': 'QRIS',
-  'transfer': 'Transfer'
-};
-
-/// Kasir sales store `payment_method` as the lowercase gl_accounts key
-/// ('cash'/'qris'/'transfer') going forward, but orders recorded before
-/// that change still have the old display label ('Tunai'/'QRIS'/
-/// 'Transfer') — shown as-is since it already reads fine.
-String _paymentMethodLabel(String raw) =>
-    _paymentMethodDisplayLabels[raw] ?? raw;
+/// Nama metode bayar yang layak dibaca orang.
+///
+/// Daftarnya dulu ditulis di sini — 'cash', 'qris', 'transfer — dan
+/// tidak ikut ditambahi saat QRIS Statis lahir. Kodenya lolos apa
+/// adanya, jadi kartunya memamerkan chip bertuliskan "qris_static" di
+/// sebelah "Tunai" dan "Transfer": istilah basis data bocor ke layar
+/// kasir.
+///
+/// [MetodeBayar.labelDari] sudah menanganinya, termasuk kode warisan,
+/// dan tetap memulangkan kode mentah untuk yang benar-benar asing —
+/// struk lama tidak boleh berubah jadi kosong hanya karena kodenya
+/// sudah tidak dipakai.
+String _paymentMethodLabel(String raw) => MetodeBayar.labelDari(raw);
 
 /// Shared order-detail card used by both the Admin's and Chef's
 /// "Pesanan Masuk" views: customer/kasir label, table number, payment
