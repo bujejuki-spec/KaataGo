@@ -37,6 +37,12 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.28.5
+
+- QRIS Statis kini bisa dinyalakan setelah QR-nya diunggah
+- Versi dan hak cipta jadi satu baris di laci menu
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.28.4
 
 - QR statis tidak lagi hilang setelah diunggah, dan ukurannya lebih kecil

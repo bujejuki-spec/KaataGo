@@ -72,8 +72,16 @@ alter table settings add constraint settings_metode_aktif_check
 -- pelanggan yang memilihnya berdiri di depan kasir memandangi tempat
 -- yang seharusnya berisi QR.
 alter table settings drop constraint if exists settings_qris_static_check;
+-- Base64 ikut diterima. Gambarnya pindah dari Supabase Storage ke
+-- base64, dan sejak itu `qris_static_url` SELALU null — aturan yang
+-- cuma menerima url membuat saklarnya tidak pernah bisa menyala, dan QR
+-- yang baru diunggah terlihat lenyap. Lihat qris_statis_tanpa_url.sql.
 alter table settings add constraint settings_qris_static_check
-  check (not allow_qris_static or qris_static_url is not null);
+  check (
+    (not allow_qris_static)
+    or qris_static_url is not null
+    or qris_static_base64 is not null
+  );
 
 commit;
 

@@ -3408,7 +3408,7 @@ alter table billing_invoices add column if not exists xendit_payment_id text;
 alter table billing_invoices add column if not exists paid_via text;
 alter table billing_invoices drop constraint if exists billing_invoices_paid_via_check;
 alter table billing_invoices add constraint billing_invoices_paid_via_check
-  check (paid_via is null or paid_via in ('xendit_va', 'manual', 'waived'));
+  check (paid_via is null or paid_via in ('midtrans_va', 'xendit_va', 'manual', 'waived'));
 
 create index if not exists idx_billing_invoices_va
   on billing_invoices (va_id) where va_id is not null;
@@ -7109,10 +7109,15 @@ begin
     from orders ord
     join restaurants r on r.id = ord.resto_id
     where ord.payment_status = 'paid'
+      -- Hanya pesanan yang dibuat pelanggan sendiri. Pesanan kasir
+      -- menyimpan email kasirnya di customer_label, dan mengajak kasir
+      -- menilai restonya sendiri tiap kali dia menutup penjualan bukan
+      -- ajakan — itu notifikasi sepanjang shift.
+      and ord.source = 'customer'
       and ord.created_at < now() - interval '1 hour'
       and ord.created_at > now() - interval '3 hours'
-      -- Hanya akun terdaftar. Pesanan kasir memakai nama tamu yang
-      -- diketik di tempat; tidak ada perangkat yang bisa dituju.
+      -- Hanya akun terdaftar. Pesanan tamu memakai nama yang diketik
+      -- di tempat; tidak ada perangkat yang bisa dituju.
       and exists (select 1 from customers c where c.email = ord.customer_label)
       -- Yang sudah menilai tempat ini tidak diajak lagi.
       and not exists (
@@ -7338,6 +7343,9 @@ create policy "product_reviews: own write" on product_reviews
       from orders o
       where o.customer_label = auth.jwt() ->> 'email'
         and o.payment_status = 'paid'
+        -- Pesanan kasir tidak memberi hak menilai: labelnya milik
+        -- kasirnya, isinya pesanan tamu yang dia layani.
+        and o.source = 'customer'
         and o.items @> jsonb_build_array(
               jsonb_build_object('productId', product_reviews.product_id))
     )
@@ -7763,6 +7771,9 @@ create policy "product_reviews: own write" on product_reviews
       from orders o
       where o.customer_label = auth.jwt() ->> 'email'
         and o.payment_status = 'paid'
+        -- Pesanan kasir tidak memberi hak menilai: labelnya milik
+        -- kasirnya, isinya pesanan tamu yang dia layani.
+        and o.source = 'customer'
         and o.items @> jsonb_build_array(
               jsonb_build_object('productId', product_reviews.product_id))
         -- Baris lama tanpa order_id tetap boleh disunting pemiliknya.
@@ -9705,8 +9716,16 @@ alter table settings add constraint settings_metode_aktif_check
 -- pelanggan yang memilihnya berdiri di depan kasir memandangi tempat
 -- yang seharusnya berisi QR.
 alter table settings drop constraint if exists settings_qris_static_check;
+-- Base64 ikut diterima. Gambarnya pindah dari Supabase Storage ke
+-- base64, dan sejak itu `qris_static_url` SELALU null — aturan yang
+-- cuma menerima url membuat saklarnya tidak pernah bisa menyala, dan QR
+-- yang baru diunggah terlihat lenyap. Lihat qris_statis_tanpa_url.sql.
 alter table settings add constraint settings_qris_static_check
-  check (not allow_qris_static or qris_static_url is not null);
+  check (
+    (not allow_qris_static)
+    or qris_static_url is not null
+    or qris_static_base64 is not null
+  );
 
 commit;
 
@@ -10856,110 +10875,75 @@ commit;
 -- BAGIAN 71 dari 121 — cara_tagih.sql
 -- ═══════════════════════════════════════════════════════════════════
 
--- KaataGo - cara menagih merchant: Virtual Account atau transfer.
+-- KaataGo — cara penagihan biaya aplikasi: boleh lebih dari satu.
 --
--- Jalankan SETELAH billing_va.sql dan rekening_perusahaan.sql.
--- Aman diulang.
+-- Dulu satu nilai di payment_method: 'va' ATAU 'transfer'. Masalahnya
+-- bukan di KaataGo Admin, melainkan di sisi merchant — tombol minta VA
+-- di sana hanya memeriksa nominalnya, sama sekali tidak melihat setelan
+-- admin. Jadi merchant yang disetel 'transfer' tetap melihat kedua
+-- cara, dan setelan itu praktis tidak berpengaruh.
 --
--- Sampai sekarang penagihan hanya punya satu jalan: Virtual Account
--- dari penyedia pembayaran. Itu rapi, tapi tidak selalu ada — VA
--- menuntut akun penyedia yang aktif, dan sebagian merchant ditagih pada
--- masa ketika akunnya belum siap atau sedang bermasalah.
+-- Sekarang daftar, dan sisi merchant menampilkan persis isinya.
 --
--- Yang terjadi kalau VA-nya tidak terbit: tagihannya tetap ada, jatuh
--- temponya tetap berjalan, dan merchant tidak punya satu pun nomor
--- untuk membayar. Yang dia lihat cuma nominal dan tanggal.
---
--- Sekarang KaataGo Admin memilih caranya per merchant. Transfer memakai
--- rekening KaataGo sendiri — yang kebetulan sudah punya tempatnya:
--- `bank_accounts` yang tertaut ke resto platform 'kaatago'. Tidak ada
--- tabel baru untuk menyimpan satu nomor rekening.
+-- Jalankan sekali:
+--   supabase db query --linked -f supabase/cara_tagih.sql
 
 begin;
 
--- 'va'       - Virtual Account dari penyedia pembayaran (cara lama)
--- 'transfer' - transfer manual ke rekening KaataGo
---
--- Bawaannya 'va': itu yang berlaku untuk semua merchant yang sudah ada,
--- dan mengubah cara menagih orang secara diam-diam saat aplikasinya
--- diperbarui bukan hal yang boleh terjadi.
 alter table resto_billing
-  add column if not exists payment_method text not null default 'va';
+  add column if not exists cara_tagih text[] not null default array['va'];
 
-alter table resto_billing drop constraint if exists resto_billing_payment_method_check;
-alter table resto_billing add constraint resto_billing_payment_method_check
-  check (payment_method in ('va', 'transfer'));
-
-commit;
-
--- ─────────────────────────────────────────────────────────────────────
--- Rekening KaataGo yang ditampilkan ke merchant
--- ─────────────────────────────────────────────────────────────────────
+-- Diisi dari payment_method yang lama, bukan dibiarkan memakai bawaan.
 --
--- Dibaca merchant — dan hanya inilah satu-satunya baris `bank_accounts`
--- yang boleh dilihat orang di luar restonya sendiri. Tanpa policy ini,
--- merchant yang membuka tagihannya melihat kolom kosong: rekening
--- KaataGo bukan miliknya, jadi RLS menyembunyikannya dengan benar dan
--- merchant tidak punya nomor untuk mentransfer.
+-- Merchant yang selama ini disetel 'transfer' tidak boleh tiba-tiba
+-- ditagih lewat VA hanya karena kolomnya berganti bentuk — dan
+-- sebaliknya. Hanya baris yang belum pernah disentuh yang diisi.
+update resto_billing
+set cara_tagih = case
+      when payment_method = 'transfer' then array['transfer']
+      else array['va']
+    end
+where cara_tagih = array['va']
+  and payment_method is distinct from 'va';
+
+-- Dua penjaga, dan yang pertama yang paling penting.
 --
--- Yang dibuka cuma yang tertaut ke resto platform. Rekening merchant
--- lain tetap tidak terlihat.
-
-begin;
-
-create or replace function _rekening_kaatago(p_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1 from resto_bank_accounts rb
-    where rb.bank_account_id = p_id
-      and rb.resto_id = 'kaatago'
-  );
-$$;
-
-drop policy if exists "bank_accounts: rekening kaatago terbuka" on bank_accounts;
-create policy "bank_accounts: rekening kaatago terbuka" on bank_accounts
-  for select using (_rekening_kaatago(id));
-
-commit;
-
--- ─────────────────────────────────────────────────────────────────────
--- Bukti bayar tagihan wajib
--- ─────────────────────────────────────────────────────────────────────
---
--- Alasannya sama dengan setoran tunai: menyatakan sudah membayar tanpa
--- melampirkan apa pun berarti yang memeriksanya nanti tidak punya
--- pembanding terhadap mutasi rekening. Dan berbeda dari setoran, yang
--- menyatakannya di sini adalah pihak lain — bukan karyawan sendiri.
---
--- Ditegakkan saat status berpindah ke 'review', bukan sebagai NOT NULL:
--- kolomnya juga dipakai tagihan yang belum dibayar sama sekali, dan
--- baris-baris itu memang belum punya bukti apa pun.
-
-begin;
-
-create or replace function _wajib_bukti_tagihan()
-returns trigger
-language plpgsql
-as $$
+-- Daftar KOSONG berarti merchant punya tagihan tanpa satu pun cara
+-- membayarnya: jatuh temponya tetap berjalan, dendanya tetap jalan, dan
+-- tidak ada satu pun tombol di layarnya. Itu keadaan yang tidak boleh
+-- bisa disimpan, bukan sekadar yang dihindari layar.
+do $$
 begin
-  if new.status = 'review'
-     and coalesce(btrim(new.proof_base64), '') = '' then
-    raise exception 'Bukti pembayaran wajib dilampirkan.';
+  if not exists (
+    select 1 from pg_constraint where conname = 'resto_billing_cara_tagih_tidak_kosong'
+  ) then
+    alter table resto_billing add constraint resto_billing_cara_tagih_tidak_kosong
+      -- cardinality, BUKAN array_length.
+      --
+      -- array_length(x, 1) mengembalikan NULL untuk array kosong, dan
+      -- CHECK yang berbunyi NULL dianggap LOLOS. Penjaga ini sempat
+      -- ditulis begitu dan tidak menolak apa pun — ketahuan hanya
+      -- karena dicoba sungguhan ke database, bukan dibaca ulang.
+      check (cardinality(cara_tagih) >= 1);
   end if;
-  return new;
-end;
-$$;
 
-drop trigger if exists wajib_bukti_tagihan on billing_invoices;
-create trigger wajib_bukti_tagihan
-  before insert or update on billing_invoices
-  for each row
-  execute function _wajib_bukti_tagihan();
+  if not exists (
+    select 1 from pg_constraint where conname = 'resto_billing_cara_tagih_sah'
+  ) then
+    alter table resto_billing add constraint resto_billing_cara_tagih_sah
+      check (cara_tagih <@ array['va', 'transfer']);
+  end if;
+end $$;
+
+comment on column resto_billing.cara_tagih is
+  'Cara bayar biaya aplikasi yang ditampilkan ke merchant: va, transfer, '
+  'atau keduanya. Minimal satu.';
+
+-- payment_method TIDAK dibuang.
+--
+-- Ia masih dibaca kode lama sampai semua pemakainya berpindah, dan
+-- membuang kolom yang masih dibaca berarti galat yang muncul di layar
+-- merchant, bukan di sini.
 
 commit;
 
@@ -15652,6 +15636,14 @@ as $$
     -- Info merchant dan info pembayaran
     'Info Merchant',
     'Pengaturan Pembayaran',
+    -- Printer ikut dibuka, dan itu bukan kelonggaran.
+    --
+    -- Basic sudah bisa mencetak struk lewat dialog bawaan Android.
+    -- Menutup layar ini tidak mengambil kemampuan mencetaknya — hanya
+    -- memaksa kasirnya menempuh dialog itu tiap kali, pada printer yang
+    -- sudah ada di mejanya. Yang dikunci paket seharusnya kemampuan,
+    -- bukan kenyamanan menyambungkan alat yang sudah dibelinya.
+    'Printer',
     -- Absensi dirinya sendiri tetap dibuka: ia bukan fitur pembukuan,
     -- dan mengunci orang dari menyatakan dirinya sudah datang bekerja
     -- adalah pembatasan yang menyakiti orang yang salah.
@@ -15722,10 +15714,11 @@ as $$
     'Pembayaran dari KaataGo', 'Periksa Pembukuan', 'Tutup Buku',
     'Rekonsiliasi Bank', 'Mapping GL Account', 'Jurnal GL',
     'Laporan Transaksi', 'Pencairan Gateway', 'Tagihan Langganan',
-    'Kelola Produk', 'Kelola Karyawan', 'Diskon', 'Kirim Pengumuman',
+    'Kelola Produk', 'Impor Menu', 'Kelola Karyawan', 'Diskon',
+    'Kirim Pengumuman',
     'Kategori', 'Level', 'Info Merchant', 'QR Meja',
     'Pengaturan Pembayaran', 'Rekening Perusahaan',
-    'Absensi', 'Absensi Karyawan', 'Payroll'
+    'Absensi', 'Absensi Karyawan', 'Payroll', 'Printer'
   ];
 $$;
 
@@ -21474,68 +21467,92 @@ commit;
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — id resto jadi uuid, dan penempatan karyawan pindah ke
--- tabelnya sendiri.
---
--- ⚠️  MIGRASI INI MENGOSONGKAN SELURUH DATA MERCHANT.
---
--- Seluruh baris di restaurants dan ke-61 tabel yang menggantung
--- padanya — produk, pesanan, laporan, jurnal, absensi, langganan —
--- dibuang. Itu keputusan yang diambil sadar: id resto berubah bentuk,
--- dan memetakan slug lama ke uuid baru di 61 tabel sekaligus adalah
--- pekerjaan yang jauh lebih berisiko daripada mulai dari kosong.
---
--- Tiga hal yang ikut berubah, dan semuanya tidak bisa dibatalkan:
---
---   1. restaurants.id jadi uuid, dibuat sendiri oleh database. Tidak
---      ada lagi slug yang diketik manusia.
---
---   2. STIKER QR MEJA YANG SUDAH TERCETAK BERHENTI BERFUNGSI. Isinya
---      menyimpan id resto yang lama, dan id itu tidak ada lagi.
---      Gagalnya diam-diam: tautannya tetap terbuka, menunya saja yang
---      kosong. Tiap merchant harus mencetak ulang seluruh stiker
---      mejanya.
---
---   3. employees tidak lagi menyimpan resto_id. Ia kini murni data
---      orang. Penempatannya pindah ke employee_resto.
---
---   4. SELURUH AKUN KARYAWAN IKUT TERHAPUS, TERMASUK KaataGo Admin —
---      yaitu akunmu sendiri. Sampai `seed_awal.sql` dijalankan, tidak
---      ada satu pun email yang bisa masuk sebagai karyawan, dan
---      aplikasinya akan memperlakukan setiap yang masuk sebagai
---      pelanggan. Siapkan seed_awal.sql SEBELUM menjalankan berkas
---      ini, bukan sesudah kehilangan aksesnya.
+-- tabelnya sendiri. DATANYA DIBAWA, tidak dikosongkan.
 --
 -- Jalankan SETELAH seluruh berkas skema lain. Aman dijalankan berulang
--- kali — tapi tiap kali menjalankannya mengosongkan datanya lagi.
+-- kali: kalau id resto sudah uuid, ia berhenti tanpa mengubah apa pun.
+--
+-- ── Apa yang berubah ─────────────────────────────────────────────────
+--
+--   1. restaurants.id jadi uuid, dibuat database. Tidak ada lagi slug
+--      yang diketik manusia.
+--
+--   2. Kolom resto_id di 61 tabel ikut jadi uuid, isinya DIPETAKAN
+--      dari slug lamanya — bukan dibuang.
+--
+--   3. employees jadi murni data orang, satu baris per email.
+--      Penempatannya pindah ke employee_resto.
+--
+-- ── ⚠️ STIKER QR MEJA YANG SUDAH TERCETAK BERHENTI BERFUNGSI ─────────
+--
+-- Isinya menyimpan id resto, dan id itu berubah. Gagalnya diam-diam:
+-- tautannya tetap terbuka, menunya saja yang kosong. Tiap merchant
+-- harus mencetak ulang seluruh stiker mejanya.
+--
+-- ── Versi sebelumnya mengosongkan semuanya ───────────────────────────
+--
+-- Berkas ini dulu dibuka dengan `truncate table restaurants cascade`,
+-- yang menjalar ke 61 tabel. Itu diputuskan saat datanya memang akan
+-- ditinggalkan. Sesudah data produksi dipindahkan antar proyek
+-- Supabase, keputusan itu tidak berlaku lagi — jadi pemetaannya
+-- ditulis ulang di sini: lebih panjang, tidak menghapus apa pun.
+-- Versi lamanya disimpan sebagai `.LAMA-MENGOSONGKAN.sql`.
 
 begin;
 
 -- ─────────────────────────────────────────────────────────────────────
--- 1. Kosongkan
+-- 1. Peta slug → uuid
 -- ─────────────────────────────────────────────────────────────────────
 --
--- cascade menjalar ke setiap tabel yang menunjuk restaurants, jadi
--- tidak ada satu pun yang perlu disebut satu per satu di sini — dan
--- tidak ada yang bisa terlewat disebut.
-truncate table restaurants cascade;
-truncate table employees cascade;
+-- Tabel biasa, bukan temporary: stiker QR meja yang sudah tercetak
+-- menyimpan slug lamanya, jadi peta ini satu-satunya jembatan untuk
+-- menelusuri merchant mana yang dulu bernama apa.
+create table if not exists resto_id_lama (
+  slug text primary key,
+  uuid_baru uuid not null,
+  dipetakan_pada timestamptz not null default now()
+);
+
+do $$
+begin
+  if (select data_type from information_schema.columns
+       where table_schema = 'public' and table_name = 'restaurants'
+         and column_name = 'id') = 'uuid' then
+    raise exception 'restaurants.id sudah uuid — migrasi ini sudah pernah dijalankan.';
+  end if;
+end $$;
+
+insert into resto_id_lama (slug, uuid_baru)
+select id, gen_random_uuid() from restaurants
+on conflict (slug) do nothing;
 
 -- ─────────────────────────────────────────────────────────────────────
 -- 2. Lepas seluruh foreign key yang menunjuk restaurants
 -- ─────────────────────────────────────────────────────────────────────
 --
--- Definisinya disimpan dulu apa adanya, lalu dipasang kembali persis
--- seperti semula di langkah 4. Ditulis ulang dengan tangan, satu
--- `on delete cascade` yang terlupa akan menyisakan baris yatim yang
--- baru ketahuan berbulan-bulan kemudian.
+-- Definisinya disimpan apa adanya lalu dipasang kembali di langkah 6.
+-- Ditulis ulang dengan tangan, satu `on delete cascade` yang terlupa
+-- menyisakan baris yatim yang baru ketahuan berbulan-bulan kemudian.
+-- Bukan hanya yang menunjuk restaurants.
+--
+-- Ada kunci asing GABUNGAN yang menyebut resto_id tapi menunjuk tabel
+-- lain — `expenses(resto_id, gl_code) → gl_accounts(resto_id, code)`,
+-- misalnya. Begitu tipe satu sisinya berubah dan sisi lain belum,
+-- Postgres menolak membangunnya kembali:
+--
+--   ERROR: foreign key constraint ... cannot be implemented
+--
+-- Jadi yang dilepas adalah SETIAP kunci asing yang menyentuh kolom
+-- itu, dari sisi mana pun.
 create temporary table _fk_resto on commit drop as
-select
-  con.conname                                  as nama,
-  con.conrelid::regclass::text                 as tabel,
-  pg_get_constraintdef(con.oid)                as definisi
-from pg_constraint con
-where con.confrelid = 'restaurants'::regclass
-  and con.contype = 'f';
+select con.conname as nama,
+       con.conrelid::regclass::text as tabel,
+       pg_get_constraintdef(con.oid) as definisi
+  from pg_constraint con
+ where con.contype = 'f'
+   and connamespace = 'public'::regnamespace
+   and (con.confrelid = 'restaurants'::regclass
+        or pg_get_constraintdef(con.oid) ~ '\m(resto_id|restaurant_id)\M');
 
 do $$
 declare r record;
@@ -21546,41 +21563,250 @@ begin
 end $$;
 
 -- ─────────────────────────────────────────────────────────────────────
--- 3. Ubah tipe setiap kolom resto_id jadi uuid
+-- 3. Tulis ulang isinya: slug → uuid, masih sebagai teks
 -- ─────────────────────────────────────────────────────────────────────
 --
 -- Dicari lewat katalog, bukan daftar yang ditulis tangan. Ada 61 tabel
--- yang punya kolom ini; daftar manual sepanjang itu pasti meleset, dan
--- kolom yang terlewat akan tetap bertipe teks — diam sampai ada yang
--- mencoba membandingkannya dengan uuid dan ditolak Postgres.
+-- berkolom resto_id; daftar manual sepanjang itu pasti meleset, dan
+-- tabel yang terlewat akan menyimpan slug yang tidak menunjuk merchant
+-- mana pun — tanpa galat, karena kunci asingnya sedang dilepas.
+do $$
+declare c record; n bigint; total bigint := 0;
+begin
+  for c in
+    select table_name, column_name
+      from information_schema.columns
+     where table_schema = 'public'
+       and column_name in ('resto_id', 'restaurant_id')
+       and data_type in ('text', 'character varying')
+       and table_name <> 'resto_id_lama'
+  loop
+    execute format(
+      'update public.%I t set %I = p.uuid_baru::text
+         from resto_id_lama p where t.%I = p.slug',
+      c.table_name, c.column_name, c.column_name);
+    get diagnostics n = row_count;
+    total := total + n;
+    if n > 0 then
+      raise notice '  %.% → % baris', c.table_name, c.column_name, n;
+    end if;
+  end loop;
+  raise notice 'Total % baris dipetakan.', total;
+end $$;
+
+-- Array jsonb yang menyimpan daftar id resto, bukan kolom tunggal.
 --
--- Tabelnya sudah kosong, jadi `using` tidak perlu mengubah apa pun.
+-- `billing_discounts.resto_ids` dan `vouchers.resto_ids` berisi daftar
+-- merchant yang berhak atas satu diskon atau voucher. Isinya slug, dan
+-- gelung di atas hanya menyentuh kolom resto_id biasa — jadi tanpa ini
+-- diskonnya tetap menunjuk merchant yang id-nya sudah tidak ada, dan
+-- diam-diam berhenti berlaku untuk siapa pun.
+do $$
+declare c record; n bigint;
+begin
+  for c in
+    select table_name, column_name
+      from information_schema.columns
+     where table_schema = 'public' and data_type = 'jsonb'
+       and column_name in ('resto_ids', 'restaurant_ids')
+  loop
+    execute format($f$
+      update public.%I t
+         set %I = coalesce((
+               select jsonb_agg(coalesce(p.uuid_baru::text, e.nilai))
+                 from jsonb_array_elements_text(t.%I) e(nilai)
+                 left join resto_id_lama p on p.slug = e.nilai
+             ), t.%I)
+       where jsonb_array_length(t.%I) > 0 $f$,
+      c.table_name, c.column_name, c.column_name, c.column_name, c.column_name);
+    get diagnostics n = row_count;
+    if n > 0 then
+      raise notice '  %.% (jsonb) → % baris', c.table_name, c.column_name, n;
+    end if;
+  end loop;
+end $$;
+
+update restaurants r set id = p.uuid_baru::text
+  from resto_id_lama p where r.id = p.slug;
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 4. employee_resto — dibangun SEBELUM resto_id dibuang
+-- ─────────────────────────────────────────────────────────────────────
+create table if not exists employee_resto (
+  uuid uuid primary key default gen_random_uuid(),
+  employee_uuid uuid not null,
+  resto_uuid uuid not null,
+  created_date timestamptz not null default now(),
+  updated_date timestamptz not null default now(),
+  is_delete smallint not null default 0 check (is_delete in (0, 1))
+);
+
+-- Satu orang satu baris employees; penempatannya jadi baris di sini.
+--
+-- Beberapa email punya baris ganda, karena dulu satu orang berarti
+-- satu baris PER MERCHANT. Yang dipertahankan baris yang AKTIF dan
+-- paling awal — menampilkan "nonaktif" untuk orang yang masih bekerja
+-- di merchant lain adalah keterangan yang salah.
+create temporary table _orang_utama on commit drop as
+select distinct on (lower(email)) lower(email) as email, id
+  from employees
+ where coalesce(is_delete, 0) = 0
+ order by lower(email), active desc, created_date nulls last, id;
+
+insert into employee_resto (employee_uuid, resto_uuid, is_delete)
+select o.id, e.resto_id::uuid, coalesce(e.is_delete, 0)
+  from employees e
+  join _orang_utama o on o.email = lower(e.email)
+ where e.resto_id is not null and e.resto_id <> '';
+
+-- Baris employees yang kembar dibuang; penempatannya sudah
+-- terselamatkan di employee_resto di atas.
+delete from employees e
+ where coalesce(e.is_delete, 0) = 0
+   and not exists (select 1 from _orang_utama o where o.id = e.id);
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 5a. Lepas kebijakan RLS yang menyebut kolomnya
+-- ─────────────────────────────────────────────────────────────────────
+--
+-- Postgres menolak mengubah tipe kolom yang dipakai definisi kebijakan:
+--
+--   ERROR: cannot alter type of a column used in a policy definition
+--
+-- Jadi seluruh kebijakan di skema public disimpan apa adanya, dilepas,
+-- lalu dipasang kembali di langkah 6b. Disimpan SEMUA, bukan hanya
+-- yang menyebut resto_id: yang menyebutnya lewat pemanggilan fungsi
+-- tidak terlihat dari teks definisinya, dan satu yang terlewat berarti
+-- satu tabel yang kehilangan penjagaannya tanpa ada yang tahu.
+create temporary table _pol on commit drop as
+select schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check
+  from pg_policies
+ where schemaname = 'public';
+
+do $$
+declare r record;
+begin
+  for r in select * from _pol loop
+    execute format('drop policy %I on %I.%I',
+                   r.policyname, r.schemaname, r.tablename);
+  end loop;
+  raise notice '% kebijakan dilepas sementara.', (select count(*) from _pol);
+end $$;
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 5. Ubah tipe kolomnya jadi uuid
+-- ─────────────────────────────────────────────────────────────────────
 do $$
 declare c record;
 begin
   for c in
     select table_name, column_name
-    from information_schema.columns
-    where table_schema = 'public'
-      and column_name in ('resto_id', 'restaurant_id')
-      and data_type <> 'uuid'
+      from information_schema.columns
+     where table_schema = 'public'
+       and column_name in ('resto_id', 'restaurant_id')
+       and data_type <> 'uuid'
+       and table_name <> 'resto_id_lama'
   loop
     execute format(
-      'alter table public.%I alter column %I type uuid using %I::uuid',
+      'alter table public.%I alter column %I type uuid using nullif(%I, '''')::uuid',
       c.table_name, c.column_name, c.column_name);
   end loop;
 end $$;
 
--- restaurants.id sendiri, berikut pembuat nilainya.
---
--- Defaultnya dipasang supaya tidak ada lagi yang perlu mengarang id
--- dari sisi aplikasi — dan tidak ada dua merchant yang bisa bertabrakan
--- karena namanya mirip.
 alter table restaurants alter column id type uuid using id::uuid;
 alter table restaurants alter column id set default gen_random_uuid();
 
 -- ─────────────────────────────────────────────────────────────────────
--- 4. Pasang kembali foreign key-nya
+-- 5b. Fungsi yang menerima id resto ikut berganti tipe
+-- ─────────────────────────────────────────────────────────────────────
+--
+-- Ada puluhan fungsi bertanda tangan `p_resto_id text`. Dibiarkan,
+-- kebijakan RLS yang memanggilnya dengan kolom uuid ditolak:
+--
+--   ERROR: function is_resto_deleted(uuid) does not exist
+--
+-- Yang diubah hanya tanda tangannya, bukan badannya: dengan parameter
+-- bertipe uuid, perbandingan `resto_id = p_resto_id` di dalamnya tetap
+-- sah tanpa satu baris pun disentuh.
+--
+-- Dijalankan SESUDAH kolomnya jadi uuid: badan fungsi berbahasa SQL
+-- divalidasi saat dibuat, jadi ia harus melihat kolom yang sudah
+-- bertipe baru.
+-- Diulang sampai tuntas, bukan sekali jalan.
+--
+-- Sebagian fungsi memanggil fungsi lain yang juga sedang diubah —
+-- `is_resto_employee` dipanggil puluhan kali. Yang diubah lebih dulu
+-- mencari versi uuid milik tetangganya yang belum ada, dan gagal:
+--
+--   ERROR: function is_resto_employee(uuid, text[]) does not exist
+--
+-- Mengurutkannya dengan tangan berarti memetakan ketergantungan antar
+-- 27 fungsi. Diulang beberapa kali jauh lebih sederhana: tiap putaran
+-- menyelesaikan yang ketergantungannya sudah siap, dan berhenti saat
+-- tidak ada lagi yang bisa diselesaikan.
+do $$
+declare
+  f record; def text; galat text;
+  n int; total int := 0; putaran int := 0;
+begin
+  loop
+    putaran := putaran + 1;
+    n := 0;
+    for f in
+      select p.oid, p.proname,
+             pg_get_function_identity_arguments(p.oid) as args
+        from pg_proc p
+        join pg_namespace ns on ns.oid = p.pronamespace
+       where ns.nspname = 'public'
+         and pg_get_function_identity_arguments(p.oid) like '%p_resto_id text%'
+    loop
+      def := replace(pg_get_functiondef(f.oid), 'p_resto_id text', 'p_resto_id uuid');
+
+      -- Dua pemakaian yang memang menuntut teks, bukan uuid:
+      --
+      --   `jsonb ? p_resto_id`  — operator "punya kunci ini" hanya ada
+      --     untuk teks (dipakai _best_billing_discount)
+      --   `… || p_resto_id`     — perangkaian teks (setel_saldo_awal)
+      def := replace(def, '? p_resto_id', '? p_resto_id::text');
+      def := replace(def, '|| p_resto_id', '|| p_resto_id::text');
+      def := replace(def, 'p_resto_id ||', 'p_resto_id::text ||');
+
+      -- Nilai bawaannya ikut bercap teks: pg_get_functiondef menulis
+      -- `DEFAULT NULL::text`, dan tipenya saja yang berubah akan
+      -- ditolak dengan `argument of DEFAULT must be type uuid, not
+      -- type text` (dipakai register_device_token).
+      def := replace(def, 'p_resto_id uuid DEFAULT NULL::text',
+                          'p_resto_id uuid DEFAULT NULL::uuid');
+      def := replace(def, 'p_resto_id uuid DEFAULT ''''::text',
+                          'p_resto_id uuid DEFAULT NULL::uuid');
+
+      begin
+        execute def;
+        execute format('drop function if exists public.%I(%s)', f.proname, f.args);
+        n := n + 1;
+      exception when others then
+        -- Belum gilirannya: tetangganya belum berubah. Coba lagi di
+        -- putaran berikutnya. Pesannya disimpan supaya yang benar-benar
+        -- buntu di putaran terakhir bisa disebut namanya.
+        galat := f.proname || ': ' || sqlerrm;
+      end;
+    end loop;
+    total := total + n;
+    exit when n = 0 or putaran > 10;
+  end loop;
+
+  n := (select count(*) from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+         where ns.nspname = 'public'
+           and pg_get_function_identity_arguments(p.oid) like '%p_resto_id text%');
+  raise notice '% fungsi diubah ke p_resto_id uuid dalam % putaran, % tersisa.',
+               total, putaran, n;
+  if n > 0 then
+    raise exception '% fungsi masih bertipe teks. Galat terakhir — %', n, galat;
+  end if;
+end $$;
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 6. Pasang kembali foreign key-nya
 -- ─────────────────────────────────────────────────────────────────────
 do $$
 declare r record;
@@ -21591,90 +21817,30 @@ begin
   end loop;
 end $$;
 
+alter table employee_resto
+  drop constraint if exists employee_resto_employee_fk;
+alter table employee_resto
+  add constraint employee_resto_employee_fk
+    foreign key (employee_uuid) references employees (id) on delete cascade;
+
+alter table employee_resto
+  drop constraint if exists employee_resto_resto_fk;
+alter table employee_resto
+  add constraint employee_resto_resto_fk
+    foreign key (resto_uuid) references restaurants (id) on delete cascade;
+
 -- ─────────────────────────────────────────────────────────────────────
--- 5. employees jadi murni data orang
+-- 6a. Fungsi penjaga akses, versi uuid
 -- ─────────────────────────────────────────────────────────────────────
 --
--- Indeks (email, resto_id) ikut hilang bersama kolomnya. Penggantinya
--- ada di employee_resto, di mana keunikan yang sebenarnya berada:
--- satu orang tidak boleh terdaftar dua kali di merchant yang sama.
-drop index if exists employees_email_resto_uidx;
-drop index if exists idx_employees_hidup;
-alter table employees drop column if exists resto_id;
-
--- Satu baris per orang, bukan per penempatan. Tanpa ini, satu orang
--- yang memegang tiga merchant masih bisa punya tiga baris employees
--- dengan nama dan NIP yang berbeda-beda.
-create unique index if not exists employees_email_uidx
-  on employees (email) where is_delete = 0;
-
--- ─────────────────────────────────────────────────────────────────────
--- 6. employee_resto — pemetaan orang ke merchant
--- ─────────────────────────────────────────────────────────────────────
-create table if not exists employee_resto (
-  uuid uuid primary key default gen_random_uuid(),
-  employee_uuid uuid not null references employees (id) on delete cascade,
-  resto_uuid uuid not null references restaurants (id) on delete cascade,
-  created_date timestamptz not null default now(),
-  updated_date timestamptz not null default now(),
-  -- Penanda hapus, sama seperti di employees: mencabut seseorang dari
-  -- satu merchant cukup sering salah orang, dan barisnya menyimpan
-  -- sejak kapan dia di sana.
-  is_delete smallint not null default 0 check (is_delete in (0, 1))
-);
-
--- Satu orang satu kali per merchant — tapi hanya di antara baris yang
--- hidup. Berlaku untuk semuanya, mendaftarkannya kembali sesudah
--- dicabut akan ditolak sebagai duplikat oleh baris yang tidak terlihat
--- di layar mana pun.
-create unique index if not exists employee_resto_uidx
-  on employee_resto (employee_uuid, resto_uuid) where is_delete = 0;
-
-create index if not exists idx_employee_resto_resto
-  on employee_resto (resto_uuid) where is_delete = 0;
-create index if not exists idx_employee_resto_employee
-  on employee_resto (employee_uuid) where is_delete = 0;
-
-drop trigger if exists trg_employee_resto_updated_date on employee_resto;
-create trigger trg_employee_resto_updated_date
-  before update on employee_resto
-  for each row execute function set_employee_updated_date();
-
--- ─────────────────────────────────────────────────────────────────────
--- 6b. Buang fungsi lama yang masih menerima id resto bertipe teks
--- ─────────────────────────────────────────────────────────────────────
+-- Dibuat SEBELUM kebijakannya dipasang kembali. Kebijakan memanggil
+-- is_resto_employee(resto_id, ...), dan resto_id kini uuid — jadi
+-- tanpa versi uuid-nya lebih dulu, pemasangan kebijakannya gagal:
 --
--- Dibiarkan hidup, keduanya berdampingan sebagai kelebihan beban
--- (overload): yang bertipe teks dan yang bertipe uuid. Postgres lalu
--- memilih berdasarkan tipe argumen yang kebetulan dikirim — dan yang
--- bertipe teks masih membandingkan dengan kolom yang kini uuid, lalu
--- gagal di tengah pemakaian dengan pesan yang tidak menyebut sebabnya.
+--   ERROR: function is_resto_employee(uuid, text[]) does not exist
 --
--- Dicari lewat katalog, bukan daftar tangan: ada 163 fungsi, dan yang
--- terlewat justru yang akan terpilih diam-diam.
-do $$
-declare p record;
-begin
-  for p in
-    select n.nspname as skema, p.proname as nama,
-           pg_get_function_identity_arguments(p.oid) as argumen
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public'
-      and pg_get_function_identity_arguments(p.oid) like '%p_resto_id text%'
-  loop
-    execute format('drop function if exists %I.%I(%s)',
-                   p.skema, p.nama, p.argumen);
-  end loop;
-end $$;
-
--- ─────────────────────────────────────────────────────────────────────
--- 7. Kunci aksesnya lewat pemetaan itu
--- ─────────────────────────────────────────────────────────────────────
---
--- Hampir seluruh kebijakan RLS di KaataGo bertanya lewat fungsi ini —
--- 34 kebijakan, dan semuanya memanggilnya alih-alih membaca employees
--- sendiri. Jadi satu penulisan ulang di sini memindahkan semuanya
+-- Hampir seluruh kebijakan bertanya lewat fungsi ini alih-alih membaca
+-- employees sendiri. Satu penulisan ulang di sini memindahkan semuanya
 -- sekaligus ke employee_resto, tanpa satu pun kebijakan perlu disentuh.
 create or replace function is_resto_employee(
   p_resto_id uuid,
@@ -21687,22 +21853,172 @@ stable
 as $$
   select exists (
     select 1
-    from employees e
-    join employee_resto er on er.employee_uuid = e.id
-    where e.email = auth.jwt()->>'email'
-      and er.resto_uuid = p_resto_id
-      and e.active = true
-      and e.is_delete = 0
-      and er.is_delete = 0
-      and e.role = any(p_roles)
+      from employees e
+      join employee_resto er on er.employee_uuid = e.id
+     where e.email = auth.jwt()->>'email'
+       and er.resto_uuid = p_resto_id
+       and e.active = true
+       and coalesce(e.is_delete, 0) = 0
+       and er.is_delete = 0
+       and e.role = any(p_roles)
   );
 $$;
 
--- Versi lamanya dibuang — kalau tidak, ia bertahan sebagai kelebihan
--- beban (overload) bertipe teks yang tetap membaca employees.resto_id
--- yang sudah tidak ada, dan Postgres akan memilihnya untuk pemanggilan
--- yang argumennya kebetulan teks.
+-- Versi lamanya dibuang. Dibiarkan, ia bertahan sebagai kelebihan
+-- beban bertipe teks yang masih membaca employees.resto_id yang sudah
+-- tidak ada — dan Postgres memilihnya untuk pemanggilan yang
+-- argumennya kebetulan teks.
 drop function if exists is_resto_employee(text, text[]);
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 6b. Pasang kembali kebijakannya
+-- ─────────────────────────────────────────────────────────────────────
+do $$
+declare r record; m record;
+begin
+  for r in select * from _pol loop
+    -- Kebijakan di employees yang menyebut resto_id sengaja TIDAK
+    -- dipulihkan apa adanya. Kolom itu dibuang di langkah 7, dan
+    -- memulihkannya lebih dulu membuat kolomnya tidak bisa dibuang:
+    --
+    --   ERROR: cannot drop column resto_id of table employees because
+    --          other objects depend on it
+    --
+    -- Penggantinya ditulis di langkah 7b, lewat employee_resto.
+    continue when r.tablename = 'employees'
+              and (coalesce(r.qual,'') || coalesce(r.with_check,'')) like '%resto_id%';
+
+    -- Definisi kebijakan dipotret saat kolomnya masih teks, jadi
+    -- sebagian mengoper nilai teks ke fungsi yang kini bertipe uuid —
+    -- misalnya elemen `jsonb_array_elements_text(resto_ids)` yang
+    -- diserahkan ke is_resto_employee. Dipasang apa adanya, ia ditolak
+    -- dengan `function is_resto_employee(text, text[]) does not exist`,
+    -- dan pesannya tidak menyebut kebijakan mana penyebabnya.
+    r.qual := replace(r.qual, 'is_resto_employee(t.rid,', 'is_resto_employee(t.rid::uuid,');
+    r.with_check := replace(r.with_check, 'is_resto_employee(t.rid,', 'is_resto_employee(t.rid::uuid,');
+
+    -- Sebagian kebijakan menuliskan slug secara harfiah, misalnya
+    -- `resto_id = 'kaatago'::text` untuk merchant platform. Setelah
+    -- kolomnya uuid, perbandingannya ditolak:
+    --
+    --   ERROR: operator does not exist: uuid = text
+    --
+    -- Literalnya dipetakan lewat tabel peta yang sama dengan datanya,
+    -- jadi tidak ada slug yang perlu disebut di berkas ini.
+    for m in select slug, uuid_baru from resto_id_lama loop
+      r.qual := replace(r.qual,
+        '''' || m.slug || '''::text', '''' || m.uuid_baru || '''::uuid');
+      r.with_check := replace(r.with_check,
+        '''' || m.slug || '''::text', '''' || m.uuid_baru || '''::uuid');
+    end loop;
+
+    execute format(
+      'create policy %I on %I.%I as %s for %s to %s %s %s',
+      r.policyname, r.schemaname, r.tablename,
+      case when r.permissive = 'PERMISSIVE' then 'PERMISSIVE' else 'RESTRICTIVE' end,
+      r.cmd,
+      array_to_string(r.roles, ', '),
+      case when r.qual is null then '' else 'using (' || r.qual || ')' end,
+      case when r.with_check is null then '' else 'with check (' || r.with_check || ')' end);
+  end loop;
+  raise notice '% kebijakan dipasang kembali.', (select count(*) from _pol);
+end $$;
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 7. employees jadi murni data orang
+-- ─────────────────────────────────────────────────────────────────────
+drop index if exists employees_email_resto_uidx;
+drop index if exists idx_employees_hidup;
+alter table employees drop column if exists resto_id;
+
+create unique index if not exists employees_email_uidx
+  on employees (email) where is_delete = 0;
+
+-- Satu orang satu kali per merchant, hanya di antara baris yang hidup.
+-- Berlaku untuk semuanya, mendaftarkannya kembali sesudah dicabut akan
+-- ditolak sebagai duplikat oleh baris yang tidak terlihat di layar
+-- mana pun.
+create unique index if not exists employee_resto_uidx
+  on employee_resto (employee_uuid, resto_uuid) where is_delete = 0;
+create index if not exists idx_employee_resto_resto
+  on employee_resto (resto_uuid) where is_delete = 0;
+create index if not exists idx_employee_resto_employee
+  on employee_resto (employee_uuid) where is_delete = 0;
+
+drop trigger if exists trg_employee_resto_updated_date on employee_resto;
+create trigger trg_employee_resto_updated_date
+  before update on employee_resto
+  for each row execute function set_employee_updated_date();
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 7b. Kebijakan employees, ditulis ulang lewat employee_resto
+-- ─────────────────────────────────────────────────────────────────────
+--
+-- Yang lama bertanya `resto_id = …` langsung di barisnya. Kolom itu
+-- sudah tidak ada; yang menentukan sekarang penempatannya.
+drop policy if exists "employees: read own, resto admin, or super_admin" on employees;
+create policy "employees: read own, resto admin, or super_admin" on employees
+  for select using (
+    is_super_admin()
+    or email = auth.jwt()->>'email'
+    or exists (
+      select 1 from employee_resto er
+       where er.employee_uuid = employees.id
+         and er.is_delete = 0
+         and is_resto_employee(er.resto_uuid, array['owner', 'admin'])
+    )
+  );
+
+-- Menulis karyawan: KaataGo Admin, atau siapa pun yang jadi Owner/Admin
+-- di suatu merchant.
+--
+-- Tidak bisa disempitkan ke "merchant orang yang sedang disunting",
+-- karena saat baris karyawannya DIBUAT ia belum punya penempatan sama
+-- sekali — penempatannya menyusul, dan kebijakan employee_resto yang
+-- menjaga ke merchant mana ia boleh ditaruh.
+create or replace function _boleh_kelola_karyawan()
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select is_super_admin() or exists (
+    select 1
+      from employees me
+      join employee_resto er on er.employee_uuid = me.id
+     where me.email = auth.jwt()->>'email'
+       and me.role in ('owner', 'admin')
+       and me.active = true
+       and coalesce(me.is_delete, 0) = 0
+       and er.is_delete = 0
+  );
+$$;
+
+drop policy if exists "employees: admin or super_admin insert" on employees;
+create policy "employees: admin or super_admin insert" on employees
+  for insert with check (_boleh_kelola_karyawan());
+
+drop policy if exists "employees: admin or super_admin update" on employees;
+create policy "employees: admin or super_admin update" on employees
+  for update using (_boleh_kelola_karyawan())
+  with check (_boleh_kelola_karyawan());
+
+drop policy if exists "employees: admin or super_admin delete" on employees;
+create policy "employees: admin or super_admin delete" on employees
+  for delete using (_boleh_kelola_karyawan());
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 8. Kunci aksesnya lewat pemetaan itu
+-- ─────────────────────────────────────────────────────────────────────
+--
+-- Hampir seluruh kebijakan RLS bertanya lewat fungsi ini alih-alih
+-- membaca employees sendiri. Jadi satu penulisan ulang di sini
+-- memindahkan semuanya sekaligus ke employee_resto, tanpa satu pun
+-- kebijakan perlu disentuh.
+-- (fungsinya dipindahkan ke langkah 6a — kebijakan RLS memanggilnya,
+-- jadi ia harus sudah ada sebelum kebijakannya dipasang kembali.)
+
 
 alter table employee_resto enable row level security;
 
@@ -21711,10 +22027,8 @@ create policy "employee_resto: baca" on employee_resto
   for select using (
     is_super_admin()
     or is_resto_employee(resto_uuid, array['owner', 'admin'])
-    or exists (
-      select 1 from employees e
-      where e.id = employee_uuid and e.email = auth.jwt()->>'email'
-    )
+    or exists (select 1 from employees e
+                where e.id = employee_uuid and e.email = auth.jwt()->>'email')
   );
 
 drop policy if exists "employee_resto: kelola" on employee_resto;
