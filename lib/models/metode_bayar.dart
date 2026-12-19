@@ -83,7 +83,7 @@ class MetodeBayarMerchant {
 
   const MetodeBayarMerchant({
     this.tunai = true,
-    this.qrisDinamis = true,
+    this.qrisDinamis = false,
     this.qrisStatis = false,
     this.transfer = true,
     this.qrisStatisUrl,
@@ -97,7 +97,14 @@ class MetodeBayarMerchant {
         // dianggap menyala — merchant yang sudah berjualan tidak boleh
         // kehilangan metode bayarnya hanya karena aplikasinya diperbarui.
         tunai: map['allow_cash'] as bool? ?? true,
-        qrisDinamis: map['allow_qris'] as bool? ?? true,
+        // KECUALI QRIS Dinamis: bawaannya MATI.
+        //
+        // Ia satu-satunya metode yang tidak bisa dipakai begitu saja —
+        // merchant perlu penyedia pembayaran dulu. Menyalakannya secara
+        // bawaan berarti menawarkan ke pelanggan sesuatu yang belum
+        // tentu bisa dilayani, dan yang menanggung malunya kasir di
+        // depan antrean.
+        qrisDinamis: map['allow_qris'] as bool? ?? false,
         qrisStatis: map['allow_qris_static'] as bool? ?? false,
         transfer: map['allow_transfer'] as bool? ?? true,
         qrisStatisUrl: map['qris_static_url'] as String?,

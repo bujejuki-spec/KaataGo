@@ -25,14 +25,25 @@ void main() {
   });
 
   group('metode yang ditawarkan merchant', () {
-    test('baris lama tanpa kolomnya dianggap menyala', () {
+    test(
+        'baris lama tanpa kolomnya dianggap menyala — kecuali QRIS '
+        'Dinamis', () {
       // Merchant yang sudah berjualan tidak boleh kehilangan metode
       // bayarnya hanya karena aplikasinya diperbarui.
       final m = MetodeBayarMerchant.fromMap({});
       expect(m.tunai, isTrue);
-      expect(m.qrisDinamis, isTrue);
       expect(m.transfer, isTrue);
       expect(m.qrisStatis, isFalse);
+
+      // QRIS Dinamis dikecualikan: ia satu-satunya metode yang tidak
+      // bisa dipakai begitu saja — merchant perlu penyedia pembayaran
+      // dulu. Menyalakannya secara bawaan berarti menawarkan ke
+      // pelanggan sesuatu yang belum tentu bisa dilayani, dan yang
+      // menanggung malunya kasir di depan antrean.
+      //
+      // Baris yang kolomnya MEMANG menyala tetap menyala — lihat
+      // qris_dinamis_mati_bawaan_test.dart.
+      expect(m.qrisDinamis, isFalse);
     });
 
     // Saklarnya menyala tapi gambarnya tidak ada = metode yang layarnya
