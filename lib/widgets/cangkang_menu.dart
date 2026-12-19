@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../screens/customer_inbox_screen.dart';
 import '../screens/inbox_screen.dart';
 import '../theme.dart';
+import 'hak_cipta.dart';
 import 'badged_hub_tile.dart';
 import 'hub_group_tile.dart';
 import 'hub_menu_tile.dart';
@@ -429,6 +430,13 @@ class CangkangMenuState extends State<CangkangMenu> {
                 // menjawabnya berarti menutup layar yang sedang
                 // bermasalah.
                 const _VersiKecil(),
+                // Hak cipta, tepat di bawah versinya.
+                //
+                // Di layar awal ia hanya terbaca sebelum masuk. Laci
+                // ini terbuka dari layar mana pun di dalam aplikasi,
+                // jadi di sinilah ia terbaca tanpa harus menggali ke
+                // Tentang KaataGo.
+                const HakCipta(padding: EdgeInsets.fromLTRB(16, 2, 16, 10)),
               ],
             ),
           ),

@@ -17,6 +17,7 @@ import '../providers/category_provider.dart';
 import '../widgets/edit_action_bar.dart';
 import '../providers/product_provider.dart';
 import 'category_management_screen.dart';
+import 'katalog_siap.dart';
 import '../utils/rupiah_input.dart';
 import '../utils/tax_calculator.dart';
 import '../theme.dart';
@@ -659,10 +660,28 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                             const Text('Belum ada kategori.'),
                             const SizedBox(height: 8),
                             OutlinedButton(
+                              // Dibungkus KatalogSiap, bukan didorong
+                              // telanjang.
+                              //
+                              // CategoryManagementScreen ditulis tanpa
+                              // AppBar karena aslinya sebuah tab —
+                              // judul dan tombol kembalinya dipegang
+                              // layar induk. Didorong sebagai halaman
+                              // penuh, tidak ada yang memegangnya: yang
+                              // muncul daftar tanpa judul dan tanpa
+                              // jalan kembali.
+                              //
+                              // KatalogSiap juga yang memuat kategori
+                              // dan level lebih dulu. Tanpa induk
+                              // "Kelola Produk", tidak ada yang
+                              // memuatkannya.
                               onPressed: () => Navigator.of(context).push(
                                 MaterialPageRoute(
-                                    builder: (_) =>
-                                        const CategoryManagementScreen()),
+                                  builder: (_) => const KatalogSiap(
+                                    judul: 'Kategori',
+                                    child: CategoryManagementScreen(),
+                                  ),
+                                ),
                               ),
                               child: const Text('Tambah Kategori Dulu'),
                             ),

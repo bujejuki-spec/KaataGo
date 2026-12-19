@@ -1,3 +1,4 @@
+import 'package:uuid/uuid.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/employee.dart';
@@ -94,12 +95,21 @@ class EmployeeRepository {
   /// dipakai memasang penempatannya.
   Future<String> upsert(Employee employee) async {
     if (employee.id.isEmpty) {
-      final baris = await _client
-          .from('employees')
-          .insert(employee.toMap())
-          .select('id')
-          .single();
-      final id = baris['id'] as String;
+      // Id ditentukan di sini, dan barisnya TIDAK dibaca balik.
+      //
+      // Dulu `.insert(...).select('id')`, dan itu selalu gagal untuk
+      // owner: Postgres ikut menerapkan kebijakan BACA pada baris yang
+      // dikembalikan RETURNING, dan kebijakan baca `employees` hanya
+      // mengizinkan melihat orang yang sudah punya penempatan di resto
+      // yang kita kelola. Penempatannya baru dipasang di baris
+      // berikutnya — jadi pada saat dibaca balik, orang itu belum
+      // terlihat oleh siapa pun kecuali dirinya sendiri.
+      //
+      // Yang muncul di layar: "Akun ini tidak punya akses ke data
+      // tersebut" — padahal menulisnya tidak pernah ditolak. Yang
+      // ditolak membacanya kembali.
+      final id = const Uuid().v4();
+      await _client.from('employees').insert({...employee.toMap(), 'id': id});
       await setPenempatan(id, employee.restoIds);
       return id;
     }

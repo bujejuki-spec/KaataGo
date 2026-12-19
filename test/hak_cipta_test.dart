@@ -45,6 +45,9 @@ void main() {
       for (final berkas in [
         'lib/screens/about_screen.dart',
         'lib/screens/role_choice_screen.dart',
+        // Laci menu: terbuka dari layar mana pun DI DALAM aplikasi.
+        // Di layar awal hak cipta hanya terbaca sebelum masuk.
+        'lib/widgets/cangkang_menu.dart',
       ]) {
         final isi = File(berkas).readAsStringSync();
         expect(isi, contains('HakCipta('), reason: berkas);

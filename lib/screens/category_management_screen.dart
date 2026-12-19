@@ -48,6 +48,15 @@ class CategoryManagementScreen extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await context.read<CategoryProvider>().addCategory(name);
+      // Keberhasilan ikut bersuara.
+      //
+      // Sebelumnya hanya kegagalan yang bersuara — kembar dan galat
+      // keduanya memunculkan snackbar, sedangkan berhasil diam. Di
+      // layar yang dibuka dari form produk, orang menambah kategori
+      // lalu kembali tanpa pernah diberi tahu bahwa ia tersimpan.
+      messenger.showSnackBar(
+        SnackBar(content: Text('Kategori "$name" ditambahkan')),
+      );
     } on KategoriKembar {
       // Satu-satunya penolakan yang kalimatnya menyebut sebabnya.
       // Lihat catatan di KategoriKembar.
