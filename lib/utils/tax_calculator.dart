@@ -349,22 +349,39 @@ TaxBreakdown calculateCharges({
     bagian[iTerbesar] += diskon - terbagi;
   }
 
-  var service = 0;
-  var ppn = 0;
+  // Dijumlahkan dulu, dibulatkan sekali — bukan dibulatkan per baris
+  // lalu dijumlahkan.
+  //
+  // Faktur pajak menyatakan PPN sebagai tarif dikali TOTAL DPP, sekali
+  // saja. Dibulatkan per baris, hasilnya menyimpang dari angka itu
+  // begitu tarifnya berdesimal: 10,48% atas dua baris memberi 11.885,
+  // sedangkan 113.400 × 10,48% = 11.884. Selisih serupiah yang tidak
+  // akan pernah cocok dengan hitungan siapa pun yang mengalikan DPP di
+  // nota — dan itulah angka yang dicocokkan saat diperiksa.
+  //
+  // Pembebasan per baris tetap dihormati: yang dijumlahkan hanya baris
+  // yang memang kena. Itu sebabnya penjumlahannya tidak bisa diganti
+  // "kalikan saja totalnya".
+  var dasarService = 0.0; // baris yang kena service
+  var dasarPpn = 0.0; // baris yang kena PPN, beserta service-nya
 
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i];
-    final s =
-        (!line.serviceExempt && serviceApplies) ? servicePercent / 100 : 0.0;
-    final v = line.ppnExempt ? 0.0 : ppnPercent / 100;
-
     final dasar = (line.baseTotal - bagian[i]).clamp(0, line.baseTotal);
 
-    final lineService = (dasar * s).round();
-    service += lineService;
+    final kenaService = !line.serviceExempt && serviceApplies;
+    // Service-nya dipakai mentah di sini, belum dibulatkan: membulatkan
+    // dulu lalu memajakinya adalah pembulatan bertumpuk yang persis
+    // hendak dihindari.
+    final serviceBaris = kenaService ? dasar * servicePercent / 100 : 0.0;
+
+    if (kenaService) dasarService += dasar;
     // Service IKUT kena PPN — notasi "++". Lihat catatan di atas.
-    ppn += ((dasar + lineService) * v).round();
+    if (!line.ppnExempt) dasarPpn += dasar + serviceBaris;
   }
+
+  final service = (dasarService * servicePercent / 100).round();
+  final ppn = (dasarPpn * ppnPercent / 100).round();
 
   // Biaya Layanan Aplikasi tetap dihitung dari subtotal SEBELUM
   // potongan: yang menagihkannya KaataGo, dan diskon adalah janji
