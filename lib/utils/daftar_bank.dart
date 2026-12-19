@@ -17,64 +17,136 @@ library;
 /// Bukan nama hukumnya — "PT Bank Central Asia Tbk" tidak membantu kasir
 /// yang sedang mencari BCA di daftar.
 const kDaftarBank = <String>[
-  // Bank besar, ditaruh di atas karena inilah yang dipakai hampir semua
-  // merchant. Daftar yang benar-benar urut abjad memaksa yang mencari
-  // BCA menggulir melewati belasan bank daerah lebih dulu.
+  // Urut A–Z, dan hanya BANK.
+  //
+  // Dulu bank besar ditaruh di atas supaya yang mencari BCA tidak
+  // menggulir melewati belasan bank daerah. Kotak cari membuat susunan
+  // itu tidak perlu lagi — mengetik tiga huruf lebih cepat daripada
+  // menggulir, berapa pun urutannya.
+  //
+  // GoPay, OVO, DANA, ShopeePay dan LinkAja dibuang: ini daftar bank,
+  // dan e-wallet di dalamnya membuat orang mengira transfer ke sana
+  // sudah dilayani.
+  //
+  // Tiga entri dibetulkan menurut daftar peserta SKNBI Bank Indonesia:
+  // BTPN sudah menjadi Bank SMBC Indonesia, Riau Kepri sudah menjadi
+  // Riau Kepri Syariah, dan Commonwealth dibuang karena sudah dilebur
+  // ke OCBC dan tidak lagi terdaftar sebagai peserta.
+  'Allo Bank',
+  'Artha Graha',
+  'Bali',
   'BCA',
-  'Mandiri',
-  'BRI',
-  'BNI',
-  'BSI',
-  'CIMB Niaga',
-  'Permata',
-  'Danamon',
-  'BTN',
-  'Panin',
-  'OCBC',
-  'Maybank',
-  'BTPN',
-  'Mega',
-  'Sinarmas',
-  'Bukopin',
-  'Muamalat',
   'BJB',
+  'Blu BCA Digital',
+  'BNI',
+  'BRI',
+  'BSI',
+  'BTN',
+  'Bukopin',
+  'CIMB Niaga',
+  'Citibank Indonesia',
+  'Danamon',
+  'DBS Indonesia',
   'DKI',
+  'HSBC Indonesia',
+  'Jago',
   'Jateng',
   'Jatim',
-  'Nagari',
-  'Sumut',
-  'Sumsel Babel',
-  'Riau Kepri',
   'Kalbar',
-  'Kaltimtara',
   'Kalsel',
-  'Sulselbar',
-  'NTB Syariah',
-  'Bali',
-  'Papua',
-  'Artha Graha',
-  'Commonwealth',
-  'DBS Indonesia',
-  'HSBC Indonesia',
-  'UOB Indonesia',
-  'Standard Chartered',
-  'Citibank Indonesia',
-  'Jago',
-  'Seabank',
-  'Allo Bank',
-  'Neo Commerce',
-  'Blu BCA Digital',
+  'Kaltimtara',
   'Krom',
+  'Mandiri',
+  'Maybank',
+  'Mega',
+  'Muamalat',
+  'Nagari',
+  'Neo Commerce',
+  'NTB Syariah',
+  'OCBC',
+  'Panin',
+  'Papua',
+  'Permata',
+  'Riau Kepri Syariah',
+  'Seabank',
+  'Sinarmas',
+  'SMBC',
+  'Standard Chartered',
+  'Sulselbar',
+  'Sumsel Babel',
+  'Sumut',
   'Superbank',
-  // Dompet digital. Sebagian merchant kecil memang menerima setoran ke
-  // sana, dan menolaknya berarti mereka kembali mengetik nama bank
-  // sendiri — yang justru ingin dihindari daftar ini.
-  'GoPay',
-  'OVO',
-  'DANA',
-  'ShopeePay',
-  'LinkAja',
+  'UOB Indonesia',
 ];
+
+/// Kode transfer tiga digit, untuk bank yang kodenya terverifikasi.
+///
+/// SUMBERNYA BUKAN BI, dan itu disengaja: daftar peserta BI-FAST dan
+/// SKNBI yang diterbitkan Bank Indonesia memuat kode BIC/SWIFT
+/// (`BMRIIDJA`), bukan sandi tiga digit yang dipakai orang saat
+/// transfer. Kodenya diambil dari daftar Jaringan PRIMA, jaringan
+/// switching-nya sendiri, dan tiga bank digital (Jago, Seabank,
+/// Superbank) dari sumber yang saling menguatkan.
+///
+/// Yang tidak ada di sini SENGAJA kosong — Citibank Indonesia, Kalsel
+/// dan NTB Syariah tidak ketemu di sumber mana pun yang bisa
+/// dipertanggungjawabkan. Kode bank yang dikarang mengirim uang ke
+/// tempat yang salah, dan itu kesalahan yang tidak bisa ditarik
+/// kembali. Lebih baik kosong daripada salah.
+const kKodeBank = <String, String>{
+  'Allo Bank': '567',
+  'Artha Graha': '037',
+  'Bali': '129',
+  'BCA': '014',
+  'BJB': '110',
+  'Blu BCA Digital': '501',
+  'BNI': '009',
+  'BRI': '002',
+  'BSI': '451',
+  'BTN': '200',
+  'Bukopin': '441',
+  'CIMB Niaga': '022',
+  'Danamon': '011',
+  'DBS Indonesia': '046',
+  'DKI': '111',
+  'HSBC Indonesia': '087',
+  'Jago': '542',
+  'Jateng': '113',
+  'Jatim': '114',
+  'Kalbar': '123',
+  'Kaltimtara': '124',
+  'Krom': '459',
+  'Mandiri': '008',
+  'Maybank': '016',
+  'Mega': '426',
+  'Muamalat': '147',
+  'Nagari': '118',
+  'Neo Commerce': '490',
+  'OCBC': '028',
+  'Panin': '019',
+  'Papua': '132',
+  'Permata': '013',
+  'Riau Kepri Syariah': '119',
+  'Seabank': '535',
+  'Sinarmas': '153',
+  'SMBC': '213',
+  'Standard Chartered': '050',
+  'Sulselbar': '126',
+  'Sumsel Babel': '120',
+  'Sumut': '117',
+  'Superbank': '562',
+  'UOB Indonesia': '023',
+};
+
+/// Kode bank [nama], atau null kalau kodenya belum terverifikasi.
+String? kodeBank(String? nama) {
+  final n = nama?.trim() ?? '';
+  if (n.isEmpty) return null;
+  for (final e in kKodeBank.entries) {
+    if (e.key.toLowerCase() == n.toLowerCase()) return e.value;
+  }
+  return null;
+}
 
 /// Daftar pilihan untuk sebuah nilai yang sudah tersimpan.
 ///

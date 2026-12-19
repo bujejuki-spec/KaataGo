@@ -11,6 +11,7 @@ import '../utils/field_rules.dart';
 import '../utils/pesan_galat.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/dialog_actions.dart';
+import '../widgets/pemilih_cari.dart';
 import '../widgets/required_label.dart';
 import '../widgets/responsive.dart';
 
@@ -392,15 +393,21 @@ class _DialogRekeningState extends State<_DialogRekening> {
                 // diketik tangan, "BCA" dan "Bank BCA" adalah dua bank
                 // berbeda bagi basis data — rekening yang sama berakhir
                 // sebagai dua baris dengan mutasi tertaut sebagian.
-                DropdownButtonFormField<String>(
-                  value: _bank,
-                  isExpanded: true,
-                  decoration: InputDecoration(label: requiredLabel('Bank')),
-                  items: [
-                    for (final b in _pilihanBank)
-                      DropdownMenuItem(value: b, child: Text(b)),
-                  ],
-                  onChanged: (v) => setState(() => _bank = v),
+                // Bercari, bukan digulir. Daftarnya lima puluhan bank,
+                // dan yang mencarinya biasanya sudah tahu namanya sejak
+                // awal — menggulir sambil membaca satu per satu cuma
+                // memperlambat.
+                PemilihCari(
+                  pilihan: _pilihanBank,
+                  judul: 'Pilih Bank',
+                  label: requiredLabel('Bank'),
+                  nilai: _bank,
+                  petunjukCari: 'Ketik nama atau kode banknya',
+                  keterangan: (b) {
+                    final k = kodeBank(b);
+                    return k == null ? null : 'Kode $k';
+                  },
+                  onPilih: (v) => setState(() => _bank = v),
                   validator: (v) =>
                       (v == null || v.isEmpty) ? 'Pilih banknya dulu' : null,
                 ),
