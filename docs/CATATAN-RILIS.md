@@ -37,6 +37,15 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.28.3
+
+- Menambah karyawan dan menambah produk tidak lagi ditolak dengan
+  "tidak punya akses"
+- Layar Kategori yang dibuka dari form produk kini punya judul dan
+  tombol kembali
+- Hak cipta juga tampil di laci menu
+- Perbaikan bug dan penyempurnaan tampilan
+
 ## 3.28.2
 
 - Keterangan hak cipta **PT Zero State Tech** di layar awal dan di
