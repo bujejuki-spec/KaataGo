@@ -106,15 +106,21 @@ void main() {
   // berakhir sebagai tiga baris, masing-masing dengan mutasi tertaut
   // sebagian, dan tidak ada satu pun galat yang muncul.
   group('bank dipilih dari daftar', () {
-    test('daftarnya tidak kosong dan memuat bank besar', () {
-      expect(kDaftarBank, contains('BCA'));
-      expect(kDaftarBank, contains('Mandiri'));
-      expect(kDaftarBank, contains('BRI'));
+    // Daftarnya kini datang dari master di basis data, bukan dari kode.
+    // Yang diuji di sini adalah perilaku pencocokannya, dengan master
+    // palsu yang dipasang sendiri.
+    const master = {'BCA': '014', 'Mandiri': '008', 'BRI': '002'};
+
+    setUp(() => pasangMasterBank(master));
+    tearDown(kembalikanMasterBawaan);
+
+    test('tanpa master, daftarnya kosong — tidak ada cadangan di kode', () {
+      kembalikanMasterBawaan();
+      expect(daftarBank, isEmpty);
     });
 
-    test('tidak ada nama kembar', () {
-      final huruf = kDaftarBank.map((b) => b.toLowerCase()).toList();
-      expect(huruf.toSet().length, kDaftarBank.length);
+    test('master yang terpasang jadi daftarnya', () {
+      expect(daftarBank, containsAll(['BCA', 'Mandiri', 'BRI']));
     });
 
     // Data lama diketik sebelum daftar ini ada. Yang tidak ada di daftar
@@ -123,19 +129,28 @@ void main() {
     test('nilai lama di luar daftar tetap bisa dipilih', () {
       final pilihan = daftarBankUntuk('Bank Antah Berantah');
       expect(pilihan.first, 'Bank Antah Berantah');
-      expect(pilihan.length, kDaftarBank.length + 1);
+      expect(pilihan.length, master.length + 1);
     });
 
     test('nilai yang sudah ada tidak digandakan', () {
-      expect(daftarBankUntuk('BCA').length, kDaftarBank.length);
+      expect(daftarBankUntuk('BCA').length, master.length);
+    });
+
+    // Bank yang dihapus dari master masih tersimpan di rekening lama.
+    // Rekening itu harus tetap bisa disunting tanpa salah pilih bank —
+    // inilah yang membuat tombol hapus di KaataGo Admin aman.
+    test('bank yang sudah dihapus dari master tetap terpilih', () {
+      final pilihan = daftarBankUntuk('Bank Sudah Dihapus');
+      expect(bankTerpilih('Bank Sudah Dihapus', pilihan),
+          'Bank Sudah Dihapus');
     });
 
     // "bca" dari data lama harus terpilih sebagai "BCA", bukan tampil
     // sebagai pilihan kedua yang mirip.
     test('besar-kecil huruf diabaikan saat mencocokkan', () {
-      expect(bankTerpilih('bca', kDaftarBank), 'BCA');
-      expect(bankTerpilih('  Mandiri  ', kDaftarBank), 'Mandiri');
-      expect(bankTerpilih('', kDaftarBank), isNull);
+      expect(bankTerpilih('bca', daftarBank), 'BCA');
+      expect(bankTerpilih('  Mandiri  ', daftarBank), 'Mandiri');
+      expect(bankTerpilih('', daftarBank), isNull);
     });
   });
 

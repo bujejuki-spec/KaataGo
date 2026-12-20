@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../db/bank_account_repository.dart';
+import '../db/bank_repository.dart';
 import '../utils/akses_menu.dart';
 import '../models/bank_account.dart';
 import '../providers/auth_provider.dart';
@@ -70,6 +71,12 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _muat());
+    // Master Bank dari basis data, supaya daftar yang dipilih di sini
+    // ikut perubahan yang dibuat KaataGo Admin tanpa menunggu rilis.
+    // Gagal pun tidak apa-apa: daftar bawaan di kode tetap bekerja.
+    BankRepository().muat().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   Future<void> _muat() async {
@@ -397,6 +404,27 @@ class _DialogRekeningState extends State<_DialogRekening> {
                 // dan yang mencarinya biasanya sudah tahu namanya sejak
                 // awal — menggulir sambil membaca satu per satu cuma
                 // memperlambat.
+                // Master Bank kosong, dan tidak ada daftar bawaan di
+                // kode yang bisa menutupinya. Dikatakan terang-terangan:
+                // droplist kosong tanpa penjelasan membuat orang mengira
+                // aplikasinya rusak, lalu mengetik nama banknya di
+                // kolom lain.
+                if (_pilihanBank.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      'Daftar bank belum termuat. Sambungkan internet '
+                      'sebentar supaya daftarnya terbaca, lalu buka '
+                      'layar ini lagi.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  )
+                else
                 PemilihCari(
                   pilihan: _pilihanBank,
                   judul: 'Pilih Bank',

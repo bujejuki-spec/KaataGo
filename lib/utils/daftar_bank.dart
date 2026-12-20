@@ -12,137 +12,54 @@
 /// kenapa.
 library;
 
-/// Nama resmi singkat, ditulis seperti yang dikenal orang di lapangan.
-///
-/// Bukan nama hukumnya — "PT Bank Central Asia Tbk" tidak membantu kasir
-/// yang sedang mencari BCA di daftar.
-const kDaftarBank = <String>[
-  // Urut A–Z, dan hanya BANK.
-  //
-  // Dulu bank besar ditaruh di atas supaya yang mencari BCA tidak
-  // menggulir melewati belasan bank daerah. Kotak cari membuat susunan
-  // itu tidak perlu lagi — mengetik tiga huruf lebih cepat daripada
-  // menggulir, berapa pun urutannya.
-  //
-  // GoPay, OVO, DANA, ShopeePay dan LinkAja dibuang: ini daftar bank,
-  // dan e-wallet di dalamnya membuat orang mengira transfer ke sana
-  // sudah dilayani.
-  //
-  // Tiga entri dibetulkan menurut daftar peserta SKNBI Bank Indonesia:
-  // BTPN sudah menjadi Bank SMBC Indonesia, Riau Kepri sudah menjadi
-  // Riau Kepri Syariah, dan Commonwealth dibuang karena sudah dilebur
-  // ke OCBC dan tidak lagi terdaftar sebagai peserta.
-  'Allo Bank',
-  'Artha Graha',
-  'Bali',
-  'BCA',
-  'BJB',
-  'Blu BCA Digital',
-  'BNI',
-  'BRI',
-  'BSI',
-  'BTN',
-  'Bukopin',
-  'CIMB Niaga',
-  'Citibank Indonesia',
-  'Danamon',
-  'DBS Indonesia',
-  'DKI',
-  'HSBC Indonesia',
-  'Jago',
-  'Jateng',
-  'Jatim',
-  'Kalbar',
-  'Kalsel',
-  'Kaltimtara',
-  'Krom',
-  'Mandiri',
-  'Maybank',
-  'Mega',
-  'Muamalat',
-  'Nagari',
-  'Neo Commerce',
-  'NTB Syariah',
-  'OCBC',
-  'Panin',
-  'Papua',
-  'Permata',
-  'Riau Kepri Syariah',
-  'Seabank',
-  'Sinarmas',
-  'SMBC',
-  'Standard Chartered',
-  'Sulselbar',
-  'Sumsel Babel',
-  'Sumut',
-  'Superbank',
-  'UOB Indonesia',
-];
+// ─────────────────────────────────────────────────────────────────────
+// Master dari basis data
+// ─────────────────────────────────────────────────────────────────────
 
-/// Kode transfer tiga digit, untuk bank yang kodenya terverifikasi.
+/// Daftar dan kode yang SEDANG dipakai.
 ///
-/// SUMBERNYA BUKAN BI, dan itu disengaja: daftar peserta BI-FAST dan
-/// SKNBI yang diterbitkan Bank Indonesia memuat kode BIC/SWIFT
-/// (`BMRIIDJA`), bukan sandi tiga digit yang dipakai orang saat
-/// transfer. Kodenya diambil dari daftar Jaringan PRIMA, jaringan
-/// switching-nya sendiri, dan tiga bank digital (Jago, Seabank,
-/// Superbank) dari sumber yang saling menguatkan.
+/// TIDAK ADA daftar bawaan di kode. Satu-satunya sumbernya master di
+/// tabel `bank_codes`, diurus dari KaataGo Admin — ditambah, dihapus,
+/// atau ditarik ulang lewat Get Latest. Lihat
+/// `lib/db/bank_repository.dart`.
 ///
-/// Yang tidak ada di sini SENGAJA kosong — Citibank Indonesia, Kalsel
-/// dan NTB Syariah tidak ketemu di sumber mana pun yang bisa
-/// dipertanggungjawabkan. Kode bank yang dikarang mengirim uang ke
-/// tempat yang salah, dan itu kesalahan yang tidak bisa ditarik
-/// kembali. Lebih baik kosong daripada salah.
-const kKodeBank = <String, String>{
-  'Allo Bank': '567',
-  'Artha Graha': '037',
-  'Bali': '129',
-  'BCA': '014',
-  'BJB': '110',
-  'Blu BCA Digital': '501',
-  'BNI': '009',
-  'BRI': '002',
-  'BSI': '451',
-  'BTN': '200',
-  'Bukopin': '441',
-  'CIMB Niaga': '022',
-  'Danamon': '011',
-  'DBS Indonesia': '046',
-  'DKI': '111',
-  'HSBC Indonesia': '087',
-  'Jago': '542',
-  'Jateng': '113',
-  'Jatim': '114',
-  'Kalbar': '123',
-  'Kaltimtara': '124',
-  'Krom': '459',
-  'Mandiri': '008',
-  'Maybank': '016',
-  'Mega': '426',
-  'Muamalat': '147',
-  'Nagari': '118',
-  'Neo Commerce': '490',
-  'OCBC': '028',
-  'Panin': '019',
-  'Papua': '132',
-  'Permata': '013',
-  'Riau Kepri Syariah': '119',
-  'Seabank': '535',
-  'Sinarmas': '153',
-  'SMBC': '213',
-  'Standard Chartered': '050',
-  'Sulselbar': '126',
-  'Sumsel Babel': '120',
-  'Sumut': '117',
-  'Superbank': '562',
-  'UOB Indonesia': '023',
-};
+/// Sebelum master pernah terbaca sekali pun, daftarnya KOSONG, dan
+/// layar rekening mengatakannya terang-terangan alih-alih menampilkan
+/// droplist kosong tanpa penjelasan. Yang menjaga pemilik tetap bisa
+/// memilih bank saat luring bukan daftar tandingan di kode, melainkan
+/// salinan master yang tersimpan di perangkat sejak pembacaan terakhir
+/// yang berhasil.
+List<String> _bankAktif = const [];
+Map<String, String> _kodeAktif = const {};
 
-/// Kode bank [nama], atau null kalau kodenya belum terverifikasi.
+/// Memasang master yang baru terbaca.
+///
+/// Kosong berarti kosong: master yang memang dikosongkan — dihapus
+/// semua sebelum Get Latest — tercermin apa adanya. Yang TIDAK boleh
+/// sampai ke sini adalah pembacaan yang GAGAL; penanganannya ada di
+/// `BankRepository`, yang tidak memanggil fungsi ini saat gagal.
+void pasangMasterBank(Map<String, String?> namaKeSandi) {
+  _bankAktif = namaKeSandi.keys.toList();
+  _kodeAktif = {
+    for (final e in namaKeSandi.entries)
+      if (e.value != null && e.value!.isNotEmpty) e.key: e.value!,
+  };
+}
+
+/// Mengosongkan master yang terpasang. Dipakai tes.
+void kembalikanMasterBawaan() {
+  _bankAktif = const [];
+  _kodeAktif = const {};
+}
+
+/// Seluruh bank yang bisa dipilih saat ini.
+List<String> get daftarBank => _bankAktif;
+
+/// Sandi bank [nama], atau null kalau masternya tidak mencatatnya.
 String? kodeBank(String? nama) {
   final n = nama?.trim() ?? '';
   if (n.isEmpty) return null;
-  for (final e in kKodeBank.entries) {
+  for (final e in _kodeAktif.entries) {
     if (e.key.toLowerCase() == n.toLowerCase()) return e.value;
   }
   return null;
@@ -157,10 +74,10 @@ String? kodeBank(String? nama) {
 /// dikirim ke tempat yang salah.
 List<String> daftarBankUntuk(String? tersimpan) {
   final nilai = tersimpan?.trim() ?? '';
-  if (nilai.isEmpty) return kDaftarBank;
+  if (nilai.isEmpty) return daftarBank;
   final adaSama =
-      kDaftarBank.any((b) => b.toLowerCase() == nilai.toLowerCase());
-  return adaSama ? kDaftarBank : [nilai, ...kDaftarBank];
+      daftarBank.any((b) => b.toLowerCase() == nilai.toLowerCase());
+  return adaSama ? daftarBank : [nilai, ...daftarBank];
 }
 
 /// Nilai yang cocok di daftar, mengabaikan besar-kecil hurufnya.

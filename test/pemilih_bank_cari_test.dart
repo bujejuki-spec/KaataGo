@@ -9,11 +9,40 @@ Widget _bungkus(Widget anak) => MaterialApp(
       home: Scaffold(body: Material(child: anak)),
     );
 
+/// Master palsu: daftar bank kini datang dari basis data, jadi tes
+/// widget memasok sendiri pilihannya alih-alih meminjam daftar di kode
+/// yang sudah tidak ada.
+const _bankUji = <String>[
+  'BCA',
+  'BNI',
+  'BRI',
+  'BSI',
+  'CIMB Niaga',
+  'Mandiri',
+  'Permata',
+];
+
+const _sandiUji = <String, String>{
+  'BCA': '014',
+  'BNI': '009',
+  'BRI': '002',
+  'BSI': '451',
+  'CIMB Niaga': '022',
+  'Mandiri': '008',
+  'Permata': '013',
+};
+
 void main() {
+  // Sandi bank datang dari master, bukan dari kode. Tes yang memeriksa
+  // keterangan "Kode 014" harus memasangnya sendiri.
+  setUp(() => pasangMasterBank(
+      {for (final b in _bankUji) b: _sandiUji[b]}));
+  tearDown(kembalikanMasterBawaan);
+
   testWidgets('mengetik menyaring daftarnya', (tester) async {
     String? dipilih;
     await tester.pumpWidget(_bungkus(PemilihCari(
-      pilihan: kDaftarBank,
+      pilihan: _bankUji,
       judul: 'Pilih Bank',
       label: const Text('Bank'),
       onPilih: (v) => dipilih = v,
@@ -56,7 +85,7 @@ void main() {
   testWidgets('tidak ada yang cocok dikatakan, bukan daftar kosong',
       (tester) async {
     await tester.pumpWidget(_bungkus(PemilihCari(
-      pilihan: kDaftarBank,
+      pilihan: _bankUji,
       judul: 'Pilih Bank',
       label: const Text('Bank'),
       onPilih: (_) {},
@@ -74,7 +103,7 @@ void main() {
     await tester.pumpWidget(_bungkus(Form(
       key: kunci,
       child: PemilihCari(
-        pilihan: kDaftarBank,
+        pilihan: _bankUji,
         judul: 'Pilih Bank',
         label: const Text('Bank'),
         onPilih: (_) {},
@@ -91,7 +120,7 @@ void main() {
   testWidgets('kode bank tampil dan ikut dicari', (tester) async {
     // Sebagian orang hafal kodenya dan bukan namanya.
     await tester.pumpWidget(_bungkus(PemilihCari(
-      pilihan: kDaftarBank,
+      pilihan: _bankUji,
       judul: 'Pilih Bank',
       label: const Text('Bank'),
       onPilih: (_) {},

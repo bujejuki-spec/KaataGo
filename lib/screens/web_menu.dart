@@ -38,6 +38,7 @@ import 'restaurant_manage_list_screen.dart';
 import 'settings_screen.dart';
 import 'super_admin_billing_screen.dart';
 import 'super_admin_pendapatan_screen.dart';
+import 'master_bank_screen.dart';
 import 'super_admin_pks_screen.dart';
 import 'super_admin_finance_screen.dart';
 import 'support_admin_screen.dart';
@@ -365,6 +366,11 @@ const _superAdmin = <MenuWeb>[
     ikon: Icons.description_outlined,
     judul: 'Nomor PKS',
     layar: SuperAdminPksScreen.new,
+  ),
+  MenuWeb(
+    ikon: Icons.account_balance_outlined,
+    judul: 'Master Bank',
+    layar: MasterBankScreen.new,
   ),
   MenuWeb(
     ikon: Icons.badge_outlined,

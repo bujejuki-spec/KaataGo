@@ -17,7 +17,145 @@
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 1 dari 121 — employee_surrogate_key.sql
+-- BAGIAN 1 dari 122 — master_bank.sql
+-- ═══════════════════════════════════════════════════════════════════
+
+-- KaataGo — Master Bank, dipindahkan dari kode ke basis data.
+--
+-- ── Kenapa ───────────────────────────────────────────────────────────
+--
+-- Daftar bank berubah karena merger, ganti nama, dan bank baru — bukan
+-- karena aplikasinya berubah. Selama daftarnya tertanam di APK, satu
+-- bank berganti nama berarti rilis baru, dan tiap merchant harus
+-- memasang ulang sebelum bisa memilihnya.
+--
+-- Sekarang masternya di sini dan diurus dari KaataGo Admin.
+--
+-- ── Daftar bawaan di kode TETAP ADA ─────────────────────────────────
+--
+-- Sebagai cadangan, bukan sebagai sumber. KaataGo offline-first:
+-- pemilik yang mengisi rekening di tempat tanpa sinyal tidak boleh
+-- mendapat droplist kosong. Aplikasi memakai yang dari sini begitu
+-- terbaca, menyimpannya, dan jatuh ke daftar bawaan kalau belum pernah
+-- berhasil membacanya.
+--
+-- ── Sandi boleh kosong, dan itu disengaja ────────────────────────────
+--
+-- Bank yang sandinya belum terverifikasi tetap bisa dipilih; yang
+-- hilang cuma keterangan "Kode 014" di bawah namanya. Memaksa sandi
+-- ada berarti bank yang sah tidak bisa didaftarkan hanya karena satu
+-- kolom keterangan belum terisi.
+--
+-- Sandi TIDAK unik: SMBC Indonesia dan Jenius sama-sama 213, karena
+-- memang satu bank.
+
+create table if not exists public.bank_codes (
+  id         uuid primary key default gen_random_uuid(),
+  nama       text not null,
+  sandi      text,
+  bic        text,
+  aktif      boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Nama unik tanpa peduli besar-kecil huruf.
+--
+-- Keunikan rekening merchant ditentukan pasangan `lower(bank_name)` dan
+-- nomor rekening. Membiarkan "BCA" dan "bca" hidup berdampingan di
+-- master berarti rekening yang sama bisa berakhir sebagai dua baris
+-- dengan mutasi tertaut sebagian — kekeliruan yang tidak pernah muncul
+-- sebagai galat, cuma sebagai rekonsiliasi yang tidak pernah cocok.
+create unique index if not exists bank_codes_nama_unik
+  on public.bank_codes (lower(nama));
+
+alter table public.bank_codes drop constraint if exists bank_codes_sandi_check;
+alter table public.bank_codes add constraint bank_codes_sandi_check
+  check (sandi is null or sandi ~ '^[0-9]{3}$');
+
+alter table public.bank_codes enable row level security;
+
+-- Dibaca siapa pun. Daftar bank bukan rahasia, dan yang membutuhkannya
+-- adalah layar rekening merchant — termasuk sebelum sesinya penuh
+-- terbentuk.
+drop policy if exists "bank_codes: semua boleh baca" on public.bank_codes;
+create policy "bank_codes: semua boleh baca" on public.bank_codes
+  for select using (true);
+
+-- Ditulis hanya KaataGo. Ini master lintas-merchant: satu merchant yang
+-- bisa menyuntingnya mengubah daftar milik semua merchant lain.
+drop policy if exists "bank_codes: super admin kelola" on public.bank_codes;
+create policy "bank_codes: super admin kelola" on public.bank_codes
+  for all using (is_super_admin()) with check (is_super_admin());
+
+create or replace function public.bank_codes_sentuh()
+returns trigger language plpgsql as $fn$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$fn$;
+
+drop trigger if exists trg_bank_codes_sentuh on public.bank_codes;
+create trigger trg_bank_codes_sentuh before update on public.bank_codes
+  for each row execute function public.bank_codes_sentuh();
+
+-- Seed. Aman diulang: yang sudah ada DIBIARKAN apa adanya, karena
+-- KaataGo Admin boleh sudah membetulkannya sejak seed ini ditulis.
+insert into public.bank_codes (nama, sandi, bic)
+values
+    ('Allo Bank', '567', 'ALOBIDJA'),
+    ('Artha Graha', '037', 'ARTGIDJA'),
+    ('Bali', '129', 'ABALIDBS'),
+    ('BCA', '014', 'CENAIDJA'),
+    ('BJB', '110', 'PDJBIDJA'),
+    ('Blu BCA Digital', '501', 'BBLUIDJA'),
+    ('BNI', '009', 'BNINIDJA'),
+    ('BRI', '002', 'BRINIDJA'),
+    ('BSI', '451', 'BSMDIDJA'),
+    ('BTN', '200', 'BTANIDJA'),
+    ('Bukopin', '441', 'BBUKIDJA'),
+    ('CIMB Niaga', '022', 'BNIAIDJA'),
+    ('Citibank Indonesia', '031', 'CITIIDJX'),
+    ('Danamon', '011', 'BDINIDJA'),
+    ('DBS Indonesia', '046', 'DBSBIDJA'),
+    ('DKI', '111', 'BDKIIDJ1'),
+    ('HSBC Indonesia', '087', 'HSBCIDJA'),
+    ('Jago', '542', 'JAGBIDJA'),
+    ('Jateng', '113', 'PDJGIDJ1'),
+    ('Jatim', '114', 'PDJTIDJ1'),
+    ('Kalbar', '123', 'PDKBIDJ1'),
+    ('Kalsel', '122', 'PDKSIDJ1'),
+    ('Kaltimtara', '124', 'PDKTIDJ1'),
+    ('Krom', '459', 'BUSTIDJ1'),
+    ('Mandiri', '008', 'BMRIIDJA'),
+    ('Maybank', '016', 'IBBKIDJA'),
+    ('Mega', '426', 'MEGAIDJA'),
+    ('Muamalat', '147', 'MUABIDJA'),
+    ('Nagari', '118', 'PDSBIDJ1'),
+    ('Neo Commerce', '490', 'YUDBIDJ1'),
+    ('NTB Syariah', '128', 'PDNBIDJ1'),
+    ('OCBC', '028', 'NISPIDJA'),
+    ('Panin', '019', 'PINBIDJA'),
+    ('Papua', '132', 'PDIJIDJ1'),
+    ('Permata', '013', 'BBBAIDJA'),
+    ('Riau Kepri Syariah', '119', 'PDRIIDJA'),
+    ('Seabank', '535', 'SSPIIDJA'),
+    ('Sinarmas', '153', 'SBJKIDJA'),
+    ('SMBC', '213', 'SUNIIDJA'),
+    ('Standard Chartered', '050', 'SCBLIDJX'),
+    ('Sulselbar', '126', 'PDWSIDJA'),
+    ('Sumsel Babel', '120', 'BSSPIDSP'),
+    ('Sumut', '117', 'PDSUIDJ1'),
+    ('Superbank', '562', 'FAMAIDJ1'),
+    ('UOB Indonesia', '023', 'BBIJIDJA')
+on conflict do nothing;
+
+select count(*)::text || ' bank di master' as hasil from public.bank_codes;
+
+
+-- ═══════════════════════════════════════════════════════════════════
+-- BAGIAN 2 dari 122 — employee_surrogate_key.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — email karyawan jadi bisa diubah.
@@ -68,7 +206,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 2 dari 121 — promo_banner.sql
+-- BAGIAN 3 dari 122 — promo_banner.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — banner promo per resto.
@@ -130,7 +268,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 3 dari 121 — rilis_setor_petty_inbox.sql
+-- BAGIAN 4 dari 122 — rilis_setor_petty_inbox.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — setoran & top up petty cash berjenjang, GL Suspense, dan
@@ -617,7 +755,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 4 dari 121 — customer_cash_payment.sql
+-- BAGIAN 5 dari 122 — customer_cash_payment.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pelanggan boleh memilih bayar tunai di kasir.
@@ -687,7 +825,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 5 dari 121 — push_notifications.sql
+-- BAGIAN 6 dari 122 — push_notifications.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — notifikasi yang tetap sampai walau aplikasinya tertutup.
@@ -1035,7 +1173,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 6 dari 121 — announcement_categories.sql
+-- BAGIAN 7 dari 122 — announcement_categories.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pengumuman dibagi dua jenis, dan admin resto boleh mengirim.
@@ -1124,7 +1262,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 7 dari 121 — fix_device_tokens_rls.sql
+-- BAGIAN 8 dari 122 — fix_device_tokens_rls.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pendaftaran token push lewat fungsi, bukan tulis langsung.
@@ -1243,7 +1381,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 8 dari 121 — push_trigger_pg_net.sql
+-- BAGIAN 9 dari 122 — push_trigger_pg_net.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — panggil Edge Function langsung dari database, tanpa webhook.
@@ -1356,7 +1494,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 9 dari 121 — payment_gateway.sql
+-- BAGIAN 10 dari 122 — payment_gateway.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — QRIS sungguhan lewat Xendit.
@@ -1510,7 +1648,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 10 dari 121 — gateway_settlement.sql
+-- BAGIAN 11 dari 122 — gateway_settlement.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pencairan dana dari payment gateway.
@@ -1693,7 +1831,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 11 dari 121 — resto_payment_accounts.sql
+-- BAGIAN 12 dari 122 — resto_payment_accounts.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pencairan langsung ke rekening masing-masing resto.
@@ -1786,7 +1924,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 12 dari 121 — counter_charge.sql
+-- BAGIAN 13 dari 122 — counter_charge.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — tagihan QRIS di meja kasir.
@@ -1823,7 +1961,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 13 dari 121 — announcement_push.sql
+-- BAGIAN 14 dari 122 — announcement_push.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pengumuman ikut membunyikan HP.
@@ -1880,7 +2018,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 14 dari 121 — cash_payment_expiry.sql
+-- BAGIAN 15 dari 122 — cash_payment_expiry.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pesanan tunai yang tidak dilunasi di kasir hangus sendiri.
@@ -1966,7 +2104,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 15 dari 121 — level_groups.sql
+-- BAGIAN 16 dari 122 — level_groups.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — tiap resto menyusun sendiri kelompok levelnya.
@@ -2092,7 +2230,7 @@ create trigger trg_seed_level_groups
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 16 dari 121 — resto_order_types.sql
+-- BAGIAN 17 dari 122 — resto_order_types.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — resto menentukan sendiri melayani Dine In, Take Away, atau
@@ -2130,7 +2268,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 17 dari 121 — product_out_of_stock.sql
+-- BAGIAN 18 dari 122 — product_out_of_stock.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — ketersediaan produk ditandai, bukan dihitung.
@@ -2174,7 +2312,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 18 dari 121 — discounts.sql
+-- BAGIAN 19 dari 122 — discounts.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — diskon: per menu (termasuk bundling) atau minimum belanja.
@@ -2384,7 +2522,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 19 dari 121 — promo_banner_period.sql
+-- BAGIAN 20 dari 122 — promo_banner_period.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — banner promo punya masa berlaku.
@@ -2412,7 +2550,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 20 dari 121 — default_gl_accounts.sql
+-- BAGIAN 21 dari 122 — default_gl_accounts.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — resto baru langsung punya bagan akun dan tarif pajaknya.
@@ -2584,7 +2722,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 21 dari 121 — gateway_account_super_admin.sql
+-- BAGIAN 22 dari 122 — gateway_account_super_admin.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pengenal sub-akun Xendit jadi urusan Super Admin saja.
@@ -2625,7 +2763,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 22 dari 121 — announcement_audience.sql
+-- BAGIAN 23 dari 122 — announcement_audience.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pengumuman resto memilih sasarannya: karyawan, pelanggan,
@@ -2698,7 +2836,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 23 dari 121 — kasir_journal_read.sql
+-- BAGIAN 24 dari 122 — kasir_journal_read.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — kasir boleh melihat jurnal dari catatan yang dia buat.
@@ -2734,7 +2872,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 24 dari 121 — cancel_order.sql
+-- BAGIAN 25 dari 122 — cancel_order.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pelanggan boleh membatalkan pesanannya sendiri selama
@@ -2826,7 +2964,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 25 dari 121 — settled_at_counter.sql
+-- BAGIAN 26 dari 122 — settled_at_counter.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — menandai pesanan mandiri yang uangnya diterima di meja
@@ -2868,7 +3006,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 26 dari 121 — discount_min_qty.sql
+-- BAGIAN 27 dari 122 — discount_min_qty.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — diskon dengan syarat jumlah pembelian.
@@ -2898,7 +3036,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 27 dari 121 — discount_product_rules.sql
+-- BAGIAN 28 dari 122 — discount_product_rules.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — syarat jumlah menempel di tiap menu, bukan di promonya.
@@ -2951,7 +3089,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 28 dari 121 — billing.sql
+-- BAGIAN 29 dari 122 — billing.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — langganan bulanan resto.
@@ -3367,7 +3505,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 29 dari 121 — billing_va.sql
+-- BAGIAN 30 dari 122 — billing_va.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — tagihan langganan dibayar lewat Virtual Account Xendit.
@@ -3537,7 +3675,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 30 dari 121 — platform_finance.sql
+-- BAGIAN 31 dari 122 — platform_finance.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — keuangan KaataGo sendiri, terpisah dari keuangan resto.
@@ -3895,7 +4033,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 31 dari 121 — resto_soft_delete.sql
+-- BAGIAN 32 dari 122 — resto_soft_delete.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — menghapus resto tanpa membuang datanya.
@@ -4074,7 +4212,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 32 dari 121 — billing_discount_apply.sql
+-- BAGIAN 33 dari 122 — billing_discount_apply.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — diskon ikut memotong tagihan yang sudah terbit.
@@ -4241,7 +4379,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 33 dari 121 — billing_journal_gross.sql
+-- BAGIAN 34 dari 122 — billing_journal_gross.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pendapatan langganan dicatat sebesar harga penuh.
@@ -4392,7 +4530,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 34 dari 121 — gl_discount_backfill.sql
+-- BAGIAN 35 dari 122 — gl_discount_backfill.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — GL Diskon terisi bawaannya di tiap resto.
@@ -4454,7 +4592,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 35 dari 121 — platform_gl_renumber.sql
+-- BAGIAN 36 dari 122 — platform_gl_renumber.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — nomor akun penyewa platform dipindah ke golongan 11xxxxx.
@@ -4554,7 +4692,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 36 dari 121 — product_toppings.sql
+-- BAGIAN 37 dari 122 — product_toppings.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — topping per menu, berikut harga dan batas pilihnya.
@@ -4596,7 +4734,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 37 dari 121 — vouchers.sql
+-- BAGIAN 38 dari 122 — vouchers.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — voucher untuk pelanggan, dananya benar-benar berpindah.
@@ -5083,7 +5221,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 38 dari 121 — voucher_payouts.sql
+-- BAGIAN 39 dari 122 — voucher_payouts.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — voucher yang dipakai pelanggan dibayarkan sungguhan ke resto.
@@ -5426,7 +5564,7 @@ select cron.schedule('settle-voucher-payouts', '*/15 * * * *',
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 39 dari 121 — voucher_announcement.sql
+-- BAGIAN 40 dari 122 — voucher_announcement.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — voucher yang terbit langsung mengabari pelanggan.
@@ -5554,7 +5692,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 40 dari 121 — voucher_manage.sql
+-- BAGIAN 41 dari 122 — voucher_manage.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — banner voucher, dan menghapus batch yang tidak jadi.
@@ -5742,7 +5880,7 @@ revoke all on function delete_voucher_batch(text) from public, anon;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 41 dari 121 — market_report.sql
+-- BAGIAN 42 dari 122 — market_report.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — laporan pasar untuk Super Admin.
@@ -5901,7 +6039,7 @@ revoke all on function report_idle_restos(integer) from public, anon;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 42 dari 121 — billing_due_day.sql
+-- BAGIAN 43 dari 122 — billing_due_day.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — tanggal tagih 29, 30, 31, dan jatuh tempo berikutnya.
@@ -6057,7 +6195,7 @@ $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 43 dari 121 — balance_topup.sql
+-- BAGIAN 44 dari 122 — balance_topup.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — setoran modal ke saldo utama.
@@ -6227,7 +6365,7 @@ create trigger trg_log_balance_topup
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 44 dari 121 — voucher_new_customer.sql
+-- BAGIAN 45 dari 122 — voucher_new_customer.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — voucher khusus pengguna baru.
@@ -6462,7 +6600,7 @@ $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 45 dari 121 — qris_receipt_fields.sql
+-- BAGIAN 46 dari 122 — qris_receipt_fields.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — rincian kuitansi QRIS dari Xendit, jadi kolomnya sendiri.
@@ -6599,7 +6737,7 @@ where c.id = d.id;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 46 dari 121 — order_number.sql
+-- BAGIAN 47 dari 122 — order_number.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — nomor pesanan harian per resto.
@@ -6748,7 +6886,7 @@ do update set last_no = greatest(order_counters.last_no, excluded.last_no);
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 47 dari 121 — customer_display.sql
+-- BAGIAN 48 dari 122 — customer_display.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — layar pelanggan di meja kasir.
@@ -6896,7 +7034,7 @@ end $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 48 dari 121 — resto_facilities.sql
+-- BAGIAN 49 dari 122 — resto_facilities.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — fasilitas merchant.
@@ -6939,7 +7077,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 49 dari 121 — merchant_reviews.sql
+-- BAGIAN 50 dari 122 — merchant_reviews.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — penilaian merchant oleh pelanggan, dan jam bukanya.
@@ -7055,7 +7193,7 @@ $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 50 dari 121 — review_prompt.sql
+-- BAGIAN 51 dari 122 — review_prompt.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — mengajak pelanggan menilai, sejam sesudah membayar.
@@ -7175,7 +7313,7 @@ select cron.schedule('review-prompts', '*/20 * * * *',
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 51 dari 121 — order_cancel_kitchen.sql
+-- BAGIAN 52 dari 122 — order_cancel_kitchen.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pesanan yang batal berhenti punya status dapur.
@@ -7257,7 +7395,7 @@ where payment_status in ('cancelled', 'expired')
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 52 dari 121 — product_badges_reviews.sql
+-- BAGIAN 53 dari 122 — product_badges_reviews.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — label menu, penilaian menu, dan angka terjualnya.
@@ -7418,7 +7556,7 @@ grant execute on function product_stats(text) to anon, authenticated;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 53 dari 121 — cashier_shift.sql
+-- BAGIAN 54 dari 122 — cashier_shift.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — buka dan tutup shift kasir.
@@ -7698,7 +7836,7 @@ grant execute on function shift_expected_cash(uuid, timestamptz) to authenticate
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 54 dari 121 — product_review_per_order.sql
+-- BAGIAN 55 dari 122 — product_review_per_order.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — penilaian menu menempel pada pesanannya, bukan pada menunya.
@@ -7800,7 +7938,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 55 dari 121 — cash_variance.sql
+-- BAGIAN 56 dari 122 — cash_variance.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — GL Selisih Kasir, dan pelunasannya.
@@ -8113,7 +8251,7 @@ grant execute on function settle_cash_variance(uuid, text) to authenticated;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 56 dari 121 — cash_variance_lebih.sql
+-- BAGIAN 57 dari 122 — cash_variance_lebih.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — selisih lebih shift kasir jadi titipan yang ditelusuri.
@@ -8476,7 +8614,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 57 dari 121 — backfill_selisih_lebih.sql
+-- BAGIAN 58 dari 122 — backfill_selisih_lebih.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — melahirkan baris kerja untuk selisih lebih yang terlanjur
@@ -8524,7 +8662,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 58 dari 121 — buka_shift_terkunci.sql
+-- BAGIAN 59 dari 122 — buka_shift_terkunci.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — siapa yang boleh membuka shift, dan kapan dia belum boleh.
@@ -8621,7 +8759,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 59 dari 121 — perbaiki_deskripsi_jurnal.sql
+-- BAGIAN 60 dari 122 — perbaiki_deskripsi_jurnal.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - membetulkan deskripsi jurnal yang huruf pisahnya rusak.
@@ -8766,7 +8904,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 60 dari 121 — stok_terkunci.sql
+-- BAGIAN 61 dari 122 — stok_terkunci.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - stok yang benar-benar menahan pesanan.
@@ -9020,7 +9158,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 61 dari 121 — foto_menu_storage.sql
+-- BAGIAN 62 dari 122 — foto_menu_storage.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - foto menu pindah dari kolom tabel ke Storage.
@@ -9173,7 +9311,7 @@ create policy "menu-foto: hapus karyawan" on storage.objects
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 62 dari 121 — saldo_cash_pembanding.sql
+-- BAGIAN 63 dari 122 — saldo_cash_pembanding.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - buka dan tutup shift dibandingkan dengan Saldo Cash.
@@ -9364,7 +9502,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 63 dari 121 — merchant_email.sql
+-- BAGIAN 64 dari 122 — merchant_email.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - alamat surel merchant.
@@ -9388,7 +9526,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 64 dari 121 — tagihan_ikut_tanggal.sql
+-- BAGIAN 65 dari 122 — tagihan_ikut_tanggal.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - tagihan yang belum waktunya ikut hilang saat tanggalnya diubah.
@@ -9519,7 +9657,7 @@ $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 65 dari 121 — qris_hangus.sql
+-- BAGIAN 66 dari 122 — qris_hangus.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - pesanan QRIS yang tidak dibayar ikut hangus.
@@ -9639,7 +9777,7 @@ grant execute on function bangkitkan_pesanan_terbayar(uuid) to authenticated;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 66 dari 121 — qris_statis.sql
+-- BAGIAN 67 dari 122 — qris_statis.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - QRIS Statis, dan metode bayar yang bisa dipilih merchant.
@@ -9874,7 +10012,7 @@ create policy "qris-statis: hapus karyawan" on storage.objects
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 67 dari 121 — tutup_buku_harian.sql
+-- BAGIAN 68 dari 122 — tutup_buku_harian.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - tutup buku harian merchant.
@@ -10168,7 +10306,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 68 dari 121 — rekening_perusahaan.sql
+-- BAGIAN 69 dari 122 — rekening_perusahaan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - rekening perusahaan berdiri sendiri, tidak menempel di resto.
@@ -10405,7 +10543,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 69 dari 121 — setor_dan_pickup.sql
+-- BAGIAN 70 dari 122 — setor_dan_pickup.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - setoran menyebut rekeningnya, dan cash pickup.
@@ -10517,7 +10655,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 70 dari 121 — mutasi_bank.sql
+-- BAGIAN 71 dari 122 — mutasi_bank.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - mutasi rekening, dan mencocokkannya dengan yang tercatat.
@@ -10872,7 +11010,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 71 dari 121 — cara_tagih.sql
+-- BAGIAN 72 dari 122 — cara_tagih.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — cara penagihan biaya aplikasi: boleh lebih dari satu.
@@ -10949,7 +11087,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 72 dari 121 — rekening_owner.sql
+-- BAGIAN 73 dari 122 — rekening_owner.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - Owner dan Finance benar-benar bisa menambah rekening.
@@ -11103,7 +11241,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 73 dari 121 — shift_privasi.sql
+-- BAGIAN 74 dari 122 — shift_privasi.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - kasir melihat shiftnya sendiri, bukan shift orang lain.
@@ -11204,7 +11342,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 74 dari 121 — terima_cash_pickup.sql
+-- BAGIAN 75 dari 122 — terima_cash_pickup.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - serah terima cash pickup, dan dua akun GL untuknya.
@@ -11508,7 +11646,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 75 dari 121 — uam_menu.sql
+-- BAGIAN 76 dari 122 — uam_menu.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - parameter akses menu per resto, per peran.
@@ -11598,7 +11736,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 76 dari 121 — layar_pelanggan_rinci.sql
+-- BAGIAN 77 dari 122 — layar_pelanggan_rinci.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - layar pelanggan menampilkan rincian, bukan cuma nominal.
@@ -11736,7 +11874,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 77 dari 121 — stok_lepas_10_menit.sql
+-- BAGIAN 78 dari 122 — stok_lepas_10_menit.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - stok yang dipesan dan tidak dibayar kembali ke rak
@@ -11810,7 +11948,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 78 dari 121 — rekening_kaatago_terbaca.sql
+-- BAGIAN 79 dari 122 — rekening_kaatago_terbaca.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - merchant benar-benar bisa membaca rekening KaataGo.
@@ -11849,7 +11987,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 79 dari 121 — jurnal_cash_pickup_benar.sql
+-- BAGIAN 80 dari 122 — jurnal_cash_pickup_benar.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - jurnal cash pickup diperbaiki, dan jalur Suspense dipulihkan.
@@ -12170,7 +12308,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 80 dari 121 — saldo_perusahaan.sql
+-- BAGIAN 81 dari 122 — saldo_perusahaan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - Saldo Perusahaan: kas dan bank sebagai dua kantong nyata.
@@ -12661,7 +12799,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 81 dari 121 — jurnal_bank_terjadwal.sql
+-- BAGIAN 82 dari 122 — jurnal_bank_terjadwal.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - pendapatan non-tunai masuk Saldo Bank tiap jam 5 pagi WIB.
@@ -12913,7 +13051,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 82 dari 121 — backfill_saldo_bank.sql
+-- BAGIAN 83 dari 122 — backfill_saldo_bank.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - saldo bank perusahaan diisi dari penjualan non-tunai yang
@@ -13011,7 +13149,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 83 dari 121 — jurnal_selisih_ke_bank.sql
+-- BAGIAN 84 dari 122 — jurnal_selisih_ke_bank.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - selisih kasir yang dilunasi transfer ikut masuk Saldo Bank.
@@ -13198,7 +13336,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 84 dari 121 — setoran_ke_saldo_bank.sql
+-- BAGIAN 85 dari 122 — setoran_ke_saldo_bank.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - setoran tunai yang disetujui mendarat di Saldo Bank
@@ -13344,7 +13482,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 85 dari 121 — tutup_shift_sendiri.sql
+-- BAGIAN 86 dari 122 — tutup_shift_sendiri.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - shift hanya bisa ditutup oleh yang membukanya.
@@ -13439,7 +13577,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 86 dari 121 — saldo_awal.sql
+-- BAGIAN 87 dari 122 — saldo_awal.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - menyetel saldo awal kas dan rekening perusahaan.
@@ -13639,7 +13777,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 87 dari 121 — periksa_pembukuan.sql
+-- BAGIAN 88 dari 122 — periksa_pembukuan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - pemeriksa konsistensi pembukuan.
@@ -13841,7 +13979,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 88 dari 121 — layar_pelanggan_rincian_biaya.sql
+-- BAGIAN 89 dari 122 — layar_pelanggan_rincian_biaya.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - layar pelanggan menyebut dari mana totalnya berasal.
@@ -13975,7 +14113,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 89 dari 121 — merchant_report.sql
+-- BAGIAN 90 dari 122 — merchant_report.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — laporan penjualan untuk merchant sendiri.
@@ -14196,7 +14334,7 @@ grant execute on function report_sales_summary(text, date, date) to authenticate
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 90 dari 121 — laporan_grafik.sql
+-- BAGIAN 91 dari 122 — laporan_grafik.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - deret waktu dan pembagian untuk grafik Laporan Penjualan.
@@ -14406,7 +14544,7 @@ grant execute on function report_sales_by_category(text, date, date)
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 91 dari 121 — absensi_payroll.sql
+-- BAGIAN 92 dari 122 — absensi_payroll.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - absensi wajah berlokasi, dan payroll yang menghitung darinya.
@@ -15409,7 +15547,7 @@ create policy "absensi: ubah karyawan" on storage.objects
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 92 dari 121 — paket_langganan.sql
+-- BAGIAN 93 dari 122 — paket_langganan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - paket langganan Basic dan Premium, berikut masa percobaan.
@@ -16215,7 +16353,7 @@ select cron.schedule('kaatago-ingat-percobaan', '0 2 * * *',
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 93 dari 121 — perbaikan_hak_fungsi.sql
+-- BAGIAN 94 dari 122 — perbaikan_hak_fungsi.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - menutup fungsi bantu yang tidak seharusnya bisa dipanggil
@@ -16379,7 +16517,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 94 dari 121 — paket_trial_rapi.sql
+-- BAGIAN 95 dari 122 — paket_trial_rapi.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - masa percobaan punya paketnya sendiri.
@@ -16648,7 +16786,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 95 dari 121 — paket_publik.sql
+-- BAGIAN 96 dari 122 — paket_publik.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - daftar paket yang boleh dibaca tanpa login.
@@ -16718,7 +16856,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 96 dari 121 — wajah_tidak_kembar.sql
+-- BAGIAN 97 dari 122 — wajah_tidak_kembar.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - wajah yang didaftarkan tidak boleh kembar dengan rekannya.
@@ -16855,7 +16993,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 97 dari 121 — wajah_geometri.sql
+-- BAGIAN 98 dari 122 — wajah_geometri.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - mencocokkan wajah dari bentuknya, tanpa model terlatih.
@@ -17272,7 +17410,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 98 dari 121 — peran_karyawan.sql
+-- BAGIAN 99 dari 122 — peran_karyawan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - daftar peran karyawan berdiri di satu tempat.
@@ -17323,7 +17461,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 99 dari 121 — wajah_facenet.sql
+-- BAGIAN 100 dari 122 — wajah_facenet.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - wajah dicocokkan dengan model terlatih, dan didaftarkan
@@ -17898,7 +18036,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 100 dari 121 — wajah_pratinjau.sql
+-- BAGIAN 101 dari 122 — wajah_pratinjau.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - memeriksa wajahnya sebelum fotonya diunggah.
@@ -18016,7 +18154,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 101 dari 121 — peran_hr.sql
+-- BAGIAN 102 dari 122 — peran_hr.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - peran HR.
@@ -18276,7 +18414,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 102 dari 121 — hentikan_langganan.sql
+-- BAGIAN 103 dari 122 — hentikan_langganan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - berhenti berlangganan, dan aturan kunci yang baru.
@@ -18682,7 +18820,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 103 dari 121 — setelan_platform.sql
+-- BAGIAN 104 dari 122 — setelan_platform.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - setelan milik KaataGo sendiri, bukan milik merchant.
@@ -18783,7 +18921,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 104 dari 121 — bukti_bayar_qris_statis.sql
+-- BAGIAN 105 dari 122 — bukti_bayar_qris_statis.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - pelanggan membayar QRIS Statis dari HP-nya sendiri.
@@ -18923,7 +19061,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 105 dari 121 — gambar_base64.sql
+-- BAGIAN 106 dari 122 — gambar_base64.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - gambar unggahan disimpan sebagai base64, bukan di Storage.
@@ -19253,7 +19391,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 106 dari 121 — absensi_baca_super_admin.sql
+-- BAGIAN 107 dari 122 — absensi_baca_super_admin.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo - KaataGo Admin bisa membuka berkas di ember `absensi`.
@@ -19328,7 +19466,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 107 dari 121 — shift_opening_check.sql
+-- BAGIAN 108 dari 122 — shift_opening_check.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — perkiraan modal awal saat shift dibuka.
@@ -19423,7 +19561,7 @@ grant execute on function expected_opening_cash(text) to authenticated;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 108 dari 121 — support_tickets.sql
+-- BAGIAN 109 dari 122 — support_tickets.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pengaduan, tiket, dan percakapannya.
@@ -19851,7 +19989,7 @@ grant execute on function mark_support_read(uuid) to authenticated;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 109 dari 121 — support_push.sql
+-- BAGIAN 110 dari 122 — support_push.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — notifikasi untuk KaataGo Support.
@@ -19965,7 +20103,7 @@ create trigger trg_queue_push_support
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 110 dari 121 — support_auto_reply.sql
+-- BAGIAN 111 dari 122 — support_auto_reply.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — sapaan otomatis, dan penanda belum dibaca yang tahan
@@ -20206,7 +20344,7 @@ $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 111 dari 121 — support_chat_rules.sql
+-- BAGIAN 112 dari 122 — support_chat_rules.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — chat bebas bukan pengaduan, dan tiket kembar tidak lahir
@@ -20398,7 +20536,7 @@ where id in (select id from kembar where urutan > 1);
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 112 dari 121 — support_pesan_kembar.sql
+-- BAGIAN 113 dari 122 — support_pesan_kembar.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pesan kembar di dalam satu percakapan.
@@ -20488,7 +20626,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 113 dari 121 — support_push_wording.sql
+-- BAGIAN 114 dari 122 — support_push_wording.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — judul notifikasi chat tidak menyebut "pengaduan".
@@ -20588,7 +20726,7 @@ $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 114 dari 121 — akun_gl_perusahaan_lengkap.sql
+-- BAGIAN 115 dari 122 — akun_gl_perusahaan_lengkap.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — bagan akun perusahaan yang lengkap, dan jurnal yang
@@ -20880,7 +21018,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 115 dari 121 — lunas_langsung_disiapkan.sql
+-- BAGIAN 116 dari 122 — lunas_langsung_disiapkan.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pesanan yang lunas langsung masuk Diproses.
@@ -21006,7 +21144,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 116 dari 121 — push_pending_payment_qris.sql
+-- BAGIAN 117 dari 122 — push_pending_payment_qris.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — pesanan pelanggan yang menunggu dibayar juga berbunyi
@@ -21120,7 +21258,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 117 dari 121 — uam_paket.sql
+-- BAGIAN 118 dari 122 — uam_paket.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — UAM per PAKET langganan.
@@ -21206,7 +21344,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 118 dari 121 — transfer_saldo_cash.sql
+-- BAGIAN 119 dari 122 — transfer_saldo_cash.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — Transfer Saldo Cash: memindahkan uang tunai ke non-tunai.
@@ -21285,7 +21423,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 119 dari 121 — employee_jejak_audit.sql
+-- BAGIAN 120 dari 122 — employee_jejak_audit.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — jejak waktu dan hapus yang bisa dibatalkan di tabel employees.
@@ -21380,7 +21518,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 120 dari 121 — menu_paket_segar.sql
+-- BAGIAN 121 dari 122 — menu_paket_segar.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — daftar menu per paket disegarkan.
@@ -21463,7 +21601,7 @@ commit;
 
 
 -- ═══════════════════════════════════════════════════════════════════
--- BAGIAN 121 dari 121 — resto_uuid_employee_resto.sql
+-- BAGIAN 122 dari 122 — resto_uuid_employee_resto.sql
 -- ═══════════════════════════════════════════════════════════════════
 
 -- KaataGo — id resto jadi uuid, dan penempatan karyawan pindah ke

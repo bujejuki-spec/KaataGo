@@ -23,6 +23,7 @@ OUT="$DIR/JALANKAN-INI.sql"
 # Urutannya penting: yang belakangan bergantung pada tabel yang dibuat
 # yang sebelumnya.
 FILES=(
+  master_bank.sql
   employee_surrogate_key.sql
   promo_banner.sql
   rilis_setor_petty_inbox.sql
