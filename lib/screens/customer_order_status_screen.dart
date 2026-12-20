@@ -27,8 +27,46 @@ import '../utils/nomor_pesanan_pendek.dart';
 ///    Keying off the session there meant a new phone generated a new
 ///    session id and their orders vanished — even though the server had
 ///    them all along.
-class CustomerOrderStatusScreen extends StatelessWidget {
+class CustomerOrderStatusScreen extends StatefulWidget {
   const CustomerOrderStatusScreen({super.key});
+
+  @override
+  State<CustomerOrderStatusScreen> createState() =>
+      _CustomerOrderStatusScreenState();
+}
+
+class _CustomerOrderStatusScreenState extends State<CustomerOrderStatusScreen> {
+  /// Langganan pesanannya dibuat SEKALI, bukan di dalam build().
+  ///
+  /// Layar ini memantau dua provider, jadi ia dibangun ulang cukup
+  /// sering — dan `watchByCustomerEmail`/`watchPesananTamu`
+  /// mengembalikan stream baru tiap dipanggil. Dipanggil dari build,
+  /// tiap pembangunan ulang memutus langganan pelanggan lalu
+  /// menyambungnya lagi dari cuplikan awal.
+  ///
+  /// Yang membacanya pelanggan yang sedang menunggu makanannya. Status
+  /// yang baru berubah sesudah layarnya tersentuh bukan status yang
+  /// ditunggu orang. Lihat catatan panjangnya di chef_home_screen.dart.
+  Stream<List<CustomerOrder>>? _aliran;
+  String? _kunciAliran;
+
+  Stream<List<CustomerOrder>> _aliranUntuk(
+    OrderRepository repo,
+    String? email,
+    String? sessionId,
+  ) {
+    final kunci = email != null ? 'email:$email' : 'sesi:$sessionId';
+    if (_kunciAliran != kunci) {
+      _kunciAliran = kunci;
+      _aliran = email != null
+          ? repo.watchByCustomerEmail(email)
+          // Sesinya, ditambah yang tercatat di penyimpanan peramban —
+          // supaya memuat ulang halaman tidak menghilangkan pesanan
+          // yang sedang ditunggu.
+          : repo.watchPesananTamu(sessionId);
+    }
+    return _aliran!;
+  }
 
   static const _kitchenLabels = {
     KitchenStatus.waiting: 'Menunggu Diproses',
@@ -135,12 +173,7 @@ class CustomerOrderStatusScreen extends StatelessWidget {
     final dateFmt = DateFormat('HH:mm', 'id_ID');
 
     return StreamBuilder<List<CustomerOrder>>(
-      stream: email != null
-          ? repo.watchByCustomerEmail(email)
-          // Sesinya, ditambah yang tercatat di penyimpanan peramban —
-          // supaya memuat ulang halaman tidak menghilangkan pesanan
-          // yang sedang ditunggu.
-          : repo.watchPesananTamu(session.sessionId),
+      stream: _aliranUntuk(repo, email, session.sessionId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -405,17 +438,28 @@ class _OrderPlaceLine extends StatelessWidget {
 /// yang dijawabnya pertanyaan tentang DAPURNYA, bukan tentang satu
 /// pesanan. Diulang di tiap kartu, ia cuma jadi angka yang sama tercetak
 /// berkali-kali.
-class _AntreanBerjalan extends StatelessWidget {
+class _AntreanBerjalan extends StatefulWidget {
   final String restoId;
 
   const _AntreanBerjalan({required this.restoId});
+
+  @override
+  State<_AntreanBerjalan> createState() => _AntreanBerjalanState();
+}
+
+class _AntreanBerjalanState extends State<_AntreanBerjalan> {
+  /// Dibuat sekali. Dipanggil dari build, langganannya diputus dan
+  /// disambung ulang tiap kali layarnya dibangun — dan layar ini
+  /// dipantau dua provider. Lihat catatan di chef_home_screen.dart.
+  late final Stream<List<int>> _aliran =
+      OrderRepository().watchAntreanDisiapkan(widget.restoId);
 
   @override
   Widget build(BuildContext context) {
     final muted = KaataTheme.mutedOf(context);
 
     return StreamBuilder<List<int>>(
-      stream: OrderRepository().watchAntreanDisiapkan(restoId),
+      stream: _aliran,
       builder: (context, snapshot) {
         final nomor = snapshot.data ?? const <int>[];
 

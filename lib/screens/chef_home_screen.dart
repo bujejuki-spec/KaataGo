@@ -35,6 +35,32 @@ class ChefHomeScreen extends StatefulWidget {
 class _ChefHomeScreenState extends State<ChefHomeScreen> {
   final _repo = OrderRepository();
 
+  /// Langganan pesanannya dibuat SEKALI, bukan di dalam build().
+  ///
+  /// `watchAktif()` mengembalikan stream baru tiap kali dipanggil.
+  /// Dipanggil dari build, tiap pembangunan ulang melahirkan langganan
+  /// yang berbeda: StreamBuilder memutus yang lama, menyambung yang
+  /// baru, dan mulai lagi dari cuplikan awal.
+  ///
+  /// Akibatnya daftar ini hanya segar saat widget-nya kebetulan
+  /// dibangun ulang — berpindah tab salah satunya. Kasir yang menutup
+  /// satu pesanan melihat antreannya kosong padahal masih ada pesanan
+  /// lain di dalamnya, dan baru muncul sesudah pindah tab bolak-balik.
+  ///
+  /// Realtime Supabase juga punya batas koneksi. Melahirkan langganan
+  /// baru tiap build membakarnya tanpa ada yang bertambah.
+  Stream<List<CustomerOrder>>? _aliran;
+  String? _restoAliran;
+
+  /// Stream untuk [restoId], dibuat ulang hanya kalau restonya berganti.
+  Stream<List<CustomerOrder>> _aliranUntuk(String restoId) {
+    if (_restoAliran != restoId) {
+      _restoAliran = restoId;
+      _aliran = _repo.watchAktif(restoId);
+    }
+    return _aliran!;
+  }
+
   /// Dua tab saja: yang sedang dikerjakan, dan yang sudah.
   ///
   /// "Menunggu Bayar" dan "Baru" dulu berdiri di sini, dan keduanya
@@ -185,7 +211,7 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
         // AppBar: barisan aksinya sudah berisi empat ikon, dan pil
         // bernama merchant di sampingnya meluber di layar HP.
         body: StreamBuilder<List<CustomerOrder>>(
-          stream: _repo.watchAktif(restoId),
+          stream: _aliranUntuk(restoId),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());

@@ -14,12 +14,36 @@ import '../utils/pesan_galat.dart';
 /// within each date, so a busy day doesn't turn into one long
 /// undifferentiated list. Reachable by Admin via the app bar icon on the
 /// main POS screen.
-class EmployeeOrdersScreen extends StatelessWidget {
+class EmployeeOrdersScreen extends StatefulWidget {
   const EmployeeOrdersScreen({super.key});
 
   @override
+  State<EmployeeOrdersScreen> createState() => _EmployeeOrdersScreenState();
+}
+
+class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
+  final _repo = OrderRepository();
+
+  /// Langganan pesanannya dibuat SEKALI, bukan di dalam build().
+  ///
+  /// `watchAktif()` mengembalikan stream baru tiap kali dipanggil, jadi
+  /// memanggilnya dari build membuat StreamBuilder memutus dan
+  /// menyambung langganannya tiap pembangunan ulang — kembali ke
+  /// cuplikan awal, dan membakar kuota koneksi realtime tanpa ada yang
+  /// bertambah. Lihat catatan panjangnya di chef_home_screen.dart.
+  Stream<List<CustomerOrder>>? _aliran;
+  String? _restoAliran;
+
+  Stream<List<CustomerOrder>> _aliranUntuk(String restoId) {
+    if (_restoAliran != restoId) {
+      _restoAliran = restoId;
+      _aliran = _repo.watchAktif(restoId);
+    }
+    return _aliran!;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final repo = OrderRepository();
     final restoId = context.watch<AuthProvider>().restoId!;
 
     return berdasarkanAkses(
@@ -28,7 +52,7 @@ class EmployeeOrdersScreen extends StatelessWidget {
         Scaffold(
           appBar: AppBar(title: const Text('Pesanan Masuk')),
           body: StreamBuilder<List<CustomerOrder>>(
-            stream: repo.watchAktif(restoId),
+            stream: _aliranUntuk(restoId),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
