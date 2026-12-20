@@ -1,4 +1,3 @@
-import 'dart:convert';
 import '../utils/field_rules.dart';
 import 'dart:typed_data';
 
@@ -13,6 +12,7 @@ import '../theme.dart';
 import '../utils/akses_menu.dart';
 import '../utils/id_time.dart';
 import '../utils/lebar_web.dart';
+import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 import '../utils/photo_picker.dart';
 import '../utils/rupiah_input.dart';
@@ -378,7 +378,7 @@ class _DialogTransferState extends State<DialogTransferSaldo> {
         restoId: widget.restoId,
         amount: parseRupiah(_nominal.text)!,
         note: _catatan.text.trim(),
-        proofBase64: _bukti == null ? null : base64Encode(_bukti!),
+        proofBase64: _bukti == null ? null : GambarUnggah.siapkan(_bukti!, sisiMaks: 1600, mutu: 82),
         createdBy:
             context.read<AuthProvider>().user?.email ?? 'Tidak diketahui',
         createdAt: DateTime.now(),

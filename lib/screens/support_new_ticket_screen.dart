@@ -1,4 +1,3 @@
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -12,6 +11,7 @@ import '../utils/photo_picker.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
 import '../widgets/responsive.dart';
+import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 
 /// Formulir pengaduan baru.
@@ -54,7 +54,7 @@ class _SupportNewTicketScreenState extends State<SupportNewTicketScreen> {
   Future<void> _tambahFoto() async {
     final bytes = await pickProofPhoto(context);
     if (bytes == null || !mounted) return;
-    setState(() => _foto = base64Encode(bytes));
+    setState(() => _foto = GambarUnggah.siapkan(bytes, sisiMaks: 1280, mutu: 80));
   }
 
   Future<void> _kirim() async {

@@ -1,4 +1,3 @@
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +10,7 @@ import '../theme.dart';
 import '../utils/gambar_base64.dart';
 import '../utils/photo_picker.dart';
 import '../widgets/app_toast.dart';
+import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 
 /// Formulir penilaian merchant.
@@ -78,7 +78,7 @@ class _MerchantReviewFormState extends State<MerchantReviewForm> {
     if (_foto.length >= _maksFoto) return;
     final bytes = await pickProofPhoto(context);
     if (bytes == null || !mounted) return;
-    setState(() => _foto.add(base64Encode(bytes)));
+    setState(() => _foto.add(GambarUnggah.siapkan(bytes, sisiMaks: 1280, mutu: 80)));
   }
 
   Future<void> _simpan() async {

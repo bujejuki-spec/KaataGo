@@ -46,13 +46,20 @@ final _tgl = DateFormat('d MMM yyyy', 'id_ID');
 List<DeskripsiDiskon> deskripsiDiskon({
   required List<Discount> diskon,
   required String productId,
+  /// Kategori menu ini, supaya promo yang menyasar kategori ikut
+  /// terbaca. Kosong berarti hanya promo per menu yang dicocokkan.
+  String kategori = '',
   Map<String, String> namaMenu = const {},
 }) {
   final hasil = <DeskripsiDiskon>[];
 
   for (final d in diskon) {
     if (d.basis != DiscountBasis.products) continue;
-    final item = d.items.where((i) => i.productId == productId).firstOrNull;
+    final item = d.items
+        .where((i) => i.perKategori
+            ? kategori.isNotEmpty && i.category == kategori
+            : i.productId == productId)
+        .firstOrNull;
     if (item == null) continue;
 
     hasil.add(DeskripsiDiskon(
@@ -63,12 +70,16 @@ List<DeskripsiDiskon> deskripsiDiskon({
       syarat: _syarat(item),
       paket: [
         for (final lain in d.items)
-          if (lain.productId != productId)
+          if (lain.perKategori
+              ? lain.category != kategori
+              : lain.productId != productId)
             // Menu yang namanya tidak dikenal tetap disebut jumlahnya.
             // Menyembunyikannya membuat paket bersyarat terbaca seperti
             // promo satu menu — dan pemesan baru tahu bedanya di kasir.
-            '${namaMenu[lain.productId] ?? 'menu lain'} '
-                '(${_jumlah(lain)})',
+            lain.perKategori
+                ? 'kategori ${lain.category} (${_jumlah(lain)})'
+                : '${namaMenu[lain.productId] ?? 'menu lain'} '
+                    '(${_jumlah(lain)})',
       ],
       sampai: d.endsOn == null ? null : 'Sampai ${_tgl.format(d.endsOn!)}',
     ));

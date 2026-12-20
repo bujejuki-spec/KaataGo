@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/customer_order.dart';
+import '../utils/hitung_ulang_pesanan.dart';
 import '../utils/gambar_unggah.dart';
 import '../utils/id_time.dart';
 import 'guest_order_store.dart';
@@ -493,5 +494,55 @@ class OrderRepository {
         // yang dilihatnya di layar cuma yang teratas.
         .limit(100)
         .map((rows) => rows.map((r) => CustomerOrder.fromMap(r)).toList());
+  }
+
+  /// Membatalkan pesanan yang tenggang bayarnya sudah lewat.
+  ///
+  /// Dikerjakan basis data, bukan di sini: yang memutuskan boleh atau
+  /// tidak adalah peran penekannya dan umur pesanannya, dan keduanya
+  /// tidak boleh ditentukan oleh aplikasi yang bisa dipasang siapa saja.
+  /// Fungsinya juga mengembalikan stok — pesanan yang masuk sudah
+  /// mengambilnya.
+  ///
+  /// Galatnya dibiarkan naik apa adanya. Kalimatnya ditulis di SQL untuk
+  /// dibaca orang yang memegang HP-nya ("Tenggang bayarnya belum
+  /// lewat"), bukan untuk diterjemahkan ulang di sini.
+  Future<void> batalkanLewatTenggang(String orderId) async {
+    await _client.rpc('batalkan_pesanan_lewat_tenggang',
+        params: {'p_order_id': orderId});
+  }
+
+  /// Mengubah isi pesanan yang belum dibayar.
+  ///
+  /// Rinciannya dihitung pemanggil lewat [hitungUlangPesanan], karena
+  /// rumusnya sudah ada di satu tempat yang dipakai keranjang kasir,
+  /// keranjang pelanggan, dan layar ini. Yang TIDAK dipercayakan ke
+  /// aplikasi: siapa yang boleh menyunting, pesanan mana yang masih
+  /// boleh disentuh, dan stoknya — ketiganya diperiksa server, dalam
+  /// satu transaksi bersama perubahannya.
+  ///
+  /// Stok yang bergeser diurus server sebagai SELISIH. Menambah satu
+  /// kopi mengambil satu, menguranginya mengembalikan satu; gagal
+  /// mengambil berarti pesanannya tidak jadi berubah sama sekali.
+  Future<void> ubahPesananTertunda(
+    String orderId, {
+    required List<CustomerOrderItem> items,
+    required HitunganPesanan hitungan,
+    required String paymentMethod,
+  }) async {
+    await _client.rpc('ubah_pesanan_tertunda', params: {
+      'p_order_id': orderId,
+      'p_items': [for (final i in items) i.toMap()],
+      'p_total': hitungan.total,
+      'p_base_amount': hitungan.pajak.base,
+      'p_service_amount': hitungan.pajak.service,
+      'p_ppn_amount': hitungan.pajak.ppn,
+      'p_app_fee_amount': hitungan.pajak.appFee,
+      'p_rounding_amount': hitungan.pembulatan,
+      'p_discount_amount': hitungan.diskon?.amount ?? 0,
+      'p_discount_id': hitungan.diskon?.discount.id,
+      'p_discount_name': hitungan.diskon?.discount.name,
+      'p_payment_method': paymentMethod,
+    });
   }
 }

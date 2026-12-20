@@ -1,4 +1,5 @@
 import '../db/discount_repository.dart';
+import '../db/product_repository.dart';
 import '../db/product_review_repository.dart';
 import '../models/discount.dart';
 import '../models/product_review.dart';
@@ -49,13 +50,38 @@ Future<Map<String, List<Discount>>> _diskon(String restoId) async {
   try {
     final live = await DiscountRepository().liveForResto(restoId);
     final map = <String, List<Discount>>{};
+
+    // Isi tiap kategori, diminta hanya kalau memang ada promo yang
+    // menyasar kategori. Merchant yang tidak memakainya tidak membayar
+    // satu permintaan tambahan.
+    var kategoriKeMenu = <String, List<String>>{};
+    if (live.any((d) => d.items.any((i) => i.perKategori))) {
+      final produk = await ProductRepository().getAll(restoId);
+      kategoriKeMenu = <String, List<String>>{};
+      for (final p in produk) {
+        kategoriKeMenu.putIfAbsent(p.category, () => []).add(p.id);
+      }
+    }
     for (final d in live) {
       if (d.basis != DiscountBasis.products) continue;
       // Satu promo bisa mengenai beberapa menu sekaligus — itulah cara
       // bundling dinyatakan — jadi promo yang sama sengaja muncul di
       // beberapa kunci.
       for (final i in d.items) {
-        map.putIfAbsent(i.productId, () => []).add(d);
+        if (!i.perKategori) {
+          map.putIfAbsent(i.productId, () => []).add(d);
+          continue;
+        }
+        // Aturan berkategori diterjemahkan jadi menu-menunya di sini,
+        // sekali, supaya setiap layar yang menanyakan "menu ini kena
+        // promo?" tidak perlu tahu apa pun soal kategori.
+        //
+        // Diterjemahkan saat dimuat, bukan saat promonya dibuat: isi
+        // kategori berubah, dan daftar yang dibekukan akan berhenti
+        // mengikutinya.
+        for (final p in kategoriKeMenu[i.category] ?? const <String>[]) {
+          map.putIfAbsent(p, () => []).add(d);
+        }
       }
     }
     return map;

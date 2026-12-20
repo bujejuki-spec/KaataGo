@@ -511,6 +511,7 @@ class _QuantityDialogState extends State<QuantityDialog> {
                 final promo = deskripsiDiskon(
                   diskon: widget.diskon,
                   productId: widget.product.id,
+                  kategori: widget.product.category,
                   namaMenu: widget.namaMenu,
                 );
                 if (promo.isEmpty) return const SizedBox.shrink();

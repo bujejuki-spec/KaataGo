@@ -78,7 +78,10 @@ void main() {
     // perjanjian bisa terbit dengan nomor yang sama tanpa ada yang
     // menyadarinya sampai keduanya ditandatangani.
     // 15: 'Akses Menu per Paket' dibuang bersama paket langganan.
-    'super_admin': 15,
+    // 16: Master Bank masuk, supaya daftar bank bisa diurus dari APK —
+    //     sebelumnya ubinnya cuma ada di konsol web, jadi menunya tidak
+    //     bisa ditemukan sama sekali dari HP.
+    'super_admin': 16,
     // Keluar tidak lagi jadi kartu: ia pindah ke kaki sidebar
     // cangkang, karena sebagai kartu ia menangkap context beranda —
     // yang mati begitu satu menu dibuka, dan membuat tombol keluarnya

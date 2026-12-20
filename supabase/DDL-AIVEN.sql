@@ -2293,7 +2293,7 @@ alter table menu_access add column if not exists sumber text not null
 alter table menu_access drop constraint if exists menu_access_sumber_check;
 
 alter table menu_access add constraint menu_access_sumber_check
-  check (sumber in ('manual', 'paket'));
+  check (sumber in ('manual', 'paket', 'bawaan'));
 
 create table if not exists subscription_requests (
   id uuid primary key default gen_random_uuid(),

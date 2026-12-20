@@ -5,7 +5,6 @@ import '../utils/akses_menu.dart';
 import '../db/bank_account_repository.dart';
 import '../db/restaurant_repository.dart';
 import '../utils/invoice_pdf.dart';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -19,6 +18,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/dialog_belum_tersedia.dart';
 import '../widgets/responsive.dart';
 import '../widgets/dialog_actions.dart';
+import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 import '../db/resto_platform.dart';
 import '../db/bukti_tagihan_repository.dart';
@@ -253,7 +253,7 @@ class _BillingScreenState extends State<BillingScreen> {
     try {
       await _repo.submitPayment(
         inv.id,
-        proofBase64: hasil.foto == null ? null : base64Encode(hasil.foto!),
+        proofBase64: hasil.foto == null ? null : GambarUnggah.siapkan(hasil.foto!, sisiMaks: 1600, mutu: 82),
         note: hasil.catatan,
       );
       // Buktinya diingat sesi supaya tidak ditanyakan berulang. Bukti

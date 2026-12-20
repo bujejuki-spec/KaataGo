@@ -1,7 +1,6 @@
 import '../models/opening_hours.dart';
 import '../utils/akses_menu.dart';
 import '../widgets/tarif_pajak_merchant.dart';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -20,6 +19,7 @@ import '../widgets/logo_picker.dart';
 import '../utils/field_rules.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
+import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 
 /// Lets the Admin update this restaurant's category and address —
@@ -428,7 +428,7 @@ class _RestaurantInfoScreenState extends State<RestaurantInfoScreen> {
     try {
       String? logoBase64 = _existingLogo;
       if (_pickedLogo != null) {
-        logoBase64 = base64Encode(await _pickedLogo!.readAsBytes());
+        logoBase64 = GambarUnggah.siapkan(await _pickedLogo!.readAsBytes(), sisiMaks: 800, mutu: 85);
       } else if (_logoRemoved) {
         logoBase64 = null;
       }

@@ -18,6 +18,7 @@ import '../utils/tutup_layar.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/responsive.dart';
 import '../widgets/required_label.dart';
+import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 
 /// Menerbitkan pengumuman ke kotak masuk.
@@ -159,7 +160,7 @@ class _AnnouncementFormState extends State<_AnnouncementForm>
   Future<void> _pickImage() async {
     final bytes = await pickProofPhoto(context);
     if (bytes == null || !mounted) return;
-    setState(() => _imageBase64 = base64Encode(bytes));
+    setState(() => _imageBase64 = GambarUnggah.siapkan(bytes, sisiMaks: 1600, mutu: 82));
   }
 
   /// Sasaran pengumuman. Hanya berlaku untuk pengumuman umum dari

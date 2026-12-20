@@ -17,6 +17,7 @@ import '../utils/akses_menu.dart';
 import '../utils/id_time.dart';
 import '../utils/pesan_galat.dart';
 import '../widgets/app_toast.dart';
+import '../widgets/bukti_nota.dart';
 import '../widgets/dialog_actions.dart';
 import '../widgets/dialog_pengeluaran.dart';
 import '../widgets/responsive.dart';
@@ -425,12 +426,26 @@ class _BarisPengeluaran extends StatelessWidget {
         border: Border.all(color: KaataTheme.borderOf(context)),
       ),
       child: ListTile(
-        leading: const Icon(Icons.receipt_long_outlined),
+        // Notanya terlihat di sini, bukan cuma tersimpan.
+        //
+        // Dulu layar ini menggambar ikon yang sama untuk semua
+        // pengeluaran, berbukti atau tidak — notanya terlihat di dialog
+        // sebelum disimpan, lalu lenyap selamanya begitu tersimpan.
+        // Yang memeriksa pengeluaran tidak punya cara melihatnya tanpa
+        // membuka layar Saldo Finance.
+        leading: biaya.receiptBase64 == null
+            ? const Icon(Icons.receipt_long_outlined)
+            : GestureDetector(
+                onTap: () => bukaBuktiNota(
+                    context, biaya.receiptBase64!, biaya.description),
+                child: BuktiNotaThumb(base64Image: biaya.receiptBase64!),
+              ),
         title: Text(biaya.description),
         subtitle: Text(
           '${DateFormat('dd/MM/yyyy HH:mm').format(biaya.createdAt.toWib())}'
           ' • ${biaya.labelSumberDana}'
           '${biaya.glCode != null ? ' • GL ${biaya.glCode}' : ''}'
+          '${biaya.receiptBase64 != null ? ' • ada bukti' : ''}'
           '\n${biaya.createdBy}',
           style: TextStyle(fontSize: 11.5, color: muted),
         ),

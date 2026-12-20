@@ -1,6 +1,5 @@
 import 'dart:async';
 import '../utils/field_rules.dart';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +9,7 @@ import '../db/support_repository.dart';
 import '../services/push_service.dart';
 import '../models/support_ticket.dart';
 import '../theme.dart';
+import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 import '../utils/gambar_base64.dart';
 import '../utils/id_time.dart';
@@ -154,7 +154,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   Future<void> _tambahFoto() async {
     final bytes = await pickProofPhoto(context);
     if (bytes == null || !mounted) return;
-    setState(() => _foto = base64Encode(bytes));
+    setState(() => _foto = GambarUnggah.siapkan(bytes, sisiMaks: 1280, mutu: 80));
   }
 
   Future<void> _ubahStatus(SupportStatus status) async {

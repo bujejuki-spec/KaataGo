@@ -20,6 +20,7 @@ import 'restaurant_manage_list_screen.dart';
 import 'bank_account_screen.dart';
 import 'super_admin_billing_screen.dart';
 import 'super_admin_pendapatan_screen.dart';
+import 'master_bank_screen.dart';
 import 'super_admin_pks_screen.dart';
 import 'super_admin_uam_screen.dart';
 import 'super_admin_finance_screen.dart';
@@ -94,6 +95,17 @@ class SuperAdminHomeScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                             builder: (_) => const SuperAdminPksScreen()),
+                      ),
+                    ),
+                    HubMenuTile(
+                      icon: Icons.account_balance_outlined,
+                      title: 'Master Bank',
+                      subtitle:
+                          'Daftar bank yang bisa dipilih merchant — tambah, hapus, tarik terbaru',
+                      color: const Color(0xFF0D9488),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const MasterBankScreen()),
                       ),
                     ),
                     HubMenuTile(

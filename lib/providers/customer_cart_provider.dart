@@ -195,8 +195,24 @@ class CustomerCartProvider extends ChangeNotifier {
   /// TAMBAHAN harganya, bukan harga menunya. Itulah yang membuat "gratis
   /// ukuran besar" bisa dinyatakan: menunya tetap dibayar penuh, yang
   /// hilang cuma selisih ukurannya.
+  /// Baris keranjang yang disasar sebuah aturan diskon.
+  ///
+  /// Aturan berkategori mencocokkan KATEGORI menunya, bukan id-nya —
+  /// itulah yang membuat "diskon untuk kategori Kopi" ikut menutupi menu
+  /// yang baru ditambahkan ke kategori itu.
+  List<CartItem> _barisDiskon(DiscountItem item) => item.perKategori
+      ? _items.where((i) => i.product.category == item.category).toList()
+      : linesOf(item.productId);
+
+  /// Jumlah unit yang disasar sebuah aturan, di seluruh keranjang.
+  int _jumlahBaris(DiscountItem item) => item.perKategori
+      ? _items
+          .where((i) => i.product.category == item.category)
+          .fold<int>(0, (s, i) => s + i.quantity)
+      : quantityOf(item.productId);
+
   int _dasarDiskon(DiscountItem item) {
-    final baris = linesOf(item.productId);
+    final baris = _barisDiskon(item);
     if (baris.isEmpty) return 0;
     final produk = baris.first.product;
 
@@ -208,7 +224,23 @@ class CustomerCartProvider extends ChangeNotifier {
     // membuat potongannya ikut memotong pajak yang belum ada. Diskon
     // 10% atas barang 100.000 keluar 11.000, bukan 10.000.
     if (item.targets.isEmpty) {
-      return baris.fold<int>(0, (s, l) => s + l.subtotal);
+      if (item.maxQty <= 0) {
+        return baris.fold<int>(0, (s, l) => s + l.subtotal);
+      }
+      // Hanya sejumlah jatahnya yang dipotong, sisanya harga penuh.
+      //
+      // Dihitung per unit, bukan per baris: satu baris bisa berisi
+      // lebih banyak unit daripada jatah yang tersisa, dan membulatkan
+      // ke seluruh baris membuat "diskon untuk 1" memotong dua.
+      var sisa = item.maxQty;
+      var total = 0;
+      for (final l in baris) {
+        if (sisa <= 0) break;
+        final ambil = l.quantity <= sisa ? l.quantity : sisa;
+        total += (l.subtotal ~/ l.quantity) * ambil;
+        sisa -= ambil;
+      }
+      return total;
     }
 
     // Beberapa sasaran dijumlahkan, bukan dipilih salah satu. Promo
@@ -216,22 +248,32 @@ class CustomerCartProvider extends ChangeNotifier {
     // ketiganya — yang memilih dua di antaranya mendapat potongan untuk
     // dua-duanya sekaligus.
     var total = 0;
+    var sisa = item.maxQty > 0 ? item.maxQty : null;
     for (final l in baris) {
-      for (final t in item.targets) {
-        if (!t.cocok(l.selectedLevels, l.selectedToppings)) continue;
-        total += t.tambahanHarga(produk) * l.quantity;
+      if (sisa != null && sisa <= 0) break;
+      final cocok =
+          item.targets.where((t) => t.cocok(l.selectedLevels, l.selectedToppings));
+      if (cocok.isEmpty) continue;
+
+      // Jatahnya dihitung dalam unit menu, bukan dalam jumlah sasaran:
+      // satu gelas dengan tiga topping gratis tetap satu gelas.
+      final ambil =
+          sisa == null || l.quantity <= sisa ? l.quantity : sisa;
+      for (final t in cocok) {
+        total += t.tambahanHarga(produk) * ambil;
       }
+      if (sisa != null) sisa -= ambil;
     }
     return total;
   }
 
   /// Jumlah yang cocok dengan sasarannya.
   int _jumlahDiskon(DiscountItem item) {
-    if (item.targets.isEmpty) return quantityOf(item.productId);
+    if (item.targets.isEmpty) return _jumlahBaris(item);
     // Baris yang membawa salah satu sasarannya sudah dihitung — bukan
     // yang membawa semuanya. Menuntut semuanya berarti promo tiga
     // topping cuma berlaku bagi yang memesan ketiganya sekaligus.
-    return linesOf(item.productId)
+    return _barisDiskon(item)
         .where((l) => item.targets
             .any((t) => t.cocok(l.selectedLevels, l.selectedToppings)))
         .fold<int>(0, (s, l) => s + l.quantity);

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../db/foto_menu_repository.dart';
 import '../db/customer_profile_repository.dart';
 import '../db/firestore_product_repository.dart';
 import '../db/guest_order_store.dart';
@@ -814,6 +815,28 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   /// galat yang menggantikannya.
   Stream<List<Product>> _aliranMenu(String restoId) async* {
     var menu = await _productRepo.getAllOnce(restoId);
+
+    // Fotonya diambil terpisah, dan di sini gampang terlupa.
+    //
+    // Baris produk sengaja tidak membawa fotonya — `.stream()` Supabase
+    // selalu mengirim baris utuh, jadi foto di sana berarti seluruh
+    // album terkirim ulang tiap kali stok berubah. Yang menyimpannya
+    // adalah tabel `product_photos`, dan yang membacanya
+    // [FotoMenuRepository] ke ingatan statis yang dibaca widget
+    // fotonya.
+    //
+    // [ProductProvider] sudah memanggilnya, tapi menu pelanggan TIDAK
+    // lewat sana — ia membaca `getAllOnce` langsung. Tanpa baris di
+    // bawah ini ingatannya kosong selamanya, dan pelanggan melihat
+    // menu berisi ikon piring sementara merchant melihat fotonya
+    // lengkap. Tidak ada galat yang muncul di mana pun.
+    try {
+      await FotoMenuRepository().muat(restoId);
+    } catch (_) {
+      // Menu tanpa gambar masih bisa dipesan; menu yang tertahan
+      // karena fotonya gagal dimuat tidak.
+    }
+
     yield menu;
 
     while (true) {

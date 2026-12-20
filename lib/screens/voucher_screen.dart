@@ -16,6 +16,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
 import '../widgets/responsive.dart';
 import '../widgets/dialog_actions.dart';
+import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 
 final _rupiah =
@@ -532,7 +533,7 @@ class _FormBatchState extends State<_FormBatch> {
   Future<void> _pilihBanner() async {
     final bytes = await pickProofPhoto(context);
     if (bytes == null || !mounted) return;
-    setState(() => _banner = base64Encode(bytes));
+    setState(() => _banner = GambarUnggah.siapkan(bytes, sisiMaks: 1600, mutu: 82));
   }
 
   Future<void> _simpan() async {

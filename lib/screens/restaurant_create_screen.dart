@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -17,6 +16,7 @@ import '../utils/field_rules.dart';
 import '../widgets/tarif_pajak_merchant.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/required_label.dart';
+import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 
 /// Super Admin only: creates a brand-new restaurant row (a new tenant),
@@ -376,7 +376,7 @@ class _RestaurantCreateScreenState extends State<RestaurantCreateScreen> {
     try {
       String? logoBase64 = _existingLogo;
       if (_pickedLogo != null) {
-        logoBase64 = base64Encode(await _pickedLogo!.readAsBytes());
+        logoBase64 = GambarUnggah.siapkan(await _pickedLogo!.readAsBytes(), sisiMaks: 800, mutu: 85);
       } else if (_logoRemoved) {
         logoBase64 = null;
       }

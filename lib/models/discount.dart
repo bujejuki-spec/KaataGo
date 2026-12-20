@@ -84,7 +84,19 @@ const kQtyModeLabels = {
 /// berisi dua Nasi Goreng saja — paket yang dijanjikan spanduknya tidak
 /// pernah benar-benar dibeli, tapi potongannya tetap keluar.
 class DiscountItem {
+  /// Menu yang disasar. Kosong kalau yang disasar [category].
   final String productId;
+
+  /// Kategori yang disasar, sebagai ganti satu menu tertentu.
+  ///
+  /// Null berarti aturan ini menyasar [productId].
+  ///
+  /// Isinya dibaca SAAT DIPAKAI, bukan dibekukan jadi daftar id waktu
+  /// promo dibuat: menu yang baru masuk kategori Snack ikut promo Snack
+  /// tanpa promonya perlu disunting. Daftar yang dibekukan akan
+  /// berhenti mengikuti kategorinya, dan tidak ada yang menyadarinya
+  /// sampai menu baru itu dijual tanpa potongan.
+  final String? category;
   final int qty;
   final QtyMode mode;
 
@@ -103,12 +115,32 @@ class DiscountItem {
   /// pelanggan yang memilih Keju saja lalu tidak dapat apa-apa.
   final List<DiscountTarget> targets;
 
+  /// Berapa unit menu ini yang kebagian potongan dalam SATU nota.
+  ///
+  /// 0 berarti semuanya. 1 berarti "diskon untuk satu kopi aren": yang
+  /// memesan dua membayar satu dengan potongan dan satu lagi penuh.
+  ///
+  /// Dipisah dari [qty] karena keduanya arah yang berlawanan — [qty]
+  /// adalah SYARAT ("beli minimal 2"), ini BATAS ("yang dipotong paling
+  /// banyak 2"). Satu promo bisa memakai keduanya: beli minimal 3,
+  /// dipotong paling banyak 2.
+  final int maxQty;
+
   const DiscountItem({
-    required this.productId,
+    this.productId = '',
+    this.category,
     this.qty = 1,
     this.mode = QtyMode.atLeast,
     this.targets = const [],
+    this.maxQty = 0,
   });
+
+  /// Menyasar sebuah kategori, bukan satu menu.
+  bool get perKategori => category != null && category!.isNotEmpty;
+
+  /// Jumlah yang kebagian potongan dari [ordered] buah yang dipesan.
+  int jumlahKebagian(int ordered) =>
+      maxQty > 0 && ordered > maxQty ? maxQty : ordered;
 
   /// Mengenai tambahan harga saja, bukan seluruh menunya.
   bool get targetsAddOn => targets.isNotEmpty;
@@ -128,8 +160,13 @@ class DiscountItem {
 
   Map<String, dynamic> toMap() => {
         'product_id': productId,
+        if (perKategori) 'category': category,
         'qty': qty,
         'mode': _qtyModeDb[mode],
+        // Hanya ditulis saat ada batasnya. Versi aplikasi yang belum
+        // mengenalnya membacanya sebagai 0 — tanpa batas — yang persis
+        // perilaku lamanya, bukan perilaku baru yang separuh jalan.
+        if (maxQty > 0) 'max_qty': maxQty,
         if (targets.isNotEmpty) 'targets': [for (final t in targets) t.toMap()],
         // Sasaran pertama ditulis ulang dalam bentuk lama.
         //
@@ -144,8 +181,12 @@ class DiscountItem {
   factory DiscountItem.fromMap(Map<String, dynamic> map) {
     final daftar = map['targets'];
     return DiscountItem(
-      productId: map['product_id'].toString(),
+      productId: map['product_id']?.toString() ?? '',
+      category: (map['category'] as String?)?.trim().isEmpty ?? true
+          ? null
+          : (map['category'] as String).trim(),
       qty: (map['qty'] as num?)?.toInt() ?? 1,
+      maxQty: (map['max_qty'] as num?)?.toInt() ?? 0,
       mode: _qtyModeDb.entries
           .firstWhere((e) => e.value == map['mode'],
               orElse: () => _qtyModeDb.entries.first)
@@ -163,14 +204,18 @@ class DiscountItem {
 
   DiscountItem copyWith({
     int? qty,
+    String? category,
     QtyMode? mode,
     List<DiscountTarget>? targets,
+    int? maxQty,
   }) =>
       DiscountItem(
         productId: productId,
+        category: category ?? this.category,
         qty: qty ?? this.qty,
         mode: mode ?? this.mode,
         targets: targets ?? this.targets,
+        maxQty: maxQty ?? this.maxQty,
       );
 }
 
@@ -305,7 +350,18 @@ class Discount {
 
   /// Id menunya saja. Masih ditulis ke database supaya baris ini tetap
   /// terbaca oleh versi aplikasi yang lebih lama.
-  List<String> get productIds => [for (final i in items) i.productId];
+  /// Id menu yang disasar — aturan berkategori TIDAK ikut.
+  ///
+  /// Dipakai untuk kolom `product_ids` di basis data, dan kolom itu
+  /// berarti "menu ini persis". Memasukkan id kosong milik aturan
+  /// kategori ke sana membuat promo tampak menyasar menu yang tidak
+  /// ada.
+  List<String> get productIds =>
+      [for (final i in items) if (!i.perKategori) i.productId];
+
+  /// Kategori yang disasar promo ini.
+  List<String> get categories =>
+      [for (final i in items) if (i.perKategori) i.category!];
 
   /// Ambang minimum belanja — hanya untuk [DiscountBasis.minPurchase].
   final int minPurchase;
@@ -323,6 +379,27 @@ class Discount {
   /// dengan tangan — dan yang mematikan dengan tangan selalu terlambat,
   /// karena ia baru tahu kuotanya lewat sesudah melihat laporannya.
   final int quota;
+
+  /// Batas unit menu yang kebagian potongan seumur promo. 0 tanpa batas.
+  ///
+  /// Satuannya berbeda dari [quota], dan perbedaan itu yang membuat
+  /// keduanya perlu ada: satu nota berisi lima kopi aren memakai SATU
+  /// transaksi tapi LIMA unit. "Promo sampai 5 kopi aren" tidak bisa
+  /// dinyatakan oleh kuota transaksi — satu pemesan borongan
+  /// menghabiskannya sendirian, atau tidak menghabiskannya sama sekali.
+  ///
+  /// Habis sekali, tidak diisi ulang. Yang menghidupkannya lagi harus
+  /// orang, supaya promo yang sudah berakhir tidak terbuka sendiri
+  /// tengah malam tanpa ada yang memutuskannya.
+  final int maxQtyTotal;
+
+  /// Berapa unit yang sudah kebagian potongan di transaksi yang DIBAYAR.
+  ///
+  /// Sama seperti [terpakai]: dihitung dari pesanan, bukan disimpan.
+  /// Efeknya pesanan yang dibatalkan mengembalikan jatahnya sendiri.
+  ///
+  /// Tidak ikut [toMap].
+  final int terpakaiQty;
 
   /// Berapa kali promo ini sudah dipakai di transaksi yang DIBAYAR.
   ///
@@ -354,6 +431,8 @@ class Discount {
     this.active = true,
     this.quota = 0,
     this.terpakai = 0,
+    this.maxQtyTotal = 0,
+    this.terpakaiQty = 0,
     this.createdBy,
     required this.createdAt,
   });
@@ -361,7 +440,8 @@ class Discount {
   PromoPeriod get period => PromoPeriod(startsOn: startsOn, endsOn: endsOn);
 
   /// Berlaku hari ini, tidak dimatikan, dan kuotanya belum habis.
-  bool isLive([DateTime? now]) => active && period.isLive(now) && !kuotaHabis;
+  bool isLive([DateTime? now]) =>
+      active && period.isLive(now) && !kuotaHabis && !kuotaQtyHabis;
 
   /// Kuotanya sudah terpakai seluruhnya.
   bool get kuotaHabis => quota > 0 && terpakai >= quota;
@@ -369,8 +449,22 @@ class Discount {
   /// Sisa jatah, atau null kalau tanpa batas.
   int? get sisaKuota => quota > 0 ? (quota - terpakai).clamp(0, quota) : null;
 
+  /// Jatah unitnya sudah terpakai seluruhnya.
+  bool get kuotaQtyHabis => maxQtyTotal > 0 && terpakaiQty >= maxQtyTotal;
+
+  /// Sisa jatah unit, atau null kalau tanpa batas.
+  int? get sisaKuotaQty => maxQtyTotal > 0
+      ? (maxQtyTotal - terpakaiQty).clamp(0, maxQtyTotal)
+      : null;
+
   /// Salinan dengan hitungan pemakaian terpasang.
-  Discount denganPemakaian(int n) => Discount(
+  /// Salinan dengan hitungan pemakaian terpasang.
+  ///
+  /// [qty] adalah unit yang sudah kebagian potongan; dibiarkan null
+  /// berarti angka yang sudah ada dipertahankan, supaya pemanggil lama
+  /// yang hanya tahu jumlah transaksi tidak diam-diam menolkan
+  /// hitungan unitnya.
+  Discount denganPemakaian(int n, {int? qty}) => Discount(
         id: id,
         restoId: restoId,
         name: name,
@@ -385,6 +479,8 @@ class Discount {
         active: active,
         quota: quota,
         terpakai: n,
+        maxQtyTotal: maxQtyTotal,
+        terpakaiQty: qty ?? terpakaiQty,
         createdBy: createdBy,
         createdAt: createdAt,
       );
@@ -424,6 +520,8 @@ class Discount {
         'ends_on': endsOn?.toIso8601String().split('T').first,
         'active': active,
         'quota': quota,
+        'max_qty_total': maxQtyTotal,
+        'categories': categories,
         // `terpakai` sengaja TIDAK ikut: ia dihitung dari orders, dan
         // menuliskannya kembali membuat angka yang bisa berselisih
         // dengan sumbernya sendiri.
@@ -453,6 +551,7 @@ class Discount {
         endsOn: _date(map['ends_on']),
         active: map['active'] != false,
         quota: (map['quota'] as num?)?.toInt() ?? 0,
+        maxQtyTotal: (map['max_qty_total'] as num?)?.toInt() ?? 0,
         createdBy: map['created_by'] as String?,
         createdAt: DateTime.parse(map['created_at'] as String),
       );
@@ -492,6 +591,8 @@ class Discount {
     Object? startsOn = _unset,
     Object? endsOn = _unset,
     bool? active,
+    int? quota,
+    int? maxQtyTotal,
   }) =>
       Discount(
         id: id,
@@ -507,6 +608,18 @@ class Discount {
             identical(startsOn, _unset) ? this.startsOn : startsOn as DateTime?,
         endsOn: identical(endsOn, _unset) ? this.endsOn : endsOn as DateTime?,
         active: active ?? this.active,
+        // Kuotanya IKUT, dan itu perbaikan.
+        //
+        // Sebelumnya keduanya tidak dibawa, sehingga menyunting promo
+        // lewat copyWith lalu menyimpannya menolkan kuotanya — `toMap`
+        // menulis kolomnya apa adanya, jadi "tanpa batas" tertulis ke
+        // basis data tanpa ada yang memintanya. Tidak menimbulkan galat,
+        // dan tidak terlihat sampai promo yang sudah dibatasi tiba-tiba
+        // melayani semua orang.
+        quota: quota ?? this.quota,
+        terpakai: terpakai,
+        maxQtyTotal: maxQtyTotal ?? this.maxQtyTotal,
+        terpakaiQty: terpakaiQty,
         createdBy: createdBy,
         createdAt: createdAt,
       );
@@ -595,7 +708,36 @@ List<AppliedDiscount> semuaDiskonUntuk({
       // dipotong. Memotong tiap baris sendiri-sendiri membuat diskon
       // rupiah tetap (misal "potong 10.000") terkalikan sebanyak menu
       // yang ikut.
-      final dasar = d.items.fold<int>(0, (sum, i) => sum + subtotalOf(i));
+      //
+      // ── Sisa kuota unit menyempitkan batas per nota ───────────────
+      //
+      // Dua batas bertemu di sini. `item.maxQty` membatasi berapa unit
+      // yang dipotong di dalam SATU nota; `maxQtyTotal` membatasi
+      // berapa unit yang dipotong SELURUHNYA. Yang berlaku selalu yang
+      // lebih sempit — promo dengan batas 2 per nota dan sisa jatah 1
+      // memotong satu unit, bukan dua.
+      //
+      // Tanpa ini, nota terakhir sebuah promo akan memotong lebih
+      // banyak daripada jatah yang tersisa: `isLive` hanya menolak
+      // promo yang jatahnya HABIS, dan jatah yang tinggal satu belum
+      // habis.
+      var jatah = d.sisaKuotaQty;
+      var dasar = 0;
+      for (final i in d.items) {
+        if (jatah == null) {
+          dasar += subtotalOf(i);
+          continue;
+        }
+        // Jatahnya sudah dihabiskan menu sebelumnya di promo yang sama.
+        if (jatah <= 0) continue;
+
+        final kebagian = i.jumlahKebagian(qtyOf(i));
+        final boleh = kebagian <= jatah ? kebagian : jatah;
+        // Selalu >= 1 di sini, jadi tidak pernah tertulis sebagai 0 —
+        // yang di `maxQty` justru berarti "tanpa batas".
+        dasar += subtotalOf(i.copyWith(maxQty: boleh));
+        jatah -= boleh;
+      }
       potongan = d.amountFor(dasar);
     }
 

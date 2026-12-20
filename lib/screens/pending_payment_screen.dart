@@ -8,7 +8,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../utils/tax_calculator.dart' show labelPungutan;
+import '../utils/tax_calculator.dart'
+    show labelPungutan, TarifLayananAplikasi;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -28,6 +29,13 @@ import 'payment_transfer_screen.dart';
 import '../utils/lebar_web.dart';
 import '../utils/pesan_galat.dart';
 import '../db/bukti_bayar_repository.dart';
+import '../db/discount_repository.dart';
+import '../db/restaurant_repository.dart';
+import '../db/tarif_layanan_repository.dart';
+import '../models/discount.dart';
+import '../providers/product_provider.dart';
+import '../utils/hitung_ulang_pesanan.dart';
+import 'edit_pesanan_screen.dart';
 
 /// Antrean pesanan yang dipesan sendiri dari HP pelanggan, dipilih bayar
 /// tunai, dan menunggu dilunasi di meja kasir.
@@ -54,6 +62,14 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
 
   /// Metode yang dinyalakan merchant, berikut QR statisnya.
   MetodeBayarMerchant _metode = const MetodeBayarMerchant();
+
+  /// Tarif yang berlaku sekarang, untuk menghitung ulang saat checkout.
+  double _ppn = 0;
+  double _service = 0;
+  int _pembulatan = 0;
+  TarifLayananAplikasi _tarif = TarifLayananAplikasi.mati;
+  List<Discount> _diskon = const [];
+  bool _tarifSiap = false;
 
   /// Alirannya dipegang di sini, BUKAN dibuat ulang tiap build.
   ///
@@ -86,6 +102,7 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
   void initState() {
     super.initState();
     _muatMetodeBayar();
+    _muatTarif();
     _detak = Timer.periodic(const Duration(seconds: 10), (_) => _periksa());
   }
 
@@ -130,6 +147,94 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
   ///
   /// Pelanggan memilih tunai dari HP-nya, tapi yang menentukan
   /// akhirnya adalah apa yang benar-benar terjadi di meja kasir.
+  /// Tarif dan promo yang berlaku sekarang.
+  ///
+  /// Gagalnya tidak menghentikan layar ini: pelunasan tetap bisa
+  /// berjalan memakai total yang tersimpan. Yang hilang cuma hitung
+  /// ulangnya — dan menolak menerima uang karena tarifnya gagal dimuat
+  /// jauh lebih merugikan daripada satu nota yang memakai angka lama.
+  Future<void> _muatTarif() async {
+    try {
+      final restoId = context.read<AuthProvider>().restoId;
+      if (restoId == null) return;
+      final resto = await RestaurantRepository().getOnce(restoId);
+      final tarif = await TarifLayananRepository().muat(restoId);
+      final diskon = await DiscountRepository().liveForResto(restoId);
+      if (!mounted) return;
+      setState(() {
+        _ppn = resto?.ppnPercent ?? 0;
+        _service = resto?.servicePercent ?? 0;
+        _pembulatan = resto?.roundingStep ?? 0;
+        _tarif = tarif;
+        _diskon = diskon;
+        _tarifSiap = true;
+      });
+    } catch (_) {
+      // Dibiarkan: _tarifSiap tetap false, dan checkout memakai total
+      // yang tersimpan.
+    }
+  }
+
+  /// Membuka layar penyuntingan pesanan.
+  Future<void> _ubahPesanan(CustomerOrder order) async {
+    final berubah = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => EditPesananScreen(order: order, metode: _metode),
+      ),
+    );
+    if (berubah == true && mounted) await _periksa();
+  }
+
+  /// Menghitung ulang tagihan pesanan ini dari isinya, lalu menyimpannya
+  /// kalau berbeda.
+  ///
+  /// ── Kenapa dihitung lagi di sini ───────────────────────────────────
+  ///
+  /// Pesanan ini boleh disunting, jadi totalnya berhenti bisa dipercaya
+  /// begitu saja. Dan tarif pajak, service, atau pembulatannya bisa
+  /// berubah antara saat pesanannya masuk dan saat uangnya diterima —
+  /// yang berlaku adalah tarif saat uangnya berpindah tangan.
+  ///
+  /// Isinya TIDAK diubah, cuma rinciannya. Jadi selisih stoknya kosong
+  /// dan tidak ada satu pun barang yang bergerak karena pemanggilan ini.
+  ///
+  /// Memulangkan total yang harus ditagih. Gagal menyimpan tidak
+  /// menghentikan pembayaran: yang dipakai total tersimpan, dan itu
+  /// tetap angka yang pernah dilihat pelanggan.
+  Future<int> _hitungUlang(CustomerOrder order) async {
+    if (!_tarifSiap) return order.total;
+
+    final produk = {
+      for (final p in context.read<ProductProvider>().products) p.id: p,
+    };
+    if (produk.isEmpty) return order.total;
+
+    final h = hitungUlangPesanan(
+      items: order.items,
+      produk: produk,
+      orderType: order.orderType,
+      ppnPercent: _ppn,
+      servicePercent: _service,
+      tarifLayanan: _tarif,
+      pembulatan: _pembulatan,
+      diskon: _diskon,
+      voucherAmount: order.voucherAmount,
+    );
+    if (h.total == order.total) return order.total;
+
+    try {
+      await OrderRepository().ubahPesananTertunda(
+        order.id,
+        items: order.items,
+        hitungan: h,
+        paymentMethod: order.paymentMethod ?? 'cash',
+      );
+      return h.total;
+    } catch (_) {
+      return order.total;
+    }
+  }
+
   Future<void> _settle(CustomerOrder order) async {
     // QRIS Statis tidak ditanya lagi cara bayarnya.
     //
@@ -142,6 +247,21 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
     //
     // Yang tetap diminta: melihat buktinya. Itu satu-satunya yang
     // memang belum terjadi.
+    // Dihitung ulang SEBELUM apa pun ditanyakan.
+    //
+    // Angka inilah yang muncul di dialog uang tunai dan di layar QRIS,
+    // jadi ia harus sudah benar sebelum kasir melihatnya. Dihitung
+    // sesudahnya, yang dibayar pelanggan adalah angka lama sementara
+    // yang tersimpan angka baru.
+    setState(() => _settling = order.id);
+    final int tagihan;
+    try {
+      tagihan = await _hitungUlang(order);
+    } finally {
+      if (mounted) setState(() => _settling = null);
+    }
+    if (!mounted) return;
+
     if (order.paymentMethod == 'qris_static') {
       final yakin = await showDialog<bool>(
         context: context,
@@ -151,7 +271,7 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
         builder: (_) => _DialogBuktiQris(order: order, currency: _currency),
       );
       if (yakin != true || !mounted) return;
-      await _simpanPembayaran(order, method: 'qris_static');
+      await _simpanPembayaran(order, method: 'qris_static', tagihan: tagihan);
       return;
     }
 
@@ -172,7 +292,7 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
         // Dialognya dibuka di navigator yang SAMA dengan yang
         // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
         useRootNavigator: false,
-        builder: (_) => CashPaymentDialog(total: order.total),
+        builder: (_) => CashPaymentDialog(total: tagihan),
       );
       if (received == null || !mounted) return;
     } else {
@@ -187,19 +307,20 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
       final confirmed = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => switch (method) {
-            'qris' => PaymentQrisScreen(amount: order.total),
-            'qris_static' => PaymentQrisStatisScreen(amount: order.total, qr: (
+            'qris' => PaymentQrisScreen(amount: tagihan),
+            'qris_static' => PaymentQrisStatisScreen(amount: tagihan, qr: (
                 base64: _metode.qrisStatisBase64,
                 jalurLama: _metode.qrisStatisUrl
               )),
-            _ => PaymentTransferScreen(amount: order.total),
+            _ => PaymentTransferScreen(amount: tagihan),
           },
         ),
       );
       if (confirmed != true || !mounted) return;
     }
 
-    await _simpanPembayaran(order, method: method, received: received);
+    await _simpanPembayaran(order,
+        method: method, received: received, tagihan: tagihan);
   }
 
   /// Menyimpan pelunasannya, apa pun jalan yang dipakai untuk sampai ke
@@ -213,6 +334,12 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
     CustomerOrder order, {
     required String method,
     int? received,
+
+    /// Total yang benar-benar ditagih, hasil hitung ulang. Kembaliannya
+    /// dihitung dari sini, bukan dari total yang tersimpan di pesanan —
+    /// keduanya bisa berbeda, dan yang salah menghasilkan kembalian yang
+    /// salah di laci.
+    int? tagihan,
   }) async {
     setState(() => _settling = order.id);
     try {
@@ -223,7 +350,7 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
         settledBy: context.read<AuthProvider>().user?.email,
       );
       if (!mounted) return;
-      final change = (received ?? 0) - order.total;
+      final change = (received ?? 0) - (tagihan ?? order.total);
       showAppToast(
         context,
         method != 'cash'
@@ -265,6 +392,56 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
       if (!mounted) return;
       showAppToast(context,
           'Pembayarannya tersimpan. Struknya bisa dibuka dari Riwayat Pesanan.');
+    }
+  }
+
+  /// Membatalkan pesanan yang tenggang bayarnya sudah lewat.
+  ///
+  /// Dikonfirmasi berikut nama dan nominalnya. Yang berdiri di kasir
+  /// menekan tombol di layar yang berisi beberapa pesanan sekaligus,
+  /// dan pesanan yang salah dibatalkan tidak bisa dikembalikan — yang
+  /// memesannya harus memesan ulang dari awal.
+  Future<void> _batalkan(CustomerOrder order) async {
+    final yakin = await showDialog<bool>(
+      context: context,
+      useRootNavigator: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Batalkan pesanan?'),
+        content: Text(
+          '${order.customerName ?? order.customerLabel} — '
+          '${_currency.format(order.total)}\n\n'
+          'Tenggang bayarnya sudah lewat. Pesanannya hilang dari layar '
+          'ini dan dari dapur, dan stoknya kembali.\n\n'
+          'Tidak bisa dibatalkan ulang: yang memesannya harus memesan '
+          'dari awal.',
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          DialogActions(
+            confirmLabel: 'Batalkan pesanan',
+            destructive: true,
+            onConfirm: () => Navigator.pop(ctx, true),
+            cancelLabel: 'Jangan',
+          ),
+        ],
+      ),
+    );
+    if (yakin != true || !mounted) return;
+
+    setState(() => _settling = order.id);
+    try {
+      await OrderRepository().batalkanLewatTenggang(order.id);
+      if (!mounted) return;
+      showAppToast(context, 'Pesanan dibatalkan');
+      await _periksa();
+    } catch (e) {
+      if (!mounted) return;
+      // Kalimatnya datang dari SQL dan sudah ditulis untuk dibaca
+      // orangnya — "Pesanan ini sudah paid", misalnya, saat kasir lain
+      // menerima pembayarannya sedetik lebih dulu.
+      showAppToast(context, pesanGalat(e), isError: true);
+    } finally {
+      if (mounted) setState(() => _settling = null);
     }
   }
 
@@ -349,6 +526,10 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
                   busy: _settling == order.id,
                   onDetail: () => _showDetail(order),
                   onSettle: _settling == null ? () => _settle(order) : null,
+                  onBatal:
+                      _settling == null ? () => _batalkan(order) : null,
+                  onUbah:
+                      _settling == null ? () => _ubahPesanan(order) : null,
                 );
               },
             ),
@@ -413,6 +594,8 @@ class _PendingCard extends StatelessWidget {
   final bool busy;
   final VoidCallback onDetail;
   final VoidCallback? onSettle;
+  final VoidCallback? onBatal;
+  final VoidCallback? onUbah;
 
   const _PendingCard({
     required this.order,
@@ -420,6 +603,8 @@ class _PendingCard extends StatelessWidget {
     required this.busy,
     required this.onDetail,
     required this.onSettle,
+    required this.onBatal,
+    required this.onUbah,
   });
 
   @override
@@ -484,6 +669,29 @@ class _PendingCard extends StatelessWidget {
               // punya cara lain mengetahuinya.
               _Countdown(deadline: order.paymentDeadline),
               const SizedBox(height: 10),
+              // Tombol batal baru muncul setelah hitung mundurnya habis.
+              //
+              // Sebelum itu pesanannya masih sah menunggu dibayar, dan
+              // tombol batal yang selalu terlihat mengundang ketukan
+              // yang menghapus pesanan orang yang sedang berjalan ke
+              // kasir.
+              if (order.paymentRemaining.isNegative) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed:
+                        busy || !bolehUbahDiSini(context) ? null : onBatal,
+                    icon: const Icon(Icons.cancel_outlined, size: 16),
+                    label: const Text('Batalkan pesanan'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFEF4444),
+                      side: const BorderSide(color: Color(0xFFEF4444)),
+                      minimumSize: const Size.fromHeight(38),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               Row(
                 children: [
                   Expanded(
@@ -491,6 +699,17 @@ class _PendingCard extends StatelessWidget {
                       onPressed: onDetail,
                       icon: const Icon(Icons.receipt_long_outlined, size: 16),
                       label: const Text('Detail'),
+                      style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(38)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed:
+                          busy || !bolehUbahDiSini(context) ? null : onUbah,
+                      icon: const Icon(Icons.edit_outlined, size: 16),
+                      label: const Text('Ubah'),
                       style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(38)),
                     ),

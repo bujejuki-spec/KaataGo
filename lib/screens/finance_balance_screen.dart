@@ -5,7 +5,6 @@ import '../models/gl_journal_entry.dart';
 import '../db/gl_account_repository.dart';
 import '../db/gl_journal_repository.dart';
 import '../utils/saldo_jurnal.dart';
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -37,9 +36,11 @@ import '../widgets/journal_detail_dialog.dart';
 import '../widgets/judul_bagian.dart';
 import '../utils/rupiah_input.dart';
 import '../widgets/app_toast.dart';
+import '../widgets/bukti_nota.dart';
 import '../widgets/count_badge.dart';
 import '../widgets/required_label.dart';
 import '../utils/lebar_web.dart';
+import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 import '../db/resto_platform.dart';
 
@@ -1140,15 +1141,15 @@ class _FinanceBalanceScreenState extends State<FinanceBalanceScreen> {
                                                             .push(
                                                       MaterialPageRoute(
                                                         builder: (_) =>
-                                                            _ReceiptViewer(
+                                                            BuktiNotaViewer(
                                                           base64Image:
                                                               e.receiptBase64!,
-                                                          description:
+                                                          keterangan:
                                                               e.description,
                                                         ),
                                                       ),
                                                     ),
-                                                    child: _ReceiptThumb(
+                                                    child: BuktiNotaThumb(
                                                         base64Image:
                                                             e.receiptBase64!),
                                                   )
@@ -1347,27 +1348,6 @@ class _BalanceMiniCard extends StatelessWidget {
   }
 }
 
-class _ReceiptThumb extends StatelessWidget {
-  final String base64Image;
-
-  const _ReceiptThumb({required this.base64Image});
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: Image.memory(
-        base64Decode(base64Image),
-        width: 40,
-        height: 40,
-        fit: BoxFit.cover,
-        // A corrupt blob would otherwise throw mid-paint and take the
-        // whole expense list down with it.
-        errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
-      ),
-    );
-  }
-}
 
 /// Small circular button floated over the receipt thumbnail — a plain
 /// IconButton would be invisible against a photo.
@@ -1399,40 +1379,6 @@ class _ReceiptAction extends StatelessWidget {
   }
 }
 
-/// Full-screen, zoomable look at a stored receipt.
-class _ReceiptViewer extends StatelessWidget {
-  final String base64Image;
-  final String description;
-
-  const _ReceiptViewer({required this.base64Image, required this.description});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        leading: const TombolMenuCangkang(),
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: Text(description, style: const TextStyle(fontSize: 15)),
-      ),
-      body: Center(
-        child: InteractiveViewer(
-          minScale: 0.5,
-          maxScale: 5,
-          child: Image.memory(
-            base64Decode(base64Image),
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Text(
-              'Gambar tidak bisa ditampilkan.',
-              style: TextStyle(color: Colors.white70),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _DayGroup<T> {
   final DateTime day;
@@ -1488,7 +1434,7 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
     try {
       String? receiptBase64;
       if (_receipt != null) {
-        receiptBase64 = base64Encode(_receipt!);
+        receiptBase64 = GambarUnggah.siapkan(_receipt!, sisiMaks: 1600, mutu: 82);
       }
       await _repo.create(Expense(
         id: '',

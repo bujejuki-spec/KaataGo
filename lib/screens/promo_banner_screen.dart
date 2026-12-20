@@ -16,6 +16,7 @@ import '../widgets/responsive.dart';
 import '../utils/field_rules.dart';
 import '../widgets/app_toast.dart';
 import '../utils/lebar_web.dart';
+import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 
 /// Mengelola banner promo yang tampil di halaman menu customer.
@@ -468,7 +469,18 @@ class _BannerFormDialogState extends State<_BannerFormDialog> {
     setState(() => _saving = true);
 
     try {
-      final image = _picked != null ? base64Encode(_picked!) : _existingImage!;
+      // Dikecilkan dulu, seperti tiap unggahan lain di aplikasi ini.
+      //
+      // Banner ini dibaca SETIAP pelanggan yang membuka menu, bukan
+      // sekali oleh satu merchant. Foto kamera yang masuk apa adanya
+      // membengkak sepertiga lagi karena base64, lalu diunduh ulang oleh
+      // setiap orang yang duduk di meja mana pun.
+      //
+      // 1600 piksel: banner melebar penuh di layar, dan yang terlalu
+      // kecil terlihat buram justru di bagian paling menonjol dari menu.
+      final image = _picked != null
+          ? GambarUnggah.siapkan(_picked!, sisiMaks: 1600, mutu: 82)
+          : _existingImage!;
       final banner = PromoBanner(
         id: widget.existing?.id ?? '',
         restoId: widget.restoId,

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import '../utils/field_rules.dart';
 import 'dart:typed_data';
 
@@ -11,6 +10,7 @@ import '../models/expense.dart';
 import '../models/expense_gl_account.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
+import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/dialog_actions.dart';
@@ -95,13 +95,31 @@ class DialogPengeluaranState extends State<DialogPengeluaran> {
         amount: parseRupiah(_nominal.text)!,
         description: _keterangan.text.trim(),
         glCode: _glCode,
-        receiptBase64: _nota == null ? null : base64Encode(_nota!),
+        // Dikecilkan dulu, seperti tiap unggahan lain di aplikasi ini.
+        //
+        // Dialog ini dulu memanggil `base64Encode` mentah — satu-satunya
+        // jalur yang melewatkannya. Foto kamera 12 MP masuk apa adanya,
+        // lalu membengkak sepertiga lagi karena base64, dan ikut terbawa
+        // tiap kali daftar pengeluaran dibaca.
+        //
+        // 1600 piksel, mutu 82: sama dengan bukti transfer, karena
+        // tuntutannya sama — angka di nota harus tetap terbaca oleh mata
+        // orang yang memeriksanya nanti.
+        receiptBase64:
+            _nota == null ? null : GambarUnggah.siapkan(_nota!, sisiMaks: 1600, mutu: 82),
         fundSource: _sumber,
         createdBy: context.read<AuthProvider>().user?.email ?? 'Finance',
         createdAt: DateTime.now(),
       ));
       if (!mounted) return;
       Navigator.of(context).pop(true);
+    } on GambarDitolak catch (e) {
+      // Kalimatnya memang ditulis untuk dibaca orang yang memegang
+      // HP-nya — "Pakai JPG atau PNG" bisa ditindaklanjuti, sedangkan
+      // "Terjadi gangguan sesaat" tidak.
+      if (!mounted) return;
+      showAppToast(context, e.pesan, isError: true);
+      setState(() => _menyimpan = false);
     } catch (e) {
       if (!mounted) return;
       showAppToast(context, 'Gagal menyimpan: ${pesanGalat(e)}', isError: true);
