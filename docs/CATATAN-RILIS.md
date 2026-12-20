@@ -37,6 +37,15 @@ Formatnya dibaca `scripts/release.sh`: judul `## <versi>`, lalu
 poin-poinnya. Versi yang tidak punya bagiannya di sini tetap terbit,
 hanya pengumumannya memakai kalimat umum.
 
+## 3.28.6
+
+- Pemasukan: saringan tanggal tidak lagi meleset sehari
+- QRIS Statis tidak lagi tercatat sebagai Tunai
+- PPN kembali dihitung dari subtotal + Biaya Service
+- Owner dan admin bisa mengatur PPN, Service, dan Pembulatan sendiri
+- Pesanan masuk dan selesai menyegar sendiri tanpa pindah tab
+- Riwayat Pesanan menyebut nama pelanggan, bukan email akun
+
 ## 3.28.5
 
 - QRIS Statis kini bisa dinyalakan setelah QR-nya diunggah
