@@ -381,6 +381,29 @@ class _MasterBankScreenState extends State<MasterBankScreen> {
       appBar: AppBar(
         title: const Text('Master Bank'),
         actions: [
+          // Get Latest ikut ke sini, bukan berdampingan dengan kotak
+          // cari.
+          //
+          // Sebagai tombol berlabel di sebelah kotak cari, ia memakan
+          // hampir seluruh baris: di layar 360px medan carinya tinggal
+          // 83px — cukup untuk ikon kacanya saja, teks petunjuknya
+          // terpotong habis — dan di layar yang lebih sempit tombolnya
+          // sendiri terdorong keluar sampai tidak terlihat sama sekali.
+          //
+          // Tidak ada galat yang muncul untuk itu: Row memang mengecilkan
+          // yang bisa dikecilkan lebih dulu, dan yang hilang paling akhir
+          // justru yang paling dicari orang.
+          IconButton(
+            tooltip: 'Get Latest — tarik daftar terbaru',
+            icon: _menyegarkan
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.cloud_download_outlined),
+            onPressed: _menyegarkan ? null : _getLatest,
+          ),
           IconButton(
             tooltip: 'Tambah bank',
             icon: const Icon(Icons.add),
@@ -397,27 +420,16 @@ class _MasterBankScreenState extends State<MasterBankScreen> {
         padding: const EdgeInsets.all(12),
         child: Column(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: KotakCari(
-                    controller: _cari,
-                    petunjuk: 'Cari nama, sandi, atau BIC',
-                    onUbah: (_) => setState(() {}),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
-                  onPressed: _menyegarkan ? null : _getLatest,
-                  icon: _menyegarkan
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.cloud_download_outlined),
-                  label: const Text('Get Latest'),
-                ),
-              ],
+            // Lebar penuh, tidak berbagi baris dengan apa pun.
+            //
+            // Kotak cari yang berbagi baris dengan sebuah tombol selalu
+            // kalah: Row mengecilkan yang bisa dikecilkan, dan yang
+            // bisa dikecilkan adalah medan teksnya.
+            KotakCari(
+              controller: _cari,
+              petunjuk: 'Cari nama, sandi, atau BIC',
+              onUbah: (_) => setState(() {}),
+              padding: EdgeInsets.zero,
             ),
             const SizedBox(height: 6),
             Align(
