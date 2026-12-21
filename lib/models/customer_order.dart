@@ -11,13 +11,46 @@ class CustomerOrderItem {
   /// Shown to the Chef/Admin so they know how to prep this line.
   final String? notes;
 
+  /// Level yang dipilih, apa adanya — bukan kalimat yang
+  /// menggambarkannya.
+  ///
+  /// [notes] adalah teks untuk dibaca dapur: level dan topping sudah
+  /// digabung jadi satu kalimat di sana, dan dari kalimat itu pilihan
+  /// aslinya TIDAK bisa dipulihkan. Selama pesanan cuma perlu dibaca,
+  /// itu tidak apa-apa.
+  ///
+  /// Begitu pesanan boleh dibuka lagi di kasir, itu jadi masalah uang:
+  /// memuat ulang isinya tanpa topping membuat harganya turun diam-diam,
+  /// dan yang ditagih jadi kurang dari yang pelanggan setujui. Maka
+  /// pilihannya disimpan utuh di sini.
+  ///
+  /// Kosong pada pesanan lama — yang dibuat sebelum kolom ini ada.
+  /// Pesanan seperti itu tidak boleh dimuat ke keranjang kasir.
+  final Map<String, String> selectedLevels;
+  final List<String> selectedToppings;
+
+  /// Apakah isinya cukup untuk dibuka lagi di kasir tanpa kehilangan
+  /// uang.
+  ///
+  /// Baris tanpa topping dan tanpa level memang tidak punya apa-apa
+  /// untuk dipulihkan, jadi ia selalu aman. Yang tidak aman adalah
+  /// baris yang [notes]-nya menyebutkan sesuatu sementara pilihan
+  /// terstrukturnya kosong: di situlah ada yang hilang.
+  bool get bisaDimuatUlang =>
+      selectedLevels.isNotEmpty ||
+      selectedToppings.isNotEmpty ||
+      (notes == null || notes!.trim().isEmpty);
+
   CustomerOrderItem({
     required this.productId,
     required this.productName,
     required this.price,
     required this.quantity,
     this.notes,
-  });
+    Map<String, String>? selectedLevels,
+    List<String>? selectedToppings,
+  })  : selectedLevels = selectedLevels ?? const {},
+        selectedToppings = selectedToppings ?? const [];
 
   int get subtotal => price * quantity;
 
@@ -27,6 +60,8 @@ class CustomerOrderItem {
         'price': price,
         'quantity': quantity,
         if (notes != null) 'notes': notes,
+        if (selectedLevels.isNotEmpty) 'selectedLevels': selectedLevels,
+        if (selectedToppings.isNotEmpty) 'selectedToppings': selectedToppings,
       };
 
   factory CustomerOrderItem.fromMap(Map<String, dynamic> map) {
@@ -36,6 +71,11 @@ class CustomerOrderItem {
       price: (map['price'] as num).toInt(),
       quantity: (map['quantity'] as num).toInt(),
       notes: map['notes'] as String?,
+      selectedLevels: (map['selectedLevels'] as Map?)
+          ?.map((k, v) => MapEntry(k as String, v as String)),
+      selectedToppings: (map['selectedToppings'] as List?)
+          ?.map((e) => e as String)
+          .toList(),
     );
   }
 }

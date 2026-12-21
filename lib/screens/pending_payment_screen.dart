@@ -35,7 +35,9 @@ import '../db/tarif_layanan_repository.dart';
 import '../models/discount.dart';
 import '../providers/product_provider.dart';
 import '../utils/hitung_ulang_pesanan.dart';
+import '../providers/cart_provider.dart';
 import 'edit_pesanan_screen.dart';
+import 'pos_home_screen.dart';
 
 /// Antrean pesanan yang dipesan sendiri dari HP pelanggan, dipilih bayar
 /// tunai, dan menunggu dilunasi di meja kasir.
@@ -176,12 +178,61 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
   }
 
   /// Membuka layar penyuntingan pesanan.
+  /// Membuka pesanan ini lagi di layar kasir, dengan isinya sudah
+  /// berada di keranjang.
+  ///
+  /// Dipakai layar kasir, bukan layar sunting tersendiri, supaya
+  /// menambah menu di pesanan yang sudah masuk memakai cara yang sama
+  /// persis dengan menerima pesanan baru — termasuk pilihan level dan
+  /// toppingnya.
+  ///
+  /// ── Kenapa ini bisa menolak ────────────────────────────────────────
+  ///
+  /// Harga satu baris dihitung dari produk + level + topping. Pesanan
+  /// lama hanya menyimpan ringkasan pilihannya sebagai kalimat untuk
+  /// dibaca dapur, dan dari kalimat itu pilihannya tidak bisa
+  /// dipulihkan. Memuatnya apa adanya akan membuang harga toppingnya:
+  /// keranjangnya terlihat benar, totalnya lebih kecil, dan kasir
+  /// menagih kurang dari yang pelanggan setujui.
+  ///
+  /// Pesanan seperti itu diubah lewat layar lama, yang hanya mengubah
+  /// jumlah dan tidak pernah menghitung ulang harga satuannya.
   Future<void> _ubahPesanan(CustomerOrder order) async {
+    final produk = {
+      for (final p in context.read<ProductProvider>().products) p.id: p,
+    };
+    final cart = context.read<CartProvider>();
+    final gagal = cart.muatDariPesanan(order, produk);
+
+    if (gagal.isNotEmpty) {
+      if (!mounted) return;
+      showAppToast(
+        context,
+        'Pesanan ini dibuat sebelum pilihan topping ikut disimpan, jadi '
+        'harganya tidak bisa dihitung ulang di kasir. Dibuka dengan '
+        'layar ubah biasa.',
+      );
+      final berubah = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => EditPesananScreen(order: order, metode: _metode),
+        ),
+      );
+      if (berubah == true && mounted) await _periksa();
+      return;
+    }
+
+    if (!mounted) return;
     final berubah = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => EditPesananScreen(order: order, metode: _metode),
+        builder: (_) => PosHomeScreen(pesananDiubah: order),
       ),
     );
+
+    // Keranjangnya dikosongkan apa pun hasilnya. Kasir yang mundur dari
+    // layar kasir tanpa menyimpan tidak boleh meninggalkan isi pesanan
+    // orang lain di keranjang, menunggu ikut terjual ke pelanggan
+    // berikutnya.
+    cart.clear();
     if (berubah == true && mounted) await _periksa();
   }
 
@@ -692,49 +743,66 @@ class _PendingCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
               ],
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: onDetail,
-                      icon: const Icon(Icons.receipt_long_outlined, size: 16),
-                      label: const Text('Detail'),
-                      style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(38)),
+              // Tiga tombol tidak muat satu baris di layar HP.
+              //
+              // Dengan jatah 1:1:2 di layar 360px, "Detail" dapat 8px —
+              // delapan — dan tingginya membengkak jadi 120px karena
+              // teksnya pecah satu huruf per baris: "De / tai / l".
+              // Tidak ada galat untuk itu; Row mengecilkan yang bisa
+              // dikecilkan, dan teks selalu bisa dikecilkan.
+              //
+              // Tombol utamanya turun ke barisnya sendiri, di lebar
+              // berapa pun. Ambang "cukup lebar" sempat dicoba: di
+              // 600px pun "Detail" masih pecah dua baris, jadi
+              // ambangnya bukan disetel — ia dibuang.
+              Builder(
+                builder: (context) {
+                  final detail = OutlinedButton.icon(
+                    onPressed: onDetail,
+                    icon: const Icon(Icons.receipt_long_outlined, size: 16),
+                    label: const Text('Detail'),
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(38)),
+                  );
+                  final ubah = OutlinedButton.icon(
+                    onPressed:
+                        busy || !bolehUbahDiSini(context) ? null : onUbah,
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: const Text('Ubah'),
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(38)),
+                  );
+                  final terima = FilledButton.icon(
+                    onPressed:
+                        busy || !bolehUbahDiSini(context) ? null : onSettle,
+                    icon: busy
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.payments_outlined, size: 16),
+                    label: const Text('Terima Pembayaran'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF10B981),
+                      minimumSize: const Size.fromHeight(38),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed:
-                          busy || !bolehUbahDiSini(context) ? null : onUbah,
-                      icon: const Icon(Icons.edit_outlined, size: 16),
-                      label: const Text('Ubah'),
-                      style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(38)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton.icon(
-                      onPressed:
-                          busy || !bolehUbahDiSini(context) ? null : onSettle,
-                      icon: busy
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.payments_outlined, size: 16),
-                      label: const Text('Terima Pembayaran'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
-                        minimumSize: const Size.fromHeight(38),
+                  );
+
+                  return Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: detail),
+                          const SizedBox(width: 8),
+                          Expanded(child: ubah),
+                        ],
                       ),
-                    ),
-                  ),
-                ],
+                      const SizedBox(height: 8),
+                      SizedBox(width: double.infinity, child: terima),
+                    ],
+                  );
+                },
               ),
             ],
           ),

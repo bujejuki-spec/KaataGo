@@ -1,6 +1,9 @@
 import '../widgets/app_toast.dart';
 import '../db/tarif_layanan_repository.dart';
 import '../db/metode_bayar_repository.dart';
+import '../db/order_repository.dart';
+import '../models/customer_order.dart';
+import '../utils/hitung_ulang_pesanan.dart';
 import '../models/metode_bayar.dart';
 import '../models/receipt_data.dart';
 import '../db/customer_display_repository.dart';
@@ -34,7 +37,17 @@ import '../utils/field_rules.dart';
 import '../models/discount.dart';
 
 class CheckoutScreen extends StatefulWidget {
-  const CheckoutScreen({super.key});
+  /// Pesanan tertunda yang sedang diubah, kalau layar ini dicapai dari
+  /// Pending Payment lewat tombol "Ubah".
+  ///
+  /// Saat terisi, tombol utamanya MENIMPA isi pesanan ini alih-alih
+  /// membuat penjualan baru. Tanpa pembedaan itu, mengubah pesanan
+  /// melahirkan penjualan kedua sementara pesanan lamanya tetap
+  /// menunggu dibayar — pelanggan ditagih dua kali untuk makanan yang
+  /// sama.
+  final CustomerOrder? pesananDiubah;
+
+  const CheckoutScreen({super.key, this.pesananDiubah});
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -558,9 +571,82 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return false;
   }
 
+  /// Menimpa isi pesanan tertunda dengan isi keranjang.
+  ///
+  /// Angkanya diambil dari keranjang, bukan dihitung ulang dari pesanan
+  /// tersimpan. Keranjang tahu level dan topping apa yang dicentang,
+  /// jadi promo yang menyasar topping pun ikut terhitung — dan yang
+  /// tersimpan sama persis dengan yang barusan dilihat kasir di layar.
+  ///
+  /// Tidak ada uang yang berpindah di sini. Pembayarannya tetap
+  /// dilakukan dari Pending Payment, satu tempat, supaya tidak ada dua
+  /// jalur berbeda yang sama-sama bisa menyatakan pesanan lunas.
+  Future<void> _simpanPerubahan(
+    BuildContext context,
+    CartProvider cart,
+    PaymentMethod method,
+    CustomerOrder pesanan,
+  ) async {
+    final items = [
+      for (final i in cart.items)
+        CustomerOrderItem(
+          productId: i.product.id,
+          productName: i.product.name,
+          price: i.effectiveUnitPrice,
+          quantity: i.quantity,
+          notes: i.noteSummary,
+          selectedLevels: i.selectedLevels,
+          selectedToppings: i.selectedToppings,
+        ),
+    ];
+
+    final hitungan = HitunganPesanan(
+      pajak: cart.chargesFor(_orderType),
+      diskon: cart.discountFor(_orderType),
+      pembulatan: cart.pembulatanFor(_orderType),
+      voucher: 0,
+      promoTakTerhitung: const [],
+    );
+
+    try {
+      await OrderRepository().ubahPesananTertunda(
+        pesanan.id,
+        items: items,
+        hitungan: hitungan,
+        paymentMethod: CartProvider.kunciMetodeGl(method),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      showAppToast(context, 'Gagal menyimpan perubahan: $e', isError: true);
+      return;
+    }
+
+    // Keranjangnya dikosongkan supaya pesanan berikutnya tidak mewarisi
+    // isi pesanan yang barusan diubah.
+    cart.clear();
+    if (!context.mounted) return;
+    await context.read<ProductProvider>().load();
+    if (!context.mounted) return;
+    showAppToast(context, 'Pesanan diperbarui');
+
+    // Dua layar ditutup sekaligus: checkout dan layar kasirnya, kembali
+    // ke Pending Payment yang membukanya.
+    Navigator.of(context)
+      ..pop()
+      ..pop(true);
+  }
+
   Future<void> _handlePayment(
       BuildContext context, CartProvider cart, PaymentMethod method) async {
     if (!_canPay) return;
+
+    // Sedang mengubah pesanan yang sudah ada: tidak ada uang yang
+    // berpindah di sini, dan tidak ada penjualan baru yang dibuat.
+    final diubah = widget.pesananDiubah;
+    if (diubah != null) {
+      await _simpanPerubahan(context, cart, method, diubah);
+      return;
+    }
     if (!await _pastikanMasihAda(context, cart)) return;
     if (!context.mounted) return;
     final tableNumber = _isDineIn ? _tableNumber : null;

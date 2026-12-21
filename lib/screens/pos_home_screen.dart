@@ -21,6 +21,7 @@ import '../widgets/cart_bottom_bar.dart';
 import '../widgets/product_category_list.dart';
 import '../widgets/product_lines_sheet.dart';
 import '../widgets/quantity_dialog.dart';
+import '../models/customer_order.dart';
 import 'checkout_screen.dart';
 
 /// The actual ordering screen: tap products to add to cart, then go to
@@ -29,7 +30,16 @@ import 'checkout_screen.dart';
 /// other menus, and Logout live instead, keeping this screen's app bar
 /// uncluttered. The back button returns to whichever hub opened it.
 class PosHomeScreen extends StatefulWidget {
-  const PosHomeScreen({super.key});
+  /// Pesanan tertunda yang sedang diubah, kalau layar ini dibuka dari
+  /// Pending Payment lewat tombol "Ubah".
+  ///
+  /// Saat terisi, checkout TIDAK membuat penjualan baru — ia menimpa
+  /// isi pesanan ini. Tanpa pembedaan itu, mengubah pesanan akan
+  /// melahirkan pesanan kedua sementara yang lama tetap menunggu
+  /// dibayar.
+  final CustomerOrder? pesananDiubah;
+
+  const PosHomeScreen({super.key, this.pesananDiubah});
 
   @override
   State<PosHomeScreen> createState() => _PosHomeScreenState();
@@ -261,7 +271,9 @@ class _PosHomeScreenState extends State<PosHomeScreen> {
                           ? null
                           : () => Navigator.of(context).push(
                                 MaterialPageRoute(
-                                    builder: (_) => const CheckoutScreen()),
+                                  builder: (_) => CheckoutScreen(
+                                      pesananDiubah: widget.pesananDiubah),
+                                ),
                               ),
                     ),
                   ),
@@ -276,13 +288,19 @@ class _PosHomeScreenState extends State<PosHomeScreen> {
                     return CartBottomBar(
                       itemCount: cart.itemCount,
                       total: cart.baseTotal,
-                      actionLabel: 'Bayar',
-                      actionIcon: Icons.point_of_sale_outlined,
+                      actionLabel: widget.pesananDiubah == null
+                          ? 'Bayar'
+                          : 'Simpan Perubahan',
+                      actionIcon: widget.pesananDiubah == null
+                          ? Icons.point_of_sale_outlined
+                          : Icons.save_outlined,
                       onPressed: cart.items.isEmpty
                           ? null
                           : () => Navigator.of(context).push(
                                 MaterialPageRoute(
-                                    builder: (_) => const CheckoutScreen()),
+                                  builder: (_) => CheckoutScreen(
+                                      pesananDiubah: widget.pesananDiubah),
+                                ),
                               ),
                     );
                   },

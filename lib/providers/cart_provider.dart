@@ -376,6 +376,58 @@ class CartProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Mengisi keranjang dari pesanan tertunda, supaya kasir bisa
+  /// mengubahnya dengan layar yang sama seperti saat menerima pesanan
+  /// baru.
+  ///
+  /// ── Kenapa ini bisa menolak ────────────────────────────────────────
+  ///
+  /// Harga satu baris dihitung dari produk + level + topping, bukan
+  /// disimpan apa adanya. Pesanan lama hanya menyimpan [notes] — satu
+  /// kalimat untuk dibaca dapur — dan dari kalimat itu pilihan aslinya
+  /// tidak bisa dipulihkan.
+  ///
+  /// Memuatnya apa adanya akan membuang harga toppingnya: keranjangnya
+  /// terlihat benar, totalnya lebih kecil, dan kasir menagih kurang
+  /// dari yang pelanggan setujui. Tidak ada galat untuk itu, dan
+  /// selisihnya baru muncul saat tutup buku.
+  ///
+  /// Maka pesanan yang tidak bisa dipulihkan utuh DITOLAK di sini,
+  /// bukan dimuat sebagian.
+  ///
+  /// Memulangkan nama menu yang gagal dimuat; kosong berarti berhasil.
+  List<String> muatDariPesanan(
+    CustomerOrder order,
+    Map<String, Product> produk,
+  ) {
+    final gagal = <String>[];
+    for (final i in order.items) {
+      if (produk[i.productId] == null) {
+        // Menunya sudah dibuang dari katalog. Harganya tidak bisa
+        // dihitung ulang, jadi barisnya tidak bisa dimuat.
+        gagal.add(i.productName);
+      } else if (!i.bisaDimuatUlang) {
+        gagal.add(i.productName);
+      }
+    }
+    if (gagal.isNotEmpty) return gagal;
+
+    _items.clear();
+    _diskonDipilih = null;
+    for (final i in order.items) {
+      addLine(
+        produk[i.productId]!,
+        quantity: i.quantity,
+        selectedLevels:
+            i.selectedLevels.isEmpty ? null : Map.of(i.selectedLevels),
+        selectedToppings:
+            i.selectedToppings.isEmpty ? null : [...i.selectedToppings],
+      );
+    }
+    notifyListeners();
+    return const [];
+  }
+
   void clear() {
     _items.clear();
     // Pilihan promonya ikut dilupakan. Kalau tidak, pesanan berikutnya
@@ -392,6 +444,9 @@ class CartProvider extends ChangeNotifier {
   /// [PosTransaction] (receipt/riwayat transaksi) keeps using the
   /// [PaymentMethod] enum's own display labels — unaffected, unrelated
   /// to gl_accounts.
+  /// Kunci yang ditulis ke `orders.payment_method`.
+  static String kunciMetodeGl(PaymentMethod m) => _glPaymentKeys[m] ?? 'cash';
+
   static const _glPaymentKeys = {
     PaymentMethod.cash: 'cash',
     PaymentMethod.qris: 'qris',

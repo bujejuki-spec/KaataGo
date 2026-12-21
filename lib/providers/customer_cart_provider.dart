@@ -454,6 +454,11 @@ class CustomerCartProvider extends ChangeNotifier {
                 price: i.effectiveUnitPrice,
                 quantity: i.quantity,
                 notes: i.noteSummary,
+                // Pilihannya disimpan utuh, bukan cuma kalimatnya.
+                // Tanpa ini pesanan tidak bisa dibuka lagi di kasir
+                // tanpa kehilangan harga toppingnya.
+                selectedLevels: i.selectedLevels,
+                selectedToppings: i.selectedToppings,
               ))
           .toList(),
       // Yang tersimpan adalah yang benar-benar ditagihkan. Menyimpan

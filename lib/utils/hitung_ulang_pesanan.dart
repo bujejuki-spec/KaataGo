@@ -28,8 +28,13 @@ class HitunganPesanan {
   ///
   /// Promo yang menyasar topping atau level tertentu hanya bisa
   /// dinilai dari keranjang, yang tahu pilihan apa yang dicentang.
-  /// Pesanan tersimpan cuma menyimpan ringkasan pilihannya sebagai
-  /// kalimat untuk dibaca dapur, bukan sebagai data.
+  ///
+  /// Pesanan yang dibuat sejak 3.29.1 menyimpan pilihannya sebagai data
+  /// (`selectedLevels`/`selectedToppings`), jadi pesanan seperti itu
+  /// dibuka lagi di kasir dan promonya ikut terhitung di sana. Yang
+  /// lebih lama cuma menyimpan ringkasannya sebagai kalimat untuk
+  /// dibaca dapur, dan dari kalimat itu pilihannya tidak bisa
+  /// dipulihkan.
   ///
   /// Dilewati, bukan ditebak: menebaknya berarti memberi atau menahan
   /// potongan atas dasar yang tidak pernah diperiksa. Daftarnya
