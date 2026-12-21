@@ -47,7 +47,14 @@ alter table public.discounts add constraint discounts_target_check
 
 drop view if exists public.diskon_terpakai;
 
-create view public.diskon_terpakai as
+-- `security_invoker` menyalakan pemeriksaan hak milik PEMBACA, bukan
+-- pembuat view.
+--
+-- Tanpa ini, view berjalan dengan hak pembuatnya: RLS tabel di bawahnya
+-- dilewati, dan siapa pun yang boleh membaca view ini melihat hitungan
+-- SELURUH merchant, bukan merchantnya sendiri. Seluruh view lain di
+-- proyek ini sudah memakainya; yang ini tertinggal.
+create view public.diskon_terpakai with (security_invoker = on) as
 with pakai as (
   select
     d.id as discount_id,

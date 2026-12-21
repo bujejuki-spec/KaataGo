@@ -504,7 +504,7 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
   /// Yang sudah ada dipertahankan berikut aturannya — jumlah dan sasaran
   /// yang sudah disetel tidak boleh hilang hanya karena pemilihnya
   /// dibuka lagi untuk menambah satu menu.
-  void _samakanPilihan(Set<String> dipilih) {
+  void _samakanPilihan(Set<String> dipilih, List<Product> products) {
     setState(() {
       // Aturan berkategori dipertahankan: pemilih ini bicara soal menu,
       // dan id menunya memang kosong di aturan kategori. Tanpa penjaga
@@ -513,7 +513,20 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
       // dan tanpa terlihat sampai promonya disimpan.
       _items.removeWhere(
           (i) => !i.perKategori && !dipilih.contains(i.productId));
+      // Menu yang kategorinya SUDAH dipilih tidak ditambahkan lagi.
+      //
+      // Arah sebaliknya dari penjaga di _ubahKategori, dan akibatnya
+      // sama: menu yang disebut dua kali — sekali sendiri, sekali lewat
+      // kategorinya — berubah jadi syarat tambahan yang menutup promo
+      // untuk menu lain di kategori yang sama.
+      final kategoriDipilih = {
+        for (final i in _items)
+          if (i.perKategori) i.category,
+      };
+      final kategoriDari = {for (final p in products) p.id: p.category};
+
       for (final id in dipilih) {
+        if (kategoriDipilih.contains(kategoriDari[id])) continue;
         if (_items.every((i) => i.perKategori || i.productId != id)) {
           _items.add(DiscountItem(productId: id));
         }
@@ -535,15 +548,30 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
     return daftar;
   }
 
-  void _ubahKategori(String kategori, bool dipilih) {
+  void _ubahKategori(
+      String kategori, bool dipilih, List<Product> products) {
     setState(() {
-      if (dipilih) {
-        if (_items.every((i) => i.category != kategori)) {
-          _items.add(DiscountItem(category: kategori));
-        }
-      } else {
+      if (!dipilih) {
         _items.removeWhere((i) => i.category == kategori);
+        return;
       }
+      if (_items.any((i) => i.category == kategori)) return;
+
+      // Menu yang sudah tercakup kategorinya DIBUANG dari daftar.
+      //
+      // Tanpa ini, "Kopi Aren" yang sudah dipilih ditambah kategori
+      // "Kopi" menghasilkan promo yang menuntut KEDUANYA — karena
+      // seluruh aturan harus terpenuhi, itulah cara paket dinyatakan.
+      // Akibatnya menu Kopi yang lain tidak kebagian potongan sama
+      // sekali, padahal yang dimaksud justru sebaliknya.
+      //
+      // Gejalanya diam: promonya tetap tersimpan, tetap terlihat aktif,
+      // dan cuma tidak pernah keluar untuk menu yang seharusnya kena.
+      final kategoriDari = {for (final p in products) p.id: p.category};
+      _items.removeWhere(
+          (i) => !i.perKategori && kategoriDari[i.productId] == kategori);
+
+      _items.add(DiscountItem(category: kategori));
     });
   }
 
@@ -557,7 +585,7 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
         ),
       ),
     );
-    if (hasil != null) _samakanPilihan(hasil);
+    if (hasil != null) _samakanPilihan(hasil, products);
   }
 
   Future<void> _aturMenu(Product product, int index) async {
@@ -652,7 +680,7 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
                         _KategoriTerpilih(
                           kategori: _kategoriTersedia(products),
                           items: _items,
-                          onUbah: _ubahKategori,
+                          onUbah: (k, v) => _ubahKategori(k, v, products),
                           onAtur: _aturKategori,
                         ),
                       ]
@@ -1597,10 +1625,13 @@ class _KategoriTerpilih extends StatelessWidget {
     final muted = KaataTheme.mutedOf(context);
     if (kategori.isEmpty) return const SizedBox.shrink();
 
+    final adaKategori = items.any((i) => i.perKategori);
+    final adaMenuLain = adaKategori && items.any((i) => !i.perKategori);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Atau seluruh kategori',
+        Text('Seluruh kategori',
             style: TextStyle(fontSize: 12, color: muted)),
         const SizedBox(height: 2),
         Text(
@@ -1608,6 +1639,16 @@ class _KategoriTerpilih extends StatelessWidget {
           'termasuk menu yang ditambahkan nanti.',
           style: TextStyle(fontSize: 11.5, color: muted),
         ),
+        if (adaMenuLain) ...[
+          const SizedBox(height: 6),
+          const Text(
+            'Menu di atas DAN kategori ini harus sama-sama ada di '
+            'keranjang supaya promonya keluar — itu cara paket '
+            'dinyatakan. Kalau yang dimaksud "salah satu saja", hapus '
+            'menunya dan sisakan kategorinya.',
+            style: TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
+          ),
+        ],
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,

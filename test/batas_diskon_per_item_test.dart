@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_app/models/discount.dart';
 
@@ -11,6 +13,8 @@ void main() {
   // Kopi aren 25.000, diskon 100% supaya potongannya sama dengan dasar
   // yang dipotong — jadi angka yang diperiksa langsung menjawab "berapa
   // unit yang kebagian", tanpa perlu menghitung persen di kepala.
+  String isi(String p) => File(p).readAsStringSync();
+
   const kopi = 'kopi-aren';
   const hargaSatuan = 25000;
 
@@ -96,6 +100,42 @@ void main() {
   });
 
   group('diskon per kategori', _kategori);
+
+  test('kategori dan menunya sendiri tidak boleh berdampingan', () {
+    // Seluruh aturan sebuah promo harus terpenuhi — itulah cara paket
+    // dinyatakan. Jadi "Kopi Aren" yang dipilih sendiri DITAMBAH
+    // kategori "Kopi" menghasilkan promo yang menuntut keduanya, dan
+    // menu Kopi lain tidak kebagian potongan sama sekali — kebalikan
+    // persis dari yang dimaksud orang yang memilih kategorinya.
+    //
+    // Penjaganya ada di layar, di dua arah sekaligus: memilih kategori
+    // membuang menu yang tercakup, dan memilih menu melewati yang
+    // kategorinya sudah dipilih.
+    final layar = isi('lib/screens/discount_screen.dart');
+    expect(layar, contains('kategoriDari[i.productId] == kategori'),
+        reason: 'memilih kategori harus membuang menu yang tercakup');
+    expect(layar, contains('kategoriDipilih.contains(kategoriDari[id])'),
+        reason: 'memilih menu harus melewati yang kategorinya sudah dipilih');
+  });
+
+  test('view pemakaian memakai security_invoker', () {
+    // Tanpa ini, view berjalan dengan hak PEMBUATNYA: RLS tabel di
+    // bawahnya dilewati, dan siapa pun yang boleh membaca view ini
+    // melihat hitungan seluruh merchant, bukan merchantnya sendiri.
+    //
+    // Seluruh view lain di proyek ini sudah memakainya. Yang ini
+    // tertinggal sekali, dan yang menemukannya linter Supabase —
+    // bukan tes.
+    for (final berkas in [
+      'supabase/batas_diskon_per_item.sql',
+      'supabase/diskon_per_kategori.sql',
+    ]) {
+      final sql = File(berkas).readAsStringSync();
+      if (!sql.contains('create view public.diskon_terpakai')) continue;
+      expect(sql, contains('security_invoker = on'),
+          reason: '\$berkas membuat diskon_terpakai tanpa security_invoker');
+    }
+  });
 
   group('kuota tidak hilang saat promo disunting', () {
     test('copyWith membawa kuotanya', () {
