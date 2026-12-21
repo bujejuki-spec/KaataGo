@@ -66,7 +66,10 @@ class BankRepository {
           .from('bank_codes')
           .select('nama, sandi')
           .eq('aktif', true)
-          .order('nama');
+          // `ascending` WAJIB disebut: default supabase-dart adalah
+          // MENURUN, jadi `.order('nama')` saja memberi Z-A — daftar bank
+          // yang dimulai dari UOB, dan tidak ada galat yang menyebutkannya.
+          .order('nama', ascending: true);
 
       final peta = <String, String?>{
         for (final r in rows) (r['nama'] as String): r['sandi'] as String?,
@@ -90,7 +93,7 @@ class BankRepository {
     final rows = await _client
         .from('bank_codes')
         .select('id, nama, sandi, bic, aktif')
-        .order('nama');
+        .order('nama', ascending: true);
     return [for (final r in rows) Map<String, dynamic>.from(r as Map)];
   }
 

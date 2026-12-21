@@ -425,7 +425,49 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
         : '${widget.existing!.maxQtyTotal}',
   );
 
-  late DiscountBasis _basis = widget.existing?.basis ?? DiscountBasis.products;
+  /// Apa yang dipilih orang di "Berlaku Untuk".
+  ///
+  /// Ini BUKAN `DiscountBasis`. Menu dan kategori sama-sama
+  /// `DiscountBasis.products` di basis data — bedanya cuma aturannya
+  /// menyebut id menu atau nama kategori. Dulu keduanya ditaruh dalam
+  /// satu tab, dan hasilnya aturan menu + aturan kategori hidup
+  /// berdampingan, yang berarti PAKET: keduanya harus ada di keranjang.
+  /// Hampir tidak ada yang bermaksud begitu; yang dimaksud orang
+  /// adalah "seluruh kategori ini".
+  ///
+  /// Dipisah jadi tab sendiri, keduanya tidak bisa lagi tercampur
+  /// tanpa sengaja.
+  late _Sasaran _sasaran = _sasaranAwal();
+
+  /// Pindah tab membuang aturan tab yang ditinggalkan.
+  ///
+  /// Kalau tidak dibuang, aturan menu yang tertinggal saat orang pindah
+  /// ke Kategori akan tersimpan diam-diam bersama aturan kategorinya —
+  /// dan promonya jadi paket yang tidak pernah diminta.
+  void _gantiSasaran(_Sasaran s) {
+    if (s == _sasaran) return;
+    setState(() {
+      _sasaran = s;
+      if (s == _Sasaran.menu) {
+        _items.removeWhere((i) => i.perKategori);
+      } else if (s == _Sasaran.kategori) {
+        _items.removeWhere((i) => !i.perKategori);
+      }
+    });
+  }
+
+  _Sasaran _sasaranAwal() {
+    final d = widget.existing;
+    if (d == null) return _Sasaran.menu;
+    if (d.basis == DiscountBasis.minPurchase) return _Sasaran.minBelanja;
+    return d.items.any((i) => i.perKategori)
+        ? _Sasaran.kategori
+        : _Sasaran.menu;
+  }
+
+  DiscountBasis get _basis => _sasaran == _Sasaran.minBelanja
+      ? DiscountBasis.minPurchase
+      : DiscountBasis.products;
   late DiscountKind _kind = widget.existing?.kind ?? DiscountKind.percent;
   late MinCompare _compare = widget.existing?.compare ?? MinCompare.atLeast;
 
@@ -452,7 +494,11 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
     // Kategori sudah cukup: promo boleh menyasar kategori saja, tanpa
     // satu pun menu disebut.
     if (_basis == DiscountBasis.products && _items.isEmpty) {
-      showAppToast(context, 'Pilih minimal satu menu atau kategori.',
+      showAppToast(
+          context,
+          _sasaran == _Sasaran.kategori
+              ? 'Pilih minimal satu kategori.'
+              : 'Pilih minimal satu menu.',
           isError: true);
       return;
     }
@@ -654,20 +700,23 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SegmentedButton<DiscountBasis>(
-                        segments: [
-                          for (final b in DiscountBasis.values)
-                            ButtonSegment(
-                                value: b,
-                                label: Text(kDiscountBasisLabels[b]!)),
+                      SegmentedButton<_Sasaran>(
+                        segments: const [
+                          ButtonSegment(
+                              value: _Sasaran.menu, label: Text('Menu')),
+                          ButtonSegment(
+                              value: _Sasaran.kategori,
+                              label: Text('Kategori')),
+                          ButtonSegment(
+                              value: _Sasaran.minBelanja,
+                              label: Text('Min. belanja')),
                         ],
-                        selected: {_basis},
+                        selected: {_sasaran},
                         showSelectedIcon: false,
-                        onSelectionChanged: (v) =>
-                            setState(() => _basis = v.first),
+                        onSelectionChanged: (v) => _gantiSasaran(v.first),
                       ),
                       const SizedBox(height: 14),
-                      if (_basis == DiscountBasis.products) ...[
+                      if (_sasaran == _Sasaran.menu)
                         _MenuTerpilih(
                           products: products,
                           memuat: _memuatProduk,
@@ -675,15 +724,16 @@ class _DiscountFormScreenState extends State<_DiscountFormScreen> {
                           onPilih: () => _pilihMenu(products),
                           onAtur: _aturMenu,
                           onHapus: (i) => setState(() => _items.removeAt(i)),
-                        ),
-                        const SizedBox(height: 16),
+                        )
+                      else if (_sasaran == _Sasaran.kategori)
                         _KategoriTerpilih(
                           kategori: _kategoriTersedia(products),
+                          products: products,
+                          memuat: _memuatProduk,
                           items: _items,
                           onUbah: (k, v) => _ubahKategori(k, v, products),
                           onAtur: _aturKategori,
-                        ),
-                      ]
+                        )
                       else
                         _MinPurchaseFields(
                           controller: _minCtrl,
@@ -1607,14 +1657,25 @@ class _KuotaField extends StatelessWidget {
 /// isinya berubah sendiri. Promo kategori sengaja TIDAK dibekukan jadi
 /// daftar menu — menu yang baru masuk kategori itu ikut dapat potongan
 /// tanpa promonya perlu disunting.
+/// Pilihan di "Berlaku Untuk".
+///
+/// Menu dan kategori sama-sama `DiscountBasis.products`; yang berbeda
+/// hanya isi aturannya. Dipisah di sini supaya keduanya tidak bisa
+/// tercampur tanpa sengaja menjadi paket.
+enum _Sasaran { menu, kategori, minBelanja }
+
 class _KategoriTerpilih extends StatelessWidget {
   final List<String> kategori;
+  final List<Product> products;
+  final bool memuat;
   final List<DiscountItem> items;
   final void Function(String kategori, bool dipilih) onUbah;
   final void Function(DiscountItem item) onAtur;
 
   const _KategoriTerpilih({
     required this.kategori,
+    required this.products,
+    required this.memuat,
     required this.items,
     required this.onUbah,
     required this.onAtur,
@@ -1623,54 +1684,62 @@ class _KategoriTerpilih extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = KaataTheme.mutedOf(context);
-    if (kategori.isEmpty) return const SizedBox.shrink();
 
-    final adaKategori = items.any((i) => i.perKategori);
-    final adaMenuLain = adaKategori && items.any((i) => !i.perKategori);
+    if (memuat) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (kategori.isEmpty) {
+      return Text(
+        'Menu di merchant ini belum punya kategori. Isi kategorinya '
+        'dulu di Kelola Menu, atau pakai tab Menu.',
+        style: TextStyle(fontSize: 12, color: muted),
+      );
+    }
+
+    final dipilih = items.where((i) => i.perKategori).toList();
+
+    // Menu yang kebagian, dihitung dari katalog saat ini.
+    //
+    // Ditampilkan karena tanpa ini orang tidak punya cara tahu apa yang
+    // sebenarnya kena potongan — kategorinya cuma sebuah nama, dan
+    // menebak isinya dari ingatan adalah cara promo salah pasang.
+    final kena = <Product>[
+      for (final p in products)
+        if (dipilih.any((i) => i.category == p.category.trim())) p,
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Seluruh kategori',
-            style: TextStyle(fontSize: 12, color: muted)),
-        const SizedBox(height: 2),
         Text(
           'Semua menu di kategori yang dipilih kebagian potongan, '
           'termasuk menu yang ditambahkan nanti.',
           style: TextStyle(fontSize: 11.5, color: muted),
         ),
-        if (adaMenuLain) ...[
-          const SizedBox(height: 6),
-          const Text(
-            'Menu di atas DAN kategori ini harus sama-sama ada di '
-            'keranjang supaya promonya keluar — itu cara paket '
-            'dinyatakan. Kalau yang dimaksud "salah satu saja", hapus '
-            'menunya dan sisakan kategorinya.',
-            style: TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
-          ),
-        ],
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             for (final k in kategori)
               Builder(builder: (_) {
-                final item =
-                    items.where((i) => i.category == k).firstOrNull;
+                final item = items
+                    .where((i) => i.perKategori && i.category == k)
+                    .firstOrNull;
                 final aktif = item != null;
                 return InputChip(
                   label: Text(
-                    aktif && item.maxQty > 0
-                        ? '$k • maks ${item.maxQty}'
-                        : k,
+                    aktif && item.maxQty > 0 ? '$k • maks ${item.maxQty}' : k,
                     style: const TextStyle(fontSize: 12.5),
                   ),
                   selected: aktif,
                   showCheckmark: true,
-                  // Mengetuk yang sudah aktif membuka aturannya —
-                  // batas per nota dan syarat jumlahnya — bukan
-                  // mematikannya. Yang mematikan tombol silangnya.
+                  // Mengetuk yang sudah aktif membuka aturannya — batas
+                  // per nota dan syarat jumlahnya — bukan mematikannya.
+                  // Yang mematikan tombol silangnya.
                   onPressed: aktif ? () => onAtur(item) : null,
                   onSelected: aktif ? null : (v) => onUbah(k, v),
                   onDeleted: aktif ? () => onUbah(k, false) : null,
@@ -1678,6 +1747,46 @@ class _KategoriTerpilih extends StatelessWidget {
               }),
           ],
         ),
+        if (dipilih.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text(
+            kena.isEmpty
+                ? 'Belum ada menu di kategori itu.'
+                : '${kena.length} menu kebagian potongan ini:',
+            style: TextStyle(fontSize: 12, color: muted),
+          ),
+          const SizedBox(height: 6),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(color: muted.withOpacity(0.25)),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(
+              children: [
+                for (var n = 0; n < kena.length; n++) ...[
+                  if (n > 0)
+                    Divider(height: 1, color: muted.withOpacity(0.18)),
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(kena[n].name,
+                              style: const TextStyle(fontSize: 13)),
+                        ),
+                        Text(
+                          kena[n].category.trim(),
+                          style: TextStyle(fontSize: 11.5, color: muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

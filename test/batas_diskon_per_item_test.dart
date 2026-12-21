@@ -10,6 +10,7 @@ import 'package:pos_app/models/discount.dart';
 /// Keduanya bisa dipakai bersamaan, dan yang berlaku selalu yang lebih
 /// sempit.
 void main() {
+  tabKategoriTerpisah();
   // Kopi aren 25.000, diskon 100% supaya potongannya sama dengan dasar
   // yang dipotong — jadi angka yang diperiksa langsung menjawab "berapa
   // unit yang kebagian", tanpa perlu menghitung persen di kepala.
@@ -203,5 +204,46 @@ void _kategori() {
         {'product_id': 'p1', 'category': '   ', 'qty': 1});
     expect(ulang.perKategori, isFalse);
     expect(ulang.productId, 'p1');
+  });
+}
+
+/// Menu dan kategori dipisah jadi tab sendiri.
+///
+/// Dulu keduanya hidup di satu tab: daftar menu di atas, chip kategori
+/// di bawahnya. Memilih kategori saat sudah ada menu terpilih tidak
+/// memperluas promonya — ia membuat PAKET, karena seluruh aturan harus
+/// terpenuhi sekaligus. Hampir tidak ada yang bermaksud begitu, dan
+/// gejalanya diam: promonya tersimpan, terlihat aktif, dan tidak pernah
+/// keluar untuk menu yang seharusnya kena.
+void tabKategoriTerpisah() {
+  group('tab kategori terpisah', () {
+    final sumber = File('lib/screens/discount_screen.dart').readAsStringSync();
+
+    test('ada tiga pilihan sasaran, bukan dua', () {
+      expect(sumber, contains('enum _Sasaran { menu, kategori, minBelanja }'));
+      expect(sumber, contains("ButtonSegment(\n                              value: _Sasaran.kategori"),
+          reason: 'Kategori harus jadi tab sendiri di "Berlaku Untuk"');
+    });
+
+    test('pindah tab membuang aturan tab yang ditinggalkan', () {
+      // Tanpa ini aturan menu yang tertinggal tersimpan diam-diam
+      // bersama aturan kategori, dan promonya jadi paket lagi — persis
+      // bug yang pemisahan tab ini dimaksudkan untuk menutup.
+      expect(sumber, contains('void _gantiSasaran(_Sasaran s)'));
+      expect(sumber,
+          contains('_items.removeWhere((i) => i.perKategori);'),
+          reason: 'pindah ke tab Menu harus membuang aturan kategori');
+      expect(sumber,
+          contains('_items.removeWhere((i) => !i.perKategori);'),
+          reason: 'pindah ke tab Kategori harus membuang aturan menu');
+    });
+
+    test('menu yang kebagian ditampilkan, bukan dibiarkan ditebak', () {
+      expect(sumber, contains('menu kebagian potongan ini:'),
+          reason: 'kategori cuma sebuah nama; isinya harus terlihat');
+      expect(sumber,
+          contains("dipilih.any((i) => i.category == p.category.trim())"),
+          reason: 'daftarnya dihitung dari katalog, bukan dari ingatan');
+    });
   });
 }

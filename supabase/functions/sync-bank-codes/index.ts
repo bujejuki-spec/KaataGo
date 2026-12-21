@@ -107,13 +107,33 @@ Deno.serve(async (req) => {
     .select("id, nama, sandi, bic");
   if (galatBaca) return jawab({ error: galatBaca.message }, 500);
 
-  const peta = new Map<string, { id: string; sandi: string | null; bic: string | null }>();
+  type Baris = { id: string; nama: string; sandi: string | null; bic: string | null };
+
+  // Dua peta, dan yang menentukan adalah yang KEDUA.
+  //
+  // Mencocokkan lewat nama saja pernah melahirkan 31 pasang kembar
+  // sekali jalan: daftar bawaan memakai nama pendek yang dikenal orang
+  // ("Mandiri"), sumbernya memakai nama resmi ("Bank Mandiri"), jadi
+  // tiap bank yang namanya berbeda DITAMBAH alih-alih diperbarui.
+  //
+  // Sandi saja juga tidak cukup jadi kunci: 022 dipakai CIMB Niaga dan
+  // CIMB Niaga Syariah, 213 dipakai SMBC dan Jenius. Yang benar-benar
+  // menunjuk satu bank yang sama adalah SANDI + BIC.
+  const petaNama = new Map<string, Baris>();
+  const petaKode = new Map<string, Baris>();
+  const kunci = (sandi: string | null, bic: string | null) =>
+    sandi && bic ? `${sandi}|${bic.toUpperCase()}` : null;
+
   for (const r of adaSekarang ?? []) {
-    peta.set(String(r.nama).toLowerCase(), {
+    const baris: Baris = {
       id: r.id as string,
+      nama: String(r.nama),
       sandi: (r.sandi as string | null) ?? null,
       bic: (r.bic as string | null) ?? null,
-    });
+    };
+    petaNama.set(baris.nama.toLowerCase(), baris);
+    const k = kunci(baris.sandi, baris.bic);
+    if (k) petaKode.set(k, baris);
   }
 
   const ditambah: string[] = [];
@@ -121,7 +141,12 @@ Deno.serve(async (req) => {
   let tetap = 0;
 
   for (const b of masuk) {
-    const lama = peta.get(b.nama.toLowerCase());
+    // Kode lebih dulu, nama belakangan. Bank yang sandi dan BIC-nya
+    // sudah ada di master adalah bank yang sama, apa pun namanya
+    // disebut di sumbernya.
+    const k = kunci(b.sandi, b.bic);
+    const lama = (k ? petaKode.get(k) : undefined) ??
+      petaNama.get(b.nama.toLowerCase());
 
     if (!lama) {
       const { error } = await admin.from("bank_codes").insert({
@@ -157,10 +182,27 @@ Deno.serve(async (req) => {
   }
 
   // Yang ada di master tapi tidak di sumber: DILAPORKAN, tidak disentuh.
+  // Dicocokkan dengan kunci yang SAMA seperti di atas.
+  //
+  // Dihitung lewat nama saja, "Mandiri" akan dilaporkan hilang dari
+  // sumber tiap kali — padahal ia ada di sana sebagai "Bank Mandiri",
+  // dan barusan dicocokkan lewat sandi dan BIC-nya. Laporan yang
+  // menyebut bank hidup sebagai hilang mengajari orang mengabaikan
+  // laporannya.
   const namaSumber = new Set(masuk.map((b) => b.nama.toLowerCase()));
+  const kodeSumber = new Set(
+    masuk.map((b) => kunci(b.sandi, b.bic)).filter((k): k is string => !!k),
+  );
   const takAdaDiSumber = (adaSekarang ?? [])
-    .map((r) => String(r.nama))
-    .filter((n) => !namaSumber.has(n.toLowerCase()));
+    .filter((r) => {
+      const k = kunci(
+        (r.sandi as string | null) ?? null,
+        (r.bic as string | null) ?? null,
+      );
+      if (k && kodeSumber.has(k)) return false;
+      return !namaSumber.has(String(r.nama).toLowerCase());
+    })
+    .map((r) => String(r.nama));
 
   return jawab({
     sumber,
