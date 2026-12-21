@@ -10,7 +10,7 @@ class ExpenseGlAccountRepository {
         .from('expense_gl_accounts')
         .select()
         .eq('resto_id', restoId)
-        .order('gl_code');
+        .order('gl_code', ascending: true);
     return rows.map((r) => ExpenseGlAccount.fromMap(r)).toList();
   }
 

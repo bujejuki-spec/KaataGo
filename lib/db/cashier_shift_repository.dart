@@ -32,7 +32,7 @@ class CashierShiftRepository {
         .from('cash_variances')
         .select()
         .eq('resto_id', restoId)
-        .order('status')
+        .order('status', ascending: true)
         .order('created_at', ascending: false)
         .limit(batas);
     return rows.map((r) => CashVariance.fromMap(r)).toList();

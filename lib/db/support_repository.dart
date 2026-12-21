@@ -97,10 +97,13 @@ class SupportRepository {
         .eq('ticket_id', ticketId)
         // `ascending` WAJIB disebut.
         //
-        // Pada aliran realtime, `order()` bawaannya MENURUN — kebalikan
-        // dari `select().order()` yang bawaannya menaik. Menulis
-        // `.order('created_at')` saja membuat pesan terbaru berada di
-        // paling atas, dan percakapannya terbaca terbalik.
+        // `order()` bawaannya MENURUN — pada aliran realtime MAUPUN
+        // pada `select()`. Tandatangannya di postgrest-dart memang
+        // `bool ascending = false`.
+        //
+        // Menulis `.order('created_at')` saja membuat pesan terbaru
+        // berada di paling atas, dan percakapannya terbaca terbalik.
+        // Tidak ada galat untuk itu — urutan yang salah selalu diam.
         .order('created_at', ascending: true)
         .map(_tanpaKembar);
   }

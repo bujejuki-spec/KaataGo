@@ -96,7 +96,7 @@ class RestaurantRepository {
         .select(_kolomResto)
         .eq('is_platform', false);
     if (!includeDeleted) q = q.eq('is_deleted', false);
-    final rows = await q.order('name');
+    final rows = await q.order('name', ascending: true);
     return _lengkapiLogoBanyak(
         rows.map((r) => Restaurant.fromMap(r['id'] as String, r)).toList());
   }
@@ -110,7 +110,7 @@ class RestaurantRepository {
         .eq('active', true)
         .eq('is_platform', false)
         .eq('is_deleted', false)
-        .order('name');
+        .order('name', ascending: true);
     return _lengkapiLogoBanyak(
         rows.map((r) => Restaurant.fromMap(r['id'] as String, r)).toList());
   }

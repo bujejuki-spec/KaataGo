@@ -34,7 +34,7 @@ class LevelGroupProvider extends ChangeNotifier {
           .from('level_groups')
           .select()
           .eq('resto_id', restoId!)
-          .order('sort_order');
+          .order('sort_order', ascending: true);
       _groups = rows.map((r) => LevelGroup.fromMap(r)).toList();
       LevelGroupRegistry.replaceAll(_groups);
       error = null;
@@ -79,7 +79,7 @@ Future<void> primeLevelGroups(String restoId) async {
         .from('level_groups')
         .select()
         .eq('resto_id', restoId)
-        .order('sort_order');
+        .order('sort_order', ascending: true);
     LevelGroupRegistry.replaceAll(
       rows.map((r) => LevelGroup.fromMap(r)).toList(),
     );

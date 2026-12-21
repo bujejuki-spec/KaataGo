@@ -47,7 +47,7 @@ class EmployeeRepository {
         .from('employees')
         .select()
         .eq('is_delete', 0)
-        .order('email');
+        .order('email', ascending: true);
     final peta = await _penempatan(
         employeeIds: rows.map((r) => r['id'] as String).toList());
     return [
@@ -76,7 +76,7 @@ class EmployeeRepository {
         .select()
         .inFilter('id', ids)
         .eq('is_delete', 0)
-        .order('email');
+        .order('email', ascending: true);
     final peta = await _penempatan(employeeIds: ids);
     return [
       for (final r in rows)
@@ -209,7 +209,7 @@ class EmployeeRepository {
         .from('employees')
         .select()
         .eq('is_delete', 1)
-        .order('email');
+        .order('email', ascending: true);
     return rows.map((r) => Employee.fromMap(r)).toList();
   }
 

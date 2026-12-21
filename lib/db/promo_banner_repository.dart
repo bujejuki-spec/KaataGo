@@ -20,8 +20,8 @@ class PromoBannerRepository {
         .from('promo_banners')
         .select()
         .eq('resto_id', restoId)
-        .order('sort_order')
-        .order('created_at');
+        .order('sort_order', ascending: true)
+        .order('created_at', ascending: true);
     return rows.map((r) => PromoBanner.fromMap(r)).toList();
   }
 
@@ -42,8 +42,8 @@ class PromoBannerRepository {
         .select()
         .eq('resto_id', restoId)
         .eq('active', true)
-        .order('sort_order')
-        .order('created_at');
+        .order('sort_order', ascending: true)
+        .order('created_at', ascending: true);
     return rows
         .map((r) => PromoBanner.fromMap(r))
         .where((b) => b.isLive())
