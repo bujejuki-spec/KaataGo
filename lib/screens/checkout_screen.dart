@@ -62,6 +62,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
+    _prefillDariPesanan();
     _loadResto();
     _loadDiscounts();
     _muatMetodeBayar();
@@ -232,6 +233,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   List<OrderType> get _orderTypes =>
       _resto?.orderTypes ?? const [OrderType.dineIn, OrderType.takeAway];
 
+  /// Nomor meja dan nama pelanggan pada pesanan yang sedang diubah.
+  ///
+  /// Keduanya DIKUNCI kalau pesanannya sudah membawanya: yang mengisi
+  /// adalah pelanggan yang memesan dari mejanya sendiri, dan kasir
+  /// yang mengubah isinya memindahkan pesanan orang ke meja lain tanpa
+  /// ada yang memintanya. Yang kosong tetap bisa diisi kasir — pesanan
+  /// lama memang ada yang tidak membawa keduanya.
+  void _prefillDariPesanan() {
+    final pesanan = widget.pesananDiubah;
+    if (pesanan == null) return;
+
+    _orderType = pesanan.orderType;
+
+    final meja = pesanan.tableNumber?.trim() ?? '';
+    if (meja.isNotEmpty) _tableCtrl.text = meja;
+
+    final nama = pesanan.customerName?.trim() ?? '';
+    if (nama.isNotEmpty) _customerNameCtrl.text = nama;
+  }
+
+  /// Benar kalau medan ini datang dari pesanannya, bukan dari kasir.
+  bool get _mejaTerkunci =>
+      widget.pesananDiubah?.tableNumber?.trim().isNotEmpty == true;
+
+  bool get _namaTerkunci =>
+      widget.pesananDiubah?.customerName?.trim().isNotEmpty == true;
+
   /// Free-form label, not a number — "A01" and "VIP-2" are valid tables.
   String? get _tableNumber {
     final raw = _tableCtrl.text.trim();
@@ -380,12 +408,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       TextField(
                         inputFormatters: batasPanjang(kTableNoMaxLength),
                         controller: _tableCtrl,
+                        readOnly: _mejaTerkunci,
                         textCapitalization: TextCapitalization.characters,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Nomor Meja',
                           hintText: 'Contoh: 7, A01, VIP-2',
-                          prefixIcon: Icon(Icons.table_bar_outlined),
-                          border: OutlineInputBorder(),
+                          prefixIcon: const Icon(Icons.table_bar_outlined),
+                          border: const OutlineInputBorder(),
+                          suffixIcon: _mejaTerkunci
+                              ? const Icon(Icons.lock_outline, size: 18)
+                              : null,
+                          helperText: _mejaTerkunci
+                              ? 'Dari pesanan pelanggan — tidak bisa diubah'
+                              : null,
                         ),
                         onChanged: (_) => setState(() {}),
                       ),
@@ -403,13 +438,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       TextField(
                         controller: _customerNameCtrl,
                         inputFormatters: nameFormatters,
+                        readOnly: _namaTerkunci,
                         textCapitalization: TextCapitalization.words,
                         maxLength: kNameMaxLength,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Nama Customer (opsional)',
-                          prefixIcon: Icon(Icons.person_outline),
-                          border: OutlineInputBorder(),
-                          helperText: 'Muncul di struk dan layar dapur',
+                          prefixIcon: const Icon(Icons.person_outline),
+                          border: const OutlineInputBorder(),
+                          suffixIcon: _namaTerkunci
+                              ? const Icon(Icons.lock_outline, size: 18)
+                              : null,
+                          helperText: _namaTerkunci
+                              ? 'Dari pesanan pelanggan — tidak bisa diubah'
+                              : 'Muncul di struk dan layar dapur',
                           counterText: '',
                         ),
                         onChanged: (_) => setState(() {}),
@@ -418,14 +459,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       TextField(
                         controller: _customerNameCtrl,
                         inputFormatters: nameFormatters,
+                        readOnly: _namaTerkunci,
                         textCapitalization: TextCapitalization.words,
                         maxLength: kNameMaxLength,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Nama Customer',
-                          prefixIcon: Icon(Icons.person_outline),
-                          border: OutlineInputBorder(),
-                          helperText:
-                              'Wajib diisi — dipanggil saat pesanan siap diambil',
+                          prefixIcon: const Icon(Icons.person_outline),
+                          border: const OutlineInputBorder(),
+                          suffixIcon: _namaTerkunci
+                              ? const Icon(Icons.lock_outline, size: 18)
+                              : null,
+                          helperText: _namaTerkunci
+                              ? 'Dari pesanan pelanggan — tidak bisa diubah'
+                              : 'Wajib diisi — dipanggil saat pesanan siap diambil',
                           counterText: '',
                         ),
                         onChanged: (_) => setState(() {}),

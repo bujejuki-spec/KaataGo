@@ -39,6 +39,24 @@ import '../providers/cart_provider.dart';
 import 'edit_pesanan_screen.dart';
 import 'pos_home_screen.dart';
 
+/// Hanya pesanan tunai yang boleh diubah atau dibatalkan kasir.
+///
+/// Pesanan non-tunai sudah menyerahkan nomor VA atau QRIS ke tangan
+/// pelanggan, dan nomor itu terikat pada nominal yang sudah diterbitkan
+/// di sisi penyedia pembayaran. Mengubah isinya membuat yang dibayar
+/// berbeda dari yang ditagihkan; membatalkannya membuat pelanggan
+/// membayar pesanan yang sudah tidak ada. Keduanya berakhir sebagai
+/// pengembalian dana, bukan sekadar catatan yang keliru.
+///
+/// Pesanan lama yang metodenya belum tercatat dianggap tunai: itulah
+/// satu-satunya metode yang ada sebelum kolomnya diisi.
+bool bolehDiubahKasir(CustomerOrder order) =>
+    (order.paymentMethod ?? 'cash').trim().toLowerCase() == 'cash';
+
+const String _alasanNonTunai =
+    'Pesanan non-tunai tidak bisa diubah atau dibatalkan dari sini — '
+    'nomor bayarnya sudah terbit dengan nominal yang sekarang.';
+
 /// Antrean pesanan yang dipesan sendiri dari HP pelanggan, dipilih bayar
 /// tunai, dan menunggu dilunasi di meja kasir.
 ///
@@ -198,6 +216,13 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
   /// Pesanan seperti itu diubah lewat layar lama, yang hanya mengubah
   /// jumlah dan tidak pernah menghitung ulang harga satuannya.
   Future<void> _ubahPesanan(CustomerOrder order) async {
+    // Dijaga DI SINI juga, bukan cuma di tombolnya. Tombol yang mati
+    // adalah tampilan; yang memanggil fungsi ini belum tentu tombol
+    // itu, dan penjagaan yang hanya ada di layar bukan penjagaan.
+    if (!bolehDiubahKasir(order)) {
+      showAppToast(context, _alasanNonTunai, isError: true);
+      return;
+    }
     final produk = {
       for (final p in context.read<ProductProvider>().products) p.id: p,
     };
@@ -453,6 +478,10 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
   /// dan pesanan yang salah dibatalkan tidak bisa dikembalikan — yang
   /// memesannya harus memesan ulang dari awal.
   Future<void> _batalkan(CustomerOrder order) async {
+    if (!bolehDiubahKasir(order)) {
+      showAppToast(context, _alasanNonTunai, isError: true);
+      return;
+    }
     final yakin = await showDialog<bool>(
       context: context,
       useRootNavigator: false,
@@ -730,8 +759,11 @@ class _PendingCard extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
-                    onPressed:
-                        busy || !bolehUbahDiSini(context) ? null : onBatal,
+                    onPressed: busy ||
+                            !bolehUbahDiSini(context) ||
+                            !bolehDiubahKasir(order)
+                        ? null
+                        : onBatal,
                     icon: const Icon(Icons.cancel_outlined, size: 16),
                     label: const Text('Batalkan pesanan'),
                     style: OutlinedButton.styleFrom(
@@ -740,6 +772,29 @@ class _PendingCard extends StatelessWidget {
                       minimumSize: const Size.fromHeight(38),
                     ),
                   ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              // Tombol mati tanpa keterangan terbaca sebagai aplikasi
+              // yang rusak. Alasannya disebut, sekali, di tempat yang
+              // orangnya sedang menatap.
+              if (!bolehDiubahKasir(order)) ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline,
+                        size: 14, color: KaataTheme.mutedOf(context)),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Non-tunai: nomor bayarnya sudah terbit, jadi '
+                        'pesanan ini tidak bisa diubah atau dibatalkan.',
+                        style: TextStyle(
+                            fontSize: 11,
+                            color: KaataTheme.mutedOf(context)),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
               ],
@@ -765,8 +820,11 @@ class _PendingCard extends StatelessWidget {
                         minimumSize: const Size.fromHeight(38)),
                   );
                   final ubah = OutlinedButton.icon(
-                    onPressed:
-                        busy || !bolehUbahDiSini(context) ? null : onUbah,
+                    onPressed: busy ||
+                            !bolehUbahDiSini(context) ||
+                            !bolehDiubahKasir(order)
+                        ? null
+                        : onUbah,
                     icon: const Icon(Icons.edit_outlined, size: 16),
                     label: const Text('Ubah'),
                     style: OutlinedButton.styleFrom(
@@ -1087,23 +1145,45 @@ class _OrderDetailDialog extends StatelessWidget {
               ),
             ),
             const Divider(height: 20),
-            // Harga barang, service, dan PPN masing-masing barisnya
-            // sendiri — persis seperti di struk dan di layar checkout.
-            if ((order.serviceAmount ?? 0) > 0 || (order.ppnAmount ?? 0) > 0)
+            // Rincian yang sama dengan struk dan layar checkout, baris
+            // demi baris — dan dari angka yang SAMA.
+            if (_adaRincian) ...[
               _row(context, 'Subtotal', currency.format(_dasar), soft: true),
-            if ((order.serviceAmount ?? 0) > 0)
-              _row(
-                  context,
-                  labelPungutan('Biaya Service', order.serviceAmount, _dasar),
-                  currency.format(order.serviceAmount!),
-                  soft: true),
-            if ((order.ppnAmount ?? 0) > 0)
-              _row(
-                  context,
-                  labelPungutan('PPN', order.ppnAmount,
-                      _dasar + (order.serviceAmount ?? 0)),
-                  currency.format(order.ppnAmount!),
-                  soft: true),
+              if (order.discountAmount > 0)
+                _row(
+                    context,
+                    order.discountName?.trim().isNotEmpty == true
+                        ? 'Diskon — ${order.discountName!.trim()}'
+                        : 'Diskon',
+                    '-${currency.format(order.discountAmount)}',
+                    soft: true),
+              if ((order.serviceAmount ?? 0) > 0)
+                _row(
+                    context,
+                    labelPungutan(
+                        'Biaya Service', order.serviceAmount, _dasarPungutan),
+                    currency.format(order.serviceAmount!),
+                    soft: true),
+              if ((order.ppnAmount ?? 0) > 0)
+                _row(
+                    context,
+                    labelPungutan('PPN', order.ppnAmount,
+                        _dasarPungutan + (order.serviceAmount ?? 0)),
+                    currency.format(order.ppnAmount!),
+                    soft: true),
+              if ((order.appFeeAmount ?? 0) > 0)
+                _row(context, 'Biaya Layanan Aplikasi',
+                    currency.format(order.appFeeAmount!),
+                    soft: true),
+              if ((order.roundingAmount ?? 0) != 0)
+                _row(context, 'Pembulatan',
+                    currency.format(order.roundingAmount!),
+                    soft: true),
+              if (order.voucherAmount > 0)
+                _row(context, 'Voucher',
+                    '-${currency.format(order.voucherAmount)}',
+                    soft: true),
+            ],
             const SizedBox(height: 4),
             _row(context, 'TOTAL', currency.format(order.total), bold: true),
             const SizedBox(height: 10),
@@ -1120,9 +1200,40 @@ class _OrderDetailDialog extends StatelessWidget {
     );
   }
 
-  /// Harga barang sebelum service dan PPN dilepas darinya.
+  /// Harga barang — DIBACA dari pesanannya, bukan dikira-kira dari
+  /// totalnya.
+  ///
+  /// Dulu baris ini menghitung `total - service - ppn`, dan itu salah
+  /// pada setiap pesanan yang punya diskon, pembulatan, biaya layanan,
+  /// atau voucher: keempatnya ikut menempel di total, jadi selisihnya
+  /// bocor ke "Subtotal". Yang terlihat adalah angka yang tidak pernah
+  /// ada — Rp 33.082 untuk barang seharga Rp 33.000 — dan kasir yang
+  /// mencocokkannya dengan layar kasir menemukan dua angka berbeda
+  /// untuk pesanan yang sama.
+  ///
+  /// Nilainya sudah tersimpan sejak pesanannya dibuat. Pesanan lama
+  /// yang belum membawanya jatuh ke perhitungan yang dulu — tidak
+  /// sempurna, tapi tidak ada angka lain yang bisa dipakai.
   int get _dasar =>
-      order.total - (order.serviceAmount ?? 0) - (order.ppnAmount ?? 0);
+      order.baseAmount ??
+      (order.total - (order.serviceAmount ?? 0) - (order.ppnAmount ?? 0));
+
+  /// Angka yang pungutannya benar-benar dihitung dari: harga barang
+  /// SESUDAH potongan.
+  ///
+  /// Diskon memotong lebih dulu, baru service dan PPN dihitung dari
+  /// sisanya. Memakai subtotal di sini membuat persen yang tertulis
+  /// lebih kecil daripada yang dipakai: service 5% atas potongan 20%
+  /// tercetak sebagai 4%.
+  int get _dasarPungutan => _dasar - order.discountAmount;
+
+  bool get _adaRincian =>
+      (order.serviceAmount ?? 0) > 0 ||
+      (order.ppnAmount ?? 0) > 0 ||
+      (order.appFeeAmount ?? 0) > 0 ||
+      (order.roundingAmount ?? 0) != 0 ||
+      order.discountAmount > 0 ||
+      order.voucherAmount > 0;
 
   Widget _row(BuildContext context, String label, String value,
       {bool bold = false, bool soft = false}) {

@@ -14,10 +14,17 @@ import '../models/transaction.dart';
 import '../utils/tax_calculator.dart';
 
 class CartProvider extends ChangeNotifier {
-  final _productRepo = ProductRepository();
-  final _firestoreProductRepo = FirestoreProductRepository();
-  final _txRepo = TransactionRepository();
-  final _orderRepo = OrderRepository();
+  // `late` supaya repositorinya baru lahir saat benar-benar dipakai.
+  //
+  // Dibuat di konstruktor, menyentuh Supabase — dan keranjang yang
+  // tidak bisa dibuat tanpa Supabase berarti perhitungannya tidak bisa
+  // diuji sama sekali. Kembarannya di CustomerCartProvider sudah
+  // begini sejak awal; inilah yang membuat sisi pelanggan punya tes
+  // perilaku sementara sisi kasir cuma punya tes teks kode.
+  late final _productRepo = ProductRepository();
+  late final _firestoreProductRepo = FirestoreProductRepository();
+  late final _txRepo = TransactionRepository();
+  late final _orderRepo = OrderRepository();
   final _uuid = const Uuid();
 
   final List<CartItem> _items = [];
@@ -339,6 +346,13 @@ class CartProvider extends ChangeNotifier {
     final item = _items[index];
     item.quantity = quantity;
     if (selectedLevels != null) item.selectedLevels = selectedLevels;
+    // Toppingnya ikut, bukan cuma levelnya.
+    //
+    // Dulu medan ini diterima lalu diabaikan diam-diam: kasir yang
+    // menambah Extra Shot lewat popup melihat toppingnya tercatat di
+    // layar, sementara harganya tidak pernah berubah — dan yang
+    // ditagihkan kurang dari yang disajikan. Tidak ada galat untuk itu.
+    if (selectedToppings != null) item.selectedToppings = selectedToppings;
     item.notes = notes;
 
     // Editing a line's options can turn it into a duplicate of another
