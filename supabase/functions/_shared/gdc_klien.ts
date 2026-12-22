@@ -31,6 +31,39 @@ export function wajib(nama: string): string {
 /// mencatat setiap nominal dan nomor tagihan yang lewat.
 const ALAMAT_SAH = /^https:\/\/[a-z0-9.-]+\.gdc\.co\.id$/;
 
+/// Alamat yang BENAR-BENAR dihubungi, dan header titipan untuk proxy.
+///
+/// GDC mewajibkan IP pemanggil masuk whitelist mereka. Edge Function
+/// Supabase tidak punya IP keluar yang tetap — panggilannya keluar dari
+/// kolam IP yang bisa berubah kapan saja. Whitelist yang diisi dari
+/// pengamatan sehari akan mati sendiri suatu hari, dan gejalanya cuma
+/// 401 atau timeout: jenis kegagalan yang paling sulit dilacak.
+///
+/// Jadi kalau GDC_PROXY_URL diset, panggilannya dibelokkan ke proxy
+/// ber-IP tetap milik kita (lihat server/gdc-proxy/). Jalurnya tidak
+/// berubah sedikit pun — tanda tangan SNAP ikut menghitung jalur, dan
+/// satu karakter geser berarti 401 tanpa keterangan.
+///
+/// baseUrl TETAP dipakai sebagai tujuan sebenarnya, dititipkan lewat
+/// X-Proxy-Target. Satu proxy karena itu melayani sandbox dan produksi
+/// sekaligus: yang menentukan tetap gdc_config, bukan setelan di VPS
+/// yang gampang ketinggalan saat pindah ke produksi.
+export function alamatKeluar(
+  konfig: KonfigGdc,
+  jalur: string,
+): { url: string; header: Record<string, string> } {
+  const proxy = Deno.env.get("GDC_PROXY_URL");
+  if (!proxy) return { url: `${konfig.baseUrl}${jalur}`, header: {} };
+
+  return {
+    url: `${proxy.replace(/\/+$/, "")}${jalur}`,
+    header: {
+      "X-Proxy-Target": konfig.baseUrl,
+      "X-Proxy-Secret": wajib("GDC_PROXY_SECRET"),
+    },
+  };
+}
+
 export interface KonfigGdc {
   baseUrl: string;
   clientKey: string;
@@ -103,9 +136,11 @@ export async function tokenB2B(konfig: KonfigGdc): Promise<string> {
   const stempel = stempelWaktuWib();
   const ttd = await tandaTanganToken(clientKey, stempel, wajib("GDC_PRIVATE_KEY"));
 
-  const res = await fetch(`${konfig.baseUrl}${JALUR_TOKEN}`, {
+  const keluar = alamatKeluar(konfig, JALUR_TOKEN);
+  const res = await fetch(keluar.url, {
     method: "POST",
     headers: {
+      ...keluar.header,
       "Content-Type": "application/json",
       "Client-Key": clientKey,
       "X-Timestamp": stempel,
@@ -149,9 +184,11 @@ export async function panggilGdc(
   const sts = await rangkaiStringToSign("POST", jalurTtd, token, badan, stempel);
   const ttd = await tandaTanganTransaksi(sts, wajib("GDC_CLIENT_SECRET"));
 
-  const res = await fetch(`${konfig.baseUrl}${jalur}`, {
+  const keluar = alamatKeluar(konfig, jalur);
+  const res = await fetch(keluar.url, {
     method: "POST",
     headers: {
+      ...keluar.header,
       "Content-Type": "application/json",
       "Authorization": `Bearer ${token}`,
       "X-PARTNER-ID": konfig.partnerId,
