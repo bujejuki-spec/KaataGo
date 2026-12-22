@@ -102,10 +102,25 @@ void main() {
       expect(skrip, contains('!= "--ulang"'));
     });
 
+    // Rilis 3.29.1 terbit membawa tes merah karena skrip ini langsung
+    // membangun APK tanpa menjalankan tes lebih dulu.
+    test('analyze & seluruh tes jalan sebelum build', () {
+      expect(skrip, contains('flutter analyze lib test'));
+      expect(skrip, contains('flutter test'));
+      expect(skrip.indexOf('flutter test'),
+          lessThan(skrip.indexOf('flutter build apk')));
+      expect(skrip.indexOf('flutter analyze lib test'),
+          lessThan(skrip.indexOf('flutter build apk')));
+    });
+
+    test('tes merah membatalkan rilis', () {
+      expect(skrip, contains('rilis dibatalkan'));
+    });
+
     test('dry run tidak ikut terhalang', () {
       final blok = skrip.substring(
           skrip.indexOf('# ── 0. Versi ini sudah pernah terbit?'),
-          skrip.indexOf('# ── 1. Build'));
+          skrip.indexOf('# ── 1. Tes'));
       expect(blok, contains(r'if ! $DRY_RUN'));
     });
   });

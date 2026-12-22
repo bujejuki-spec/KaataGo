@@ -2,6 +2,8 @@
 #
 # KaataGo — rilis sekali jalan.
 #
+#   0. analyze + seluruh tes — rilis berhenti kalau ada yang merah
+#      (darurat: LEWATI_TES=1 scripts/release.sh)
 #   1. build APK release
 #   2. salin ke folder "KaataGo Realase/" dengan nama bernomor versi
 #   3. unggah sebagai aset GitHub Release di repo landing page
@@ -24,6 +26,7 @@
 #   scripts/release.sh              rilis versi yang tertulis di pubspec
 #   scripts/release.sh --dry-run    jalankan semuanya kecuali unggah & push
 #   scripts/release.sh --ulang      timpa rilis yang versinya sudah terbit
+#   LEWATI_TES=1 scripts/release.sh   lewati analyze & tes (darurat saja)
 
 set -euo pipefail
 
@@ -111,10 +114,35 @@ sudah ada — jalankan:
   fi
 fi
 
-# ── 1. Build ─────────────────────────────────────────────────────────
-log "Build APK release"
+# ── 1. Tes ───────────────────────────────────────────────────────────
+#
+# Rilis 3.29.1 terbit membawa kebocoran galat mentah ke layar kasir:
+# penjaganya SUDAH ada di test/, cuma tidak ada yang menjalankannya
+# karena skrip ini langsung membangun APK. Tesnya baru dijalankan
+# sesudah rilis, dan yang merah itu sudah terlanjur di tangan merchant.
+#
+# Jadi gerbangnya sekarang di sini, sebelum build. Rilis berhenti
+# kalau analyze bergalat atau ada satu tes merah.
+#
+# LEWATI_TES=1 ada untuk keadaan darurat — perbaikan yang harus terbit
+# sekarang juga sementara ada tes merah yang tidak berhubungan. Ia
+# mencetak peringatan supaya tidak jadi kebiasaan diam-diam.
+log "Analyze & tes"
 export PATH="$HOME/development/flutter/bin:$PATH"
 export JAVA_HOME="${JAVA_HOME:-$HOME/Library/Java/JavaVirtualMachines/jdk-17.0.13+11/Contents/Home}"
+
+if [[ "${LEWATI_TES:-}" == "1" ]]; then
+  printf '  \033[1;33m⚠ LEWATI_TES=1 — analyze & tes DILEWATI atas permintaan.\033[0m\n'
+else
+  ( cd "$APP_DIR" && flutter analyze lib test ) \
+    || fail "flutter analyze bergalat — rilis dibatalkan."
+  ( cd "$APP_DIR" && flutter test ) \
+    || fail "Ada tes yang merah — rilis dibatalkan. Perbaiki dulu, atau LEWATI_TES=1 scripts/release.sh kalau memang darurat."
+  echo "  analyze bersih, semua tes hijau"
+fi
+
+# ── 2. Build ─────────────────────────────────────────────────────────
+log "Build APK release"
 # Arsitekturnya disaring di android/app/build.gradle (abiFilters),
 # bukan di sini: pustaka native pihak ketiga datang sebagai AAR dan
 # hanya abiFilters yang membuangnya. Disetel di dua tempat, yang satu
@@ -154,7 +182,7 @@ cp "$BUILT" "$LOCAL_COPY"
 SIZE_MB="$(( $(stat -f%z "$BUILT") / 1048576 ))"
 log "APK siap — ${SIZE_MB} MB → $LOCAL_COPY"
 
-# ── 2. Rilis GitHub ──────────────────────────────────────────────────
+# ── 3. Rilis GitHub ──────────────────────────────────────────────────
 if $DRY_RUN; then
   log "Lewati unggah rilis (dry run)"
 else
@@ -165,7 +193,7 @@ else
     "$BUILT" "$WEB_PAGE/downloads.json"
 fi
 
-# ── 3. Landing page ──────────────────────────────────────────────────
+# ── 4. Landing page ──────────────────────────────────────────────────
 log "Menyesuaikan nomor versi di landing page"
 python3 - "$WEB_PAGE/index.html" "$VERSION" "$SIZE_MB" "$REPO" "$TAG" <<'PY'
 import re, sys
@@ -231,7 +259,7 @@ releases/latest/download sehingga tidak perlu ikut berubah."
   fi
 fi
 
-# ── 4. Pengumuman di kotak masuk ─────────────────────────────────────
+# ── 5. Pengumuman di kotak masuk ─────────────────────────────────────
 #
 # Diumumkan dari sini, bukan diketik ulang lewat akun Super Admin.
 # Dua langkah terpisah yang harus diingat berurutan berarti suatu saat
