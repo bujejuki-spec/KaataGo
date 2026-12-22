@@ -4,6 +4,7 @@ import '../db/metode_bayar_repository.dart';
 import '../db/order_repository.dart';
 import '../models/customer_order.dart';
 import '../utils/hitung_ulang_pesanan.dart';
+import '../utils/pesan_galat.dart';
 import '../models/metode_bayar.dart';
 import '../models/receipt_data.dart';
 import '../db/customer_display_repository.dart';
@@ -617,7 +618,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
     } catch (e) {
       if (!context.mounted) return;
-      showAppToast(context, 'Gagal menyimpan perubahan: $e', isError: true);
+      showAppToast(context, 'Gagal menyimpan perubahan: ${pesanGalat(e)}', isError: true);
       return;
     }
 
