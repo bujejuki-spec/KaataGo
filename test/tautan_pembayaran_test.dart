@@ -349,4 +349,62 @@ void main() {
       }
     });
   });
+
+  group('custom field terbaca di layar aplikasi bank', () {
+    final fn =
+        File('supabase/functions/create-billing-va/index.ts').readAsStringSync();
+
+    // Tanpa ini yang terbaca pembayar cuma tiga setrip: nominal dan
+    // nama PT, tanpa satu pun petunjuk tagihan MANA yang dibayar.
+    test('ketiganya dikirim saat tautan dibuat', () {
+      final mulai = fn.indexOf('async function terbitkanTautan(');
+      final blok = fn.substring(mulai, fn.indexOf('\n}', mulai));
+      expect(blok, contains('custom_field1: namaResto'));
+      expect(blok, contains('custom_field2: inv.id'));
+      expect(blok, contains('custom_field3: periodeRingkas('));
+    });
+
+    test('periodenya ikut diminta dari basis data', () {
+      expect(fn, contains('period_start, period_end'),
+          reason: 'kolom yang tidak diminta memulangkan null tanpa bergalat');
+      expect(fn, contains('period_start: string | null;'));
+    });
+
+    // Midtrans memotong custom field di 255 aksara.
+    test('ketiganya dipotong di 255', () {
+      final mulai = fn.indexOf('custom_field1:');
+      final blok = fn.substring(mulai, mulai + 300);
+      expect('.slice(0, 255)'.allMatches(blok).length, 3);
+    });
+  });
+
+  group('masa berlaku tautan sengaja pendek', () {
+    final fn =
+        File('supabase/functions/create-billing-va/index.ts').readAsStringSync();
+
+    // Tautan yang menganggur berhari-hari berbahaya: alamatnya bisa
+    // diteruskan, dan tiap alamat hidup yang beredar adalah satu cara
+    // lagi membayar tagihan yang salah.
+    test('satu jam, bukan sepekan sesudah jatuh tempo', () {
+      expect(fn, contains('const menitTautan = 60;'));
+      expect(fn,
+          contains('new Date(Date.now() + menitTautan * 60000)'));
+    });
+
+    test('yang dikirim ke Midtrans masa berlaku tautannya', () {
+      final i = fn.indexOf('if (jalurLink) {\n      // Tautan pembayaran');
+      expect(i, greaterThan(0));
+      final blok = fn.substring(i, fn.indexOf('    }', i));
+      expect(blok, contains('menitTautan,'));
+      expect(blok, contains('kedaluwarsaTautan,'));
+      expect(blok, isNot(RegExp(r'\n        menit,')),
+          reason: 'masa berlaku VA tidak boleh ikut terbawa');
+    });
+
+    // Nomor VA dicatat resto di aplikasi banknya dan dibayar kapan
+    // saja; itu alasan yang tidak berlaku untuk tautan.
+    test('jalur VA tetap sampai sepekan sesudah jatuh tempo', () {
+      expect(fn, contains('kedaluwarsa.setDate(kedaluwarsa.getDate() + 7);'));
+    });
+  });
 }

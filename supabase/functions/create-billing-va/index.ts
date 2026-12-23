@@ -74,6 +74,8 @@ interface InvoiceRow {
   va_id: string | null;
   va_expires_at: string | null;
   payment_url: string | null;
+  period_start: string | null;
+  period_end: string | null;
 }
 
 Deno.serve(async (req) => {
@@ -130,7 +132,7 @@ Deno.serve(async (req) => {
     const { data: inv, error } = await admin
       .from("billing_invoices")
       .select(
-        "id, resto_id, amount, status, due_date, va_bank, va_number, va_id, va_expires_at, payment_url",
+        "id, resto_id, amount, status, due_date, va_bank, va_number, va_id, va_expires_at, payment_url, period_start, period_end",
       )
       .eq("id", invoice_id)
       .maybeSingle<InvoiceRow>();
@@ -324,11 +326,27 @@ Deno.serve(async (req) => {
     const namaResto = String(resto?.name ?? "RESTO").toUpperCase().slice(0, 30);
 
     if (jalurLink) {
+      // Tautan pembayaran hidup SATU JAM, bukan sampai sepekan sesudah
+      // jatuh tempo seperti VA.
+      //
+      // Alasannya berbeda dari VA. Nomor VA dicatat resto di aplikasi
+      // banknya dan dibayar kapan saja; tautan dibuka, dibayar, selesai
+      // -- dan tautan yang menganggur berhari-hari justru berbahaya:
+      // alamatnya bisa diteruskan, dan tiap alamat hidup yang beredar
+      // adalah satu cara lagi membayar tagihan yang salah.
+      //
+      // Satu jam aman karena menerbitkan ulang sekarang cuma satu
+      // ketukan: tombolnya kembali jadi "Bayar Sekarang" sendiri begitu
+      // lewat, dan tautan yang hilang dari Midtrans pun sudah bisa
+      // dideteksi. Dulu, sebelum keduanya ada, masa berlaku pendek
+      // berarti tagihan yang terkunci.
+      const menitTautan = 60;
+      const kedaluwarsaTautan = new Date(Date.now() + menitTautan * 60000);
       return await terbitkanTautan(
         inv,
         orderId,
-        menit,
-        kedaluwarsa,
+        menitTautan,
+        kedaluwarsaTautan,
         namaResto,
         secret,
         testMode,
@@ -436,6 +454,30 @@ Deno.serve(async (req) => {
 /// dan tanda tangan yang sama persis seperti jalur VA, jadi seluruh
 /// pencatatan pembayaran di sisi kita tidak perlu tahu lewat mana
 /// uangnya masuk.
+/// "2026-12-19" -> "19 Des 2026". Dipakai di custom field yang dibaca
+/// orang di layar aplikasi banknya, bukan oleh mesin.
+function tanggalPendek(iso: string | null): string {
+  if (!iso) return "";
+  const [t, b, h] = iso.slice(0, 10).split("-");
+  const bulan = [
+    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+    "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+  ];
+  const nb = bulan[Number(b) - 1];
+  if (!nb || !h || !t) return "";
+  return `${Number(h)} ${nb} ${t}`;
+}
+
+/// Rentang periode tagihan, seringkas mungkin.
+function periodeRingkas(mulai: string | null, akhir: string | null): string {
+  const a = tanggalPendek(mulai);
+  const b = tanggalPendek(akhir);
+  if (!a && !b) return "";
+  if (!b || a === b) return a;
+  if (!a) return b;
+  return `${a} - ${b}`;
+}
+
 /// Apakah tautan ini sudah TIDAK ADA di Midtrans?
 ///
 /// Hanya 404 yang dihitung hilang. Galat jaringan, 5xx, atau kunci
@@ -492,6 +534,22 @@ async function terbitkanTautan(
         quantity: 1,
       },
     ],
+    // Tiga kolom yang ditampilkan aplikasi bank di layar konfirmasi.
+    //
+    // Tanpa ini yang terbaca pembayar cuma tiga setrip: ia melihat
+    // nominal dan nama PT, tanpa satu pun petunjuk tagihan MANA yang
+    // sedang dibayar. Resto yang punya dua tagihan terbuka tidak punya
+    // cara membedakannya, dan yang salah bayar baru ketahuan di sisi
+    // kita.
+    //
+    // LABELNYA diatur terpisah di dasbor Midtrans (Pengaturan Umum →
+    // Pengaturan Custom Field), terpisah per Environment, dan tidak
+    // bisa diatur lewat API. Nilai di sini tetap terkirim walau
+    // labelnya kosong -- hanya tampil tanpa keterangan.
+    custom_field1: namaResto.slice(0, 255),
+    custom_field2: inv.id.slice(0, 255),
+    custom_field3: periodeRingkas(inv.period_start, inv.period_end)
+      .slice(0, 255),
   };
 
   const res = await fetch(`${baseUrl(testMode)}/v1/payment-links`, {
