@@ -1079,13 +1079,27 @@ class _KartuTagihan extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : Icon(
                         lewatTautan
-                            ? Icons.link_outlined
+                            ? (invoice.tautanHidup
+                                ? Icons.link_outlined
+                                : Icons.payments_outlined)
                             : Icons.account_balance_outlined,
                         size: 18),
+                // Yang menekan tombol ini pemilik merchant yang mau
+                // membayar tagihannya sendiri. Tautan pembayaran cuma
+                // CARA-nya, bukan tujuannya -- "Buat Tautan Pembayaran"
+                // menyuruhnya memikirkan mekanisme yang bukan
+                // urusannya. Jalur VA tetap menyebut banknya, karena di
+                // sana nomor rekeninglah yang harus disalin, dan itu
+                // memang hal yang berbeda.
+                //
+                // Kalau tautannya masih hidup, kartu di atas sudah
+                // punya "Buka Halaman"; tombol ini turun pangkat jadi
+                // penerbit ulang, dan di situ "Buat Ulang Tautan" justru
+                // jujur -- yang ditekan memang mengganti tautannya.
                 label: Text(lewatTautan
                     ? (invoice.tautanHidup
                         ? 'Buat Ulang Tautan'
-                        : 'Buat Tautan Pembayaran')
+                        : 'Bayar Sekarang')
                     : (invoice.vaHidup ? 'Ganti Bank' : 'Buat Virtual Account')),
               ),
             ),

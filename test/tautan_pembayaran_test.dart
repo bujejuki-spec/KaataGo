@@ -203,4 +203,28 @@ void main() {
       expect(invoiceIdDari('INV-Uji-1234567'), 'INV-Uji-1234567');
     });
   });
+
+  group('tombolnya berbicara dari sudut pandang yang menekannya', () {
+    final layar = File('lib/screens/billing_screen.dart').readAsStringSync();
+
+    // Yang menekan tombol ini pemilik merchant yang mau membayar
+    // tagihannya sendiri. Tautan pembayaran cuma CARA-nya.
+    test('belum ada tautan: "Bayar Sekarang", bukan jargon tautan', () {
+      expect(layar, contains("'Bayar Sekarang'"));
+      expect(layar, isNot(contains("'Buat Tautan Pembayaran'")));
+    });
+
+    // Kartu tautannya sudah punya "Buka Halaman"; tombol ini turun
+    // pangkat jadi penerbit ulang, dan di situ namanya memang jujur.
+    test('tautan masih hidup: tombolnya jadi penerbit ulang', () {
+      expect(layar, contains("'Buat Ulang Tautan'"));
+    });
+
+    // Di jalur VA yang harus disalin nomor rekening, dan menyebut
+    // banknya memang hal yang berbeda.
+    test('jalur VA tetap menyebut banknya', () {
+      expect(layar, contains("'Buat Virtual Account'"));
+      expect(layar, contains("'Ganti Bank'"));
+    });
+  });
 }

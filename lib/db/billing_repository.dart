@@ -13,7 +13,17 @@ const _kolomTagihan = 'id, resto_id, period_start, period_end, due_date, '
     'amount, gross_amount, status, paid_note, paid_via, submitted_at, '
     'confirmed_at, confirmed_by, reject_reason, discount_id, '
     'discount_name, discount_amount, va_id, va_bank, va_number, '
-    'va_expires_at, has_proof';
+    // payment_url WAJIB ikut: tanpanya BillingInvoice.paymentUrl selalu
+    // null, tautanHidup selalu false, dan kartu "Halaman Pembayaran"
+    // tidak pernah muncul -- tautannya terbit di basis data, tersimpan
+    // dengan benar, dan tidak ada satu pun cara bagi pemilik merchant
+    // untuk melihatnya. Pelanggan tidak punya apa pun untuk dibayar.
+    //
+    // Daftar kolom di sini ditulis satu per satu, bukan `*`, supaya
+    // proof_base64 (rata-rata 83 kB per baris) tidak ikut terbawa.
+    // Harganya: tiap kolom BARU harus didaftarkan di sini juga, dan
+    // yang lupa didaftarkan gagal tanpa bersuara sedikit pun.
+    'va_expires_at, has_proof, payment_url';
 
 /// Sama, ditambah nama restonya — dipakai layar lintas resto.
 const _kolomTagihanDenganResto = '$_kolomTagihan, restaurants(name)';
