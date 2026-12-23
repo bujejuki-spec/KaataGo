@@ -83,8 +83,14 @@ void main() {
 
   test('daftar tagihan tidak meminta proof_base64', () {
     final t = File('lib/db/billing_repository.dart').readAsStringSync();
-    final kolom =
-        RegExp(r"const _kolomTagihan = ([\s\S]*?);").firstMatch(t)!.group(1)!;
+    // Komentar dibuang dulu: yang diperiksa kolom apa saja yang
+    // DIMINTA, bukan kata-kata di sekitarnya. Sempat merah sekali
+    // karena sebuah komentar di tengah deklarasinya menyebut
+    // proof_base64 justru untuk menjelaskan kenapa ia tidak diminta.
+    final kolom = RegExp(r"const _kolomTagihan = ([\s\S]*?);")
+        .firstMatch(t)!
+        .group(1)!
+        .replaceAll(RegExp(r'//[^\n]*'), '');
     expect(kolom.contains('proof_base64'), isFalse,
         reason: '83 kB per baris x sampai 500 baris sekali buka.');
     expect(kolom, contains('has_proof'));
