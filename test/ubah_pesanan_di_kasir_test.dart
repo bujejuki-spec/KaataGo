@@ -92,11 +92,20 @@ void main() {
 
     test('mode ubah memanggil ubahPesananTertunda, bukan checkout', () {
       expect(checkout, contains('ubahPesananTertunda('));
-      final i = checkout.indexOf('Future<void> _simpanPerubahan(');
+
+      // Sejak 3.29.4, menyimpan perubahan dilanjutkan menerima
+      // pembayarannya di layar yang sama -- lihat
+      // ubah_lalu_bayar_sekaligus_test.dart. Yang dijaga di sini tidak
+      // berubah: SELURUH jalur ubah, menyimpan maupun melunasi, tidak
+      // boleh membuat penjualan baru. Pesanannya sudah ada di `orders`,
+      // dan yang kedua berarti satu makanan tercatat terjual dua kali.
+      final i = checkout.indexOf('Future<bool> _simpanPerubahan(');
       final j = checkout.indexOf('Future<void> _handlePayment(');
+      expect(i, greaterThan(0), reason: 'penyimpanannya harus ada');
+      expect(j, greaterThan(i));
       final potongan = checkout.substring(i, j);
       expect(potongan.contains('cart.checkout('), isFalse,
-          reason: 'menyimpan perubahan tidak boleh membuat penjualan');
+          reason: 'jalur ubah tidak boleh membuat penjualan');
     });
 
     test('layar kasir meneruskan pesanan yang sedang diubah', () {
