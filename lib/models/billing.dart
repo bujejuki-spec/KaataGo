@@ -362,6 +362,14 @@ class BillingInvoice {
   bool get vaSandbox => vaId?.startsWith('SB:') ?? false;
   final DateTime? vaExpiresAt;
 
+  /// Tautan pembayaran Midtrans untuk tagihan ini.
+  ///
+  /// Terisi hanya pada akun yang Core API-nya belum dibuka: di sana
+  /// Midtrans menolak setiap kanal VA, dan yang bisa diterbitkan cuma
+  /// sebuah alamat. Masa berlakunya memakai kolom yang sama dengan VA
+  /// ([vaExpiresAt]) karena keduanya tidak pernah hidup bersamaan.
+  final String? paymentUrl;
+
   /// Harga sebelum diskon. Null pada tagihan lama yang terbit sebelum
   /// diskon langganan ada.
   final int? grossAmount;
@@ -399,6 +407,7 @@ class BillingInvoice {
     this.discountAmount = 0,
     this.vaBank,
     this.vaNumber,
+    this.paymentUrl,
     this.vaId,
     this.vaExpiresAt,
     this.paidVia,
@@ -448,6 +457,17 @@ class BillingInvoice {
   /// Nomor VA yang masih terpampang di bawah tulisan "Lunas" adalah
   /// undangan untuk mentransfer dua kali — dan uang kedua itu tidak
   /// punya tagihan untuk dilunasi.
+  /// Punya tautan pembayaran yang masih bisa dibuka.
+  ///
+  /// Syaratnya sama dengan [vaHidup], dan karena alasan yang sama:
+  /// tautan yang masih terpampang di bawah tulisan "Lunas" adalah
+  /// undangan untuk membayar dua kali.
+  bool get tautanHidup =>
+      open &&
+      paymentUrl != null &&
+      paymentUrl!.isNotEmpty &&
+      (vaExpiresAt == null || vaExpiresAt!.isAfter(DateTime.now()));
+
   bool get vaHidup =>
       open &&
       vaNumber != null &&
@@ -475,6 +495,7 @@ class BillingInvoice {
         discountAmount: (map['discount_amount'] as num?)?.toInt() ?? 0,
         vaBank: map['va_bank'] as String?,
         vaNumber: map['va_number'] as String?,
+        paymentUrl: map['payment_url'] as String?,
         vaId: map['va_id'] as String?,
         vaExpiresAt: _waktu(map['va_expires_at']),
         paidVia: map['paid_via'] as String?,

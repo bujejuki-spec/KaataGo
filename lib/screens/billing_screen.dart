@@ -22,6 +22,8 @@ import '../utils/gambar_unggah.dart';
 import '../utils/pesan_galat.dart';
 import '../db/resto_platform.dart';
 import '../db/bukti_tagihan_repository.dart';
+import '../db/midtrans_config_repository.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -133,6 +135,15 @@ class _BillingScreenState extends State<BillingScreen> {
     }
   }
 
+  /// Setelan Midtrans, dibaca untuk tahu jalur mana yang dipakai.
+  ///
+  /// Gagalnya diabaikan dan jatuh ke bawaan `core`: tanpa setelan ini
+  /// layar tagihan masih berguna sepenuhnya, dan merchant yang tidak
+  /// bisa melihat tagihannya karena satu tabel setelan tidak terbaca
+  /// adalah kerugian yang jauh lebih besar daripada tombol yang
+  /// labelnya keliru.
+  KonfigMidtrans _konfigMidtrans = const KonfigMidtrans();
+
   Future<void> _muat() async {
     setState(() {
       _memuat = true;
@@ -140,6 +151,11 @@ class _BillingScreenState extends State<BillingScreen> {
     });
     try {
       final setelan = await _repo.settingsOf(widget.restoId);
+      try {
+        _konfigMidtrans = await MidtransConfigRepository().baca();
+      } catch (_) {
+        // Bawaannya sudah 'core'.
+      }
       final tagihan = await _repo.invoicesOf(widget.restoId);
       final keadaan = await _repo.stateOf(widget.restoId);
       // Namanya untuk dicetak di invoice. Id resto di dokumen resmi
@@ -212,7 +228,13 @@ class _BillingScreenState extends State<BillingScreen> {
     }
     if (!mounted) return;
 
-    final bank = await showDialog<String>(
+    // Di jalur tautan tidak ada bank yang perlu dipilih: halaman
+    // Midtrans yang menawarkan metodenya kepada pembayar. Menanyakan
+    // bank lebih dulu lalu mengabaikan jawabannya adalah langkah yang
+    // seluruhnya terbuang.
+    final bank = _konfigMidtrans.lewatTautan
+        ? 'BNI'
+        : await showDialog<String>(
       context: context,
       // Dialognya dibuka di navigator yang SAMA dengan yang
       // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
@@ -471,6 +493,8 @@ class _BillingScreenState extends State<BillingScreen> {
                               const _Judul('Perlu Dibayar'),
                               for (final t in terbuka)
                                 _KartuTagihan(
+                                  lewatTautan:
+                                      _konfigMidtrans.lewatTautan,
                                   invoice: t,
                                   menerbitkanVa: _menerbitkanVa == t.id,
                                   // Null berarti tombolnya tidak
@@ -527,6 +551,8 @@ class _BillingScreenState extends State<BillingScreen> {
                             else
                               for (final t in lunas)
                                 _KartuTagihan(
+                                  lewatTautan:
+                                      _konfigMidtrans.lewatTautan,
                                   invoice: t,
                                   onCetak: t.status == InvoiceStatus.paid
                                       ? () => _cetak(t)
@@ -819,11 +845,19 @@ class _KartuTagihan extends StatelessWidget {
 
   /// Nomor VA-nya dari sandbox, bukan dari bank sungguhan.
   final bool modeUji;
+
+  /// Akunnya menerbitkan tautan pembayaran, bukan nomor VA.
+  ///
+  /// Hanya mengubah kata-kata di tombol. Yang menentukan jalurnya tetap
+  /// server: aplikasi tidak boleh jadi satu-satunya yang tahu, karena
+  /// yang memanggil fungsinya belum tentu aplikasi.
+  final bool lewatTautan;
   final VoidCallback? onCetak;
   final bool menerbitkanVa;
 
   const _KartuTagihan({
     required this.invoice,
+    this.lewatTautan = false,
     this.onBayar,
     this.onMintaVa,
     this.rincian = RincianTagihan.kosong,
@@ -936,6 +970,10 @@ class _KartuTagihan extends StatelessWidget {
                   TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
             ),
           ],
+          if (invoice.tautanHidup) ...[
+            const SizedBox(height: 12),
+            _KartuTautan(invoice: invoice),
+          ],
           if (invoice.vaHidup) ...[
             const SizedBox(height: 12),
             _KartuVa(invoice: invoice, modeUji: modeUji),
@@ -1039,9 +1077,16 @@ class _KartuTagihan extends StatelessWidget {
                         width: 15,
                         height: 15,
                         child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.account_balance_outlined, size: 18),
-                label: Text(
-                    invoice.vaHidup ? 'Ganti Bank' : 'Buat Virtual Account'),
+                    : Icon(
+                        lewatTautan
+                            ? Icons.link_outlined
+                            : Icons.account_balance_outlined,
+                        size: 18),
+                label: Text(lewatTautan
+                    ? (invoice.tautanHidup
+                        ? 'Buat Ulang Tautan'
+                        : 'Buat Tautan Pembayaran')
+                    : (invoice.vaHidup ? 'Ganti Bank' : 'Buat Virtual Account')),
               ),
             ),
           ],
@@ -1245,6 +1290,96 @@ class _KartuVa extends StatelessWidget {
                 color: KaataTheme.brandOf(context),
                 fontWeight: FontWeight.w600),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tautan pembayaran Midtrans untuk satu tagihan.
+///
+/// Dipakai pada akun yang Core API-nya belum dibuka, yang menolak
+/// setiap kanal VA. Bedanya dengan [_KartuVa] bukan cuma tampilan:
+/// tidak ada nomor yang diketik ulang di aplikasi bank, dan metodenya
+/// dipilih pembayar di halaman Midtrans, bukan di sini.
+///
+/// Tautannya tetap bisa disalin, bukan hanya dibuka. Merchant yang
+/// membayar dari perangkat lain -- atau yang menyerahkannya ke bagian
+/// keuangan -- tidak bisa menekan tombol di ponsel orang lain.
+class _KartuTautan extends StatelessWidget {
+  final BillingInvoice invoice;
+
+  const _KartuTautan({required this.invoice});
+
+  @override
+  Widget build(BuildContext context) {
+    final tautan = invoice.paymentUrl ?? '';
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: KaataTheme.softFillOf(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: KaataTheme.borderOf(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.link_outlined, size: 17),
+              SizedBox(width: 6),
+              Text('Halaman Pembayaran',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Buka halaman ini untuk membayar. Metodenya dipilih di sana — '
+            'transfer bank, GoPay, atau QRIS.',
+            style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
+          ),
+          const SizedBox(height: 8),
+          SelectableText(
+            tautan,
+            style: const TextStyle(fontSize: 11.5),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: tautan.isEmpty
+                      ? null
+                      : () => launchUrl(
+                            Uri.parse(tautan),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                  icon: const Icon(Icons.open_in_new, size: 17),
+                  label: const Text('Buka Halaman'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: tautan.isEmpty
+                    ? null
+                    : () {
+                        Clipboard.setData(ClipboardData(text: tautan));
+                        showAppToast(context, 'Tautan disalin');
+                      },
+                icon: const Icon(Icons.copy, size: 16),
+                label: const Text('Salin'),
+              ),
+            ],
+          ),
+          if (invoice.vaExpiresAt != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Berlaku sampai '
+              '${DateFormat('d MMM yyyy, HH:mm', 'id').format(invoice.vaExpiresAt!)}',
+              style:
+                  TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context)),
+            ),
+          ],
         ],
       ),
     );

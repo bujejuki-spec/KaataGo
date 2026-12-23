@@ -16,6 +16,18 @@ class KonfigMidtrans {
   /// Bank yang ditawarkan ke merchant saat meminta VA tagihan.
   final Set<String> bankAktif;
 
+  /// Cara tagihan diterbitkan: `core` (nomor VA) atau `payment_link`.
+  ///
+  /// Akun Midtrans yang Core API-nya belum dibuka menolak SETIAP kanal
+  /// dengan 402 — bank apa pun, bahkan GoPay, bahkan pada payload
+  /// minimal dari dokumentasi mereka sendiri. Yang masih bisa dipakai
+  /// di akun seperti itu adalah Payment Link, dan jalurnya disimpan
+  /// sebagai setelan supaya merchant selalu melihat hal yang sama,
+  /// bukan nomor VA sekali dan tautan di lain waktu.
+  final String jalur;
+
+  bool get lewatTautan => jalur == 'payment_link';
+
   final DateTime? updatedAt;
   final String? updatedBy;
 
@@ -29,6 +41,7 @@ class KonfigMidtrans {
       'BSI',
       'MANDIRI',
     },
+    this.jalur = 'core',
     this.updatedAt,
     this.updatedBy,
   });
@@ -49,8 +62,10 @@ class KonfigMidtrans {
     'MANDIRI': 'Mandiri (Bill Payment)',
   };
 
-  KonfigMidtrans copyWith({Set<String>? bankAktif}) => KonfigMidtrans(
+  KonfigMidtrans copyWith({Set<String>? bankAktif, String? jalur}) =>
+      KonfigMidtrans(
         bankAktif: bankAktif ?? this.bankAktif,
+        jalur: jalur ?? this.jalur,
         updatedAt: updatedAt,
         updatedBy: updatedBy,
       );
@@ -59,6 +74,7 @@ class KonfigMidtrans {
         bankAktif: m['bank_aktif'] == null
             ? const KonfigMidtrans().bankAktif
             : (m['bank_aktif'] as List).map((e) => e as String).toSet(),
+        jalur: (m['jalur'] as String?) ?? 'core',
         updatedAt: m['updated_at'] == null
             ? null
             : DateTime.tryParse(m['updated_at'] as String)?.toLocal(),

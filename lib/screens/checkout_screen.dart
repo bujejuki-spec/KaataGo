@@ -26,6 +26,7 @@ import 'payment_qris_screen.dart';
 import 'payment_qris_statis_screen.dart';
 import 'payment_transfer_screen.dart';
 import 'receipt_screen.dart';
+import 'customer_receipt_screen.dart';
 import '../widgets/cash_payment_dialog.dart';
 import '../db/discount_repository.dart';
 import '../db/restaurant_repository.dart';
@@ -628,7 +629,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// Tidak ada uang yang berpindah di sini. Pembayarannya tetap
   /// dilakukan dari Pending Payment, satu tempat, supaya tidak ada dua
   /// jalur berbeda yang sama-sama bisa menyatakan pesanan lunas.
-  Future<void> _simpanPerubahan(
+  Future<bool> _simpanPerubahan(
     BuildContext context,
     CartProvider cart,
     PaymentMethod method,
@@ -662,20 +663,147 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         hitungan: hitungan,
         paymentMethod: CartProvider.kunciMetodeGl(method),
       );
+      return true;
+    } catch (e) {
+      if (!context.mounted) return false;
+      // Kalimat dari SQL kita sendiri diloloskan: "Pesanan ini sudah
+      // cancelled" memberi tahu kasir apa yang harus dilakukan,
+      // sementara "Terjadi gangguan sesaat" menyuruhnya mengulang
+      // sesuatu yang akan ditolak persis sama, selamanya.
+      final sebab = pesanAturan(e) ?? pesanGalat(e);
+      showAppToast(context, 'Gagal menyimpan perubahan: $sebab',
+          isError: true);
+      return false;
+    }
+  }
+
+  /// Menyimpan perubahan, lalu menerima pembayarannya sekaligus.
+  ///
+  /// ── Kenapa dua hal ini jadi satu ────────────────────────────────────
+  ///
+  /// Dulu layar ini berhenti setelah menyimpan: kasir kembali ke
+  /// Pending Payment, mencari pesanan yang BARU SAJA diubahnya,
+  /// menekan "Terima Pembayaran", lalu memilih cara bayar untuk kedua
+  /// kalinya. Padahal ia sudah memilihnya di sini, dan orangnya sudah
+  /// mengulurkan uang.
+  ///
+  /// Yang TIDAK berubah: tidak ada penjualan baru yang dibuat.
+  /// `cart.checkout` sengaja tidak dipanggil — pesanannya sudah ada di
+  /// `orders`, dan membuat yang kedua berarti satu makanan tercatat
+  /// terjual dua kali, stoknya terpotong dua kali, dan laporannya
+  /// menyebut omzet yang tidak pernah masuk laci.
+  ///
+  /// Urutannya: simpan dulu, baru minta uangnya. Terbalik, kasir
+  /// menghitung kembalian dari angka yang ternyata gagal tersimpan.
+  Future<void> _simpanLaluBayar(
+    BuildContext context,
+    CartProvider cart,
+    PaymentMethod method,
+    CustomerOrder pesanan,
+  ) async {
+    if (!await _simpanPerubahan(context, cart, method, pesanan)) return;
+    if (!context.mounted) return;
+
+    final amount = cart.payableFor(_orderType);
+
+    int? cashReceived;
+    if (method == PaymentMethod.cash) {
+      cashReceived = await showDialog<int>(
+        context: context,
+        // Dialognya dibuka di navigator yang SAMA dengan yang
+        // menutupnya. Lihat catatan di dialog_di_navigator_test.dart.
+        useRootNavigator: false,
+        builder: (_) => CashPaymentDialog(total: amount),
+      );
+      // Dibatalkan di dialog uang: perubahannya SUDAH tersimpan, dan
+      // itu memang yang diminta kasir saat menekan simpan. Yang belum
+      // terjadi cuma uangnya, dan pesanannya tetap menunggu di Pending
+      // Payment — dikatakan terus terang, bukan dibiarkan ditebak.
+      if (cashReceived == null) {
+        if (!context.mounted) return;
+        showAppToast(context,
+            'Perubahan tersimpan. Pembayarannya belum diterima.');
+        return;
+      }
+    } else {
+      final adaQr = _metode.adaQrStatis;
+      if (method == PaymentMethod.qrisStatic && !adaQr) {
+        showAppToast(context, 'QR statisnya belum dipasang di Info Pembayaran.',
+            isError: true);
+        return;
+      }
+      final confirmed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => switch (method) {
+            PaymentMethod.qris => PaymentQrisScreen(amount: amount),
+            PaymentMethod.qrisStatic => PaymentQrisStatisScreen(
+                  amount: amount,
+                  qr: (
+                    base64: _metode.qrisStatisBase64,
+                    jalurLama: _metode.qrisStatisUrl
+                  )),
+            _ => PaymentTransferScreen(amount: amount),
+          },
+        ),
+      );
+      if (confirmed != true) {
+        if (!context.mounted) return;
+        showAppToast(context,
+            'Perubahan tersimpan. Pembayarannya belum diterima.');
+        return;
+      }
+    }
+
+    if (!context.mounted) return;
+    final auth = context.read<AuthProvider>();
+    try {
+      await OrderRepository().settlePayment(
+        pesanan.id,
+        method: CartProvider.kunciMetodeGl(method),
+        cashReceived: cashReceived,
+        settledBy: auth.user?.email,
+      );
     } catch (e) {
       if (!context.mounted) return;
-      showAppToast(context, 'Gagal menyimpan perubahan: ${pesanGalat(e)}', isError: true);
+      final sebab = pesanAturan(e) ?? pesanGalat(e);
+      showAppToast(context, 'Gagal menyimpan pembayaran: $sebab',
+          isError: true);
       return;
     }
 
-    // Keranjangnya dikosongkan supaya pesanan berikutnya tidak mewarisi
-    // isi pesanan yang barusan diubah.
     cart.clear();
     if (!context.mounted) return;
     await context.read<ProductProvider>().load();
     if (!context.mounted) return;
-    showAppToast(context, 'Pesanan diperbarui');
 
+    final kembali = (cashReceived ?? 0) - amount;
+    showAppToast(
+      context,
+      method != PaymentMethod.cash
+          ? 'Pesanan lunas.'
+          : kembali > 0
+              ? 'Pesanan lunas. Kembalian '
+                  '${NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0).format(kembali)}.'
+              : 'Pesanan lunas — uang pas.',
+    );
+
+    // Struknya dibuka dari pesanan yang SUDAH tersimpan, bukan dari
+    // keranjang: yang dicetak harus yang tercatat.
+    try {
+      final segar = await OrderRepository().satu(pesanan.id);
+      if (context.mounted && segar != null) {
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => CustomerReceiptScreen(order: segar),
+          ),
+        );
+      }
+    } catch (_) {
+      // Struk gagal dibuka bukan alasan menahan kasir: uangnya sudah
+      // tercatat, dan struknya tetap bisa dibuka dari Riwayat Pesanan.
+    }
+
+    if (!context.mounted) return;
     // Dua layar ditutup sekaligus: checkout dan layar kasirnya, kembali
     // ke Pending Payment yang membukanya.
     Navigator.of(context)
@@ -687,11 +815,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       BuildContext context, CartProvider cart, PaymentMethod method) async {
     if (!_canPay) return;
 
-    // Sedang mengubah pesanan yang sudah ada: tidak ada uang yang
-    // berpindah di sini, dan tidak ada penjualan baru yang dibuat.
+    // Sedang mengubah pesanan pelanggan yang sudah ada.
+    //
+    // Tidak ada PENJUALAN BARU yang dibuat — pesanannya sudah ada, dan
+    // membuat yang kedua berarti satu makanan tercatat terjual dua
+    // kali. Tapi uangnya memang berpindah di sini: kasir yang sudah
+    // memilih cara bayar berdiri di depan orang yang mengulurkan uang,
+    // dan menyuruhnya kembali ke antrean Pending Payment untuk menekan
+    // "Terima Pembayaran" adalah satu langkah yang seluruhnya terbuang.
     final diubah = widget.pesananDiubah;
     if (diubah != null) {
-      await _simpanPerubahan(context, cart, method, diubah);
+      await _simpanLaluBayar(context, cart, method, diubah);
       return;
     }
     if (!await _pastikanMasihAda(context, cart)) return;

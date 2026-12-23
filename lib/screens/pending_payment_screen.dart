@@ -519,7 +519,7 @@ class _PendingPaymentScreenState extends State<PendingPaymentScreen> {
       // Kalimatnya datang dari SQL dan sudah ditulis untuk dibaca
       // orangnya — "Pesanan ini sudah paid", misalnya, saat kasir lain
       // menerima pembayarannya sedetik lebih dulu.
-      showAppToast(context, pesanGalat(e), isError: true);
+      showAppToast(context, pesanAturan(e) ?? pesanGalat(e), isError: true);
     } finally {
       if (mounted) setState(() => _settling = null);
     }

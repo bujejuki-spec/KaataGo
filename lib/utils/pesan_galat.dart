@@ -133,6 +133,49 @@ const _umum = 'Terjadi gangguan sesaat. Coba lagi sebentar lagi.';
 /// cabang baru yang diam-diam mengembalikan isi galatnya.
 const kSemuaPesanGalat = [_jaringan, _realtime, _izin, _umum];
 
+/// Kalimat yang memang DITULIS untuk dibaca orangnya, kalau ada.
+///
+/// Mengembalikan pesan `raise exception` dari SQL kita sendiri —
+/// SQLSTATE `P0001`, yang hanya lahir dari `raise exception` di fungsi
+/// buatan kita, tidak pernah dari Postgres sendiri. Selain itu: null,
+/// dan pemanggilnya jatuh ke [pesanGalat] seperti biasa.
+///
+/// ── Kenapa pengecualian ini ada ─────────────────────────────────────
+///
+/// `ubah_pesanan_tertunda` menolak dengan "Pesanan ini sudah cancelled.
+/// Isinya tidak bisa diubah lagi." `ambil_stok` menyebut nama menunya.
+/// `batalkan_pesanan_lewat_tenggang` menjelaskan kalau kasir lain
+/// menerima pembayarannya sedetik lebih dulu. Ketiganya kalimat
+/// Indonesia yang ditulis untuk kasir, dan dua layar bahkan menulis
+/// komentar bahwa kalimat itulah yang perlu dibaca — lalu memanggil
+/// [pesanGalat], yang membuangnya.
+///
+/// Yang terbaca kasir jadi "Terjadi gangguan sesaat. Coba lagi
+/// sebentar lagi." Ia mencoba lagi, ditolak persis sama, dan tidak
+/// pernah tahu bahwa pesanannya sudah dibatalkan.
+///
+/// Ini TIDAK melonggarkan penyaringan. P0001 tidak pernah memuat nama
+/// tabel, nama kolom, atau nilai yang tidak kita tulis sendiri —
+/// berbeda dari 42501, 23505, atau galat realtime, yang kalimatnya
+/// dikarang Postgres dan memuat peta skema.
+String? pesanAturan(Object? galat) {
+  if (galat == null) return null;
+  final jejak = '$galat';
+  if (!jejak.contains('P0001')) return null;
+
+  final cocok =
+      RegExp(r'message:\s*(.+?),\s*code:\s*"?P0001', dotAll: true)
+          .firstMatch(jejak);
+  final pesan = cocok?.group(1)?.trim();
+  if (pesan == null || pesan.isEmpty) return null;
+
+  // Kalimat kita selalu diakhiri titik dan tidak pernah memuat tanda
+  // kurung pembuka khas jejak galat. Yang bentuknya tidak kita kenali
+  // dibuang, dan pemanggilnya jatuh ke kalimat umum.
+  if (pesan.contains('(') || pesan.length > 200) return null;
+  return pesan;
+}
+
 /// Benarkah [galat] penolakan karena nilai yang harus unik sudah dipakai.
 ///
 /// ── Kenapa fungsi ini ada, dan kenapa ia menerima galat ASLINYA ──────

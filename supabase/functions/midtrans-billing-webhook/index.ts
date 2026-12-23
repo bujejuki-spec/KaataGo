@@ -256,8 +256,23 @@ Deno.serve(async (req) => {
   // Nomor tagihannya dipotong di TITIK pertama. Permintaan VA kedua
   // untuk tagihan yang sama memakai order_id "INV-A1B2C3D4E5.2" —
   // lihat catatan order_id di create-billing-va.
+  //
+  // Lalu akhiran stempel waktu dari Payment Link dibuang.
+  //
+  // Payment Link TIDAK memakai order_id yang kita kirim apa adanya: ia
+  // menambahkan "-<stempel waktu>" pada tiap percobaan bayar, sehingga
+  // yang kembali lewat webhook berbentuk
+  // "INV-Periode-Desember-2026-c07e-1798038923137". Memotong di titik
+  // saja meloloskan akhiran itu utuh, tagihannya tidak dikenali, dan
+  // yang tercatat adalah "uangnya masuk, tagihannya tidak dikenali" —
+  // untuk pembayaran yang sebenarnya benar sepenuhnya.
+  //
+  // Minimal delapan angka, dan harus seluruhnya angka. Nomor tagihan
+  // sendiri berakhir empat aksara heksadesimal dari UUID resto, jadi
+  // tidak mungkin ikut terpotong oleh aturan ini.
   const titik = orderId.indexOf(".");
-  const invoiceId = titik < 0 ? orderId : orderId.slice(0, titik);
+  const dipotong = titik < 0 ? orderId : orderId.slice(0, titik);
+  const invoiceId = dipotong.replace(/-[0-9]{8,}$/, "");
 
   if (!invoiceId) {
     // Dijawab 200 supaya Midtrans berhenti mengulangnya. Kabar yang

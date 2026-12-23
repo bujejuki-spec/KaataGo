@@ -32,6 +32,23 @@
 -- Yang TIDAK dipercayakan: siapa yang boleh menyunting, pesanan mana
 -- yang masih boleh disentuh, dan stoknya. Ketiganya diperiksa di sini.
 
+-- Dibuang lebih dulu, bukan sekadar `create or replace`.
+--
+-- `p_discount_id` dulu dideklarasikan `uuid`, padahal `discounts.id`
+-- dan `orders.discount_id` dua-duanya `text` -- nomor diskonnya
+-- berbentuk "1797695477399951", bukan UUID. Akibatnya SETIAP pesanan
+-- berdiskon gagal disimpan saat kasir mengubahnya, dengan
+-- `22P02 invalid input syntax for type uuid`. Bukan kadang-kadang:
+-- selalu, dan hanya pada pesanan yang memakai diskon.
+--
+-- Postgres tidak mengizinkan tipe parameter diubah lewat `create or
+-- replace`, dan tanda tangan baru tanpa membuang yang lama berarti dua
+-- fungsi bernama sama -- PostgREST akan menolak dengan "could not
+-- choose the best candidate function".
+drop function if exists public.ubah_pesanan_tertunda(
+  uuid, jsonb, integer, integer, integer, integer, integer, integer,
+  integer, uuid, text, text);
+
 create or replace function public.ubah_pesanan_tertunda(
   p_order_id       uuid,
   p_items          jsonb,
@@ -42,7 +59,7 @@ create or replace function public.ubah_pesanan_tertunda(
   p_app_fee_amount integer,
   p_rounding_amount integer,
   p_discount_amount integer,
-  p_discount_id    uuid,
+  p_discount_id    text,
   p_discount_name  text,
   p_payment_method text
 )
@@ -153,7 +170,7 @@ $function$;
 
 revoke all on function public.ubah_pesanan_tertunda(
   uuid, jsonb, integer, integer, integer, integer, integer, integer,
-  integer, uuid, text, text) from public;
+  integer, text, text, text) from public;
 grant execute on function public.ubah_pesanan_tertunda(
   uuid, jsonb, integer, integer, integer, integer, integer, integer,
-  integer, uuid, text, text) to authenticated;
+  integer, text, text, text) to authenticated;

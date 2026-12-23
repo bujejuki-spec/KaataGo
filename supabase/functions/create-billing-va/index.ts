@@ -73,6 +73,7 @@ interface InvoiceRow {
   va_number: string | null;
   va_id: string | null;
   va_expires_at: string | null;
+  payment_url: string | null;
 }
 
 Deno.serve(async (req) => {
@@ -109,11 +110,16 @@ Deno.serve(async (req) => {
     // berkas SQL belum dijalankan adalah penagihan yang berhenti total.
     const { data: cfgMidtrans } = await admin
       .from("midtrans_config")
-      .select("bank_aktif")
-      .maybeSingle<{ bank_aktif: string[] | null }>();
+      .select("bank_aktif, jalur")
+      .maybeSingle<{ bank_aktif: string[] | null; jalur: string | null }>();
+
+    // Akun yang Core API-nya belum dibuka menerbitkan tautan, bukan
+    // nomor VA. Bank tidak lagi relevan di jalur itu: halaman Midtrans
+    // yang menawarkan pilihannya kepada pembayar, bukan kita.
+    const jalurLink = cfgMidtrans?.jalur === "payment_link";
 
     const bankAktif = cfgMidtrans?.bank_aktif;
-    if (bankAktif && !bankAktif.includes(bankCode)) {
+    if (!jalurLink && bankAktif && !bankAktif.includes(bankCode)) {
       return json({
         error: `bank ${bankCode} sedang dimatikan`,
         pesan: "Bank ini sedang tidak dilayani. Pilih bank lain, atau " +
@@ -124,7 +130,7 @@ Deno.serve(async (req) => {
     const { data: inv, error } = await admin
       .from("billing_invoices")
       .select(
-        "id, resto_id, amount, status, due_date, va_bank, va_number, va_id, va_expires_at",
+        "id, resto_id, amount, status, due_date, va_bank, va_number, va_id, va_expires_at, payment_url",
       )
       .eq("id", invoice_id)
       .maybeSingle<InvoiceRow>();
@@ -213,6 +219,28 @@ Deno.serve(async (req) => {
     // sudah cukup untuk melenyapkan seluruh perkakas ujinya.
     const testMode = secret.startsWith("SB-Mid-server-");
 
+    // Tautan yang masih berlaku dipakai ulang.
+    //
+    // Alasannya sama dengan nomor VA di bawah: resto yang menutup
+    // layarnya lalu kembali tidak boleh mendapat tautan baru, karena
+    // tautan lama yang sudah terlanjur disimpan atau diteruskan akan
+    // diam-diam berhenti berlaku.
+    if (
+      jalurLink &&
+      inv.payment_url &&
+      inv.va_expires_at &&
+      new Date(inv.va_expires_at) > new Date()
+    ) {
+      return json({
+        jalur: "payment_link",
+        payment_url: inv.payment_url,
+        amount: inv.amount,
+        expires_at: inv.va_expires_at,
+        reused: true,
+        test_mode: testMode,
+      });
+    }
+
     // VA yang masih hidup dan banknya sama dipakai ulang.
     //
     // Resto yang menutup layarnya lalu kembali akan memanggil fungsi ini
@@ -277,6 +305,18 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     const namaResto = String(resto?.name ?? "RESTO").toUpperCase().slice(0, 30);
+
+    if (jalurLink) {
+      return await terbitkanTautan(
+        inv,
+        orderId,
+        menit,
+        kedaluwarsa,
+        namaResto,
+        secret,
+        testMode,
+      );
+    }
 
     const isTagihan = BANK_TAGIHAN.includes(bankCode);
     const body: Record<string, unknown> = {
@@ -368,6 +408,153 @@ Deno.serve(async (req) => {
   }
 });
 
+/// Menerbitkan tautan pembayaran, untuk akun yang Core API-nya tertutup.
+///
+/// Bedanya dengan VA bukan cuma bentuk nomornya. Di sini Midtrans yang
+/// menawarkan pilihan metode kepada pembayar, jadi tidak ada bank yang
+/// perlu kita tentukan, dan tidak ada nomor yang perlu diketik ulang di
+/// aplikasi bank -- yang dipegang merchant adalah sebuah alamat.
+///
+/// Webhook-nya TIDAK berbeda. Notifikasi lunas datang dengan order_id
+/// dan tanda tangan yang sama persis seperti jalur VA, jadi seluruh
+/// pencatatan pembayaran di sisi kita tidak perlu tahu lewat mana
+/// uangnya masuk.
+async function terbitkanTautan(
+  inv: InvoiceRow,
+  orderId: string,
+  menit: number,
+  kedaluwarsa: Date,
+  namaResto: string,
+  secret: string,
+  testMode: boolean,
+) {
+  // usage_limit 1: satu tautan untuk satu pembayaran. Tanpa batas ini
+  // satu alamat yang terlanjur diteruskan bisa dibayar dua kali, dan
+  // yang kedua tidak punya tagihan untuk dicocokkan.
+  const body = {
+    transaction_details: {
+      order_id: orderId,
+      gross_amount: Math.round(inv.amount),
+    },
+    usage_limit: 1,
+    expiry: { duration: menit, unit: "minutes" },
+    item_details: [
+      {
+        id: inv.id,
+        name: `Tagihan KaataGo ${namaResto}`.slice(0, 50),
+        price: Math.round(inv.amount),
+        quantity: 1,
+      },
+    ],
+  };
+
+  const res = await fetch(`${baseUrl(testMode)}/v1/payment-links`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Authorization: `Basic ${btoa(`${secret}:`)}`,
+    },
+    body: JSON.stringify(body),
+  });
+
+  const hasil = await res.json();
+  const tautan = hasil?.payment_url;
+  if (!res.ok || typeof tautan !== "string" || !tautan) {
+    return json({
+      error: hasil?.error_messages?.join(", ") ??
+        hasil?.status_message ??
+        "Midtrans menolak permintaan tautan",
+      detail: hasil,
+    }, 502);
+  }
+
+  await admin
+    .from("billing_invoices")
+    .update({
+      payment_url: tautan,
+      // order_id disimpan dengan cara yang sama seperti jalur VA:
+      // inilah yang dikirim balik webhook-nya, dan inilah yang dipakai
+      // menghitung nomor percobaan berikutnya.
+      va_id: (testMode ? "SB:" : "") + orderId,
+      va_expires_at: kedaluwarsa.toISOString(),
+    })
+    .eq("id", inv.id);
+
+  return json({
+    jalur: "payment_link",
+    payment_url: tautan,
+    amount: inv.amount,
+    expires_at: kedaluwarsa.toISOString(),
+    reused: false,
+    test_mode: testMode,
+  });
+}
+
+/// Menanyakan keadaan sebuah tautan pembayaran.
+///
+/// Payment Link menyimpan tiap percobaan bayar sebagai `purchases`,
+/// masing-masing dengan `payment_status`-nya sendiri. Satu saja yang
+/// settlement sudah berarti tagihannya terbayar: tautan kita dibatasi
+/// `usage_limit: 1`, jadi tidak ada percobaan kedua yang sah.
+async function periksaTautan(
+  inv: { id: string; amount: number; va_id: string | null },
+  orderId: string,
+  secret: string,
+  testMode: boolean,
+) {
+  const res = await fetch(
+    `${baseUrl(testMode)}/v1/payment-links/${encodeURIComponent(orderId)}`,
+    {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Basic ${btoa(`${secret}:`)}`,
+      },
+    },
+  );
+  const hasil = await res.json();
+
+  // Payment Link mengeja keadaannya HURUF BESAR ("SETTLEMENT"),
+  // sementara Core API memakai huruf kecil ("settlement"). Dua
+  // endpoint di satu penyedia, dua ejaan -- dan yang membandingkan
+  // apa adanya akan melaporkan "belum dibayar" untuk uang yang sudah
+  // masuk.
+  const daftar = Array.isArray(hasil?.purchases) ? hasil.purchases : [];
+  const lunas = daftar.find((p: Record<string, unknown>) => {
+    const st = String(p?.payment_status ?? "").toLowerCase();
+    return st === "settlement" || st === "capture";
+  });
+
+  if (!lunas) {
+    return json({
+      settled: false,
+      transaction_status:
+        String(daftar[0]?.payment_status ?? "").toLowerCase() || null,
+      order_id: orderId,
+      pesan: daftar.length === 0
+        ? "Belum ada percobaan pembayaran pada tautan ini."
+        : "Midtrans belum menerima pembayarannya.",
+    });
+  }
+
+  const { error: galat } = await admin.rpc("settle_billing_va", {
+    p_invoice_id: inv.id,
+    p_amount: Math.round(Number(lunas?.gross_amount ?? inv.amount)),
+    p_payment_id: String(lunas?.order_id ?? orderId),
+    // Sengaja "midtrans_va", bukan nilai tersendiri untuk tautan.
+    //
+    // Webhook-nya menulis "midtrans_va" apa pun jalurnya, dan satu
+    // pembayaran yang sama bisa dicatat oleh webhook ATAU oleh tombol
+    // cek status -- mana yang lebih dulu. Label yang berbeda menurut
+    // siapa yang kebetulan menang adalah laporan yang tidak bisa
+    // dijumlahkan.
+    p_via: "midtrans_va",
+  });
+
+  if (galat) return json({ settled: false, error: galat.message }, 500);
+  return json({ settled: true, order_id: orderId, via: "midtrans_va" });
+}
+
 function baseUrl(testMode: boolean) {
   return testMode
     ? "https://api.sandbox.midtrans.com"
@@ -432,10 +619,16 @@ async function periksaStatus(invoiceId: string, secret: string) {
 
   const { data: inv } = await admin
     .from("billing_invoices")
-    .select("id, amount, status, va_id")
+    .select("id, amount, status, va_id, payment_url")
     .eq("id", invoiceId)
     .maybeSingle<
-      { id: string; amount: number; status: string; va_id: string | null }
+      {
+        id: string;
+        amount: number;
+        status: string;
+        va_id: string | null;
+        payment_url: string | null;
+      }
     >();
 
   if (!inv) return json({ error: "tagihan tidak ditemukan" }, 404);
@@ -445,6 +638,17 @@ async function periksaStatus(invoiceId: string, secret: string) {
 
   const orderId = orderIdDari(inv.va_id);
   if (!orderId) return json({ error: "belum ada Virtual Account" }, 409);
+
+  // Jalur tautan ditanyakan ke endpoint yang lain.
+  //
+  // Payment Link menambahkan "-<stempel waktu>" pada order_id tiap
+  // percobaan bayar, dan kita tidak pernah melihat akhiran itu -- ia
+  // lahir di sisi Midtrans. Jadi /v2/<order_id>/status selalu
+  // memulangkan kosong untuk tautan, dan tombolnya akan berbohong
+  // dengan rapi: "Midtrans menyebut keadaannya" tanpa keadaan apa pun.
+  if (inv.payment_url) {
+    return await periksaTautan(inv, orderId, secret, testMode);
+  }
 
   const res = await fetch(
     `${baseUrl(testMode)}/v2/${encodeURIComponent(orderId)}/status`,
