@@ -249,9 +249,25 @@ class _BillingScreenState extends State<BillingScreen> {
       if (!mounted) return;
       setState(() => _modeUji = hasil['test_mode'] == true);
       await _muat();
+
+      // Tautannya langsung dibuka, bukan ditinggalkan di kartu untuk
+      // disalin sendiri.
+      //
+      // Yang menekan "Bayar Sekarang" mau membayar; menerbitkan tautan
+      // cuma hal yang harus terjadi dulu, bukan hasil yang ia minta.
+      // Berhenti di sini berarti ia menyalin alamat dari layarnya
+      // sendiri dan menempelkannya di peramban -- pekerjaan yang
+      // seluruhnya milik aplikasi.
+      final tautan = hasil['payment_url'] as String?;
+      if (tautan != null && tautan.isNotEmpty && mounted) {
+        await bukaTautanPembayaran(context, tautan);
+      }
     } catch (e) {
       if (!mounted) return;
-      showAppToast(context, 'Gagal membuat VA: ${pesanGalat(e)}',
+      final apa = _konfigMidtrans.lewatTautan
+          ? 'halaman pembayaran'
+          : 'Virtual Account';
+      showAppToast(context, 'Gagal membuat $apa: ${pesanGalat(e)}',
           isError: true);
     } finally {
       if (mounted) setState(() => _menerbitkanVa = null);
@@ -1068,10 +1084,22 @@ class _KartuTagihan extends StatelessWidget {
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
+              // Tautan yang hidup: tombol ini MEMBUKA halamannya, bukan
+              // menerbitkan ulang.
+              //
+              // Yang menekannya mau membayar. Menerbitkan ulang adalah
+              // hal yang sesekali perlu -- tautan terhapus, atau
+              // kedaluwarsa -- dan ia turun jadi tombol kecil di
+              // bawahnya. Terbalik, tiap orang yang mau membayar harus
+              // membuat tautan baru dulu lalu menyalin alamatnya
+              // sendiri.
               child: FilledButton.icon(
                 onPressed: menerbitkanVa || !bolehUbahDiSini(context)
                     ? null
-                    : onMintaVa,
+                    : (lewatTautan && invoice.tautanHidup
+                        ? () => bukaTautanPembayaran(
+                            context, invoice.paymentUrl!)
+                        : onMintaVa),
                 icon: menerbitkanVa
                     ? const SizedBox(
                         width: 15,
@@ -1080,7 +1108,7 @@ class _KartuTagihan extends StatelessWidget {
                     : Icon(
                         lewatTautan
                             ? (invoice.tautanHidup
-                                ? Icons.link_outlined
+                                ? Icons.open_in_new
                                 : Icons.payments_outlined)
                             : Icons.account_balance_outlined,
                         size: 18),
@@ -1098,11 +1126,26 @@ class _KartuTagihan extends StatelessWidget {
                 // jujur -- yang ditekan memang mengganti tautannya.
                 label: Text(lewatTautan
                     ? (invoice.tautanHidup
-                        ? 'Buat Ulang Tautan'
+                        ? 'Buka Halaman Pembayaran'
                         : 'Bayar Sekarang')
                     : (invoice.vaHidup ? 'Ganti Bank' : 'Buat Virtual Account')),
               ),
             ),
+            // Penerbitan ulang: dipakai saat tautannya terhapus dari
+            // dasbor Midtrans atau macet. Kecil dan di bawah, karena
+            // bukan ini yang dicari orang yang membuka layar tagihan.
+            if (lewatTautan && invoice.tautanHidup) ...[
+              const SizedBox(height: 2),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton.icon(
+                  onPressed:
+                      menerbitkanVa || !bolehUbahDiSini(context) ? null : onMintaVa,
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('Tautannya bermasalah? Buat ulang'),
+                ),
+              ),
+            ],
           ],
           if (onBayar != null) ...[
             const SizedBox(height: 8),
@@ -1320,6 +1363,35 @@ class _KartuVa extends StatelessWidget {
 /// Tautannya tetap bisa disalin, bukan hanya dibuka. Merchant yang
 /// membayar dari perangkat lain -- atau yang menyerahkannya ke bagian
 /// keuangan -- tidak bisa menekan tombol di ponsel orang lain.
+/// Membuka halaman pembayaran di peramban.
+///
+/// Gagalnya dikatakan, tidak ditelan: peramban yang tidak mau terbuka
+/// meninggalkan orang menatap tombol yang sudah ditekannya dan tidak
+/// melakukan apa-apa, dan dugaan pertamanya pasti "aplikasinya rusak".
+Future<void> bukaTautanPembayaran(BuildContext context, String tautan) async {
+  try {
+    final jadi = await launchUrl(
+      Uri.parse(tautan),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!jadi && context.mounted) {
+      showAppToast(
+          context,
+          'Peramban tidak bisa dibuka. Salin tautannya, lalu tempel di '
+          'peramban.',
+          isError: true);
+    }
+  } catch (_) {
+    if (context.mounted) {
+      showAppToast(
+          context,
+          'Peramban tidak bisa dibuka. Salin tautannya, lalu tempel di '
+          'peramban.',
+          isError: true);
+    }
+  }
+}
+
 class _KartuTautan extends StatelessWidget {
   final BillingInvoice invoice;
 
@@ -1347,53 +1419,51 @@ class _KartuTautan extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
+          // Alamatnya TIDAK ditampilkan mentah-mentah.
+          //
+          // Alamat Payment Link panjang dan acak
+          // (…/payment-links/17b4b151-468e-…-RO4kadP9); dipajang utuh
+          // ia memenuhi kartu, tidak terbaca siapa pun, dan membuat
+          // layarnya terasa seperti menyuruh orang menyalin sendiri --
+          // padahal tombol di bawah kartu ini sudah membuka halamannya
+          // sekali tekan. Yang tersisa di sini cuma "Salin tautan",
+          // untuk saat alamatnya memang perlu DIKIRIM ke orang lain.
           Text(
-            'Buka halaman ini untuk membayar. Metodenya dipilih di sana — '
-            'transfer bank, GoPay, atau QRIS.',
+            'Metode pembayarannya dipilih di halaman itu — transfer bank, '
+            'GoPay, atau QRIS.',
             style: TextStyle(fontSize: 11.5, color: KaataTheme.mutedOf(context)),
           ),
-          const SizedBox(height: 8),
-          SelectableText(
-            tautan,
-            style: const TextStyle(fontSize: 11.5),
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           Row(
             children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: tautan.isEmpty
-                      ? null
-                      : () => launchUrl(
-                            Uri.parse(tautan),
-                            mode: LaunchMode.externalApplication,
-                          ),
-                  icon: const Icon(Icons.open_in_new, size: 17),
-                  label: const Text('Buka Halaman'),
+              if (invoice.vaExpiresAt != null)
+                Expanded(
+                  child: Text(
+                    'Berlaku sampai '
+                    '${DateFormat('d MMM yyyy, HH:mm', 'id').format(invoice.vaExpiresAt!)}',
+                    style: TextStyle(
+                        fontSize: 11, color: KaataTheme.mutedOf(context)),
+                  ),
+                )
+              else
+                const Spacer(),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  visualDensity: VisualDensity.compact,
                 ),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
                 onPressed: tautan.isEmpty
                     ? null
                     : () {
                         Clipboard.setData(ClipboardData(text: tautan));
                         showAppToast(context, 'Tautan disalin');
                       },
-                icon: const Icon(Icons.copy, size: 16),
-                label: const Text('Salin'),
+                icon: const Icon(Icons.copy, size: 15),
+                label: const Text('Salin tautan',
+                    style: TextStyle(fontSize: 12)),
               ),
             ],
           ),
-          if (invoice.vaExpiresAt != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Berlaku sampai '
-              '${DateFormat('d MMM yyyy, HH:mm', 'id').format(invoice.vaExpiresAt!)}',
-              style:
-                  TextStyle(fontSize: 11, color: KaataTheme.mutedOf(context)),
-            ),
-          ],
         ],
       ),
     );

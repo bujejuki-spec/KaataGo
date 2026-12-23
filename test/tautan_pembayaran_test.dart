@@ -214,10 +214,13 @@ void main() {
       expect(layar, isNot(contains("'Buat Tautan Pembayaran'")));
     });
 
-    // Kartu tautannya sudah punya "Buka Halaman"; tombol ini turun
-    // pangkat jadi penerbit ulang, dan di situ namanya memang jujur.
-    test('tautan masih hidup: tombolnya jadi penerbit ulang', () {
-      expect(layar, contains("'Buat Ulang Tautan'"));
+    // Tautannya hidup: tombol utama MEMBUKA halamannya, dan penerbitan
+    // ulang turun jadi tombol kecil di bawahnya. Yang menekan tombol
+    // besar mau membayar, bukan membuat tautan.
+    test('tautan masih hidup: tombol utama membuka halamannya', () {
+      expect(layar, contains("'Buka Halaman Pembayaran'"));
+      expect(layar, isNot(contains("'Buat Ulang Tautan'")),
+          reason: 'label lama yang menyuruh menerbitkan ulang sudah turun');
     });
 
     // Di jalur VA yang harus disalin nomor rekening, dan menyebut
@@ -225,6 +228,68 @@ void main() {
     test('jalur VA tetap menyebut banknya', () {
       expect(layar, contains("'Buat Virtual Account'"));
       expect(layar, contains("'Ganti Bank'"));
+    });
+  });
+
+  group('tautan yang dihapus dari Midtrans bisa diterbitkan ulang', () {
+    final fn =
+        File('supabase/functions/create-billing-va/index.ts').readAsStringSync();
+
+    // Tautan bisa DIHAPUS dari dasbor Midtrans, dan kolom kita tidak
+    // ikut berubah. Tanpa pemeriksaan ini, tiap permintaan memulangkan
+    // alamat yang sudah 404 sampai kedaluwarsa menurut kolom kita --
+    // berminggu-minggu -- dan tombol "buat ulang" pun lewat sini juga,
+    // jadi tidak ada satu pun jalan keluar dari aplikasi.
+    test('pakai-ulang bertanya dulu ke Midtrans', () {
+      expect(fn, contains('async function tautanHilang('));
+      expect(fn, contains('await tautanHilang(orderLama, secret, testMode)'));
+      final i = fn.indexOf('const orderLama = orderIdDari(inv.va_id);');
+      final j = fn.indexOf('reused: true', i);
+      expect(i, greaterThan(0), reason: 'pemeriksaan harus di blok pakai-ulang');
+      expect(j, greaterThan(i), reason: 'pakai-ulang hanya setelah diperiksa');
+    });
+
+    // Salah menebak hilang berarti menerbitkan tautan kedua, dan alamat
+    // lama yang terlanjur diteruskan diam-diam berhenti berlaku. Salah
+    // menebak ada cuma berarti satu tombol ditekan lagi.
+    test('HANYA 404 yang dihitung hilang', () {
+      final mulai = fn.indexOf('async function tautanHilang(');
+      final blok = fn.substring(mulai, fn.indexOf('\n}', mulai));
+      expect(blok, contains('res.status === 404'));
+      expect(blok, contains('return false;'),
+          reason: 'galat jaringan dijawab "masih ada"');
+    });
+  });
+
+  group('tombolnya membawa ke halaman bayarnya', () {
+    final layar = File('lib/screens/billing_screen.dart').readAsStringSync();
+
+    test('tautan hidup: tombol utama MEMBUKA, bukan menerbitkan ulang', () {
+      expect(layar, contains("'Buka Halaman Pembayaran'"));
+      expect(layar, contains('bukaTautanPembayaran(\n                            context, invoice.paymentUrl!)'));
+    });
+
+    test('penerbitan ulang turun jadi tombol kecil', () {
+      expect(layar, contains("'Tautannya bermasalah? Buat ulang'"));
+    });
+
+    // Yang menekan "Bayar Sekarang" mau membayar; menerbitkan tautan
+    // cuma hal yang harus terjadi dulu.
+    test('tautan baru langsung dibuka', () {
+      final i = layar.indexOf("final tautan = hasil['payment_url'] as String?;");
+      expect(i, greaterThan(0));
+      expect(layar.substring(i, i + 300),
+          contains('bukaTautanPembayaran(context, tautan)'));
+    });
+
+    // Alamat Payment Link panjang dan acak; dipajang utuh ia memenuhi
+    // kartu dan membuat layarnya terasa menyuruh orang menyalin sendiri.
+    test('alamat mentahnya tidak dipajang di kartu', () {
+      final i = layar.indexOf('class _KartuTautan');
+      final kartu = layar.substring(i, layar.indexOf('\n}', i));
+      expect(kartu, isNot(contains('SelectableText(\n            tautan')));
+      expect(kartu, contains("'Salin tautan'"),
+          reason: 'menyalin tetap ada, untuk mengirimkannya ke orang lain');
     });
   });
 }

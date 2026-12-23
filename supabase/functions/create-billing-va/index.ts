@@ -225,20 +225,37 @@ Deno.serve(async (req) => {
     // layarnya lalu kembali tidak boleh mendapat tautan baru, karena
     // tautan lama yang sudah terlanjur disimpan atau diteruskan akan
     // diam-diam berhenti berlaku.
+    //
+    // Tapi "masih berlaku" menurut KITA tidak cukup. Tautan bisa
+    // DIHAPUS dari dasbor Midtrans, dan kolom kita tidak ikut berubah:
+    // yang tersimpan tetap alamat yang sudah 404, dan tiap permintaan
+    // berikutnya memulangkan alamat mati itu lagi sampai kedaluwarsa
+    // menurut kolom kita -- berminggu-minggu kemudian. Tombol "Buat
+    // Ulang Tautan" pun tidak menolong, karena ia lewat sini juga.
+    // Jadi ditanyakan dulu ke Midtrans.
     if (
       jalurLink &&
       inv.payment_url &&
       inv.va_expires_at &&
       new Date(inv.va_expires_at) > new Date()
     ) {
-      return json({
-        jalur: "payment_link",
-        payment_url: inv.payment_url,
-        amount: inv.amount,
-        expires_at: inv.va_expires_at,
-        reused: true,
-        test_mode: testMode,
-      });
+      const orderLama = orderIdDari(inv.va_id);
+      const hilang = orderLama
+        ? await tautanHilang(orderLama, secret, testMode)
+        : false;
+      if (!hilang) {
+        return json({
+          jalur: "payment_link",
+          payment_url: inv.payment_url,
+          amount: inv.amount,
+          expires_at: inv.va_expires_at,
+          reused: true,
+          test_mode: testMode,
+        });
+      }
+      // Hilang: jatuh ke penerbitan di bawah. Nomor percobaannya naik
+      // sendiri, jadi order_id-nya baru dan tidak ditolak "already
+      // been taken".
     }
 
     // VA yang masih hidup dan banknya sama dipakai ulang.
@@ -419,6 +436,35 @@ Deno.serve(async (req) => {
 /// dan tanda tangan yang sama persis seperti jalur VA, jadi seluruh
 /// pencatatan pembayaran di sisi kita tidak perlu tahu lewat mana
 /// uangnya masuk.
+/// Apakah tautan ini sudah TIDAK ADA di Midtrans?
+///
+/// Hanya 404 yang dihitung hilang. Galat jaringan, 5xx, atau kunci
+/// yang ditolak sengaja dijawab "masih ada": salah menebak hilang
+/// berarti menerbitkan tautan kedua untuk tagihan yang sama, dan
+/// alamat lama yang terlanjur diteruskan ke orang lain diam-diam
+/// berhenti berlaku. Salah menebak ada cuma berarti satu tombol perlu
+/// ditekan lagi.
+async function tautanHilang(
+  orderId: string,
+  secret: string,
+  testMode: boolean,
+): Promise<boolean> {
+  try {
+    const res = await fetch(
+      `${baseUrl(testMode)}/v1/payment-links/${encodeURIComponent(orderId)}`,
+      {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Basic ${btoa(`${secret}:`)}`,
+        },
+      },
+    );
+    return res.status === 404;
+  } catch (_) {
+    return false;
+  }
+}
+
 async function terbitkanTautan(
   inv: InvoiceRow,
   orderId: string,
