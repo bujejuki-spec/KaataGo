@@ -571,12 +571,19 @@ void main() {
       expect(baris, isNot(contains('vaSandbox')));
     });
 
-    test('tagihan tanpa VA tidak diberi tombol periksa', () {
+    test('tagihan tanpa apa pun untuk ditanyakan tidak diberi tombol', () {
       // Tidak ada yang bisa ditanyakan kepada Midtrans, dan tombol yang
       // pasti menjawab "belum ada Virtual Account" lebih buruk daripada
       // tombol yang tidak ada.
+      //
+      // Syaratnya dulu `t.vaNumber == null`, dan itu salah sejak ada
+      // jalur Payment Link: di sana nomor VA tidak pernah ada, yang
+      // kita simpan tautannya. Tagihan berjalur tautan jadi kehilangan
+      // tombolnya SEKALIGUS pemeriksaan otomatisnya -- pembayaran yang
+      // sudah settlement tidak punya cara masuk selain webhook. Lihat
+      // periksa_status_jalur_tautan_test.dart.
       final layar = File('lib/screens/billing_screen.dart').readAsStringSync();
-      expect(layar, contains('onCekStatus: t.vaNumber == null'));
+      expect(layar, contains('onCekStatus: !t.bisaDiperiksa'));
     });
 
     test('pemeriksaan otomatis tidak berisik dan tidak berulang', () {
