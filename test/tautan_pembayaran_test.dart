@@ -407,4 +407,38 @@ void main() {
       expect(fn, contains('kedaluwarsa.setDate(kedaluwarsa.getDate() + 7);'));
     });
   });
+
+  group('pembayar tahu ini tagihan siapa', () {
+    final fn =
+        File('supabase/functions/create-billing-va/index.ts').readAsStringSync();
+
+    // Tanpa title, yang dilihat pemilik resto cuma "PT Zero State
+    // Tech" -- sama persis untuk setiap merchant.
+    test('title membawa nama restonya', () {
+      expect(fn, contains(r'title: `Tagihan KaataGo - ${namaResto}`'));
+    });
+
+    // Baris "Nama" di aplikasi bank diisi dari customer_details, dan
+    // itu yang selama ini tidak pernah kita kirim.
+    test('customer_details dikirim, memakai nama resto', () {
+      expect(fn, contains('customer_details: {'));
+      expect(fn, contains('first_name: namaResto.slice(0, 20)'));
+    });
+
+    test('telepon dan email ikut hanya kalau ada', () {
+      expect(fn, contains('...(kontak.telepon ? { phone:'));
+      expect(fn, contains('...(kontak.email ? { email:'));
+    });
+
+    test('kontaknya diambil dari restonya', () {
+      expect(fn, contains('.select("name, phone, email")'));
+    });
+
+    // custom_field menurut dokumen Midtrans hanya tampil di dasbor dan
+    // ikut di notifikasi HTTP -- TIDAK sampai ke layar bank. Dibiarkan
+    // karena berguna untuk mencocokkan baris di halaman Transaksi.
+    test('custom_field tetap dikirim', () {
+      expect(fn, contains('custom_field2: inv.id'));
+    });
+  });
 }

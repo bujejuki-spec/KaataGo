@@ -319,7 +319,7 @@ Deno.serve(async (req) => {
 
     const { data: resto } = await admin
       .from("restaurants")
-      .select("name")
+      .select("name, phone, email")
       .eq("id", inv.resto_id)
       .maybeSingle();
 
@@ -350,6 +350,10 @@ Deno.serve(async (req) => {
         namaResto,
         secret,
         testMode,
+        {
+          telepon: resto?.phone ? String(resto.phone) : null,
+          email: resto?.email ? String(resto.email) : null,
+        },
       );
     }
 
@@ -515,6 +519,7 @@ async function terbitkanTautan(
   namaResto: string,
   secret: string,
   testMode: boolean,
+  kontak: { telepon: string | null; email: string | null },
 ) {
   // usage_limit 1: satu tautan untuk satu pembayaran. Tanpa batas ini
   // satu alamat yang terlanjur diteruskan bisa dibayar dua kali, dan
@@ -546,6 +551,28 @@ async function terbitkanTautan(
     // Pengaturan Custom Field), terpisah per Environment, dan tidak
     // bisa diatur lewat API. Nilai di sini tetap terkirim walau
     // labelnya kosong -- hanya tampil tanpa keterangan.
+    // Judul yang terbaca begitu halaman pembayaran terbuka.
+    //
+    // Tanpa ini yang dilihat pemilik resto cuma "PT Zero State Tech" --
+    // nama PT yang mungkin tidak dikenalnya, sama persis untuk setiap
+    // merchant. Tagihan yang tidak dikenali adalah tagihan yang tidak
+    // dibayar, atau dilaporkan sebagai penipuan.
+    title: `Tagihan KaataGo - ${namaResto}`.slice(0, 255),
+    // Nama pembayar, yang ikut terbaca di aplikasi bank saat inquiry.
+    //
+    // Belum pernah kita kirim, jadi barisnya kosong di Livin. Yang
+    // dipakai nama RESTO, bukan nama orangnya: yang membayar tagihan
+    // ini merchant, dan nama resto itulah yang dikenali kedua pihak.
+    //
+    // Telepon dan email ikut kalau restonya punya -- selain mengisi
+    // inquiry, keduanya membuat formulir nama/telepon/email di halaman
+    // Midtrans tidak perlu diisi ulang pembayar.
+    customer_details: {
+      first_name: namaResto.slice(0, 20),
+      ...(kontak.telepon ? { phone: kontak.telepon.slice(0, 19) } : {}),
+      ...(kontak.email ? { email: kontak.email.slice(0, 45) } : {}),
+      notes: `Biaya layanan aplikasi KaataGo - ${inv.id}`.slice(0, 255),
+    },
     custom_field1: namaResto.slice(0, 255),
     custom_field2: inv.id.slice(0, 255),
     custom_field3: periodeRingkas(inv.period_start, inv.period_end)
