@@ -558,6 +558,33 @@ async function periksaTautan(
       },
     },
   );
+  // Tautannya sudah tidak ada di Midtrans -- biasanya dihapus dari
+  // dasbor.
+  //
+  // Dibedakan dari "ada tapi belum dibayar", dan itu bukan kerewelan:
+  // tanpa cabang ini `purchases` cuma kosong, dan yang terbaca
+  // "Belum ada percobaan pembayaran pada tautan ini" -- kalimat yang
+  // terdengar yakin sementara yang sebenarnya terjadi adalah kita
+  // kehilangan tempat bertanya.
+  //
+  // payment_url dikosongkan supaya layarnya berhenti menawarkan
+  // membuka alamat yang sudah mati, dan tombolnya kembali jadi "Bayar
+  // Sekarang". va_id DIBIARKAN: nomor percobaan dihitung darinya, dan
+  // tautan berikutnya butuh order_id yang belum terpakai.
+  if (res.status === 404) {
+    await admin
+      .from("billing_invoices")
+      .update({ payment_url: null })
+      .eq("id", inv.id);
+    return json({
+      settled: false,
+      tautan_hilang: true,
+      order_id: orderId,
+      pesan: "Tautan pembayarannya sudah tidak ada di Midtrans. " +
+        "Tekan Bayar Sekarang untuk membuat yang baru.",
+    });
+  }
+
   const hasil = await res.json();
 
   // Payment Link mengeja keadaannya HURUF BESAR ("SETTLEMENT"),

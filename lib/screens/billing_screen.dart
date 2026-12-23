@@ -341,6 +341,20 @@ class _BillingScreenState extends State<BillingScreen> {
         return;
       }
 
+      // Tautannya sudah tidak ada di Midtrans -- dihapus dari dasbor.
+      //
+      // Dimuat ulang WALAU pemeriksaannya otomatis dan diam: yang
+      // berubah bukan cuma kalimat di layar, tapi tombolnya sendiri.
+      // Server sudah mengosongkan payment_url, jadi kartu tautannya
+      // hilang dan tombolnya kembali jadi "Bayar Sekarang". Dibiarkan,
+      // layar ini terus menawarkan membuka alamat yang sudah mati.
+      if (hasil['tautan_hilang'] == true) {
+        await _muat();
+        if (!mounted || diam) return;
+        showAppToast(context, '${hasil['pesan']}');
+        return;
+      }
+
       // Diam saat pemeriksaan otomatis.
       //
       // "Midtrans belum menerima pembayarannya" adalah jawaban yang

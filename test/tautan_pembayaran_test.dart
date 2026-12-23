@@ -292,4 +292,61 @@ void main() {
           reason: 'menyalin tetap ada, untuk mengirimkannya ke orang lain');
     });
   });
+
+  group('tautan yang hilang saat diperiksa', () {
+    final fn =
+        File('supabase/functions/create-billing-va/index.ts').readAsStringSync();
+    final layar = File('lib/screens/billing_screen.dart').readAsStringSync();
+
+    // Tanpa cabang ini `purchases` cuma kosong, dan yang terbaca
+    // "Belum ada percobaan pembayaran pada tautan ini" -- kalimat yang
+    // terdengar yakin sementara yang sebenarnya terjadi adalah kita
+    // kehilangan tempat bertanya.
+    test('404 dibedakan dari "belum dibayar"', () {
+      final mulai = fn.indexOf('async function periksaTautan(');
+      final blok = fn.substring(mulai, fn.indexOf('\n}', mulai));
+      expect(blok, contains('if (res.status === 404)'));
+      expect(blok, contains('tautan_hilang: true'));
+      final i404 = blok.indexOf('res.status === 404');
+      final iJson = blok.indexOf('const hasil = await res.json()');
+      expect(i404, lessThan(iJson),
+          reason: '404 diperiksa sebelum badannya dibaca');
+    });
+
+    test('payment_url dikosongkan, va_id dibiarkan', () {
+      final mulai = fn.indexOf('if (res.status === 404)');
+      final blok = fn.substring(mulai, mulai + 400);
+      expect(blok, contains('payment_url: null'));
+      expect(blok, isNot(contains('va_id')),
+          reason: 'nomor percobaan dihitung dari va_id; '
+              'dikosongkan, tautan berikutnya memakai order_id yang sudah terpakai');
+    });
+
+    // Yang berubah bukan cuma kalimat di layar, tapi tombolnya sendiri.
+    test('layar memuat ulang walau pemeriksaannya diam', () {
+      final i = layar.indexOf("if (hasil['tautan_hilang'] == true)");
+      expect(i, greaterThan(0));
+      final blok = layar.substring(i, i + 260);
+      expect(blok.indexOf('await _muat();'), lessThan(blok.indexOf('diam')),
+          reason: 'dimuat ulang DULU, baru diputuskan bersuara atau tidak');
+    });
+
+    // "a " "b" di JS bukan galat: ASI memutusnya jadi dua pernyataan
+    // dan yang kedua dibuang diam-diam. node --check meloloskannya.
+    test('tidak ada string berdampingan yang separuhnya terbuang', () {
+      final baris = fn.split('\n');
+      for (var i = 0; i < baris.length - 1; i++) {
+        final kini = baris[i].trimRight();
+        final lanjut = baris[i + 1].trim();
+        if (kini.endsWith('"') &&
+            !kini.endsWith('+') &&
+            !kini.endsWith(',') &&
+            !kini.endsWith(';') &&
+            lanjut.startsWith('"')) {
+          fail('baris ${i + 1}: string berdampingan tanpa `+` -- '
+              'separuhnya akan terbuang diam-diam');
+        }
+      }
+    });
+  });
 }
