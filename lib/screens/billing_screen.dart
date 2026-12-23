@@ -380,7 +380,7 @@ class _BillingScreenState extends State<BillingScreen> {
   /// dan yang menerima telepon tidak punya tombol apa pun juga.
   Future<void> _cekOtomatis() async {
     for (final t in _tagihan) {
-      if (!t.open || t.vaNumber == null) continue;
+      if (!t.bisaDiperiksa) continue;
       if (!_sudahDicek.add(t.id)) continue;
       await _cekStatus(t, diam: true);
       if (!mounted) return;
@@ -561,7 +561,7 @@ class _BillingScreenState extends State<BillingScreen> {
                                           : null,
                                   rincian:
                                       _rincian[t.id] ?? RincianTagihan.kosong,
-                                  onCekStatus: t.vaNumber == null
+                                  onCekStatus: !t.bisaDiperiksa
                                       ? null
                                       : () => _cekStatus(t),
                                   mengecek: _mengecek == t.id,

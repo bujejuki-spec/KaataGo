@@ -468,6 +468,24 @@ class BillingInvoice {
       paymentUrl!.isNotEmpty &&
       (vaExpiresAt == null || vaExpiresAt!.isAfter(DateTime.now()));
 
+  /// Ada sesuatu yang bisa ditanyakan ke Midtrans soal tagihan ini.
+  ///
+  /// Dulu syaratnya `vaNumber != null`, dan di jalur Payment Link nomor
+  /// VA memang TIDAK PERNAH ADA -- yang kita simpan tautannya. Dua
+  /// gerbang memakai syarat itu: pemeriksaan otomatis saat layar
+  /// dibuka, dan tombol periksa status. Keduanya tertutup sekaligus,
+  /// jadi tagihan berjalur tautan tidak punya satu pun cara menarik
+  /// statusnya -- satu-satunya harapannya webhook, dan merchant yang
+  /// webhook-nya hilang tidak punya tombol apa pun juga.
+  ///
+  /// Yang menentukan bukan bentuk pembayarannya, melainkan apakah ada
+  /// nomor pesanan untuk ditanyakan. Server menurunkannya dari `va_id`,
+  /// yang terisi di kedua jalur.
+  bool get bisaDiperiksa =>
+      open &&
+      ((vaNumber != null && vaNumber!.isNotEmpty) ||
+          (paymentUrl != null && paymentUrl!.isNotEmpty));
+
   bool get vaHidup =>
       open &&
       vaNumber != null &&
