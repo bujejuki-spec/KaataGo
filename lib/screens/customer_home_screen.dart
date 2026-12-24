@@ -664,7 +664,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   HubMenuTile(
                     icon: Icons.account_circle_outlined,
                     title: 'Profil',
-                    subtitle: 'Nama, nomor HP, dan foto kamu',
+                    subtitle: 'Nama dan nomor HP kamu',
                     color: const Color(0xFF6366F1),
                     onTap: () async {
                       final email = context.read<AuthProvider>().user!.email!;

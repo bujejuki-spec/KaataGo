@@ -6,8 +6,11 @@ import '../utils/field_rules.dart';
 
 /// Customer's profile — shown once, right after their first successful
 /// email login (name required, phone optional, email locked), and
-/// reachable anytime afterward via "Profil Saya" to view/edit, including
-/// the profile photo.
+/// reachable anytime afterward via "Profil Saya" to view/edit.
+///
+/// Tanpa foto profil: fiturnya sudah dibuang, dan keterangan yang
+/// masih menjanjikannya cuma membuat orang mencari tombol yang tidak
+/// ada.
 class CustomerProfileScreen extends StatefulWidget {
   final String email;
 
