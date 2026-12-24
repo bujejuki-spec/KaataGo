@@ -323,7 +323,11 @@ Deno.serve(async (req) => {
       .eq("id", inv.resto_id)
       .maybeSingle();
 
-    const namaResto = String(resto?.name ?? "RESTO").toUpperCase().slice(0, 30);
+    // Dua bentuk, dan sengaja berbeda. Layar VA bank menampilkan nama
+    // merchant huruf besar dan pendek; judul halaman pembayaran dibaca
+    // manusia, jadi pakai nama resto apa adanya.
+    const namaAsli = String(resto?.name ?? "Resto").trim();
+    const namaResto = namaAsli.toUpperCase().slice(0, 30);
 
     if (jalurLink) {
       // Tautan pembayaran hidup SATU JAM, bukan sampai sepekan sesudah
@@ -348,6 +352,7 @@ Deno.serve(async (req) => {
         menitTautan,
         kedaluwarsaTautan,
         namaResto,
+        namaAsli,
         secret,
         testMode,
         {
@@ -517,6 +522,7 @@ async function terbitkanTautan(
   menit: number,
   kedaluwarsa: Date,
   namaResto: string,
+  namaAsli: string,
   secret: string,
   testMode: boolean,
   kontak: { telepon: string | null; email: string | null },
@@ -557,7 +563,13 @@ async function terbitkanTautan(
     // nama PT yang mungkin tidak dikenalnya, sama persis untuk setiap
     // merchant. Tagihan yang tidak dikenali adalah tagihan yang tidak
     // dibayar, atau dilaporkan sebagai penipuan.
-    title: `Tagihan KaataGo - ${namaResto}`.slice(0, 255),
+    // Dibaca pembayar paling pertama, sebelum memilih metode apa pun.
+    // Tiga bagian menjawab tiga pertanyaan sekaligus: dari aplikasi mana,
+    // untuk siapa, dan untuk apa. Tanpa ini yang terbaca cuma nominal dan
+    // "PT Zero State Tech" -- nama PT yang sama untuk setiap merchant.
+    title: `KaataGo - ${namaAsli} - Biaya layanan aplikasi periode ${
+      periodeRingkas(inv.period_start, inv.period_end)
+    }`.slice(0, 255),
     // Nama pembayar, yang ikut terbaca di aplikasi bank saat inquiry.
     //
     // Belum pernah kita kirim, jadi barisnya kosong di Livin. Yang

@@ -414,8 +414,22 @@ void main() {
 
     // Tanpa title, yang dilihat pemilik resto cuma "PT Zero State
     // Tech" -- sama persis untuk setiap merchant.
-    test('title membawa nama restonya', () {
-      expect(fn, contains(r'title: `Tagihan KaataGo - ${namaResto}`'));
+    // Tiga bagian menjawab tiga pertanyaan sekaligus: dari aplikasi
+    // mana, untuk siapa, untuk apa.
+    test('title menyebut aplikasi, resto, dan periodenya', () {
+      expect(fn, contains(r'title: `KaataGo - ${namaAsli} - '));
+      expect(fn, contains('Biaya layanan aplikasi periode'));
+      expect(fn, contains('periodeRingkas(inv.period_start, inv.period_end)'));
+    });
+
+    // Layar VA bank memakai huruf besar dan dipotong 30; judul halaman
+    // dibaca manusia, jadi harus apa adanya. Keduanya tidak boleh
+    // tertukar.
+    test('nama apa adanya dipisah dari versi huruf besar', () {
+      expect(fn, contains('const namaAsli = String(resto?.name ?? "Resto")'));
+      expect(fn, contains('namaAsli.toUpperCase().slice(0, 30)'));
+      expect(fn, isNot(contains(r'title: `KaataGo - ${namaResto}')),
+          reason: 'judul tidak boleh memakai nama huruf besar');
     });
 
     // Baris "Nama" di aplikasi bank diisi dari customer_details, dan
