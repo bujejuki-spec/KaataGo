@@ -85,3 +85,7 @@ migrasi-aiven/
 # yang memuat PUSH_HOOK_SECRET. Tidak boleh ikut ke git.
 # Skripnya sendiri (scripts/migrasi_supabase_baru.sh) tetap ikut.
 migrasi-supabase-baru/
+
+# Cadangan .env tidak pernah masuk repo: isinya konfigurasi, dan
+# yang membuatnya biasanya sedang buru-buru.
+.env.bak*
