@@ -1,3 +1,4 @@
+import '../widgets/cangkang_menu.dart';
 import '../widgets/penilaian_tile.dart';
 import '../widgets/tombol_menu_cangkang.dart';
 import 'package:flutter/material.dart';
@@ -156,12 +157,28 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
                 : null,
           ),
           actions: [
-            // Owner membuka layar ini dari hub-nya sendiri, dan hub itu
-            // sudah punya Kotak Masuk, Tes Notifikasi, Tampilan, dan
-            // Keluar. Menampilkannya lagi di sini bukan cuma
-            // mengulang — ia menawarkan pengaturan aplikasi di layar
-            // yang dia buka untuk satu hal saja: mengintip dapur.
-            if (!auth.isOwner) ...[
+            // Yang membuka layar ini dari dalam cangkang menu tidak
+            // mendapat satu pun dari ketiganya.
+            //
+            // Cangkangnya sudah membawa sidebar berisi Kotak Masuk dan
+            // Penilaian Pelanggan, tiga ikon tema di bilah atasnya, dan
+            // menu Keluar sendiri. Mengulangnya di sini bukan cuma
+            // menyalin — ia menawarkan pengaturan aplikasi, dan jalan
+            // keluar dari akun, di layar yang dibuka untuk satu hal
+            // saja: melihat pesanan yang sedang disiapkan.
+            //
+            // Dulu syaratnya `!auth.isOwner`, waktu owner satu-satunya
+            // yang punya cangkang. Kasir dan Admin menyusul kemudian
+            // dan ikut terbungkus, tapi syaratnya tidak ikut melebar —
+            // jadi keduanya tetap melihat salinan yang sama. Yang
+            // menentukan memang bukan perannya melainkan ada tidaknya
+            // cangkang di atasnya.
+            //
+            // Dapur tidak punya cangkang: layarnya satu antrean penuh
+            // yang dibaca dari seberang ruangan, dan tidak ada menu
+            // kedua untuk dituju. Di sanalah ketiganya satu-satunya
+            // jalan, jadi di sana ketiganya tetap ada.
+            if (CangkangMenu.of(context) == null) ...[
               // Kotak Masuk tetap berupa ikon sendiri: penanda belum
               // dibacanya adalah seluruh gunanya, dan penanda yang
               // tersembunyi di dalam menu luapan tidak memberi tahu
@@ -184,11 +201,10 @@ class _ChefHomeScreenState extends State<ChefHomeScreen> {
               // nama yang hilang.
               const _MenuLain(),
             ],
-            // Owner membuka layar ini dari hub-nya, dan hub itu sudah
-            // punya menu Keluar sendiri. Tombol logout di sini akan
-            // mengeluarkannya dari aplikasi hanya karena dia mengintip
-            // dapur — sesuatu yang tidak pernah dia maksud.
-            if (!auth.isOwner)
+            // Alasannya sama dengan di atas: keluar dari akun bukan
+            // sesuatu yang pantas berada satu ketukan jauhnya di layar
+            // yang dibuka untuk melihat antrean.
+            if (CangkangMenu.of(context) == null)
               IconButton(
                 icon: const Icon(Icons.logout),
                 tooltip: 'Keluar',
@@ -641,6 +657,8 @@ class _AwaitingPaymentNote extends StatelessWidget {
 /// Dibuat sebagai widget tersendiri, bukan ditulis sebaris di `actions`,
 /// supaya daftar isinya bisa diuji tanpa membangun seluruh layar
 /// antrean beserta providernya.
+///
+/// Dipasang hanya untuk Dapur; lihat syaratnya di `actions`.
 class _MenuLain extends StatelessWidget {
   /// Absensi ditampilkan atau tidak, menurut UAM.
 
