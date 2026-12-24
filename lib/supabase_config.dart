@@ -33,12 +33,12 @@
 class SupabaseConfig {
   static const url = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://rqxuwcylaackdoojjycv.supabase.co',
+    defaultValue: 'https://ftqamhvrdwikocnamwpg.supabase.co',
   );
 
   static const anonKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
-    defaultValue: 'sb_publishable_bXrCthpp93tyt8C0rGOFKA_5oKENCvQ',
+    defaultValue: 'sb_publishable_Y0rQM29a_5r_WnwTizKCUQ_xUpCZozC',
   );
 
   /// Client ID Google untuk web — dipakai sebagai `serverClientId`
