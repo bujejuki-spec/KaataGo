@@ -536,7 +536,13 @@ function judulTautan(nama: string): string {
     ? bersih
     : bersih.slice(0, Math.max(1, ruang - 1)).trimEnd() + "\u2026";
 
-  return `${AWALAN}${dipakai}`;
+  // Penjaga terakhir. Hitungan di atas sudah menjamin muat, tapi
+  // yang dijaga di sini bukan hitungan hari ini -- melainkan orang
+  // yang besok mengubah AWALAN atau menambah sesuatu ke judul dan
+  // lupa bahwa batasnya 40. Tanpa baris ini, kekeliruan itu muncul
+  // sebagai SETIAP tagihan gagal diterbitkan, bukan sebagai judul
+  // yang kependekan.
+  return `${AWALAN}${dipakai}`.slice(0, BATAS);
 }
 
 async function terbitkanTautan(

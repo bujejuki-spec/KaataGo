@@ -432,6 +432,19 @@ void main() {
 
     // Memotong mentah di 40 akan memenggal periodenya dan menyisakan
     // nama setengah jadi; ruang untuk nama dihitung dari sisanya.
+    // Diminta tegas oleh pengguna: nama resto kepanjangan boleh
+    // terpotong, yang tidak boleh itu tautannya gagal terbit.
+    test('ada penjaga terakhir yang memotong di 40', () {
+      expect(fn, contains(r'return `${AWALAN}${dipakai}`.slice(0, BATAS);'));
+    });
+
+    test('tidak ada tempat lain yang menyetel title', () {
+      final jumlah = RegExp(r'\btitle:').allMatches(fn).length;
+      expect(jumlah, 1,
+          reason: 'judul cuma boleh lahir dari judulTautan; '
+              'tempat kedua akan melewati penjaganya');
+    });
+
     test('nama kepanjangan dipotong, bukan ditolak Midtrans', () {
       expect(fn, contains('const ruang = BATAS - AWALAN.length;'));
       expect(fn, contains(r'bersih.slice(0, Math.max(1, ruang - 1))'));
