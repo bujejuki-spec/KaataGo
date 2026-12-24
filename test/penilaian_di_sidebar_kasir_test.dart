@@ -16,15 +16,34 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final kasir = File('lib/screens/kasir_home_screen.dart').readAsStringSync();
   final antrean = File('lib/screens/chef_home_screen.dart').readAsStringSync();
+  final tile = File('lib/widgets/penilaian_tile.dart').readAsStringSync();
+  final cangkang = File('lib/widgets/cangkang_menu.dart').readAsStringSync();
 
   group('Penilaian ada di sidebar kasir', () {
     test('tilenya terpasang di daftar kartu', () {
-      expect(kasir, contains('const PenilaianTile(),'));
+      expect(kasir, contains('kartuPenilaian(context),'));
+    });
+
+    test('kartunya HubMenuTile betulan, bukan pembungkusnya', () {
+      // Inilah yang dulu membuatnya hilang. Cangkang membaca TIPE
+      // widget di daftar kartu; sebuah kelas yang merender HubMenuTile
+      // di dalam build-nya bukan HubMenuTile, jadi ia jatuh ke cabang
+      // terakhir dan lenyap tanpa galat, tanpa peringatan, dan tanpa
+      // satu pun tes merah.
+      expect(tile, contains('HubMenuTile kartuPenilaian(BuildContext'));
+      expect(tile, isNot(contains('class PenilaianTile')));
+    });
+
+    test('tidak perlu cabang khusus di cangkang', () {
+      // Kotak Masuk diperbaiki dengan menambah cabangnya sendiri.
+      // Yang ini diperbaiki di sumbernya, jadi cangkang tidak perlu
+      // tahu ia ada.
+      expect(cangkang, isNot(contains('PenilaianTile')));
     });
 
     test('letaknya tepat di bawah Status Pesanan', () {
       final status = kasir.indexOf("title: 'Status Pesanan'");
-      final penilaian = kasir.indexOf('const PenilaianTile(),');
+      final penilaian = kasir.indexOf('kartuPenilaian(context),');
       expect(status, greaterThan(-1));
       expect(penilaian, greaterThan(status));
 
@@ -37,7 +56,7 @@ void main() {
     });
 
     test('bukan di dalam Pengaturan', () {
-      final penilaian = kasir.indexOf('const PenilaianTile(),');
+      final penilaian = kasir.indexOf('kartuPenilaian(context),');
       final pengaturan = kasir.indexOf("title: 'Pengaturan'");
       if (pengaturan > -1) expect(penilaian, lessThan(pengaturan));
     });

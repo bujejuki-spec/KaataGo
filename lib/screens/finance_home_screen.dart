@@ -178,7 +178,7 @@ class FinanceHomeScreen extends StatelessWidget {
                     MaterialPageRoute(builder: (_) => const SettingsScreen()),
                   ),
                 ),
-                const PenilaianTile(),
+                kartuPenilaian(context),
                 const InboxTile(),
                 HubMenuTile(
                   icon: Icons.logout,

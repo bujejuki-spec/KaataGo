@@ -130,7 +130,7 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
       // di dalam Pengaturan berarti yang ingin melihat komentar
       // pelanggan harus membuka menu yang namanya tidak menjanjikan
       // apa pun tentang komentar.
-      const PenilaianTile(),
+      kartuPenilaian(context),
       HubGroupTile(
         icon: Icons.point_of_sale_outlined,
         title: 'Penjualan',

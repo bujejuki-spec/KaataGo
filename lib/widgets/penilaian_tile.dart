@@ -32,17 +32,26 @@ Future<void> bukaPenilaian(BuildContext context) async {
   ));
 }
 
-class PenilaianTile extends StatelessWidget {
-  const PenilaianTile({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return HubMenuTile(
+/// Kartu menunya — sebuah [HubMenuTile] betulan, bukan widget yang
+/// membungkusnya.
+///
+/// Dulu ini sebuah kelas `PenilaianTile` yang merender HubMenuTile di
+/// dalam build-nya. Daftar kartu beranda dibaca cangkang menu dengan
+/// memeriksa TIPE widget di dalamnya, bukan apa yang widget itu
+/// render — jadi pembungkusnya tidak pernah dikenali, dan kartunya
+/// hilang dari sidebar tanpa galat, tanpa peringatan, tanpa tes merah.
+/// Ia tetap muncul di beranda yang memang merender daftarnya, sehingga
+/// yang hilang cuma terlihat kalau ada yang membuka sidebar dan
+/// mencarinya.
+///
+/// Penyakit yang sama pernah menimpa Kotak Masuk, dan di sana
+/// diperbaiki dengan menambah satu cabang khusus di cangkang. Yang ini
+/// diperbaiki di sumbernya: tanpa pembungkus, tidak ada tipe yang
+/// meleset, dan cabang khusus berikutnya tidak perlu ditulis.
+HubMenuTile kartuPenilaian(BuildContext context) => HubMenuTile(
       icon: Icons.star_outline,
       title: 'Penilaian Pelanggan',
       subtitle: 'Bintang, komentar, dan foto dari pelanggan',
       color: const Color(0xFFF59E0B),
       onTap: () => bukaPenilaian(context),
     );
-  }
-}

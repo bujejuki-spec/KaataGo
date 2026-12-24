@@ -72,7 +72,7 @@ class SettingsMenuScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const PenilaianTile(),
+                kartuPenilaian(context),
                 const SizedBox(height: 12),
                 HubMenuTile(
                   icon: Icons.campaign_outlined,

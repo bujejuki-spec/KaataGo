@@ -142,7 +142,7 @@ void main() {
         'lib/screens/finance_home_screen.dart',
         'lib/screens/settings_menu_screen.dart',
       ]) {
-        expect(File(f).readAsStringSync(), contains('PenilaianTile'),
+        expect(File(f).readAsStringSync(), contains('kartuPenilaian('),
             reason: f);
       }
       expect(File('lib/screens/chef_home_screen.dart').readAsStringSync(),
@@ -154,7 +154,7 @@ void main() {
       // dia tindaklanjuti cuma menumpuk.
       final sa =
           File('lib/screens/super_admin_home_screen.dart').readAsStringSync();
-      expect(sa, isNot(contains('PenilaianTile')));
+      expect(sa, isNot(contains('kartuPenilaian')));
       expect(sa, isNot(contains('bukaPenilaian')));
     });
   });
