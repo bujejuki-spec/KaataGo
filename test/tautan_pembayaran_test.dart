@@ -414,12 +414,27 @@ void main() {
 
     // Tanpa title, yang dilihat pemilik resto cuma "PT Zero State
     // Tech" -- sama persis untuk setiap merchant.
-    // Tiga bagian menjawab tiga pertanyaan sekaligus: dari aplikasi
-    // mana, untuk siapa, untuk apa.
-    test('title menyebut aplikasi, resto, dan periodenya', () {
-      expect(fn, contains(r'title: `KaataGo - ${namaAsli} - '));
-      expect(fn, contains('Biaya layanan aplikasi periode'));
-      expect(fn, contains('periodeRingkas(inv.period_start, inv.period_end)'));
+    test('title menyebut aplikasi dan restonya, tanpa periode', () {
+      expect(fn, contains('title: judulTautan(namaAsli),'));
+      expect(fn, contains('const AWALAN = "KaataGo - ";'));
+      expect(fn, isNot(contains('judulTautan(namaAsli, inv.period_start')),
+          reason: 'periode sengaja tidak masuk judul');
+    });
+
+    // Dokumen Midtrans menulis String(255); API-nya menolak di 40:
+    // "title length must be less than or equal to 40 characters long".
+    // Memotong di 255 sesuai dokumen tidak pernah bekerja.
+    test('batas judul 40, bukan 255 seperti ditulis dokumen', () {
+      expect(fn, contains('const BATAS = 40;'));
+      expect(fn, isNot(contains(r'title: `KaataGo')),
+          reason: 'judul harus lewat judulTautan yang menghitung batasnya');
+    });
+
+    // Memotong mentah di 40 akan memenggal periodenya dan menyisakan
+    // nama setengah jadi; ruang untuk nama dihitung dari sisanya.
+    test('nama kepanjangan dipotong, bukan ditolak Midtrans', () {
+      expect(fn, contains('const ruang = BATAS - AWALAN.length;'));
+      expect(fn, contains(r'bersih.slice(0, Math.max(1, ruang - 1))'));
     });
 
     // Layar VA bank memakai huruf besar dan dipotong 30; judul halaman

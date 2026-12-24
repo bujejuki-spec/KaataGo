@@ -516,6 +516,29 @@ async function tautanHilang(
   }
 }
 
+/// Judul halaman pembayaran: "KaataGo - Kopi Mamen".
+///
+/// DOKUMEN MIDTRANS MENULIS String(255). API-NYA MENOLAK DI 40:
+/// "title length must be less than or equal to 40 characters long".
+/// Jadi nama yang kepanjangan dipotong di sini, bukan dibiarkan dan
+/// ditolak seluruhnya.
+///
+/// Tanpa periode: yang perlu dijawab judul cuma "dari siapa tagihan
+/// ini". Nomor tagihan dan periodenya sudah terbaca di tempat lain --
+/// item_details, custom_field2, dan custom_field3.
+function judulTautan(nama: string): string {
+  const AWALAN = "KaataGo - ";
+  const BATAS = 40;
+
+  const ruang = BATAS - AWALAN.length;
+  const bersih = nama.trim().replace(/\s+/g, " ");
+  const dipakai = bersih.length <= ruang
+    ? bersih
+    : bersih.slice(0, Math.max(1, ruang - 1)).trimEnd() + "\u2026";
+
+  return `${AWALAN}${dipakai}`;
+}
+
 async function terbitkanTautan(
   inv: InvoiceRow,
   orderId: string,
@@ -564,12 +587,9 @@ async function terbitkanTautan(
     // merchant. Tagihan yang tidak dikenali adalah tagihan yang tidak
     // dibayar, atau dilaporkan sebagai penipuan.
     // Dibaca pembayar paling pertama, sebelum memilih metode apa pun.
-    // Tiga bagian menjawab tiga pertanyaan sekaligus: dari aplikasi mana,
-    // untuk siapa, dan untuk apa. Tanpa ini yang terbaca cuma nominal dan
-    // "PT Zero State Tech" -- nama PT yang sama untuk setiap merchant.
-    title: `KaataGo - ${namaAsli} - Biaya layanan aplikasi periode ${
-      periodeRingkas(inv.period_start, inv.period_end)
-    }`.slice(0, 255),
+    // Tanpa ini yang terbaca cuma nominal dan "PT Zero State Tech" --
+    // nama PT yang sama untuk setiap merchant.
+    title: judulTautan(namaAsli),
     // Nama pembayar, yang ikut terbaca di aplikasi bank saat inquiry.
     //
     // Belum pernah kita kirim, jadi barisnya kosong di Livin. Yang
@@ -604,6 +624,14 @@ async function terbitkanTautan(
   const hasil = await res.json();
   const tautan = hasil?.payment_url;
   if (!res.ok || typeof tautan !== "string" || !tautan) {
+    // Alasannya WAJIB masuk log. Tanpa ini yang terlihat cuma "502" di
+    // daftar log dan "gagal membuat pembayaran" di layar resto -- dua
+    // kalimat yang sama-sama tidak menyebutkan apa yang salah, dan
+    // satu-satunya pihak yang tahu (Midtrans) sudah memberitahu kita.
+    console.error(
+      `terbitkanTautan DITOLAK | order=${orderId} | http=${res.status} | ` +
+        JSON.stringify(hasil),
+    );
     return json({
       error: hasil?.error_messages?.join(", ") ??
         hasil?.status_message ??
