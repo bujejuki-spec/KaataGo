@@ -50,8 +50,11 @@ import 'pos_home_screen.dart';
 ///
 /// Pesanan lama yang metodenya belum tercatat dianggap tunai: itulah
 /// satu-satunya metode yang ada sebelum kolomnya diisi.
-bool bolehDiubahKasir(CustomerOrder order) =>
-    (order.paymentMethod ?? 'cash').trim().toLowerCase() == 'cash';
+///
+/// Aturannya sendiri ada di [CustomerOrder.dibayarTunai], dipakai
+/// bersama layar pelanggan. Dua salinan aturan yang sama akan berbeda
+/// pada hari salah satunya diperbaiki.
+bool bolehDiubahKasir(CustomerOrder order) => order.dibayarTunai;
 
 const String _alasanNonTunai =
     'Pesanan non-tunai tidak bisa diubah atau dibatalkan dari sini — '

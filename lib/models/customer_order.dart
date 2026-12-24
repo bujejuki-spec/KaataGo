@@ -360,16 +360,50 @@ class CustomerOrder {
   /// muncul di dapur, tidak menunggu dibayar, tidak masuk laporan.
   bool get isVoid => isExpired || isCancelled;
 
+  /// Dibayar tunai — satu-satunya cara bayar yang belum memindahkan
+  /// uang siapa pun sebelum kasir menerimanya.
+  ///
+  /// Pesanan lama yang metodenya belum tercatat dianggap tunai: itulah
+  /// satu-satunya metode yang ada sebelum kolomnya diisi. Menganggapnya
+  /// non-tunai berarti pesanan lama mendadak tidak bisa diubah maupun
+  /// dibatalkan sama sekali.
+  ///
+  /// Huruf besar dan spasi dirapikan dulu: nilai yang datang dari
+  /// berbagai layar tidak selalu seragam, dan ' QRIS ' yang lolos
+  /// sebagai "bukan qris" adalah persis kegagalan yang tidak
+  /// menimbulkan galat apa pun.
+  bool get dibayarTunai =>
+      (paymentMethod ?? 'cash').trim().toLowerCase() == 'cash';
+
   /// Masih bisa ditarik pelanggannya sendiri.
   ///
   /// Batasnya sama dengan yang ditegakkan di database: miliknya, belum
-  /// dibayar, dan dapur belum mulai memasak. Yang terakhir bukan soal
-  /// kerumitan teknis — bahan yang sudah terpakai adalah kerugian yang
-  /// nyata, dan yang menanggungnya bukan pihak yang menekan tombolnya.
+  /// dibayar, dapur belum mulai memasak, dan cara bayarnya tunai.
+  ///
+  /// Dapur yang sudah mulai memasak bukan soal kerumitan teknis —
+  /// bahan yang sudah terpakai adalah kerugian yang nyata, dan yang
+  /// menanggungnya bukan pihak yang menekan tombolnya.
+  ///
+  /// Tunai saja, dan itu yang terakhir ditambahkan. Pelanggan yang
+  /// memilih QRIS sudah membuka aplikasi banknya; begitu uangnya
+  /// pindah, status pesanannya tertinggal di 'pending' sampai
+  /// konfirmasi datang dari pihak lain — dan tombol Batalkan yang
+  /// masih menyala di sepanjang jeda itu menawarkan sesuatu yang tidak
+  /// bisa ditepati. Pesanannya batal, uangnya sudah terkirim, dan
+  /// pengembaliannya bukan urusan yang selesai lewat satu ketukan.
+  ///
+  /// QRIS Statis ikut tertutup karena alasan yang sama: pelanggan
+  /// mentransfer dulu, lalu mengunggah buktinya. Yang ditunggunya mata
+  /// kasir, bukan keputusannya sendiri.
+  ///
+  /// Tunai tidak punya masalah itu. Belum ada uang yang berpindah,
+  /// jadi membatalkannya tidak meninggalkan apa pun yang harus
+  /// dikembalikan.
   bool get canBeCancelledByCustomer =>
       source == OrderSource.customer &&
       paymentStatus == OrderPaymentStatus.pending &&
-      kitchenStatus == KitchenStatus.waiting;
+      kitchenStatus == KitchenStatus.waiting &&
+      dibayarTunai;
 
   /// Siapa yang menerima pembayarannya di meja kasir, dan kapan.
   ///
