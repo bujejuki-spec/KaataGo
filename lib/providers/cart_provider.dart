@@ -566,7 +566,14 @@ class CartProvider extends ChangeNotifier {
     // berhenti; struk tanpa nomor jauh lebih murah daripada itu.
     final nomor = await _orderRepo
         .createReturningNo(CustomerOrder(
-          id: '',
+          // Id yang SAMA dengan barisnya di `transactions`.
+          //
+          // Keduanya cermin dari satu penjualan, dan "No." di struk
+          // adalah delapan huruf pertama id ini. Dibiarkan kosong,
+          // basis data membuatkan id lain, dan penjualan yang sama
+          // mencetak nomor berbeda tergantung layar mana yang
+          // membacanya.
+          id: tx.id,
           createdAt: tx.createdAt,
           items: tx.items
               .map((i) => CustomerOrderItem(

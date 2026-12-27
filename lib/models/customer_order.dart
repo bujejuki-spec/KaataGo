@@ -261,6 +261,26 @@ class CustomerOrder {
   /// Maps to Postgres `orders` table columns (snake_case). `id` and
   /// `created_at` are left out — assigned by the database on insert.
   Map<String, dynamic> toMap() => {
+        // Id ikut dikirim kalau pemanggilnya sudah punya satu.
+        //
+        // Penjualan kasir menulis DUA baris: satu di `transactions`
+        // dan satu cermin di `orders`. Dulu keduanya melahirkan
+        // idnya sendiri -- yang satu dari Dart, yang satu dari
+        // basis data -- dan delapan huruf pertama id itulah yang
+        // dicetak sebagai "No." di struk.
+        //
+        // Hasilnya satu penjualan punya dua nomor, dan yang terbaca
+        // tergantung layar mana yang kebetulan dibuka: struk yang
+        // langsung keluar sesudah bayar membaca `transactions`,
+        // sedangkan cetak ulang, Riwayat, Pemasukan, dan Jurnal
+        // membaca `orders`. Pelanggan yang membandingkan dua
+        // lembar struk dari satu pembelian menemukan dua nomor
+        // berbeda.
+        //
+        // Kosong berarti biarkan basis data yang membuatnya --
+        // itulah jalur pesanan mandiri, yang memang cuma punya
+        // satu baris.
+        if (id.isNotEmpty) 'id': id,
         'items': items.map((i) => i.toMap()).toList(),
         'total': total,
         'payment_status': paymentStatus.name,
