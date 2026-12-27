@@ -165,76 +165,89 @@ class _CustomerReceiptScreenState extends State<CustomerReceiptScreen> {
       appBar: AppBar(
         title: Text(widget.forStaff ? 'Cetak Ulang Struk' : 'Struk Pembayaran'),
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.10),
-                      blurRadius: 12,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: ReceiptView(data: _data),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: widget.forStaff
-                ? SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      icon: _printing
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.print_outlined),
-                      label: const Text('Cetak Ulang Struk'),
-                      onPressed: _printing ? null : _print,
-                    ),
-                  )
-                : Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: _downloading
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.download_outlined),
-                          label: const Text('Simpan'),
-                          onPressed: _downloading ? null : _downloadToGallery,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: _sharing
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.share_outlined),
-                          label: const Text('Bagikan'),
-                          onPressed: _sharing ? null : _share,
-                        ),
+      // SafeArea, seperti layar struk kasir.
+      //
+      // Tanpa ini tombol di bawah duduk DI BAWAH bilah gestur ponsel:
+      // separuhnya tertutup, dan yang terlihat cuma lengkungan yang
+      // terpotong tepi layar. Tata letak tidak pernah bergalat karena
+      // ini -- ia cuma menggambar di tempat yang tidak bisa disentuh.
+      //
+      // Layar struk kasir sudah memakainya sejak awal; yang ini
+      // tertinggal, dan selisihnya baru terlihat kalau kedua struk
+      // dijajarkan.
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.10),
+                        blurRadius: 12,
+                        offset: const Offset(0, 3),
                       ),
                     ],
                   ),
-          ),
-        ],
+                  clipBehavior: Clip.antiAlias,
+                  child: ReceiptView(data: _data),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: widget.forStaff
+                  ? SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        icon: _printing
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.print_outlined),
+                        label: const Text('Cetak Ulang Struk'),
+                        onPressed: _printing ? null : _print,
+                      ),
+                    )
+                  : Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            icon: _downloading
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2))
+                                : const Icon(Icons.download_outlined),
+                            label: const Text('Simpan'),
+                            onPressed: _downloading ? null : _downloadToGallery,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            icon: _sharing
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2))
+                                : const Icon(Icons.share_outlined),
+                            label: const Text('Bagikan'),
+                            onPressed: _sharing ? null : _share,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

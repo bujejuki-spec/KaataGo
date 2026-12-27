@@ -78,4 +78,22 @@ void main() {
       }
     });
   });
+
+  group('Struk tidak kepotong bilah gestur', () {
+    test('kedua layar struk memakai SafeArea', () {
+      // Tanpa SafeArea, tombol di bawah digambar DI BAWAH bilah
+      // gestur ponsel: separuhnya tertutup dan yang terlihat cuma
+      // lengkungan yang terpotong tepi layar.
+      //
+      // Tata letak tidak pernah bergalat karena ini. Ia menggambar
+      // dengan rapi, di tempat yang tidak bisa disentuh, dan analyze
+      // maupun seluruh suite tetap hijau.
+      for (final f in [
+        'lib/screens/receipt_screen.dart',
+        'lib/screens/customer_receipt_screen.dart',
+      ]) {
+        expect(File(f).readAsStringSync(), contains('SafeArea('), reason: f);
+      }
+    });
+  });
 }
