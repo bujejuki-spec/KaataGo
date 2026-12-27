@@ -87,11 +87,15 @@ class _CustomerReceiptScreenState extends State<CustomerReceiptScreen> {
       restoLogoBase64: _resto?.logoBase64,
       reference: '#${order.id.substring(0, 8).toUpperCase()}',
       dateTime: paidAt,
+      // Sama dengan struk yang dicetak kasir. Baris Uang Bayar dan
+      // Kembalian hanya muncul kalau angkanya ada — penjualan non-tunai
+      // tidak punya kembalian untuk disebut.
+      cashReceived: order.cashReceived,
       headerRows: [
         if (order.punyaNomor) ('No. Pesanan', order.nomorTampil),
         ('No.', '#${order.id.substring(0, 8).toUpperCase()}'),
         if (order.cashierName != null && order.cashierName!.isNotEmpty)
-          ('Diinput oleh', order.cashierName!),
+          ('Kasir', order.cashierName!),
         (
           'Tipe',
           order.tableNumber != null

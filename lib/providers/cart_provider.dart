@@ -516,6 +516,8 @@ class CartProvider extends ChangeNotifier {
       customerName: customerName,
       cashierName: cashierName,
       cashReceived: cashReceived,
+      // Mejanya ikut ke baris transaksi, bukan cuma ke cerminnya.
+      tableNumber: tableNumber,
       baseAmount: tax.base,
       serviceAmount: tax.service,
       ppnAmount: tax.ppn,
@@ -594,6 +596,13 @@ class CartProvider extends ChangeNotifier {
           orderType: orderType,
           customerName: customerName,
           cashierName: cashierName,
+          // Uang yang dibayarkan dan kembaliannya ikut ke cermin.
+          //
+          // Keduanya cuma ada di baris transaksi, jadi struk yang
+          // dicetak ulang -- yang membaca cermin ini -- kehilangan dua
+          // baris terakhirnya. Kasir yang mencocokkan laci dengan
+          // struk cetak ulang tidak menemukan angka yang dicarinya.
+          cashReceived: cashReceived,
           baseAmount: tax.base,
           serviceAmount: tax.service,
           ppnAmount: tax.ppn,

@@ -96,4 +96,48 @@ void main() {
       }
     });
   });
+
+  group('Dua lembar struk menyebut hal yang sama', () {
+    final kasir = File('lib/screens/receipt_screen.dart').readAsStringSync();
+    final ulang =
+        File('lib/screens/customer_receipt_screen.dart').readAsStringSync();
+    final cart = File('lib/providers/cart_provider.dart').readAsStringSync();
+    final skema = File('lib/db/database_helper.dart').readAsStringSync();
+
+    test('labelnya sama: Kasir, bukan Diinput oleh', () {
+      expect(ulang, contains("('Kasir', order.cashierName!)"));
+      expect(ulang, isNot(contains('Diinput oleh')));
+      expect(kasir, contains("('Kasir', tx.cashierName!)"));
+    });
+
+    test('keduanya menyebut nomor meja', () {
+      for (final s in [kasir, ulang]) {
+        expect(s, contains('· Meja '));
+      }
+    });
+
+    test('meja ikut tersimpan di baris transaksi', () {
+      // Tanpa ini, struk kasir tidak punya apa pun untuk dicetak:
+      // mejanya dulu hanya ikut ke cermin pesanan di server.
+      expect(cart, contains('tableNumber: tableNumber,'));
+      expect(skema, contains('version: 22'));
+      expect(skema,
+          contains('ALTER TABLE transactions ADD COLUMN tableNumber TEXT'));
+      expect(skema, contains('tableNumber TEXT\n          )'));
+    });
+
+    test('uang bayar ikut tersalin ke cermin dan tercetak', () {
+      // Dua baris terakhir struk tunai. Hanya ada di baris transaksi,
+      // jadi cetak ulang kehilangan keduanya -- dan kasir yang
+      // mencocokkan laci dengan struk cetak ulang tidak menemukan
+      // angka yang dicarinya.
+      expect(cart, contains('cashReceived: cashReceived,'));
+      expect(ulang, contains('cashReceived: order.cashReceived,'));
+    });
+
+    test('penjaga ini benar-benar membaca berkasnya', () {
+      expect(kasir, contains('kOrderTypeLabels'));
+      expect(skema, contains('CREATE TABLE transactions'));
+    });
+  });
 }

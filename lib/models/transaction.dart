@@ -79,6 +79,16 @@ class PosTransaction {
   /// is nothing to give back.
   final int? cashReceived;
 
+  /// Nomor meja, kalau penjualannya dine in dan kasir mengisinya.
+  ///
+  /// Disimpan di baris ini, bukan cuma di cermin pesanannya: struk
+  /// yang dicetak langsung sesudah pembayaran dibangun dari baris
+  /// lokal ini. Tanpa mejanya, ia menyebut "Dine In" sementara cetak
+  /// ulangnya -- yang membaca cermin di server -- menyebut "Dine In -
+  /// Meja 103". Dua lembar dari satu penjualan yang tidak menyebut
+  /// tempat yang sama.
+  final String? tableNumber;
+
   /// How [total] splits into revenue, service charge and PPN. Stored
   /// rather than recomputed so a receipt reprinted later still shows the
   /// figures that were actually charged, even if the resto has changed
@@ -127,6 +137,7 @@ class PosTransaction {
     this.customerName,
     this.cashierName,
     this.cashReceived,
+    this.tableNumber,
     this.baseAmount,
     this.serviceAmount,
     this.ppnAmount,
@@ -149,6 +160,7 @@ class PosTransaction {
       'customerName': customerName,
       'cashierName': cashierName,
       'cashReceived': cashReceived,
+      'tableNumber': tableNumber,
       'baseAmount': baseAmount,
       'serviceAmount': serviceAmount,
       'ppnAmount': ppnAmount,
@@ -181,6 +193,7 @@ class PosTransaction {
         customerName: customerName,
         cashierName: cashierName,
         cashReceived: cashReceived,
+        tableNumber: tableNumber,
         baseAmount: baseAmount,
         serviceAmount: serviceAmount,
         ppnAmount: ppnAmount,
@@ -211,6 +224,8 @@ class PosTransaction {
       customerName: map['customerName'] as String?,
       cashierName: map['cashierName'] as String?,
       cashReceived: map['cashReceived'] as int?,
+      // Dua sumber, dua nama kolom — seperti `orderNo` di atas.
+      tableNumber: (map['tableNumber'] ?? map['table_number'])?.toString(),
       baseAmount: map['baseAmount'] as int?,
       serviceAmount: map['serviceAmount'] as int?,
       ppnAmount: map['ppnAmount'] as int?,

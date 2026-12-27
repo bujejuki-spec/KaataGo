@@ -44,7 +44,7 @@ class DatabaseHelper {
   Future<Database> _openAt(String path) {
     return openDatabase(
       path,
-      version: 21,
+      version: 22,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE products (
@@ -89,7 +89,8 @@ class DatabaseHelper {
             roundingAmount INTEGER,
             discountAmount INTEGER,
             discountName TEXT,
-            orderNo INTEGER
+            orderNo INTEGER,
+            tableNumber TEXT
           )
         ''');
 
@@ -296,6 +297,22 @@ class DatabaseHelper {
               await db.execute(kolom);
             } catch (_) {}
           }
+        }
+        if (oldVersion < 22) {
+          // Nomor meja. Alasannya sama dengan diskon dan pembulatan di
+          // atas, tapi yang hilang di sini bukan angka melainkan
+          // keterangan: cermin pesanan di server menyimpan mejanya,
+          // baris lokal ini tidak, jadi struk yang baru dicetak
+          // menyebut "Dine In" sementara cetak ulangnya menyebut
+          // "Dine In - Meja 103".
+          //
+          // Dua lembar dari satu penjualan yang tidak menyebut tempat
+          // yang sama. Yang memegangnya tidak punya cara tahu mana
+          // yang benar.
+          try {
+            await db.execute(
+                'ALTER TABLE transactions ADD COLUMN tableNumber TEXT');
+          } catch (_) {}
         }
       },
     );

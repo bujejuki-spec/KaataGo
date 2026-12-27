@@ -103,7 +103,12 @@ class _ReceiptScreenState extends State<ReceiptScreen>
         ('No.', '#${tx.id.substring(0, 8).toUpperCase()}'),
         if (tx.cashierName != null && tx.cashierName!.isNotEmpty)
           ('Kasir', tx.cashierName!),
-        ('Tipe', kOrderTypeLabels[tx.orderType]!),
+        (
+          'Tipe',
+          tx.tableNumber != null
+              ? '${kOrderTypeLabels[tx.orderType]!} · Meja ${tx.tableNumber}'
+              : kOrderTypeLabels[tx.orderType]!
+        ),
         if (tx.customerName != null && tx.customerName!.isNotEmpty)
           ('Nama', tx.customerName!),
       ],
