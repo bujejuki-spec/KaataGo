@@ -50,7 +50,10 @@ class HitunganPesanan {
   });
 
   /// Yang benar-benar harus dibayar.
-  int get total => pajak.total + pembulatan - voucher;
+  ///
+  /// [pembulatan] TIDAK ditambahkan lagi di sini: ia cuma menyalin
+  /// `pajak.rounding`, yang sudah ikut terhitung di `pajak.total`.
+  int get total => pajak.total - voucher;
 }
 
 /// Menghitung ulang seluruh rincian sebuah pesanan dari isinya.
@@ -163,7 +166,17 @@ HitunganPesanan hitungUlangPesanan({
   return HitunganPesanan(
     pajak: pajak,
     diskon: terpilih,
-    pembulatan: bulatkanKeBawah(pajak.total, pembulatan),
+    // Pembulatannya diambil dari hitungan pajak, BUKAN dihitung lagi.
+    //
+    // `calculateCharges` sudah membulatkan dan sudah memasukkannya ke
+    // `pajak.total`. Membulatkan `pajak.total` sekali lagi selalu
+    // memulangkan nol — angka yang sudah bulat memang habis dibagi —
+    // jadi barisnya hilang dari layar Ubah Pesanan dan nol itu ikut
+    // tersimpan sebagai `rounding_amount` pesanannya. Totalnya tetap
+    // benar, tapi struk pelanggan sesudah diubah kehilangan baris
+    // Pembulatan, dan subtotal yang dihitung mundur dari total jadi
+    // berselisih sebesar pembulatan yang tidak tercatat itu.
+    pembulatan: pajak.rounding,
     voucher: voucherAmount,
     promoTakTerhitung: takTerhitung,
   );
