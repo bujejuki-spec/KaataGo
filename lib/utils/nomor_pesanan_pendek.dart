@@ -12,8 +12,11 @@
 /// Dua orang membaca pesanan yang sama dengan dua nomor berbeda, saat
 /// keduanya sedang berdiri berhadapan.
 ///
-/// Enam yang dipakai, karena itu yang sudah ada di layar pegawai.
-const int panjangNomorPendek = 6;
+/// DELAPAN yang dipakai, karena itu yang sudah ditulis basis data:
+/// seluruh jurnal, setoran, dan pemberitahuan sisi server memakai
+/// `upper(substr(id::text, 1, 8))`. Aplikasi yang memakai enam justru
+/// memotong dua aksara dari nomor yang sama.
+const int panjangNomorPendek = 8;
 
 String nomorPesananPendek(String id) => id.length >= panjangNomorPendek
     ? id.substring(0, panjangNomorPendek).toUpperCase()

@@ -27,9 +27,9 @@ void main() {
   });
 
   group('nomor pesanan pendek', () {
-    test('selalu enam aksara', () {
-      expect(nomorPesananPendek('afeada7f-1234-5678'), 'AFEADA');
-      expect(panjangNomorPendek, 6);
+    test('selalu delapan aksara, sama dengan sisi server', () {
+      expect(nomorPesananPendek('afeada7f-1234-5678'), 'AFEADA7F');
+      expect(panjangNomorPendek, 8);
     });
 
     test('id yang lebih pendek tidak membuatnya jatuh', () {
