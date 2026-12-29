@@ -14,9 +14,37 @@ import io.flutter.plugin.common.MethodChannel
 /// ada penerimanya hilang begitu saja.
 class MainActivity : FlutterActivity() {
     private val saluran = "kaatago/unduhan"
+    private val saluranSimpan = "kaatago/simpan"
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+
+        // Menaruh laporan langsung di folder Download. Dipisah dari
+        // saluran unduhan karena tidak ada hubungannya: yang ini
+        // selesai dalam sekali panggil dan tidak punya keadaan.
+        MethodChannel(engine.dartExecutor.binaryMessenger, saluranSimpan)
+            .setMethodCallHandler { panggilan, hasil ->
+                if (panggilan.method != "keUnduhan") {
+                    hasil.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val isi = panggilan.argument<ByteArray>("isi")
+                val nama = panggilan.argument<String>("nama")
+                val tipe = panggilan.argument<String>("tipe")
+                if (isi == null || nama.isNullOrBlank() || tipe.isNullOrBlank()) {
+                    hasil.error("tidak_lengkap", "Berkasnya tidak lengkap.", null)
+                    return@setMethodCallHandler
+                }
+                try {
+                    hasil.success(SimpanUnduhan.tulis(this, nama, tipe, isi))
+                } catch (e: Exception) {
+                    // Pesannya diteruskan apa adanya: sisi Dart yang
+                    // memutuskan jatuh ke lembar bagikan, dan yang
+                    // menyembunyikan sebabnya di sini membuat kegagalan
+                    // itu tidak bisa ditelusuri sama sekali.
+                    hasil.error("gagal_simpan", e.message, null)
+                }
+            }
 
         MethodChannel(engine.dartExecutor.binaryMessenger, saluran)
             .setMethodCallHandler { panggilan, hasil ->

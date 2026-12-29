@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../utils/serah_berkas.dart' show serahkanBerkas, mimeXlsx;
+import '../utils/serah_berkas.dart' show serahkanBerkasLaluKabari, mimeXlsx;
 import '../utils/pesan_galat.dart';
 import '../utils/xlsx.dart';
 import '../widgets/app_toast.dart';
@@ -271,7 +271,8 @@ class _FinanceIncomeScreenState extends State<FinanceIncomeScreen> {
         ),
       ];
 
-      await serahkanBerkas(
+      await serahkanBerkasLaluKabari(
+        context,
         bytes: susunXlsx(lembar),
         nama: 'pemasukan-${namaPeriode(_periode)}.xlsx',
         tipe: mimeXlsx,

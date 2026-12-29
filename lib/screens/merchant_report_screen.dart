@@ -8,7 +8,7 @@ import '../models/merchant_report.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
 import '../widgets/app_toast.dart';
-import '../utils/serah_berkas.dart' show serahkanBerkas, mimeXlsx;
+import '../utils/serah_berkas.dart' show serahkanBerkasLaluKabari, mimeXlsx;
 import '../utils/pesan_galat.dart';
 import '../utils/xlsx.dart';
 import '../widgets/grafik_laporan.dart';
@@ -280,7 +280,8 @@ class _MerchantReportScreenState extends State<MerchantReportScreen> {
     final nama = 'laporan-penjualan-'
         '${DateFormat('yyyyMMdd').format(_dari)}-'
         '${DateFormat('yyyyMMdd').format(_sampai)}';
-    await serahkanBerkas(bytes: bytes, nama: '$nama.xlsx', tipe: mimeXlsx);
+    await serahkanBerkasLaluKabari(context,
+        bytes: bytes, nama: '$nama.xlsx', tipe: mimeXlsx);
   }
 
   Future<void> _ekspor({required bool pdf}) async {

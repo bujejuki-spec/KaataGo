@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 import '../db/bank_account_repository.dart';
 import '../db/expense_gl_account_repository.dart';
 import '../db/expense_repository.dart';
-import '../utils/serah_berkas.dart' show serahkanBerkas, mimeXlsx;
+import '../utils/serah_berkas.dart' show serahkanBerkasLaluKabari, mimeXlsx;
 import '../utils/saldo_merchant.dart';
 import '../utils/xlsx.dart';
 import '../models/expense.dart';
@@ -166,7 +166,8 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
           lebarKolom: const [18, 40, 22, 12, 28, 16],
         ),
       ]);
-      await serahkanBerkas(
+      await serahkanBerkasLaluKabari(
+        context,
         bytes: bytes,
         nama: 'pengeluaran-${namaPeriode(_periode)}.xlsx',
         tipe: mimeXlsx,

@@ -15,7 +15,7 @@ import '../models/expense.dart';
 import '../models/restaurant.dart';
 import '../providers/auth_provider.dart';
 import '../utils/id_time.dart';
-import '../utils/serah_berkas.dart' show serahkanBerkas, mimeXlsx;
+import '../utils/serah_berkas.dart' show serahkanBerkasLaluKabari, mimeXlsx;
 import '../utils/xlsx.dart';
 import '../widgets/responsive.dart';
 import '../widgets/tombol_ekspor.dart';
@@ -331,7 +331,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
     ]);
     final nama =
         'laporan-transaksi-${DateFormat('yyyyMMdd').format(_start)}-${DateFormat('yyyyMMdd').format(_end)}';
-    await serahkanBerkas(bytes: bytes, nama: '$nama.xlsx', tipe: mimeXlsx);
+    await serahkanBerkasLaluKabari(context,
+        bytes: bytes, nama: '$nama.xlsx', tipe: mimeXlsx);
   }
 
   Future<void> _ekspor({required bool pdf}) async {
