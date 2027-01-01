@@ -282,6 +282,42 @@ void main() {
           lessThan(0));
     });
 
+    group('jalur UPDATE ikut dijaga', () {
+      // `trg_z_set_order_rounding` adalah `before insert` saja, jadi
+      // pesanan yang diubah kasir lewat `ubah_pesanan_tertunda` tidak
+      // pernah melewatinya — apa pun total yang dikirim perangkat
+      // masuk apa adanya. Itu yang terjadi antara 3.31.2 dan 3.33.0:
+      // lima pesanan tersimpan Rp 120–293 lebih tinggi daripada uang
+      // yang benar-benar diterima kasir.
+      final sqlUpdate =
+          File('supabase/pembulatan_juga_saat_diubah.sql').readAsStringSync();
+
+      test('ada pemicu untuk update, memakai fungsi yang sama', () {
+        expect(sqlUpdate, contains('before update on orders'));
+        expect(sqlUpdate, contains('execute function set_order_rounding()'));
+      });
+
+      test('pesanan lunas tidak ikut dihitung ulang', () {
+        // Kalau rounding_step diganti kemudian, pesanan lama yang
+        // tersentuh akan bergeser totalnya diam-diam — uang yang sudah
+        // diterima, dijurnal, dan dicocokkan berubah sendiri.
+        expect(sqlUpdate, contains("new.payment_status = 'pending'"));
+      });
+
+      test('baris yang totalnya tidak berubah dilewati', () {
+        expect(
+            sqlUpdate, contains('new.total is distinct from old.total'));
+      });
+
+      test('namanya tetap diawali z, karena urutannya masih penting', () {
+        expect(sqlUpdate, contains('trg_z_set_order_rounding_update'));
+        expect(
+            'trg_set_order_app_fee'
+                .compareTo('trg_z_set_order_rounding_update'),
+            lessThan(0));
+      });
+    });
+
     test('kelipatannya dibatasi, dan batasnya sama dengan di aplikasi', () {
       expect(sql, contains('rounding_step >= 0 and rounding_step <= 1000'));
       expect(sql, contains('p_step < 0 or p_step > 1000'));
