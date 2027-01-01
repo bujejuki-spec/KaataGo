@@ -78,6 +78,55 @@ void main() {
         reason: 'pajak.total sudah memuat pembulatannya');
   });
 
+  group('jalur kedua: checkout kasir merakit HitunganPesanan sendiri', () {
+    // CartProvider memanggil calculateCharges TANPA pembulatan —
+    // pembulatan harus terjadi sesudah potongan, jadi ia dihitung
+    // terpisah. Di jalur itu `pajak.total` BELUM bulat dan
+    // `pajak.rounding` nol: kebalikan persis dari jalur hitung ulang.
+    //
+    // Satu tipe, dua arti untuk `pajak.total`. Yang membaca `pajak.total`
+    // membenarkan satu jalur sambil merusak satunya, dan kerusakannya
+    // tidak bergalat — totalnya cuma meleset satu pembulatan.
+    HitunganPesanan rakitanKasir() {
+      final tanpaBulat = calculateCharges(
+        lines: const [TaxableLine(baseTotal: 40000)],
+        ppnPercent: 11,
+        servicePercent: 5,
+        serviceApplies: true,
+        tarifLayanan:
+            const TarifLayananAplikasi(mode: ModeBiayaLayanan.tetap, tetap: 500),
+      );
+      return HitunganPesanan(
+        pajak: tanpaBulat,
+        diskon: null,
+        pembulatan: bulatkanKeBawah(tanpaBulat.total, 1000),
+        voucher: 0,
+      );
+    }
+
+    test('pajak.total memang belum bulat di jalur ini', () {
+      final h = rakitanKasir();
+      expect(h.pajak.total, 47120);
+      expect(h.pajak.rounding, 0);
+      expect(h.pembulatan, -120);
+    });
+
+    test('totalnya tetap yang dibayar, bukan yang sebelum dibulatkan', () {
+      // Inilah yang sempat salah: struk menyebut Rp 47.120 sementara
+      // kasir menerima Rp 47.000 dan memberi kembalian sesuai itu.
+      expect(rakitanKasir().total, 47000);
+    });
+
+    test('kedua jalur berakhir di angka yang sama', () {
+      final lewatHitungUlang = hitung(items: [
+        baris('p1', 'Dirty Latte', 25000),
+        baris('p2', 'Kopi Ameri', 15000),
+      ]);
+      expect(rakitanKasir().total, lewatHitungUlang.total);
+      expect(rakitanKasir().pembulatan, lewatHitungUlang.pembulatan);
+    });
+  });
+
   test('yang sudah bulat tidak mengarang pembulatan', () {
     final h = hitungUlangPesanan(
       items: [baris('p1', 'Dirty Latte', 25000)],

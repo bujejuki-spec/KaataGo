@@ -51,9 +51,29 @@ class HitunganPesanan {
 
   /// Yang benar-benar harus dibayar.
   ///
-  /// [pembulatan] TIDAK ditambahkan lagi di sini: ia cuma menyalin
-  /// `pajak.rounding`, yang sudah ikut terhitung di `pajak.total`.
-  int get total => pajak.total - voucher;
+  /// Dijumlahkan dari KOMPONENNYA, bukan dari `pajak.total` — dan itu
+  /// bukan gaya penulisan, melainkan satu-satunya cara yang benar untuk
+  /// kedua pemanggilnya.
+  ///
+  /// `calculateCharges` bisa dipanggil dengan pembulatan atau tanpa.
+  /// [hitungUlangPesanan] memanggilnya DENGAN, jadi `pajak.total` sudah
+  /// bulat dan `pajak.rounding` terisi. Layar checkout kasir
+  /// memanggilnya TANPA — pembulatan harus terjadi sesudah potongan,
+  /// jadi `CartProvider` menghitungnya terpisah — dan di sana
+  /// `pajak.total` BELUM bulat sementara `pajak.rounding` nol.
+  ///
+  /// Satu tipe, dua arti untuk `pajak.total`. Menjumlahkan komponennya
+  /// tidak peduli yang mana: base, service, PPN, dan biaya layanan
+  /// tidak pernah memuat pembulatan di jalur mana pun, jadi [pembulatan]
+  /// ditambahkan tepat sekali.
+  int get total =>
+      pajak.base -
+      pajak.discount +
+      pajak.service +
+      pajak.ppn +
+      pajak.appFee +
+      pembulatan -
+      voucher;
 }
 
 /// Menghitung ulang seluruh rincian sebuah pesanan dari isinya.
