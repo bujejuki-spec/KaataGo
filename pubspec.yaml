@@ -31,7 +31,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # Jadi nomornya diangkat melewati seluruh angka yang sudah beredar.
 # Rilis memakai abiFilters sekarang, bukan --split-per-abi, jadi tidak
 # ada offset baru yang akan lahir.
-version: 3.32.0+2262
+version: 3.33.0+2263
 
 environment:
   sdk: ^3.5.4
