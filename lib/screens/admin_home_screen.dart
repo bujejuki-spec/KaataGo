@@ -44,30 +44,31 @@ class AdminHomeScreen extends StatelessWidget {
     // menampilkan menu yang sama.
 
     final kartu = <Widget>[
-      // Dibuka dua kali sehari pada dua saat tersibuk: awal shift
-      // ketika antrean mulai, dan akhir shift ketika sudah ingin
-      // pulang. Menu yang harus dicari di dalam grup pada dua saat
-      // itu adalah menu yang dilewati — dan shift yang tidak pernah
-      // ditutup membuat seluruh gunanya hilang.
-      HubGroupTile(
+      // Kasir / Input Pesanan berdiri sendiri, tidak di dalam grup —
+      // sama seperti di beranda kasir dan owner.
+      //
+      // Inilah layar yang dibuka sepanjang jam buka, dan menaruhnya di
+      // balik satu ketukan tambahan berarti membuka grup yang sama
+      // ratusan kali sehari untuk sampai ke layar yang sama.
+      HubMenuTile(
         icon: Icons.point_of_sale_outlined,
+        title: 'Kasir / Input Pesanan',
+        subtitle: 'Pilih produk, checkout, terima pembayaran',
+        color: const Color(0xFF10B981),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const PosHomeScreen()),
+        ),
+        destination: () => const PosHomeScreen(),
+      ),
+      HubGroupTile(
+        icon: Icons.receipt_long_outlined,
         title: 'Penjualan',
-        subtitle: 'Input pesanan, pesanan masuk, pending payment, riwayat',
+        subtitle: 'Layar pelanggan, pending payment, riwayat',
         color: const Color(0xFF10B981),
         loadCount: () => restoId == null
             ? Future.value(0)
             : OrderRepository().pendingCashPaymentCount(restoId),
         tiles: () => [
-          HubMenuTile(
-            icon: Icons.point_of_sale_outlined,
-            title: 'Kasir / Input Pesanan',
-            subtitle: 'Pilih produk, checkout, terima pembayaran',
-            color: const Color(0xFF10B981),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PosHomeScreen()),
-            ),
-            destination: () => const PosHomeScreen(),
-          ),
           HubMenuTile(
             icon: Icons.tv_outlined,
             title: 'Layar Pelanggan',
