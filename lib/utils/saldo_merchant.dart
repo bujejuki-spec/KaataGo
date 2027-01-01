@@ -23,6 +23,13 @@ typedef SaldoMerchant = ({
   int nonCash,
   int masuk,
   int keluar,
+
+  /// Pengeluaran yang diambil dari laci, dan yang ditransfer dari
+  /// rekening. Dipecah karena keduanya menyusutkan kantong yang
+  /// berbeda, dan satu angka gabungan tidak menjelaskan kantong mana
+  /// yang turun.
+  int keluarCash,
+  int keluarNonCash,
   Map<String, int> perMetode,
 });
 
@@ -119,6 +126,8 @@ Future<SaldoMerchant> saldoMerchant(String restoId) async {
     nonCash: masukNonTunai - keluarNonTunai + dipindah,
     masuk: masukTunai + masukNonTunai,
     keluar: keluarTunai + keluarNonTunai,
+    keluarCash: keluarTunai,
+    keluarNonCash: keluarNonTunai,
     perMetode: rekap,
   );
 }

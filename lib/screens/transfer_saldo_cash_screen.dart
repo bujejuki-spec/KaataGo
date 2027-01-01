@@ -51,8 +51,15 @@ class _TransferSaldoCashScreenState extends State<TransferSaldoCashScreen> {
   String? _galat;
   String _restoId = '';
 
-  SaldoMerchant _saldo =
-      (cash: 0, nonCash: 0, masuk: 0, keluar: 0, perMetode: const {});
+  SaldoMerchant _saldo = (
+    cash: 0,
+    nonCash: 0,
+    masuk: 0,
+    keluar: 0,
+    keluarCash: 0,
+    keluarNonCash: 0,
+    perMetode: const {}
+  );
   List<CashTransfer> _riwayat = const [];
 
   @override
@@ -378,7 +385,9 @@ class _DialogTransferState extends State<DialogTransferSaldo> {
         restoId: widget.restoId,
         amount: parseRupiah(_nominal.text)!,
         note: _catatan.text.trim(),
-        proofBase64: _bukti == null ? null : GambarUnggah.siapkan(_bukti!, sisiMaks: 1600, mutu: 82),
+        proofBase64: _bukti == null
+            ? null
+            : GambarUnggah.siapkan(_bukti!, sisiMaks: 1600, mutu: 82),
         createdBy:
             context.read<AuthProvider>().user?.email ?? 'Tidak diketahui',
         createdAt: DateTime.now(),
