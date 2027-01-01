@@ -427,7 +427,13 @@ class _CustomerInboxScreenState extends State<CustomerInboxScreen> {
             )
           : ResponsiveCenter(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                // Bilah gestur Android menutupi ujung bawah layar, dan
+                // tombol Hapus Semua tepat berada di sana. Padding tetap
+                // 24 cukup di HP bertombol, tidak di HP bergestur — dan
+                // bedanya cuma terlihat di perangkatnya, tidak pernah
+                // sebagai galat.
+                padding: EdgeInsets.fromLTRB(
+                    16, 14, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
                 children: [
                   for (final item in items) _tile(item),
                   if (_bisaMenandai && !_selecting) ...[
